@@ -1160,9 +1160,9 @@ function buildGeminiPrompt(g){
 
 TAREA 1: Estima la curva ESPERADA (rendimiento típico, mediana/P50) para una persona del grupo normativo indicado, en estos 10 puntos y en este orden:
 ${CURVE_LABELS.map((l,i)=>`${i+1}. ${l}`).join('\n')}
-Usa las tablas de percentiles del grupo. NEURONORMA solo publica Ens 1, Ens 5 y el total de los ensayos 1-5; estima Ens 2, 3 y 4 con una curva de aprendizaje negativamente acelerada cuya suma Ens1+…+Ens5 sea coherente con el P50 del total. Lista B debe parecerse a un primer ensayo. Valores entre 0 y 16, con un decimal como máximo. Ajusta ligeramente si la escolaridad del paciente se aleja de la media del grupo, y explica el ajuste.
+Usa las tablas de percentiles del grupo. NEURONORMA solo publica Ens 1, Ens 5 y el total de los ensayos 1-5; estima Ens 2, 3 y 4 con una curva de aprendizaje negativamente acelerada cuya suma Ens1+…+Ens5 sea coherente con el P50 del total. Lista B debe parecerse a un primer ensayo. Valores entre 0 y 16, con un decimal como máximo. Ajusta ligeramente si la escolaridad del paciente se aleja de la media del grupo; cualquier explicación sobre cómo estimaste o ajustaste la curva va SOLO en el campo "justificacion", nunca en "analisis".
 
-TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente"), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar".
+TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente"), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar". El texto se copiará y pegará tal cual en el informe: no escribas en primera persona (nada de "hice", "estimé", "ajusté", "incrementé", "consideré", "utilicé"), no expliques cómo se calcularon los valores esperados ni qué ajustes, incrementos, interpolaciones o redondeos se hicieron, no menciones "valores de referencia proporcionados", "datos proporcionados", "P50 interpolado" ni la tarea, y no añadas notas, advertencias ni recomendaciones de revisar el texto. Solo la descripción clínica del rendimiento.
 
 GRUPO NORMATIVO: ${g.id} (${g.rango} años${g.n ? ', n=' + g.n : ''}); media de edad ${g.edadM} (±${g.edadDE}); escolaridad ${g.escM} (±${g.escDE}) años.
 Percentiles NEURONORMA (P10…P95; "·" = sin dato):
@@ -1218,20 +1218,39 @@ function switchProvider(){
   setGeminiStatus('');
 }
 
-/* Deja el texto del análisis como redactado por el clínico: sin firmas de IA, caracteres invisibles ni guiones largos */
+/* Deja el análisis listo para copiar y pegar en el informe: quita firmas de IA, frases de método en primera persona,
+   notas sobre cómo se calcularon los esperados, caracteres invisibles, guiones largos y marcas de formato. */
+const META_PATTERNS = [
+  /\b(generad[oa]|elaborad[oa]|redactad[oa]|cread[oa]|producid[oa])\s+(con|por|mediante)\s+(la\s+|un\s+|una\s+)?(ia|inteligencia artificial|modelo|gemini|chatgpt|gpt|openai|asistente)/i,
+  /\b(inteligencia artificial|modelo de lenguaje|como (modelo|asistente|ia)|chatgpt|gemini|openai)\b/i,
+  /\b(hice|he hecho|hicimos|realicé|he realizado|estimé|he estimado|estimamos|ajusté|he ajustado|ajustamos|incrementé|he incrementado|aumenté|he aumentado|reduje|he reducido|disminuí|consideré|he considerado|utilicé|he utilizado|usé|he usado|apliqué|he aplicado|interpolé|calculé|he calculado|asumí|redondeé|tomé|elegí|opté|decidí|propongo|sugiero revisar)\b/i,
+  /\b(curva|valores?|puntuaciones?)\s+esperad[oa]s?\b[^.]*\b(se\s+)?(estim|calcul|ajust|interpol|increment|redonde|deriv|obtuv|bas[óa]|tom[óa])/i,
+  /\b(se\s+(estimó|estimaron|ajustó|ajustaron|interpoló|interpolaron|incrementó|incrementaron|redondeó|redondearon|calcularon)\s+(los\s+|la\s+)?(valores|curva|esperad|ensayos?\s*2))/i,
+  /\b(interpolad[oa]s?|referencia determinista|datos proporcionados|valores proporcionados|percentiles proporcionados|información proporcionada|según lo solicitado|tarea\s*[12])\b/i,
+  /^\s*(nota|aclaración|advertencia|observación metodológica|justificación|criterio)\s*:/i,
+  /\b(revise|revisar|verifique|verificar)\b[^.]*\b(texto|análisis|informe|valores)\b/i
+];
 function cleanReportText(s){
-  return String(s || '')
-    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')
-    .replace(/\u00A0/g, ' ')
-    .split('\n')
-    .filter(l => !/^\s*\(?\s*(generado|elaborado|redactado|creado)\s+(con|por)\s+(la\s+)?(ia|inteligencia artificial|gemini|chatgpt|gpt|openai)/i.test(l))
-    .filter(l => !/^\s*curva esperada\s*:/i.test(l))
-    .join('\n')
-    .replace(/\s*[—–]\s*/g, ', ')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
+  let txt = String(s || '')
+    .replace(/[​-‍⁠﻿­]/g, '')
+    .replace(/ /g, ' ')
+    .replace(/\r/g, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1')
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/^\s*[-*•]\s+/gm, '');
+  const paras = txt.split(/\n\s*\n/).map(p=>{
+    const flat = p.replace(/\s*\n\s*/g, ' ').trim()
+      .replace(/^(análisis|interpretación|resumen|análisis clínico|análisis de la curva)[^:.]{0,40}:\s*/i, '');
+    const sentences = flat.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡("])/);
+    return sentences.map(x=>x.trim()).filter(x=> x && !META_PATTERNS.some(re=>re.test(x))).join(' ');
+  }).filter(Boolean);
+  return paras.join('\n\n')
+    .replace(/\s*—\s*/g, ', ')
+    .replace(/\s+–\s+/g, ', ')
     .replace(/[“”]/g, '"')
     .replace(/,\s*,/g, ',')
-    .replace(/\n{3,}/g, '\n\n')
+    .replace(/,\s*\./g, '.')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
 function parseAIJson(text){
@@ -1447,7 +1466,6 @@ async function exportDocx(){
     sumRows.push(Row([lbl('Puntuación a escala'), ...SCORE_KEYS.map(k=>Cell(lastNorm[k].se, {font: SANS, size: 9, bold: true}))]));
     sumRows.push(Row([lbl('Puntuación corregida (T)'), ...SCORE_KEYS.map(k=>Cell(lastNorm[k].T, {font: SANS, size: 9, bold: true}))]));
     body.push(Table(sumRows, {cols: SUMCOLS}));
-    body.push(Note('Percentil, clasificación y puntuaciones derivadas según NEURONORMA (Inferior P≤20 · Límite P30 · Medio P40–70 · Superior P≥80). Escalar: media 10, DE 3; T: media 50, DE 10. ≤/≥ indican los extremos de la tabla (P≤10 / P≥95). LisApr = suma de correctas de los ensayos 1–5.'));
 
     /* Tablas de ensayos */
     function ensayosTable(prefix, palabras, num){
@@ -1563,7 +1581,6 @@ async function exportDocx(){
     /* Posición serial */
     body.push(H2('Efecto de primacía y recencia'));
     const z = getZones();
-    body.push(Note('Curva de posición serial de Lista A (' + (getSerialMode()==='1' ? 'Ensayo 1' : 'promedio de los 5 ensayos') + '): primacía 1–4, zona media 5–12, recencia 13–16.'));
     const chip = (label, value, fill, color) => Cell([
       P([T(label, {font: SANS, size: 7, caps: true, color})], {align: 'left'}),
       P([T(value, {font: SANS, size: 14, bold: true, color})], {align: 'left', before: 30})

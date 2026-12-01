@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puntuaciones compuestas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF0F4; --surface:#FFFFFF; --surface-2:#F6F7FA; --ink:#14161C; --ink-2:#4B5060; --ink-3:#8A8FA0;
+  --line:#E1E4EB; --focus:#3F63C7;
+  --k7:#5B4B9A; --k6:#3F63C7; --k5:#24A487; --k4:#7DB87A; --k3:#E9AE48; --k2:#E07B2E; --k1:#DD4B3E;
+  --t7:#DFE1EE; --t6:#DDE5F5; --t5:#DCEFE7; --t4:#E7EFE3; --t3:#F8EFDB; --t2:#F7E5D6; --t1:#F9E0DE;
+  --pill:#FFFFFF; --sep:#FFFFFF;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1015; --surface:#171A21; --surface-2:#1D2029; --ink:#EEF0F5; --ink-2:#B3B8C6; --ink-3:#7C8294; --line:#2A2E39; --focus:#7D9BF0;
+    --k7:#9A8BE0; --k6:#6F92F0; --k5:#3CC4A3; --k4:#8FCB8B; --k3:#F0BD5E; --k2:#EE9150; --k1:#EE6A5D;
+    --t7:#22223A; --t6:#1C2640; --t5:#17302B; --t4:#1E2A1F; --t3:#30291A; --t2:#33241A; --t1:#35201F;
+    --pill:#262A35; --sep:#171A21; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1015; --surface:#171A21; --surface-2:#1D2029; --ink:#EEF0F5; --ink-2:#B3B8C6; --ink-3:#7C8294; --line:#2A2E39; --focus:#7D9BF0;
+  --k7:#9A8BE0; --k6:#6F92F0; --k5:#3CC4A3; --k4:#8FCB8B; --k3:#F0BD5E; --k2:#EE9150; --k1:#EE6A5D;
+  --t7:#22223A; --t6:#1C2640; --t5:#17302B; --t4:#1E2A1F; --t3:#30291A; --t2:#33241A; --t1:#35201F;
+  --pill:#262A35; --sep:#171A21; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.kicker{font:500 12px "IBM Plex Mono",ui-monospace,monospace;color:var(--ink-3);letter-spacing:.04em}
+h1{font:400 clamp(26px,4.4vw,38px)/1.1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.02em;margin:4px 0 0;color:var(--ink-2)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:14px;color:var(--ink)}
+.legend li{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.legend span{color:var(--ink-3);font-variant-numeric:tabular-nums}
+#chart svg{display:block;width:100%;height:auto;overflow:visible}
+.bar,.pill{transition:transform 240ms var(--ease-out)}
+.bar{transition:transform 240ms var(--ease-out),fill 200ms ease}
+.instant .bar,.instant .pill{transition:none}
+@media (prefers-reduced-motion:reduce){.bar,.pill{transition:fill 200ms ease}}
+/* panel de puntajes */
+.side h2{font:600 15px/1.2 "Instrument Sans",sans-serif;margin:0 0 2px}
+.side .hint{font-size:13px;color:var(--ink-3);margin:0 0 14px}
+.who{width:100%;font:500 16px "Instrument Sans",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);margin-bottom:14px}
+.who:focus,.num:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:transparent}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row.total{border-top:1.5px solid var(--ink-3)}
+.lab b{font-weight:700;font-size:15px;letter-spacing:.01em}
+.lab small{display:block;font-size:12.5px;color:var(--ink-3);line-height:1.25}
+.cat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-top:3px;color:var(--ink-2)}
+.cat i{width:8px;height:8px;border-radius:50%;background:var(--ink-3);transition:background-color 200ms ease}
+.step{display:flex;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{appearance:none;border:0;background:transparent;color:var(--ink-2);width:36px;height:40px;font:500 20px/1 "Instrument Sans",sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;transition:transform 120ms var(--ease-out),background-color 150ms ease}
+.step button:active{transform:scale(.9);background:var(--line)}
+@media (hover:hover) and (pointer:fine){.step button:hover{background:var(--line)}}
+.num{width:54px;height:40px;border:0;background:transparent;color:var(--ink);text-align:center;font:700 18px "Instrument Sans",sans-serif;font-variant-numeric:tabular-nums;border-radius:8px}
+.num.bad{color:var(--k1)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px/1 "Instrument Sans",sans-serif;padding:11px 14px;border-radius:12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:transform 160ms var(--ease-out),background-color 150ms ease;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:var(--surface-2)} .btn.main:hover{background:var(--ink);opacity:.9}}
+.btn svg{width:16px;height:16px}
+.msg{font-size:13px;color:var(--ink-3);min-height:20px;margin-top:8px}
+.foot{margin-top:22px;font-size:12.5px;color:var(--ink-3)}
+.foot a{color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="kicker">WISC‑V · gráfica de índices</div>
+      <h1>Puntuaciones compuestas</h1>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <ul class="legend" id="legend"></ul>
+      <div id="chart" role="img" aria-label="Gráfica de barras de las puntuaciones compuestas"></div>
+    </div>
+
+    <aside class="panel side">
+      <h2>Puntajes</h2>
+      <p class="hint">Escribe cada puntuación compuesta (40–160). Deja vacío un índice para omitirlo.</p>
+      <input class="who" id="who" placeholder="Nombre o ID (opcional)" autocomplete="off" aria-label="Nombre o ID del evaluado">
+      <div id="rows"></div>
+      <div class="actions">
+        <button class="btn main" id="png" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Descargar PNG</button>
+        <button class="btn" id="copy" type="button">Copiar imagen</button>
+        <button class="btn" id="clear" type="button">Limpiar</button>
+      </div>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    </aside>
+  </div>
+
+  <p class="foot">Clasificación descriptiva WISC‑V para puntuaciones compuestas (media 100, DE 15). ¿Tienes el PDF del perfil? Usa la <a href="calculadora_wisc_v.html">calculadora de perfil WISC‑V</a>.</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+const CATS = [ // de mayor a menor
+  {k:7, name:'Extremadamente alto', range:'≥130',    min:130, max:Infinity},
+  {k:6, name:'Muy alto',            range:'120–129', min:120, max:129},
+  {k:5, name:'Medio alto',          range:'110–119', min:110, max:119},
+  {k:4, name:'Promedio',            range:'90–109',  min:90,  max:109},
+  {k:3, name:'Medio bajo',          range:'80–89',   min:80,  max:89},
+  {k:2, name:'Muy bajo',            range:'70–79',   min:70,  max:79},
+  {k:1, name:'Extremadamente bajo', range:'≤69',     min:-Infinity, max:69}
+];
+const BANDS = [[130,160,7],[120,130,6],[110,120,5],[90,110,4],[80,90,3],[70,80,2],[40,70,1]];
+const INDICES = [
+  {code:'ICV', name:'Comprensión Verbal'},
+  {code:'IVE', name:'Visoespacial'},
+  {code:'IRF', name:'Razonamiento Fluido'},
+  {code:'IMT', name:'Memoria de Trabajo'},
+  {code:'IVP', name:'Velocidad de Procesamiento'},
+  {code:'CIT', name:'CI Total', total:true}
+];
+const LO = 40, HI = 160;
+const STORE = 'wisc5-compuestas-v1';
+const DEMO = {ICV:75, IVE:100, IRF:92, IMT:80, IVP:83, CIT:81}; // valores ficticios de ejemplo
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cssv = (v, root = document.documentElement) => getComputedStyle(root).getPropertyValue(v).trim();
+const catOf = v => v == null ? null : CATS.find(c => Math.round(v) >= c.min && Math.round(v) <= c.max);
+
+let state = {who:'', v:{...DEMO}};
+try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.v) state = s; } catch {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+
+/* ───────── Paletas ───────── */
+const LIGHT = {ink:'#14161C', ink2:'#4B5060', ink3:'#8A8FA0', pill:'#FFFFFF', sep:'#FFFFFF', bg:'#FFFFFF',
+  k:{7:'#5B4B9A',6:'#3F63C7',5:'#24A487',4:'#7DB87A',3:'#E9AE48',2:'#E07B2E',1:'#DD4B3E'},
+  t:{7:'#DFE1EE',6:'#DDE5F5',5:'#DCEFE7',4:'#E7EFE3',3:'#F8EFDB',2:'#F7E5D6',1:'#F9E0DE'}};
+function themePal(){
+  const p = {ink:cssv('--ink'), ink2:cssv('--ink-2'), ink3:cssv('--ink-3'), pill:cssv('--pill'), sep:cssv('--sep'), bg:cssv('--surface'), k:{}, t:{}};
+  for (let i = 1; i <= 7; i++){ p.k[i] = cssv('--k' + i); p.t[i] = cssv('--t' + i); }
+  return p;
+}
+
+/* ───────── Leyenda ───────── */
+$('#legend').innerHTML = CATS.map(c => `<li><i style="background:var(--k${c.k})"></i>${c.name} <span>${c.range}</span></li>`).join('');
+
+/* ───────── Gráfica ───────── */
+const FONT = '"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+function wrapWords(text, maxChars){
+  const out = []; let cur = '';
+  for (const w of text.split(' ')){
+    if (cur && (cur + ' ' + w).length > maxChars){ out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  return out.slice(0, 3);
+}
+
+function geometry(W){
+  const wide = W >= 620;
+  const LW = wide ? 150 : 0, TW = 34;
+  const x0 = LW + TW + 8, x1 = W - 4;
+  const top = 46, yB = wide ? 470 : 380;
+  const H = yB + (wide ? 104 : 92);
+  const sy = v => yB - (Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO) * (yB - top); // la banda superior se extiende 30px sobre 160
+  const n = INDICES.length, sw = (x1 - x0) / n, bw = Math.min(sw * 0.62, 104);
+  return {wide, LW, TW, x0, x1, top, yB, H, sy, n, sw, bw, W};
+}
+
+function buildSVG(W, pal, {live}){
+  const g = geometry(W);
+  const {x0, x1, yB, sy, sw, bw, wide, H} = g;
+  const plotTop = sy(HI) - 30;
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-family='${FONT}' font-size="${o.size||13}" font-weight="${o.w||400}" fill="${o.fill||pal.ink}" text-anchor="${o.anchor||'start'}" dominant-baseline="${o.base||'auto'}">${esc(s)}</text>`;
+  let s = `<defs><clipPath id="plotClip"><rect x="${x0}" y="${plotTop}" width="${x1 - x0}" height="${yB - plotTop}"/></clipPath>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#0B1020" flood-opacity=".14"/></filter></defs>`;
+  // bandas
+  for (const [a, b, k] of BANDS){
+    const ya = sy(b === HI ? HI : b), yb = sy(a);
+    const yTop = b === HI ? plotTop : ya;
+    s += `<rect x="${x0}" y="${yTop}" width="${x1 - x0}" height="${yb - yTop}" fill="${pal.t[k]}"/>`;
+    if (wide){
+      const cy = (yTop + yb) / 2;
+      const c = CATS.find(c => c.k === k);
+      const words = c.name.split(' ');
+      if (words.length > 1 && yb - yTop < 46) s += T(g.LW - 4, cy, c.name.replace('Extremadamente', 'Extr.'), {size:13.5, w:500, anchor:'end', base:'middle'});
+      else if (words.length > 1) s += T(g.LW - 4, cy - 9, words[0], {size:13.5, w:500, anchor:'end', base:'middle'}) + T(g.LW - 4, cy + 9, words.slice(1).join(' '), {size:13.5, w:500, anchor:'end', base:'middle'});
+      else s += T(g.LW - 4, cy, c.name, {size:13.5, w:500, anchor:'end', base:'middle'});
+    }
+  }
+  for (const e of [70, 80, 90, 110, 120, 130]) s += `<line x1="${x0}" x2="${x1}" y1="${sy(e)}" y2="${sy(e)}" stroke="${pal.sep}" stroke-width="2"/>`;
+  for (let t = 50; t <= 160; t += 10) s += T(x0 - 8, sy(t), t, {size:12, fill:pal.ink3, anchor:'end', base:'middle'});
+  // barras
+  const rx = Math.min(10, bw / 6);
+  // Un solo tamaño para todos los nombres: el que cabe en la palabra más larga
+  const maxWord = Math.max(...INDICES.flatMap(ix => ix.name.split(' ').map(w => w.length)));
+  const fs = Math.min(wide ? 15 : 12, (sw - 8) / (maxWord * 0.56));
+  INDICES.forEach((ix, i) => {
+    const cx = x0 + sw * (i + .5);
+    const v = state.v[ix.code];
+    const c = catOf(v);
+    const k = c ? c.k : 4;
+    const dy = v == null ? yB - plotTop + 4 : sy(v) - plotTop;
+    const tf = live ? `style="transform:translateY(${dy}px);fill:${pal.k[k]}"` : `transform="translate(0 ${dy})" fill="${pal.k[k]}"`;
+    s += `<g clip-path="url(#plotClip)"><rect class="bar" data-code="${ix.code}" x="${cx - bw/2}" y="${plotTop}" width="${bw}" height="${yB - plotTop + 20}" rx="${rx}" ${tf}/></g>`;
+    if (ix.total) s += `<line x1="${x0 + sw * i}" x2="${x0 + sw * i}" y1="${plotTop}" y2="${yB + 6}" stroke="${pal.ink3}" stroke-opacity=".35" stroke-dasharray="2 4"/>`;
+    // pastilla con el valor
+    const label = v == null ? '—' : String(v);
+    const pw = Math.max(44, 18 + label.length * (wide ? 13 : 11)), ph = wide ? 34 : 28;
+    const py = (v == null ? yB : sy(v)) - ph - 8;
+    const ptf = live ? `style="transform:translateY(${py}px)"` : `transform="translate(0 ${py})"`;
+    s += `<g class="pill" data-code="${ix.code}" ${ptf}><rect x="${cx - pw/2}" y="0" width="${pw}" height="${ph}" rx="9" fill="${pal.pill}" filter="url(#sh)"/>${T(cx, ph/2 + 1, label, {size:wide ? 21 : 17, w:700, anchor:'middle', base:'middle', fill:v == null ? pal.ink3 : pal.ink})}</g>`;
+    // etiquetas inferiores
+    s += T(cx, yB + (wide ? 36 : 28), ix.code, {size:wide ? 24 : 16, w:700, anchor:'middle'});
+    // El nombre se ajusta al ancho de la columna; si no cabe legible, solo queda la sigla
+    const longest = Math.max(...ix.name.split(' ').map(w => w.length));
+    if (fs >= 10){
+      const lines = wrapWords(ix.name, Math.max(longest, Math.floor((sw - 8) / (fs * 0.56))));
+      lines.forEach((ln, j) => s += T(cx, yB + (wide ? 60 : 46) + j * fs * 1.28, ln, {size:fs.toFixed(1), fill:pal.ink3, anchor:'middle'}));
+    }
+  });
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`, g};
+}
+
+let geo = null, lastW = 0;
+function drawFull(){
+  const el = $('#chart');
+  const W = Math.max(300, Math.round(el.clientWidth));
+  lastW = W;
+  const {svg, g} = buildSVG(W, themePal(), {live:true});
+  el.classList.add('instant');
+  el.innerHTML = svg; geo = g;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('instant')));
+}
+
+// Actualiza solo lo que cambió para que las barras se deslicen (transiciones interrumpibles)
+function update(code, {instant} = {}){
+  if (!geo) return drawFull();
+  const pal = themePal();
+  const el = $('#chart');
+  if (instant) el.classList.add('instant');
+  const v = state.v[code];
+  const c = catOf(v);
+  const plotTop = geo.sy(HI) - 30;
+  const bar = el.querySelector(`.bar[data-code="${code}"]`);
+  const pill = el.querySelector(`.pill[data-code="${code}"]`);
+  bar.style.transform = `translateY(${v == null ? geo.yB - plotTop + 4 : geo.sy(v) - plotTop}px)`;
+  bar.style.fill = pal.k[c ? c.k : 4];
+  const label = v == null ? '—' : String(v);
+  const ph = geo.wide ? 34 : 28, pw = Math.max(44, 18 + label.length * (geo.wide ? 13 : 11));
+  const cx = geo.x0 + geo.sw * (INDICES.findIndex(i => i.code === code) + .5);
+  pill.style.transform = `translateY(${(v == null ? geo.yB : geo.sy(v)) - ph - 8}px)`;
+  const r = pill.querySelector('rect'), t = pill.querySelector('text');
+  r.setAttribute('width', pw); r.setAttribute('x', cx - pw/2);
+  t.textContent = label; t.setAttribute('fill', v == null ? pal.ink3 : pal.ink);
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('instant')));
+}
+
+/* ───────── Panel de puntajes ───────── */
+$('#rows').innerHTML = INDICES.map(ix => `
+  <div class="row${ix.total ? ' total' : ''}" data-code="${ix.code}">
+    <div class="lab"><b>${ix.code}</b><small>${ix.name}</small><span class="cat"><i></i><em style="font-style:normal">—</em></span></div>
+    <div class="step">
+      <button type="button" data-d="-1" aria-label="Restar 1 a ${ix.code}">−</button>
+      <input class="num" inputmode="numeric" maxlength="3" aria-label="Puntuación ${ix.code}" data-code="${ix.code}">
+      <button type="button" data-d="1" aria-label="Sumar 1 a ${ix.code}">+</button>
+    </div>
+  </div>`).join('');
+
+function syncRow(code){
+  const row = document.querySelector(`.row[data-code="${code}"]`);
+  const v = state.v[code];
+  const c = catOf(v);
+  row.querySelector('.cat i').style.background = c ? `var(--k${c.k})` : '';
+  row.querySelector('.cat em').textContent = c ? c.name : 'Sin puntaje';
+  const inp = row.querySelector('.num');
+  if (document.activeElement !== inp) inp.value = v ?? '';
+}
+INDICES.forEach(ix => syncRow(ix.code));
+$('#who').value = state.who || '';
+
+function setVal(code, v, opts){
+  if (v != null) v = Math.max(LO, Math.min(HI, Math.round(v)));
+  if (v == null) delete state.v[code]; else state.v[code] = v;
+  save(); syncRow(code); update(code, opts);
+}
+
+// Escritura: la barra salta sin animación (acción de teclado)
+$('#rows').addEventListener('input', e => {
+  const inp = e.target.closest('.num'); if (!inp) return;
+  inp.value = inp.value.replace(/\D/g, '').slice(0, 3);
+  const n = inp.value === '' ? null : +inp.value;
+  const ok = n == null || (n >= LO && n <= HI);
+  inp.classList.toggle('bad', !ok);
+  if (n == null) setVal(inp.dataset.code, null, {instant:true});
+  else if (ok) setVal(inp.dataset.code, n, {instant:true});
+});
+$('#rows').addEventListener('keydown', e => {
+  const inp = e.target.closest('.num'); if (!inp) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  const cur = state.v[inp.dataset.code] ?? 100;
+  setVal(inp.dataset.code, cur + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1), {instant:true});
+  inp.value = state.v[inp.dataset.code];
+});
+$('#rows').addEventListener('focusout', e => {
+  const inp = e.target.closest('.num'); if (!inp) return;
+  inp.classList.remove('bad'); inp.value = state.v[inp.dataset.code] ?? '';
+});
+
+// Botones − / +: la barra se desliza; mantener presionado repite
+let holdT = null, holdI = null;
+const stopHold = () => { clearTimeout(holdT); clearInterval(holdI); holdT = holdI = null; };
+$('#rows').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.step button'); if (!b) return;
+  e.preventDefault();
+  const code = b.closest('.row').dataset.code, d = +b.dataset.d;
+  const step = () => setVal(code, (state.v[code] ?? 100) + d);
+  step();
+  holdT = setTimeout(() => { holdI = setInterval(step, 70); }, 380);
+  b.setPointerCapture?.(e.pointerId);
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(t => $('#rows').addEventListener(t, stopHold));
+$('#rows').addEventListener('click', e => {
+  // Teclado (Enter/Espacio) dispara click sin pointerdown
+  const b = e.target.closest('.step button'); if (!b || e.detail !== 0) return;
+  const code = b.closest('.row').dataset.code;
+  setVal(code, (state.v[code] ?? 100) + +b.dataset.d, {instant:true});
+});
+
+$('#who').addEventListener('input', e => { state.who = e.target.value; save(); });
+$('#clear').addEventListener('click', () => { INDICES.forEach(ix => { delete state.v[ix.code]; syncRow(ix.code); update(ix.code); }); save(); say('Puntajes borrados.'); });
+
+/* ───────── Exportar ───────── */
+const say = m => { $('#msg').textContent = m; clearTimeout(say.t); say.t = setTimeout(() => $('#msg').textContent = '', 3200); };
+async function toPNG(){
+  const W = 1200, pad = 56;
+  const {svg, g} = buildSVG(W, LIGHT, {live:false});
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const head = 150, scale = 2;
+  const cw = W + pad * 2, ch = g.H + head + pad;
+  const cv = document.createElement('canvas'); cv.width = cw * scale; cv.height = ch * scale;
+  const cx = cv.getContext('2d'); cx.scale(scale, scale);
+  cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, cw, ch);
+  cx.fillStyle = '#6B7080'; cx.font = '400 34px "IBM Plex Mono", ui-monospace, monospace';
+  cx.fillText('Puntuaciones compuestas' + (state.who.trim() ? ' · ' + state.who.trim() : ''), pad, pad + 20);
+  // leyenda
+  cx.font = '400 19px "Instrument Sans", system-ui, sans-serif';
+  let x = pad, y = pad + 72;
+  for (const c of CATS){
+    const label = `${c.name} ${c.range}`;
+    const w = 22 + cx.measureText(label).width + 26;
+    if (x + w > cw - pad){ x = pad; y += 34; }
+    cx.fillStyle = LIGHT.k[c.k]; cx.beginPath(); cx.arc(x + 8, y - 6, 8, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#14161C'; cx.fillText(c.name, x + 24, y);
+    cx.fillStyle = '#8A8FA0'; cx.fillText(' ' + c.range, x + 24 + cx.measureText(c.name).width, y);
+    x += w;
+  }
+  cx.drawImage(img, pad, y + 26, W, g.H);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+const fname = () => 'WISC-V_compuestas' + (state.who.trim() ? '_' + state.who.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_') : '') + '.png';
+$('#png').addEventListener('click', async () => {
+  const blob = await toPNG();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname();
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  say('Imagen descargada.');
+});
+$('#copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png': toPNG()})]);
+    say('Imagen copiada. Pégala en tu informe.');
+  } catch { say('Tu navegador no permite copiar imágenes; usa “Descargar PNG”.'); }
+});
+
+/* ───────── Inicio ───────── */
+drawFull();
+new ResizeObserver(() => { const w = Math.round($('#chart').clientWidth); if (w && w !== lastW) drawFull(); }).observe($('#chart'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', drawFull);
+document.fonts?.ready.then(drawFull);
+window.__compuestas = {state, setVal};
+})();
+</script>
+</body>
+</html>

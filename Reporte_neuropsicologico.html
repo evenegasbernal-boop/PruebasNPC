@@ -348,7 +348,10 @@
             <div class="col-md-4"><label class="form-label">Antecedentes Psiquiátricos</label><input type="text" class="form-control" name="antPsiquiatricos" value="Negados"></div>
             <div class="col-md-6"><label class="form-label">Médico Tratante</label><input type="text" class="form-control" name="medicoTratante" value="Ninguno"></div>
             <div class="col-md-6"><label class="form-label">Especialidad Referidora</label><input type="text" class="form-control" name="especialidadReferidora" value="Ninguna"></div>
-            <div class="col-md-3"><label class="form-label">No. de Expediente</label><input type="text" class="form-control" name="expedienteNo" placeholder="NP-XXXX-DDMMAA-MMAA"></div>
+            <div class="col-md-3"><label class="form-label">No. de Expediente</label>
+              <div class="input-group"><input type="text" class="form-control" name="expedienteNo" placeholder="Se genera solo">
+                <button type="button" class="btn btn-outline-secondary" title="Recalcular automáticamente" onclick="actualizarExpediente(true); programarAutoguardado();">↻</button></div>
+              <div class="form-text-hint">Automático: NP-iniciales-AAMMDD (nacimiento)-MMAA (evaluación). Puedes editarlo; ↻ lo recalcula.</div></div>
             <div class="col-md-3"><label class="form-label">Fecha de Evaluación</label><input type="text" class="form-control campo-fecha" name="fechaEvaluacion" placeholder="Selecciona la fecha" readonly></div>
             <div class="col-md-3"><label class="form-label">Referido por</label><input type="text" class="form-control" name="referidoPor"></div>
             <div class="col-md-3"><label class="form-label">Informante(s)</label><input type="text" class="form-control" name="informantes"></div>
@@ -569,10 +572,13 @@
     document.querySelector('[name="fechaReporte"]').value = hoy;
     iniciarCalendarios();
     sincronizarCalendarios();
+    actualizarExpediente(true);
     actualizarEdadCronologica();
     estadoInicial = obtenerDatos();
 
     const form = document.getElementById("reporteForm");
+    form.addEventListener("input", vigilarExpediente);
+    form.addEventListener("change", vigilarExpediente);
     form.addEventListener("input", vigilarEdadCronologica);
     form.addEventListener("change", vigilarEdadCronologica);
     form.addEventListener("input", programarAutoguardado);
@@ -670,6 +676,71 @@
     });
   }
 
+  // ================================================================
+  //  NÚMERO DE EXPEDIENTE AUTOMÁTICO
+  //  Formato: NP-[inicial ap. paterno][inicial ap. materno][inicial 1.er nombre][inicial 2.º nombre]-[AAMMDD nacimiento]-[MMAA evaluación]
+  //  Acepta "Nombre(s) Apellido Apellido" o "Apellido Apellido, Nombre(s)".
+  // ================================================================
+  const PARTICULAS_NOMBRE = ["de","del","la","las","los","y","san","santa","da","das","do","dos","van","von"];
+  function unidadesNombre(txt) {
+    const toks = String(txt || "").trim().split(/\s+/).filter(Boolean);
+    const out = []; let pref = [];
+    toks.forEach(t => {
+      if (PARTICULAS_NOMBRE.includes(t.toLowerCase())) pref.push(t);
+      else { out.push([...pref, t].join(" ")); pref = []; }
+    });
+    if (pref.length) out.push(pref.join(" "));
+    return out;
+  }
+  function inicialDe(unidad) {
+    const palabras = unidad.split(" ");
+    return palabras[palabras.length - 1].normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase();
+  }
+  function armarExpediente(nombre, nac, ev) {
+    if (!String(nombre || "").trim() || !nac || !ev) return "";
+    let ap, nb;
+    if (nombre.includes(",")) {
+      const partes = nombre.split(",");
+      ap = unidadesNombre(partes[0]); nb = unidadesNombre(partes.slice(1).join(" "));
+    } else {
+      const u = unidadesNombre(nombre);
+      if (u.length >= 3) { ap = u.slice(-2); nb = u.slice(0, -2); }
+      else if (u.length === 2) { ap = [u[1]]; nb = [u[0]]; }
+      else { ap = u; nb = []; }
+    }
+    const letras = [ap[0], ap[1], nb[0], nb[1]].filter(Boolean).map(inicialDe).join("");
+    const d2 = (n) => String(n).padStart(2, "0");
+    const aa = (d) => String(d.getFullYear()).slice(-2);
+    return `NP-${letras}-${aa(nac)}${d2(nac.getMonth() + 1)}${d2(nac.getDate())}-${d2(ev.getMonth() + 1)}${aa(ev)}`;
+  }
+  function calcularExpediente() {
+    const f = document.getElementById("reporteForm");
+    return armarExpediente(f.elements["pacienteNombre"].value, leerFechaLarga(f.elements["pacienteFechaNac"].value), leerFechaLarga(f.elements["fechaEvaluacion"].value));
+  }
+  function actualizarExpediente(forzar) {
+    const inp = document.querySelector('[name="expedienteNo"]');
+    if (!inp) return;
+    if (forzar) inp.dataset.manual = "0";
+    if (inp.dataset.manual === "1") return;
+    inp.value = calcularExpediente();
+  }
+  // Si el avance cargado trae un número distinto al calculado, se respeta como edición manual
+  function ajustarExpedienteTrasCargar() {
+    const inp = document.querySelector('[name="expedienteNo"]');
+    const calc = calcularExpediente();
+    const v = inp.value.trim();
+    if (!v) { inp.dataset.manual = "0"; inp.value = calc; }
+    else inp.dataset.manual = (v !== calc) ? "1" : "0";
+  }
+  function vigilarExpediente(e) {
+    const n = e.target && e.target.name;
+    if (n === "expedienteNo") {
+      if (e.target.value.trim()) e.target.dataset.manual = "1";
+      else actualizarExpediente(true);
+    } else if (n === "pacienteNombre" || n === "pacienteFechaNac" || n === "fechaEvaluacion") {
+      actualizarExpediente();
+    }
+  }
   function cargarTablaAreas() {
     const tbody = document.querySelector("#tablaAreas tbody");
     tbody.innerHTML = "";
@@ -1004,6 +1075,8 @@
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
 
     aplicarBloquesResultados(data.resultados);
+    // Un avance sin número de expediente no debe conservar el del paciente anterior.
+    if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
       if (key === "resultados") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
@@ -1018,6 +1091,7 @@
     areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
+    ajustarExpedienteTrasCargar();
   }
 
   function nombreSeguro(t) {
@@ -1050,6 +1124,7 @@
     if (!confirm("¿Iniciar un reporte nuevo? Se borrarán los datos capturados (descarga el avance si deseas conservarlo).")) return;
     clearTimeout(timerAutoguardado);
     document.getElementById("reporteForm").reset();
+    delete document.getElementById("reporteForm").elements["expedienteNo"].dataset.manual; // el siguiente expediente se vuelve a generar solo
     cargarTablaAreas();
     filasDSMPorDefecto();
     aplicarDatos(estadoInicial);
@@ -2794,6 +2869,8 @@
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
 
     aplicarBloquesResultados(data.resultados);
+    // Un avance sin número de expediente no debe conservar el del paciente anterior.
+    if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
       if (key === "resultados") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores

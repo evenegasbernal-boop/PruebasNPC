@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memoria de Trabajo Visoespacial BANFE-3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: hoja de registro clínica — 4 niveles a la izquierda, resultados y análisis a la derecha (se apilan en móvil) */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#18232e; --muted:#5b6876; --line:#d6dde4;
+  --accent:#1f5f8b; --accent-soft:#e3eef6;
+  --ok:#1d6b4a; --ok-soft:#dcf1e6; --warn:#8a5a00; --warn-soft:#fbefd6; --bad:#a8322a; --bad-soft:#f8e1de;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11171d; --surface:#18212a; --ink:#e4eaf0; --muted:#97a5b3; --line:#2b3743;
+  --accent:#6fb0dd; --accent-soft:#1c3346;
+  --ok:#6fd3a2; --ok-soft:#173628; --warn:#e7b55a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1f1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171d; --surface:#18212a; --ink:#e4eaf0; --muted:#97a5b3; --line:#2b3743;
+  --accent:#6fb0dd; --accent-soft:#1c3346;
+  --ok:#6fd3a2; --ok-soft:#173628; --warn:#e7b55a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1f1c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0;font-weight:700;letter-spacing:-.01em}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.meta label{display:flex;flex-direction:column;gap:2px;font-size:.75rem;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],input[type=date],input[type=password],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.saved{font-size:.75rem;color:var(--ok);font-weight:600;padding-bottom:9px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}}
+.trials{display:grid;gap:14px}
+.trial{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px}
+.thead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.tnum{font-family:var(--mono);font-weight:600;font-size:.85rem;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:3px 8px}
+.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:5px}
+.preds{display:flex;flex-wrap:wrap;gap:5px}
+.pb{font:inherit;font-family:var(--mono);font-weight:600;width:38px;height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;cursor:pointer}
+.pb.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.words{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+@media (max-width:640px){.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wb{font:inherit;font-weight:600;padding:10px 4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;position:relative}
+.wb:hover{border-color:var(--accent)}
+.wb.said{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.wb .ord{display:block;font-family:var(--mono);font-size:.7rem;font-weight:600;min-height:1em;opacity:.9}
+.intr{display:flex;gap:6px;flex-wrap:wrap}
+.intr input{flex:1 1 180px}
+.btn{font:inherit;font-weight:600;font-size:.86rem;border-radius:7px;padding:8px 12px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--surface)}
+.btn.ghost{background:var(--surface);color:var(--accent)}
+.btn.danger{border-color:var(--bad);background:var(--surface);color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.seq{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:center}
+.si{display:inline-flex;align-items:center;gap:4px;font-size:.84rem;border-radius:999px;padding:3px 4px 3px 9px;border:1px solid var(--line);background:var(--bg)}
+.si b{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.si.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.si.p{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.si.i{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.si small{font-size:.68rem;font-weight:700;text-transform:uppercase}
+.si button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0 5px;font-size:1rem;line-height:1}
+.empty{font-size:.82rem;color:var(--muted)}
+.tfoot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.tfoot b{font-family:var(--mono)}
+.linkbtn{font:inherit;font-size:.8rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline}
+.hint{font-size:.82rem;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.hint b{color:var(--ink)}
+aside{position:sticky;top:12px;display:grid;gap:14px}
+@media (max-width:960px){aside{position:static}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}
+.panel h2{font-size:.95rem;margin:0;font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.86rem}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+td{font-family:var(--mono)} td:first-child{font-family:var(--sans)}
+.neg{color:var(--bad)} .pos{color:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.88rem}
+.kv span:nth-child(even){font-family:var(--mono);font-weight:600;text-align:right}
+.aimsg{font-size:.82rem;color:var(--muted);min-height:1.2em}
+.aimsg.err{color:var(--bad)}
+textarea{width:100%;min-height:170px;font-family:var(--sans);font-size:.86rem;line-height:1.5;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px}
+details summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--accent)}
+.filebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filebtns .btn{width:100%}
+.note{font-size:.78rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 10px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem}
+.words{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+@media (max-width:640px){.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.target{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.88rem;background:var(--bg);border-radius:8px;padding:8px 10px}
+.target b{font-family:var(--mono);color:var(--accent);margin-right:2px}
+.tri{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.tri.off .lbl{opacity:.6}
+.trhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn.ok{background:var(--ok);border-color:var(--ok);padding:6px 14px}
+.lock{font-size:.82rem;color:var(--muted);font-style:italic}
+.body{display:grid;gap:8px}
+.others{display:flex;flex-wrap:wrap;gap:5px}
+.ob{font:inherit;font-size:.8rem;border:1px dashed var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.ob:hover{border-color:var(--bad);color:var(--bad)}
+.ob.said{border-style:solid;border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.si.o{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.si.s{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.si.p{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.status{font-weight:600;border-radius:5px;padding:2px 8px;font-size:.78rem}
+.st-ok{background:var(--ok-soft);color:var(--ok)}.st-bad{background:var(--bad-soft);color:var(--bad)}.st-idle{background:var(--bg);color:var(--muted)}
+.ovl{display:inline-flex;align-items:center;gap:4px;font-size:.84rem}
+.ovl input{width:56px;padding:4px 6px;font-family:var(--mono)}
+.ovl input.man{border-color:var(--warn);background:var(--warn-soft)}
+.score{display:flex;align-items:baseline;gap:8px}
+.score .big{font-family:var(--mono);font-size:2.6rem;font-weight:600;line-height:1;color:var(--accent)}
+.score .of{color:var(--muted);font-size:.85rem}
+td.stc{font-family:var(--sans);font-size:.76rem;text-align:left}
+.cfg{display:grid;gap:6px;margin-top:8px}
+#prov{justify-self:start}
+#prov button{font:inherit;font-size:.85rem;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 12px;cursor:pointer}
+#prov button+button{border-left:1px solid var(--line)}
+#prov button.on{background:var(--accent-soft);color:var(--accent)}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">BANFE-3 · Subprueba 14 · Lámina · Sin límite de tiempo</div>
+      <h1>Memoria de trabajo visoespacial</h1>
+    </div>
+    <div class="meta">
+      <label for="pname">Paciente<input id="pname" type="text" placeholder="Nombre o iniciales"></label>
+      <label for="page">Edad<input id="page" type="number" min="5" max="99" style="width:72px"></label>
+      <label for="pesc">Escolaridad (años)<input id="pesc" type="number" min="0" max="30" style="width:90px"></label>
+      <label>Sexo<span class="seg" id="psex"><button type="button" data-s="F">F</button><button type="button" data-s="M">M</button></span></label>
+      <label for="pdate">Fecha<input id="pdate" type="date"></label>
+      <span class="saved" id="saved" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="hint">
+        Si la persona señala bien toda la secuencia, pulsa <b>Correcto</b> y pasa al siguiente nivel. Si se equivoca, toca las figuras <b>en el orden en que las señaló</b>: primero están las de la secuencia y abajo las demás figuras de la lámina. El ensayo 2 se abre solo cuando el ensayo 1 falla, y la prueba se suspende si falla los dos. Los errores se calculan solos; si no estás de acuerdo con una cifra, cámbiala.
+      </div>
+      <div class="trials" id="levels"></div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>Resultados</h2>
+        <div class="score"><span class="big" id="smax">0</span><span class="of">/ 4 secuencia máxima</span></div>
+        <table>
+          <thead><tr><th>Nivel</th><th>Sust.</th><th>Pers.</th><th>Orden</th><th>Estado</th></tr></thead>
+          <tbody id="rtab"></tbody>
+        </table>
+        <div class="kv" id="kv"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Interpretación</h2>
+        <button class="btn" id="aibtn">Generar interpretación</button>
+        <div class="aimsg" id="aimsg">Al terminar la prueba, pulsa el botón. Se redacta el párrafo para el reporte.</div>
+        <textarea id="analysis" placeholder="Aquí aparecerá la interpretación. Puedes editarlo antes de copiarlo."></textarea>
+        <button class="btn ghost" id="copyA">Copiar interpretación</button>
+        <details id="gem">
+          <summary>Configuración</summary>
+          <div class="cfg">
+            <span class="note">Servicio</span>
+            <span class="seg" id="prov"><button type="button" data-p="gemini">Gemini</button><button type="button" data-p="openai">ChatGPT</button></span>
+            <label for="gkey" class="note">Clave de API de Gemini (aistudio.google.com/apikey)</label>
+            <input id="gkey" type="password" autocomplete="off" placeholder="AIza…">
+            <label for="okey" class="note">Clave de API de ChatGPT (platform.openai.com/api-keys)</label>
+            <input id="okey" type="password" autocomplete="off" placeholder="sk-…">
+            <span class="note" id="mnote"></span>
+            <span class="note">Se usa siempre el modelo más reciente del servicio elegido. Si falla y tienes la otra clave, se usa el otro servicio. Las claves se guardan solo en este navegador.</span>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>Guardar y descargar</h2>
+        <div class="filebtns">
+          <button class="btn ghost" id="jsave">Guardar avance (.json)</button>
+          <button class="btn ghost" id="jload">Cargar avance</button>
+          <button class="btn" id="pdfbtn">Descargar PDF</button>
+          <button class="btn" id="docbtn">Descargar Word</button>
+        </div>
+        <input type="file" id="jfile" accept=".json,application/json" hidden>
+        <div class="aimsg" id="fmsg">El avance se guarda solo en este navegador mientras llenas.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Datos para el reporte</h2>
+        <textarea id="out" readonly style="min-height:150px;font-family:var(--mono);font-size:.76rem"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="copy">Copiar datos</button>
+          <span id="resetzone"><button class="btn danger" id="reset">Borrar todo</button></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const LEVELS=[
+  ["Casa","Pantalón","Martillo","Cinturón"],
+  ["Mano","Avión","Mesa","Calceta","Manzana"],
+  ["Hormiga","Guitarra","Ardilla","Foco","Plátano","Hacha"],
+  ["Foco","Pez","Pluma","Casa","Bicicleta","Cinturón","Calceta"]];
+const ALL=[...new Set(LEVELS.flat())];
+const KEY="banfe-mtv-v1";
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+const blankT=()=>({seq:[],ov:{}});
+const fresh=()=>({name:"",age:"",esc:"",sex:"",date:new Date().toISOString().slice(0,10),lv:LEVELS.map(()=>[blankT(),blankT()]),analysis:""});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.lv)&&d.lv.length===4)S=Object.assign(fresh(),d)}catch(e){}
+function save(){const el=document.getElementById("saved");try{localStorage.setItem(KEY,JSON.stringify(S));el.textContent="✓ Guardado automáticamente "+new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}catch(e){el.style.color="var(--bad)";el.textContent="Sin autoguardado: usa Guardar avance"}}
+function esc(t){return String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+// ---------- calificación ----------
+// Por ensayo: sustitución = figura que no pertenece a la secuencia (primera vez);
+// perseveración = figura señalada más de una vez en el ensayo (correcta o sustitución);
+// error de orden = figura de la secuencia señalada en una posición que no le corresponde.
+function scoreTrial(target,seq){
+  // La posición se cuenta sin las perseveraciones, para que una repetición no desplace al resto de la secuencia.
+  const seen=new Set();let s=0,p=0,o=0,slot=0;
+  const items=seq.map((it,k)=>{
+    const lab=it.f||it.o, key=norm(lab), pos=k+1;
+    if(seen.has(key)){p++;return{label:lab,pos,cls:"p"}}
+    seen.add(key);const at=slot++;
+    const ti=target.findIndex(x=>norm(x)===key);
+    if(ti<0){s++;return{label:lab,pos,cls:"s"}}
+    if(ti!==at){o++;return{label:lab,pos,cls:"o",should:ti+1}}
+    return{label:lab,pos,cls:"ok"};
+  });
+  const correct=seq.length===target.length&&items.every(x=>x.cls==="ok");
+  return{items,s,p,o,correct,done:seq.length>0};
+}
+function compute(){
+  let stop=false,max=0;
+  const L=LEVELS.map((target,li)=>{
+    const tr=S.lv[li].map(t=>{const r=scoreTrial(target,t.seq);
+      const ov=t.ov||{};r.auto={s:r.s,p:r.p,o:r.o};["s","p","o"].forEach(k=>{if(Number.isInteger(ov[k]))r[k]=ov[k]});r.manual=["s","p","o"].some(k=>Number.isInteger(ov[k]));return r});
+    const lv={n:li+1,target,tr,avail:!stop,status:""};
+    if(stop){lv.status="no aplica";lv.use=[false,false];return lv}
+    const [a,b]=tr;
+    lv.use=[true,a.done&&!a.correct];
+    if(a.correct){lv.status="aprobado (ensayo 1)";max=li+1}
+    else if(a.done&&b.correct){lv.status="aprobado (ensayo 2)";max=li+1}
+    else if(a.done&&b.done){lv.status="falló ambos: se suspende";stop=true}
+    else lv.status="en curso";
+    lv.s=0;lv.p=0;lv.o=0;tr.forEach((r,k)=>{if(lv.use[k]&&r.done){lv.s+=r.s;lv.p+=r.p;lv.o+=r.o}});
+    return lv;
+  });
+  L.forEach(l=>{if(l.s==null){l.s=0;l.p=0;l.o=0}});
+  const tot=k=>L.reduce((a,l)=>a+(l.avail?l[k]:0),0);
+  return{L,max,S:tot("s"),P:tot("p"),O:tot("o"),done:L.some(l=>l.tr[0].done),ended:stop||L[3].status.startsWith("aprobado")};
+}
+
+// ---------- interfaz ----------
+const LV=document.getElementById("levels");
+function buildLevels(){
+  LV.innerHTML=LEVELS.map((target,li)=>`<div class="trial level" data-l="${li}">
+    <div class="thead"><span class="tnum">Nivel ${li+1} · ${target.length} figuras</span><span class="lstat" id="ls${li}"></span></div>
+    <div class="target">${target.map((f,k)=>`<span><b>${k+1}</b> ${f}</span>`).join("")}</div>
+    ${[0,1].map(ti=>`<div class="tri" data-l="${li}" data-t="${ti}" id="tr${li}_${ti}">
+      <div class="trhead"><span class="lbl" style="margin:0">Ensayo ${ti+1}</span>
+        <span class="acts"><button type="button" class="btn ok" data-act="ok">Correcto</button><button type="button" class="linkbtn" data-act="undo">Deshacer</button> · <button type="button" class="linkbtn" data-act="clear">Limpiar</button></span></div>
+      <div class="lock" hidden></div>
+      <div class="body">
+        <div class="words">${target.map(f=>`<button type="button" class="wb" data-f="${f}">${f}<span class="ord"></span></button>`).join("")}</div>
+        <div class="lbl" style="margin-top:8px">Otras figuras de la lámina (sustitución)</div>
+        <div class="others">${ALL.filter(f=>!target.includes(f)).map(f=>`<button type="button" class="ob" data-f="${f}">${f}</button>`).join("")}</div>
+        <div class="intr"><input type="text" id="ot${li}_${ti}" placeholder="Otra figura que no está en la lista" aria-label="Otra figura nivel ${li+1} ensayo ${ti+1}"><button type="button" class="btn ghost" data-act="other">Agregar</button></div>
+        <div class="seq" id="sq${li}_${ti}"></div>
+        <div class="tfoot" id="tf${li}_${ti}"></div>
+      </div>
+    </div>`).join("")}
+  </div>`).join("");
+}
+LV.addEventListener("click",e=>{
+  const box=e.target.closest(".tri");if(!box)return;const li=+box.dataset.l,ti=+box.dataset.t,t=S.lv[li][ti];
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.f){t.seq.push({f:b.dataset.f})}
+  else if(b.dataset.act==="ok"){t.seq=LEVELS[li].map(f=>({f}));t.ov={}}
+  else if(b.dataset.act==="undo"){t.seq.pop()}
+  else if(b.dataset.act==="clear"){S.lv[li][ti]=blankT()}
+  else if(b.dataset.act==="other"){addOther(li,ti);return}
+  else if(b.dataset.rm!==undefined){t.seq.splice(+b.dataset.rm,1)}
+  else if(b.dataset.auto!==undefined){t.ov={}}
+  else return;
+  update();
+});
+LV.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id&&e.target.id.startsWith("ot")){e.preventDefault();const [li,ti]=e.target.id.slice(2).split("_").map(Number);addOther(li,ti)}});
+LV.addEventListener("change",e=>{const k=e.target.dataset.ov;if(!k)return;const box=e.target.closest(".tri");const t=S.lv[+box.dataset.l][+box.dataset.t];t.ov=t.ov||{};
+  const v=parseInt(e.target.value,10);if(Number.isInteger(v)&&v>=0)t.ov[k]=v;else delete t.ov[k];update()});
+function addOther(li,ti){const inp=document.getElementById(`ot${li}_${ti}`),v=inp.value.trim();if(!v)return;
+  const m=ALL.find(x=>norm(x)===norm(v));S.lv[li][ti].seq.push(m?{f:m}:{o:v.slice(0,40)});inp.value="";update();inp.focus()}
+const CLS={ok:"",o:"orden",s:"sust.",p:"pers."};
+function update(){
+  const R=compute();
+  R.L.forEach((l,li)=>{
+    document.getElementById("ls"+li).innerHTML=`<span class="status ${l.status.startsWith("aprobado")?"st-ok":l.status.startsWith("falló")?"st-bad":"st-idle"}">${l.status==="en curso"&&!l.tr[0].done?"Pendiente":l.status[0].toUpperCase()+l.status.slice(1)}</span>`;
+    l.tr.forEach((r,ti)=>{
+      const box=document.getElementById(`tr${li}_${ti}`),lock=box.querySelector(".lock"),body=box.querySelector(".body"),acts=box.querySelector(".acts");
+      let msg="";
+      if(!l.avail)msg="No se aplica: la prueba se suspendió en un nivel anterior.";
+      else if(ti===1&&l.tr[0].correct)msg="No se aplica: acertó en el ensayo 1.";
+      else if(ti===1&&!l.tr[0].done)msg="Se abre solo si falla el ensayo 1.";
+      else if(li>0&&!R.L[li-1].status.startsWith("aprobado")&&ti===0)msg="Se abre al aprobar el nivel anterior.";
+      lock.hidden=!msg;lock.textContent=msg;body.hidden=!!msg;acts.hidden=!!msg;box.classList.toggle("off",!!msg);
+      box.querySelectorAll(".wb").forEach(bt=>{const ps=r.items.filter(x=>x.label===bt.dataset.f).map(x=>x.pos);bt.classList.toggle("said",ps.length>0);bt.querySelector(".ord").textContent=ps.join(", ")});
+      box.querySelectorAll(".ob").forEach(bt=>bt.classList.toggle("said",r.items.some(x=>x.label===bt.dataset.f)));
+      document.getElementById(`sq${li}_${ti}`).innerHTML=r.items.length?r.items.map((x,k)=>`<span class="si ${x.cls}"><b>${x.pos}</b>${esc(x.label)}${CLS[x.cls]?` <small>${CLS[x.cls]}${x.should?" (va "+x.should+"°)":""}</small>`:""}<button type="button" data-rm="${k}" aria-label="Quitar">×</button></span>`).join(""):`<span class="empty">Aún no señala figuras.</span>`;
+      const num=(k,lab)=>`<label class="ovl">${lab} <input type="number" min="0" max="20" data-ov="${k}" value="${r[k]}" class="${Number.isInteger((S.lv[li][ti].ov||{})[k])?"man":""}"></label>`;
+      document.getElementById(`tf${li}_${ti}`).innerHTML=r.done?`<span class="status ${r.correct?"st-ok":"st-bad"}">${r.correct?"Correcto":"Incorrecto"}</span>${num("s","Sust.")}${num("p","Pers.")}${num("o","Orden")}${r.manual?`<button type="button" class="linkbtn" data-auto="1">Volver al cálculo automático</button>`:""}`:"";
+    });
+  });
+  document.getElementById("smax").textContent=R.max;
+  document.getElementById("rtab").innerHTML=R.L.map(l=>`<tr><td>${l.n}</td><td>${l.avail&&l.tr[0].done?l.s:""}</td><td>${l.avail&&l.tr[0].done?l.p:""}</td><td>${l.avail&&l.tr[0].done?l.o:""}</td><td class="stc">${l.avail?(l.status==="en curso"?(l.tr[0].done?"en curso":""):l.status.replace(/: se suspende/,"")):"no aplica"}</td></tr>`).join("");
+  document.getElementById("kv").innerHTML=[["Secuencia máxima (máximo 4)",R.max],["Total sustituciones",R.S],["Total perseveraciones",R.P],["Total errores de orden",R.O]].map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("");
+  document.getElementById("out").value=dataText(R);
+  document.getElementById("analysis").value=S.analysis||"";
+  document.querySelectorAll("#psex button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sex));
+  save();
+}
+function trialLine(l,r,ti){return `Nivel ${l.n}, ensayo ${ti+1}: ${r.correct?"correcto":"incorrecto"} · señaló: ${r.items.map(x=>x.label+(x.cls==="o"?` (orden, va ${x.should}°)`:x.cls==="s"?" (sustitución)":x.cls==="p"?" (perseveración)":"")).join(", ")} · sust. ${r.s}, pers. ${r.p}, orden ${r.o}${r.manual?" (ajuste manual)":""}`}
+function usedTrials(R){return R.L.flatMap(l=>l.tr.map((r,ti)=>({l,r,ti})).filter(x=>x.l.avail&&x.l.use[x.ti]&&x.r.done))}
+function dataText(R){
+  const L=["BANFE-3 · 14. Memoria de trabajo visoespacial"];
+  if(S.name)L.push("Paciente: "+S.name);if(S.age)L.push("Edad: "+S.age+" años");if(S.esc)L.push("Escolaridad: "+S.esc+" años");if(S.date)L.push("Fecha: "+S.date);
+  L.push("");usedTrials(R).forEach(x=>L.push(trialLine(x.l,x.r,x.ti)));
+  L.push("",`Secuencia máxima: ${R.max} / 4`,`Total sustituciones: ${R.S}`,`Total perseveraciones: ${R.P}`,`Total errores de orden: ${R.O}`);
+  return L.join("\n");
+}
+["name","age","esc","date"].forEach(k=>{const el=document.getElementById("p"+k);el.value=S[k]||"";el.addEventListener("input",()=>{S[k]=el.value;update()})});
+document.getElementById("psex").addEventListener("click",e=>{const s=e.target.dataset.s;if(!s)return;S.sex=S.sex===s?"":s;update()});
+document.getElementById("analysis").addEventListener("input",e=>{S.analysis=e.target.value;save()});
+function copyFrom(id,btn,label){const t=document.getElementById(id);const done=()=>{btn.textContent="Copiado";setTimeout(()=>btn.textContent=label,1600)};
+  try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();document.execCommand("copy");done()})}catch(err){t.select();document.execCommand("copy");done()}}
+document.getElementById("copy").addEventListener("click",e=>copyFrom("out",e.currentTarget,"Copiar datos"));
+document.getElementById("copyA").addEventListener("click",e=>copyFrom("analysis",e.currentTarget,"Copiar interpretación"));
+const RZ=document.getElementById("resetzone");
+RZ.addEventListener("click",e=>{
+  if(e.target.id==="reset")RZ.innerHTML=`<span class="confirm">¿Borrar todos los niveles y los datos? <button class="btn danger" id="yes">Sí, borrar</button><button class="btn ghost" id="no">Cancelar</button></span>`;
+  else if(e.target.id==="yes"){S=fresh();["name","age","esc","date"].forEach(k=>document.getElementById("p"+k).value=S[k]);update();RZ.innerHTML=`<button class="btn danger" id="reset">Borrar todo</button>`}
+  else if(e.target.id==="no")RZ.innerHTML=`<button class="btn danger" id="reset">Borrar todo</button>`;
+});
+function buildPrompt(R){
+  const who=S.sex==="F"?"la paciente":S.sex==="M"?"el paciente":"la persona evaluada";
+  return `Eres neuropsicólogo clínico. Redacta la interpretación de la subprueba "Memoria de trabajo visoespacial" (señalamiento autodirigido de secuencias) de la BANFE-3 para un reporte neuropsicológico en español.
+
+Sobre la prueba (manual): evalúa la memoria de trabajo visoespacial para una secuencia específica de figuras. El evaluador señala figuras de una lámina en un orden preciso y la persona debe señalarlas en el mismo orden, sin hablar. Hay 4 niveles de 4, 5, 6 y 7 figuras, con dos ensayos por nivel; el segundo ensayo solo se aplica si falla el primero, y la prueba se suspende si falla ambos. Errores de orden: señalar una figura de la secuencia en un orden que no le corresponde. Errores de sustitución: señalar una figura que no pertenece a la secuencia. Perseveraciones: señalar una figura más de una vez en un ensayo. Secuencia máxima: nivel máximo señalado correctamente (máximo 4).
+
+Secuencias originales: ${LEVELS.map((t,i)=>`Nivel ${i+1}: ${t.join(", ")}`).join("; ")}.
+
+Datos de ${who}${S.age?`, ${S.age} años`:""}${S.esc?`, ${S.esc} años de escolaridad`:""}:
+${usedTrials(R).map(x=>trialLine(x.l,x.r,x.ti)).join("\n")||"Sin ensayos registrados."}
+Estado por nivel: ${R.L.map(l=>`nivel ${l.n} ${l.avail?l.status:"no aplicado"}`).join("; ")}.
+Totales: secuencia máxima ${R.max}/4; sustituciones ${R.S}; perseveraciones ${R.P}; errores de orden ${R.O}.
+
+Analiza: (1) la amplitud o capacidad de la memoria de trabajo visoespacial según la secuencia máxima y en qué nivel empezó a fallar; (2) el tipo de errores (orden, sustitución, perseveración) y lo que sugieren sobre el mantenimiento del orden serial, la precisión del registro visoespacial y el control inhibitorio; (3) si se beneficia del segundo ensayo; (4) en qué parte de la secuencia ocurren los errores (inicio, medio o final) solo si los datos lo muestran.
+
+Reglas: escribe en tercera persona refiriéndote a ${who}; 1 o 2 párrafos breves en prosa clínica, listos para pegar en el reporte; sin títulos, viñetas, negritas ni markdown; menciona las cifras clave; no inventes puntuaciones normalizadas, percentiles ni clasificaciones normativas, y no des diagnósticos; no uses guiones largos. No menciones inteligencia artificial, modelos de lenguaje ni herramientas usadas; no digas que el texto es provisional, preliminar o que debe revisarse o validarse; no agregues notas, advertencias ni descargos. Responde solo con el texto.`;
+}
+
+// ---------- Gemini ----------
+// ---------- Servicio de redacción (Gemini o ChatGPT, modelo más reciente) ----------
+const $=id=>document.getElementById(id);
+const AIB=$("aibtn"),AIM=$("aimsg"),GK=$("gkey"),OK=$("okey"),MN=$("mnote"),PV=$("prov");
+const GAPI="https://generativelanguage.googleapis.com/v1beta/",OAPI="https://api.openai.com/v1/";
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}}
+GK.value=ls("banfe-gemini-key");OK.value=ls("banfe-openai-key");
+let PROV=ls("banfe-provider")||(OK.value&&!GK.value?"openai":"gemini");
+const keyOf=p=>(p==="gemini"?GK:OK).value.trim();
+const NAME={gemini:"Gemini",openai:"ChatGPT"};
+function paintProv(){PV.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===PROV))}
+if(!GK.value&&!OK.value)$("gem").open=true;
+const MODELS={gemini:null,openai:null};
+function gver(n){const m=n.match(/^gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0}
+function grank(n){let r=gver(n)*100;if(/pro/.test(n))r+=8;else if(/flash/.test(n))r+=6;if(/lite/.test(n))r-=4;if(/preview|exp/.test(n))r-=2;return r}
+function over(n){const m=n.match(/^gpt-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0}
+function orank(n){let r=over(n)*100;if(/-mini/.test(n))r-=10;if(/-nano/.test(n))r-=20;return r}
+function httpErr(r,j){const e=new Error((j&&j.error&&(j.error.message||j.error))||("HTTP "+r.status));e.status=r.status;return e}
+async function listModels(p,force){
+  if(MODELS[p]&&!force)return MODELS[p];
+  const key=keyOf(p);if(!key)return [];
+  let list;
+  if(p==="gemini"){
+    const r=await fetch(GAPI+"models?pageSize=200",{headers:{"x-goog-api-key":key}});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw httpErr(r,j);
+    list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace(/^models\//,""))
+      .filter(n=>/^gemini-\d/.test(n)&&!/embed|tts|image|audio|live|robotics|computer|native|thinking-exp|learnlm|gemma/.test(n)).sort((a,b)=>grank(b)-grank(a));
+  }else{
+    const r=await fetch(OAPI+"models",{headers:{Authorization:"Bearer "+key}});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw httpErr(r,j);
+    const created={};(j.data||[]).forEach(m=>created[m.id]=m.created||0);
+    list=Object.keys(created).filter(id=>/^gpt-\d+(\.\d+)?(-mini|-nano)?$/.test(id)).sort((a,b)=>orank(b)-orank(a)||created[b]-created[a]);
+  }
+  MODELS[p]=list;return list;
+}
+async function checkKey(p){
+  if(!keyOf(p)){MN.textContent=`Falta la clave de ${NAME[p]}.`;return}
+  MN.textContent="Verificando la clave…";
+  try{const l=await listModels(p,true);MN.textContent=l.length?`Clave de ${NAME[p]} correcta. Modelo: ${l[0]}`:`La clave de ${NAME[p]} no tiene acceso a modelos de texto.`}
+  catch(e){MN.textContent=friendly(e).message}
+}
+PV.addEventListener("click",e=>{const p=e.target.dataset.p;if(!p)return;PROV=p;ls("banfe-provider",p);paintProv();checkKey(p)});
+GK.addEventListener("change",()=>{ls("banfe-gemini-key",GK.value.trim());MODELS.gemini=null;if(GK.value.trim()&&!OK.value.trim()){PROV="gemini";ls("banfe-provider",PROV);paintProv()}checkKey("gemini")});
+OK.addEventListener("change",()=>{ls("banfe-openai-key",OK.value.trim());MODELS.openai=null;if(OK.value.trim()&&!GK.value.trim()){PROV="openai";ls("banfe-provider",PROV);paintProv()}checkKey("openai")});
+paintProv();if(keyOf(PROV))checkKey(PROV);
+function openaiText(j){
+  if(typeof j.output_text==="string"&&j.output_text)return j.output_text;
+  return (j.output||[]).filter(o=>o.type==="message").flatMap(o=>o.content||[]).filter(c=>c.type==="output_text").map(c=>c.text||"").join("");
+}
+async function callModel(p,key,model,prompt,json){
+  if(p==="gemini"){
+    const cfg=json?{temperature:0.2,responseMimeType:"application/json"}:{temperature:0.4};
+    const r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:cfg})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw httpErr(r,j);
+    const t=((j.candidates||[])[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
+    if(!t){const e=new Error("No se recibió texto.");e.status=500;throw e}return t;
+  }
+  const H={"Content-Type":"application/json",Authorization:"Bearer "+key};
+  let r=await fetch(OAPI+"responses",{method:"POST",headers:H,body:JSON.stringify({model,input:prompt})});
+  let j=await r.json().catch(()=>({}));
+  if(r.ok){const t=openaiText(j).trim();if(t)return t}
+  else if(![400,404].includes(r.status))throw httpErr(r,j);
+  // respaldo: API de chat
+  r=await fetch(OAPI+"chat/completions",{method:"POST",headers:H,body:JSON.stringify({model,messages:[{role:"user",content:prompt}]})});
+  j=await r.json().catch(()=>({}));if(!r.ok)throw httpErr(r,j);
+  const t=(((j.choices||[])[0]||{}).message||{}).content||"";
+  if(!t.trim()){const e=new Error("No se recibió texto.");e.status=500;throw e}return t.trim();
+}
+function friendly(e){
+  if(!e)return new Error("No se pudo completar. Vuelve a pulsar.");
+  if(e.nokey)return e;
+  const m=String(e.message||"");
+  if(m==="Failed to fetch")return new Error("No hay conexión. Revisa tu internet.");
+  if(e.status===401||(e.status===400&&/API key/i.test(m))||(e.status===403&&/key|permission/i.test(m)))return new Error("La clave de API no es válida o no tiene permiso.");
+  if(e.status===429)return new Error(/quota|billing|insufficient|credit/i.test(m)?"La cuenta no tiene saldo o cupo disponible.":"Se alcanzó el límite de uso. Espera un minuto y vuelve a pulsar.");
+  return new Error("Error: "+m);
+}
+async function askAI(prompt,json){
+  const order=[PROV,PROV==="gemini"?"openai":"gemini"].filter(p=>keyOf(p));
+  if(!order.length){const e=new Error("Falta la clave de API (abre Configuración).");e.nokey=true;throw e}
+  let last;
+  for(const p of order){
+    ls(p==="gemini"?"banfe-gemini-key":"banfe-openai-key",keyOf(p));
+    let models;try{models=await listModels(p)}catch(e){last=e;continue}
+    if(!models.length){last=new Error("La clave no tiene acceso a modelos de texto.");continue}
+    for(const m of models.slice(0,4)){
+      try{const t=await callModel(p,keyOf(p),m,prompt,json);MN.textContent=`Último uso: ${NAME[p]} · ${m}`;return t}
+      catch(e){last=e;const msg=String(e.message||"");
+        if(e.status===401||(e.status===400&&/API key/i.test(msg))||(e.status===429&&/quota|billing|insufficient|credit/i.test(msg))||msg==="Failed to fetch")break;
+        AIM.textContent="Reintentando…"}
+    }
+  }
+  throw friendly(last);
+}
+AIB.addEventListener("click",async()=>{
+  const R=compute();AIM.className="aimsg";
+  if(!R.done){AIM.textContent="Primero registra al menos un ensayo.";return}
+  AIB.disabled=true;AIM.textContent="Redactando la interpretación…";
+  try{
+    const txt=await askAI(buildPrompt(R),false);
+    S.analysis=clean(txt);save();$("analysis").value=S.analysis;
+    AIM.textContent="Listo. Revisa el texto y pulsa Copiar interpretación.";
+  }catch(e){AIM.className="aimsg err";if(e.nokey)$("gem").open=true;AIM.textContent=e.message}
+  finally{AIB.disabled=false}
+});
+function clean(t){
+  const bad=/(inteligencia artificial|\bIA\b|\bAI\b|gemini|modelo de lenguaje|asistente virtual|provisional|preliminar|orientativ|^\s*(nota|advertencia|aviso|descargo)\s*:|generad[oa]s? (autom[aá]ticamente|por)|deb(e|en|er[aá]n?) (ser )?(revisad|validad|confirmad|corroborad|interpretad)|requiere (validaci[oó]n|revisi[oó]n|confirmaci[oó]n)|(revisi[oó]n|criterio|juicio) (cl[ií]nic[oa] )?(del|de un|por el|por un) (cl[ií]nico|profesional|especialista|evaluador)|no (sustituye|reemplaza))/i;
+  return String(t||"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"").replace(/—/g,", ")
+    .split(/\n/).map(par=>par.split(/(?<=[.!?])\s+/).filter(s=>!bad.test(s)).join(" ")).filter((x,i,a)=>x.trim()||(i>0&&a[i-1].trim())).join("\n").trim();
+}
+// ---------- Archivos ----------
+const FM=document.getElementById("fmsg");
+function fmsg(t,err){FM.className="aimsg"+(err?" err":"");FM.textContent=t}
+function baseName(){const n=(S.name||"paciente").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"_").replace(/^_|_$/g,"")||"paciente";return `BANFE_MemTrabajoVisoespacial_${n}_${S.date||""}`}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+document.getElementById("jsave").addEventListener("click",()=>{download(new Blob([JSON.stringify({app:"banfe-memoria-trabajo-visoespacial",version:1,guardado:new Date().toISOString(),...S},null,2)],{type:"application/json"}),baseName()+".json");fmsg("Avance guardado como "+baseName()+".json (revisa tu carpeta de Descargas).")});
+const JF=document.getElementById("jfile");
+document.getElementById("jload").addEventListener("click",()=>{JF.value="";JF.click()});
+JF.addEventListener("change",async()=>{const f=JF.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.lv)||d.lv.length!==4)throw 0;
+    const okInt=v=>Number.isInteger(v)&&v>=0&&v<=50;
+    S=Object.assign(fresh(),{name:d.name||"",age:d.age||"",esc:d.esc||"",sex:d.sex||"",date:d.date||"",analysis:d.analysis||"",
+      lv:d.lv.map(pair=>[0,1].map(i=>{const t=(pair||[])[i]||{};const ov={};["s","p","o"].forEach(k=>{if(okInt((t.ov||{})[k]))ov[k]=t.ov[k]});
+        return{seq:(t.seq||[]).filter(x=>x&&((x.f&&ALL.includes(x.f))||typeof x.o==="string")).map(x=>x.f?{f:x.f}:{o:String(x.o).slice(0,40)}),ov}}))});
+    ["name","age","esc","date"].forEach(k=>document.getElementById("p"+k).value=S[k]);update();fmsg("Avance cargado: "+f.name)}
+  catch(e){fmsg("Ese archivo no es un avance de Memoria de trabajo visoespacial.",true)}});
+
+function sheetData(){
+  const R=compute();
+  const lv=R.L.map(l=>({n:l.n,rows:l.target.map(f=>[f,...l.tr.map((r,ti)=>l.avail&&l.use[ti]&&r.done?r.items.filter(x=>x.label===f).map(x=>x.pos).join(", "):"")]),
+    s:l.avail&&l.tr[0].done?l.s:"",p:l.avail&&l.tr[0].done?l.p:"",o:l.avail&&l.tr[0].done?l.o:"",
+    notes:l.tr.flatMap((r,ti)=>l.avail&&l.use[ti]&&r.done?r.items.filter(x=>x.cls==="s"||x.cls==="p").map(x=>`Ens. ${ti+1}: ${x.label} (${x.cls==="s"?"sustitución":"perseveración"}, ${x.pos}°)`):[])}));
+  const detail=usedTrials(R).map(x=>`Nivel ${x.l.n}, ensayo ${x.ti+1} (${x.r.correct?"correcto":"incorrecto"}): ${x.r.items.map(y=>y.label).join(" → ")}${x.r.manual?" [ajuste manual de errores]":""}`);
+  return{R,lv,detail};
+}
+function sheetHTML(){
+  const D=sheetData(),R=D.R;
+  const head=`<div class="sh-h"><div><div class="sh-t">14. Memoria de trabajo visoespacial</div><div class="sh-s">BANFE-3</div></div><div class="sh-p"><span>Paciente: <b>${esc(S.name)||"______________"}</b></span><span>Edad: <b>${esc(S.age)||"___"}</b></span><span>Escolaridad: <b>${esc(S.esc)||"___"}</b></span><span>Fecha: <b>${esc(S.date)||"________"}</b></span></div></div>`;
+  const block=l=>`<div class="lvb"><table class="g"><tr><th class="l">Nivel ${l.n}</th><th>Ensayo 1</th><th>Ensayo 2</th></tr>${l.rows.map((r,k)=>`<tr><td class="l">${k+1}. ${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>
+    <table class="e"><tr><td>Sustituciones</td><td class="v">${l.s}</td></tr><tr><td>Perseveraciones</td><td class="v">${l.p}</td></tr><tr><td>Errores-orden</td><td class="v">${l.o}</td></tr></table>${l.notes.length?`<div class="nt">${l.notes.map(esc).join("<br>")}</div>`:""}</div>`;
+  return `<div class="shx"><style>
+.shx{width:700px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:12px;padding:4px 6px}
+.shx .sh-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:5px;margin-bottom:12px;gap:10px}
+.shx .sh-t{font-size:17px;font-weight:700}.shx .sh-s{font-size:11px;color:#444}.shx .sh-p{display:flex;gap:10px;font-size:11px;flex-wrap:wrap;justify-content:flex-end}
+.shx .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+.shx table{border-collapse:collapse;width:100%}
+.shx th,.shx td{border:1px solid #333;padding:3px 6px;text-align:center;color:#111;font-family:Arial,Helvetica,sans-serif;text-transform:none;letter-spacing:0;font-size:12px}
+.shx th{background:#e6e6e6;font-weight:700}.shx .l{text-align:left}
+.shx .e{margin-top:6px;width:70%}.shx .e td{text-align:left}.shx .e .v{text-align:center;width:50px;font-weight:700}
+.shx .nt{font-size:10.5px;color:#333;margin-top:4px}
+.shx .tot{margin-top:18px;width:60%}.shx .tot td{text-align:left}.shx .tot .v{text-align:center;width:60px;font-weight:700}
+.shx h3{font-size:13px;margin:16px 0 6px}.shx p{margin:3px 0;line-height:1.45}.shx .an{text-align:justify}
+</style>${head}<div class="grid">${D.lv.map(block).join("")}</div>
+<table class="tot"><tr><td>Secuencia máxima (máximo 4)</td><td class="v">${R.max}</td></tr><tr><td>Total sustituciones</td><td class="v">${R.S}</td></tr><tr><td>Total perseveraciones</td><td class="v">${R.P}</td></tr><tr><td>Total errores-orden</td><td class="v">${R.O}</td></tr></table>
+${D.detail.length?`<h3>Secuencias señaladas</h3>${D.detail.map(x=>`<p>${esc(x)}</p>`).join("")}`:""}
+${S.analysis?`<h3>Interpretación</h3>${S.analysis.split(/\n\s*\n|\n/).filter(Boolean).map(p=>`<p class="an">${esc(p)}</p>`).join("")}`:""}
+<p style="font-size:10px;color:#555;margin-top:10px">Los números indican el orden en que la persona señaló cada figura.</p></div>`;
+}
+function loadScript(src,glob){if(window[glob])return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=src;sc.onload=()=>window[glob]?ok():no();sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{throw new Error("No pude cargar la herramienta para generar el archivo. Revisa tu conexión a internet.")})}
+document.getElementById("pdfbtn").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;fmsg("Generando PDF…");
+  try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
+    await window.html2pdf().set({margin:[10,10,10,10],filename:baseName()+".pdf",image:{type:"jpeg",quality:0.97},html2canvas:{scale:2,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"},pagebreak:{mode:["css","avoid-all"]}}).from(sheetHTML(),"string").save();
+    fmsg("PDF descargado: "+baseName()+".pdf")}
+  catch(err){fmsg(err.message||"No se pudo generar el PDF.",true)}finally{b.disabled=false}
+});
+document.getElementById("docbtn").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;fmsg("Generando Word…");
+  try{
+    await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js","docx");
+    const X=window.docx,D=sheetData(),R=D.R,F="Arial";
+    const t=(text,o={})=>new X.TextRun({text:String(text),font:F,size:o.size||20,bold:o.bold,color:o.color});
+    const P=(runs,o={})=>new X.Paragraph({children:Array.isArray(runs)?runs:[runs],alignment:o.align,spacing:{before:o.before||0,after:o.after||0}});
+    const line={style:X.BorderStyle.SINGLE,size:6,color:"333333"},none={style:X.BorderStyle.NONE,size:0,color:"FFFFFF"};
+    const all={top:line,bottom:line,left:line,right:line},nob={top:none,bottom:none,left:none,right:none};
+    const C=(content,w,o={})=>new X.TableCell({children:Array.isArray(content)?content:[P(t(content,{bold:o.bold,size:o.size,color:o.color}),{align:o.left?X.AlignmentType.LEFT:X.AlignmentType.CENTER})],width:{size:w,type:X.WidthType.DXA},borders:o.borders||all,shading:o.shade?{fill:o.shade,type:X.ShadingType.CLEAR,color:"auto"}:undefined,margins:{top:30,bottom:30,left:90,right:90},verticalAlign:o.va||X.VerticalAlign.CENTER});
+    const TW=10440;
+    const header=new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:[3600,TW-3600],borders:X.TableBorders.NONE,rows:[new X.TableRow({children:[
+      C([P(t("14. Memoria de trabajo visoespacial",{bold:true,size:28})),P(t("BANFE-3",{size:18,color:"444444"}))],3600,{borders:{...nob,bottom:line}}),
+      C([P([t("Paciente: ",{size:18}),t(S.name||"______________",{bold:true,size:18}),t("   Edad: ",{size:18}),t(S.age||"___",{bold:true,size:18}),t("   Escolaridad: ",{size:18}),t(S.esc||"___",{bold:true,size:18}),t("   Fecha: ",{size:18}),t(S.date||"________",{bold:true,size:18})],{align:X.AlignmentType.RIGHT})],TW-3600,{borders:{...nob,bottom:line},va:X.VerticalAlign.BOTTOM})]})]});
+    // Tabla plana por pareja de niveles (sin tablas anidadas, para que Word y Google Docs la muestren igual).
+    const NW=2050,EW=1200,GW=TW-2*(NW+2*EW);
+    const blank=(w)=>C("",w,{borders:nob});
+    const pairTable=(a,b)=>{
+      const n=Math.max(a.rows.length,b.rows.length),rows=[];
+      const side=(l,k)=>{const r=l.rows[k];return r?[C(`${k+1}. ${r[0]}`,NW,{left:true}),C(r[1],EW),C(r[2],EW)]:[blank(NW),blank(EW),blank(EW)]};
+      const hd=l=>[C("Nivel "+l.n,NW,{bold:true,left:true,shade:"E6E6E6"}),C("Ensayo 1",EW,{bold:true,shade:"E6E6E6"}),C("Ensayo 2",EW,{bold:true,shade:"E6E6E6"})];
+      rows.push(new X.TableRow({children:[...hd(a),blank(GW),...hd(b)]}));
+      for(let k=0;k<n;k++)rows.push(new X.TableRow({children:[...side(a,k),blank(GW),...side(b,k)]}));
+      rows.push(new X.TableRow({children:[blank(NW),blank(EW),blank(EW),blank(GW),blank(NW),blank(EW),blank(EW)]}));
+      [["Sustituciones","s"],["Perseveraciones","p"],["Errores-orden","o"]].forEach(([lab,k])=>rows.push(new X.TableRow({children:[
+        C(lab,NW,{left:true}),C(a[k],EW,{bold:true}),blank(EW),blank(GW),C(lab,NW,{left:true}),C(b[k],EW,{bold:true}),blank(EW)]})));
+      const notes=[...a.notes.map(x=>`Nivel ${a.n}. ${x}`),...b.notes.map(x=>`Nivel ${b.n}. ${x}`)];
+      return [new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:[NW,EW,EW,GW,NW,EW,EW],rows}),...notes.map(x=>P(t(x,{size:16,color:"333333"}),{before:20})),P(t(""),{after:200})];
+    };
+    const grid=[...pairTable(D.lv[0],D.lv[1]),...pairTable(D.lv[2],D.lv[3])];
+    const tot=new X.Table({width:{size:5200,type:X.WidthType.DXA},columnWidths:[4200,1000],rows:[["Secuencia máxima (máximo 4)",R.max],["Total sustituciones",R.S],["Total perseveraciones",R.P],["Total errores-orden",R.O]].map(([k,v])=>new X.TableRow({children:[C(k,4200,{left:true}),C(v,1000,{bold:true})]}))});
+    const extra=[...(D.detail.length?[P(t("Secuencias señaladas",{bold:true,size:22}),{before:240,after:60}),...D.detail.map(s=>P(t(s,{size:18})))]:[]),
+      ...(S.analysis?[P(t("Interpretación",{bold:true,size:22}),{before:240,after:60}),...S.analysis.split(/\n\s*\n|\n/).filter(Boolean).map(p=>new X.Paragraph({children:[t(p)],alignment:X.AlignmentType.JUSTIFIED,spacing:{after:100,line:300}}))]:[]),
+      P(t("Los números indican el orden en que la persona señaló cada figura.",{size:16,color:"555555"}),{before:160})];
+    const doc=new X.Document({sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:800,bottom:800,left:900,right:900}}},children:[header,P(t(""),{after:160}),...grid,tot,...extra]}]});
+    download(await X.Packer.toBlob(doc),baseName()+".docx");fmsg("Word descargado: "+baseName()+".docx. También se puede abrir en Google Docs.");
+  }catch(err){console.error(err);fmsg(err&&err.message&&/conexión/.test(err.message)?err.message:"No se pudo generar el Word.",true)}finally{b.disabled=false}
+});
+buildLevels();update();
+</script>
+</body></html>

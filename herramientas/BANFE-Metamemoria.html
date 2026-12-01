@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metamemoria BANFE-3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: hoja de registro clínica — 5 ensayos a la izquierda, resultados y análisis a la derecha (se apilan en móvil) */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#18232e; --muted:#5b6876; --line:#d6dde4;
+  --accent:#1f5f8b; --accent-soft:#e3eef6;
+  --ok:#1d6b4a; --ok-soft:#dcf1e6; --warn:#8a5a00; --warn-soft:#fbefd6; --bad:#a8322a; --bad-soft:#f8e1de;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11171d; --surface:#18212a; --ink:#e4eaf0; --muted:#97a5b3; --line:#2b3743;
+  --accent:#6fb0dd; --accent-soft:#1c3346;
+  --ok:#6fd3a2; --ok-soft:#173628; --warn:#e7b55a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1f1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171d; --surface:#18212a; --ink:#e4eaf0; --muted:#97a5b3; --line:#2b3743;
+  --accent:#6fb0dd; --accent-soft:#1c3346;
+  --ok:#6fd3a2; --ok-soft:#173628; --warn:#e7b55a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1f1c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0;font-weight:700;letter-spacing:-.01em}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.meta label{display:flex;flex-direction:column;gap:2px;font-size:.75rem;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],input[type=date],input[type=password],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.saved{font-size:.75rem;color:var(--ok);font-weight:600;padding-bottom:9px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}}
+.trials{display:grid;gap:14px}
+.trial{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px}
+.thead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.tnum{font-family:var(--mono);font-weight:600;font-size:.85rem;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:3px 8px}
+.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:5px}
+.preds{display:flex;flex-wrap:wrap;gap:5px}
+.pb{font:inherit;font-family:var(--mono);font-weight:600;width:38px;height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;cursor:pointer}
+.pb.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.words{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+@media (max-width:640px){.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wb{font:inherit;font-weight:600;padding:10px 4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;position:relative}
+.wb:hover{border-color:var(--accent)}
+.wb.said{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.wb .ord{display:block;font-family:var(--mono);font-size:.7rem;font-weight:600;min-height:1em;opacity:.9}
+.intr{display:flex;gap:6px;flex-wrap:wrap}
+.intr input{flex:1 1 180px}
+.btn{font:inherit;font-weight:600;font-size:.86rem;border-radius:7px;padding:8px 12px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--surface)}
+.btn.ghost{background:var(--surface);color:var(--accent)}
+.btn.danger{border-color:var(--bad);background:var(--surface);color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.seq{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:center}
+.si{display:inline-flex;align-items:center;gap:4px;font-size:.84rem;border-radius:999px;padding:3px 4px 3px 9px;border:1px solid var(--line);background:var(--bg)}
+.si b{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.si.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.si.p{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.si.i{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.si small{font-size:.68rem;font-weight:700;text-transform:uppercase}
+.si button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0 5px;font-size:1rem;line-height:1}
+.empty{font-size:.82rem;color:var(--muted)}
+.tfoot{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.tfoot b{font-family:var(--mono)}
+.linkbtn{font:inherit;font-size:.8rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline}
+.hint{font-size:.82rem;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.hint b{color:var(--ink)}
+aside{position:sticky;top:12px;display:grid;gap:14px}
+@media (max-width:960px){aside{position:static}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}
+.panel h2{font-size:.95rem;margin:0;font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.86rem}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+td{font-family:var(--mono)} td:first-child{font-family:var(--sans)}
+.neg{color:var(--bad)} .pos{color:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.88rem}
+.kv span:nth-child(even){font-family:var(--mono);font-weight:600;text-align:right}
+.aimsg{font-size:.82rem;color:var(--muted);min-height:1.2em}
+.aimsg.err{color:var(--bad)}
+textarea{width:100%;min-height:170px;font-family:var(--sans);font-size:.86rem;line-height:1.5;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px}
+details summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--accent)}
+.filebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filebtns .btn{width:100%}
+.note{font-size:.78rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 10px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem}
+.cfg{display:grid;gap:6px;margin-top:8px}
+#prov{justify-self:start}
+#prov button{font:inherit;font-size:.85rem;font-weight:600;border:0;background:var(--surface);color:var(--muted);padding:6px 12px;cursor:pointer}
+#prov button+button{border-left:1px solid var(--line)}
+#prov button.on{background:var(--accent-soft);color:var(--accent)}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">BANFE-3 · Subprueba 13 · Sin límite de tiempo</div>
+      <h1>Metamemoria</h1>
+    </div>
+    <div class="meta">
+      <label for="pname">Paciente<input id="pname" type="text" placeholder="Nombre o iniciales"></label>
+      <label for="page">Edad<input id="page" type="number" min="5" max="99" style="width:72px"></label>
+      <label for="pesc">Escolaridad (años)<input id="pesc" type="number" min="0" max="30" style="width:90px"></label>
+      <label>Sexo<span class="seg" id="psex"><button type="button" data-s="F">F</button><button type="button" data-s="M">M</button></span></label>
+      <label for="pdate">Fecha<input id="pdate" type="date"></label>
+      <span class="saved" id="saved" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="hint">
+        En cada ensayo: toca la <b>predicción</b> (cuántas palabras cree que aprenderá) y luego toca las palabras <b>en el orden en que las dice</b>. Si repite una palabra, tócala otra vez (se marca como perseveración). Si dice una palabra que no es de la lista, escríbela en <b>Intrusión</b>. Todo lo demás se calcula solo.
+      </div>
+      <div class="trials" id="trials"></div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>Resultados</h2>
+        <table>
+          <thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+          <tbody id="rtab"></tbody>
+        </table>
+        <div class="kv" id="kv"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Interpretación</h2>
+        <button class="btn" id="aibtn">Generar interpretación</button>
+        <div class="aimsg" id="aimsg">Al terminar los 5 ensayos, pulsa el botón. Se redacta el párrafo para el reporte.</div>
+        <textarea id="analysis" placeholder="Aquí aparecerá la interpretación. Puedes editarlo antes de copiarlo."></textarea>
+        <button class="btn ghost" id="copyA">Copiar interpretación</button>
+        <details id="gem">
+          <summary>Configuración</summary>
+          <div class="cfg">
+            <span class="note">Servicio</span>
+            <span class="seg" id="prov"><button type="button" data-p="gemini">Gemini</button><button type="button" data-p="openai">ChatGPT</button></span>
+            <label for="gkey" class="note">Clave de API de Gemini (aistudio.google.com/apikey)</label>
+            <input id="gkey" type="password" autocomplete="off" placeholder="AIza…">
+            <label for="okey" class="note">Clave de API de ChatGPT (platform.openai.com/api-keys)</label>
+            <input id="okey" type="password" autocomplete="off" placeholder="sk-…">
+            <span class="note" id="mnote"></span>
+            <span class="note">Se usa siempre el modelo más reciente del servicio elegido. Si falla y tienes la otra clave, se usa el otro servicio. Las claves se guardan solo en este navegador.</span>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>Guardar y descargar</h2>
+        <div class="filebtns">
+          <button class="btn ghost" id="jsave">Guardar avance (.json)</button>
+          <button class="btn ghost" id="jload">Cargar avance</button>
+          <button class="btn" id="pdfbtn">Descargar PDF</button>
+          <button class="btn" id="docbtn">Descargar Word</button>
+        </div>
+        <input type="file" id="jfile" accept=".json,application/json" hidden>
+        <div class="aimsg" id="fmsg">El avance se guarda solo en este navegador mientras llenas.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Datos para el reporte</h2>
+        <textarea id="out" readonly style="min-height:150px;font-family:var(--mono);font-size:.76rem"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="copy">Copiar datos</button>
+          <span id="resetzone"><button class="btn danger" id="reset">Borrar todo</button></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const WORDS=["Pera","Tubo","Vaca","Bote","Goma","Lija","Mano","Arco","Carta"];
+const NT=5, KEY="banfe-metamemoria-v1";
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+const blankT=()=>({pred:null,seq:[]});
+const fresh=()=>({name:"",age:"",esc:"",sex:"",date:new Date().toISOString().slice(0,10),trials:Array.from({length:NT},blankT),analysis:""});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trials)&&d.trials.length===NT)S=Object.assign(fresh(),d)}catch(e){}
+function save(){const el=document.getElementById("saved");try{localStorage.setItem(KEY,JSON.stringify(S));el.textContent="✓ Guardado automáticamente "+new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}catch(e){el.style.color="var(--bad)";el.textContent="Sin autoguardado: usa Guardar avance"}}
+function esc(t){return String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+// ---------- cálculo ----------
+function compute(){
+  const seenI=new Set();
+  const T=S.trials.map((t,ti)=>{
+    const seen=new Set();let total=0,intr=0,pers=0;
+    const items=t.seq.map((it,k)=>{
+      let w=it.w; if(!w&&it.i){const m=WORDS.find(x=>norm(x)===norm(it.i));if(m)w=m}
+      if(w){if(seen.has(w)){pers++;return{label:w,cls:"p",pos:k+1}}seen.add(w);total++;return{label:w,cls:"ok",pos:k+1,w}}
+      const key=norm(it.i);
+      if(seenI.has(key)){pers++;return{label:it.i,cls:"p",pos:k+1,intr:true}}
+      seenI.add(key);intr++;return{label:it.i,cls:"i",pos:k+1,intr:true};
+    });
+    const err=t.pred==null?null:t.pred-total;
+    const positions={};items.forEach(x=>{const w=x.cls==="ok"||(x.cls==="p"&&!x.intr)?x.label:null;if(w)(positions[w]=positions[w]||[]).push(x.pos)});
+    return{n:ti+1,pred:t.pred,total,err,intr,pers,mentioned:t.seq.length,items,positions,started:t.pred!=null||t.seq.length>0};
+  });
+  const pos=T.reduce((s,t)=>s+(t.err>0?t.err:0),0),neg=T.reduce((s,t)=>s+(t.err<0?-t.err:0),0);
+  return{T,pos,neg,totErr:pos+neg,intr:T.reduce((s,t)=>s+t.intr,0),pers:T.reduce((s,t)=>s+t.pers,0),done:T.filter(t=>t.started).length};
+}
+const sgn=e=>e==null?"":e>0?"+"+e:String(e);
+
+// ---------- interfaz ----------
+const TR=document.getElementById("trials");
+function buildTrials(){
+  TR.innerHTML=S.trials.map((t,i)=>`<div class="trial" data-t="${i}">
+    <div class="thead"><span class="tnum">Ensayo ${i+1}</span><span><button class="linkbtn" data-undo="${i}">Deshacer última</button> · <button class="linkbtn" data-clear="${i}">Limpiar ensayo</button></span></div>
+    <div><div class="lbl">Predicción</div><div class="preds">${Array.from({length:10},(_,n)=>`<button type="button" class="pb" data-p="${n}">${n}</button>`).join("")}</div></div>
+    <div><div class="lbl">Palabras que dice (en orden)</div><div class="words">${WORDS.map(w=>`<button type="button" class="wb" data-w="${w}">${w}<span class="ord"></span></button>`).join("")}</div></div>
+    <div class="intr"><input type="text" id="in${i}" placeholder="Intrusión: palabra que no es de la lista" aria-label="Intrusión ensayo ${i+1}"><button type="button" class="btn ghost" data-addi="${i}">Agregar</button></div>
+    <div><div class="lbl">Secuencia</div><div class="seq" id="seq${i}"></div></div>
+    <div class="tfoot" id="tf${i}"></div>
+  </div>`).join("");
+}
+TR.addEventListener("click",e=>{
+  const card=e.target.closest(".trial");if(!card)return;const i=+card.dataset.t,t=S.trials[i];
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.p!==undefined){const n=+b.dataset.p;t.pred=t.pred===n?null:n}
+  else if(b.dataset.w){t.seq.push({w:b.dataset.w})}
+  else if(b.dataset.addi!==undefined){addIntr(i);return}
+  else if(b.dataset.undo!==undefined){t.seq.pop()}
+  else if(b.dataset.clear!==undefined){S.trials[i]=blankT()}
+  else if(b.dataset.rm!==undefined){t.seq.splice(+b.dataset.rm,1)}
+  else return;
+  update();
+});
+TR.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id&&e.target.id.startsWith("in")){e.preventDefault();addIntr(+e.target.id.slice(2))}});
+function addIntr(i){const inp=document.getElementById("in"+i),v=inp.value.trim();if(!v)return;S.trials[i].seq.push({i:v});inp.value="";update();inp.focus()}
+
+function update(){
+  const R=compute();
+  R.T.forEach((t,i)=>{
+    const card=TR.querySelector(`.trial[data-t="${i}"]`);
+    card.querySelectorAll(".pb").forEach(b=>b.classList.toggle("on",+b.dataset.p===S.trials[i].pred));
+    card.querySelectorAll(".wb").forEach(b=>{const p=t.positions[b.dataset.w];b.classList.toggle("said",!!p);b.querySelector(".ord").textContent=p?p.join(", "):""});
+    const sq=document.getElementById("seq"+i);
+    sq.innerHTML=t.items.length?t.items.map((x,k)=>`<span class="si ${x.cls}"><b>${x.pos}</b>${esc(x.label)}${x.cls==="p"?" <small>pers.</small>":x.cls==="i"?" <small>intr.</small>":""}<button type="button" data-rm="${k}" aria-label="Quitar">×</button></span>`).join(""):`<span class="empty">Aún no hay palabras.</span>`;
+    document.getElementById("tf"+i).innerHTML=`<span>Total: <b>${t.total}</b></span><span>Predicción: <b>${t.pred??"–"}</b></span><span>Error: <b class="${t.err>0?"pos":t.err<0?"neg":""}">${t.err==null?"–":sgn(t.err)}</b></span><span>Dichas: <b>${t.mentioned}</b></span>${t.intr?`<span>Intrusiones: <b>${t.intr}</b></span>`:""}${t.pers?`<span>Perseveraciones: <b>${t.pers}</b></span>`:""}`;
+  });
+  const row=(lbl,f)=>`<tr><td>${lbl}</td>${R.T.map(f).join("")}</tr>`;
+  document.getElementById("rtab").innerHTML=
+    row("Predicción",t=>`<td>${t.pred??""}</td>`)+row("Total",t=>`<td>${t.started?t.total:""}</td>`)+
+    row("Error",t=>`<td class="${t.err>0?"pos":t.err<0?"neg":""}">${sgn(t.err)}</td>`)+
+    row("Intrusiones",t=>`<td>${t.started?t.intr:""}</td>`)+row("Perseveraciones",t=>`<td>${t.started?t.pers:""}</td>`);
+  document.getElementById("kv").innerHTML=[["Intrusiones",R.intr],["Perseveraciones",R.pers],["Errores positivos (sobrestimación)",R.pos],["Errores negativos (subestimación)",R.neg],["Total de errores",R.totErr]].map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("");
+  document.getElementById("out").value=dataText(R);
+  document.getElementById("analysis").value=S.analysis||"";
+  document.querySelectorAll("#psex button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sex));
+  save();
+}
+function dataText(R){
+  const L=["BANFE-3 · 13. Metamemoria"];
+  if(S.name)L.push("Paciente: "+S.name);if(S.age)L.push("Edad: "+S.age+" años");if(S.esc)L.push("Escolaridad: "+S.esc+" años");if(S.date)L.push("Fecha: "+S.date);
+  L.push("");
+  R.T.forEach(t=>{if(!t.started)return;L.push(`Ensayo ${t.n}: predicción ${t.pred??"-"} · total ${t.total} · error ${t.err==null?"-":sgn(t.err)} · dijo: ${t.items.map(x=>x.label+(x.cls==="p"?" (pers.)":x.cls==="i"?" (intr.)":"")).join(", ")||"-"}`)});
+  L.push("");
+  L.push(`Intrusiones: ${R.intr}`,`Perseveraciones: ${R.pers}`,`Errores positivos: ${R.pos}`,`Errores negativos: ${R.neg}`,`Total de errores: ${R.totErr}`);
+  return L.join("\n");
+}
+
+["name","age","esc","date"].forEach(k=>{const el=document.getElementById("p"+k);el.value=S[k]||"";el.addEventListener("input",()=>{S[k]=el.value;update()})});
+document.getElementById("psex").addEventListener("click",e=>{const s=e.target.dataset.s;if(!s)return;S.sex=S.sex===s?"":s;update()});
+document.getElementById("analysis").addEventListener("input",e=>{S.analysis=e.target.value;save()});
+function copyFrom(id,btn,label){const t=document.getElementById(id);const done=()=>{btn.textContent="Copiado";setTimeout(()=>btn.textContent=label,1600)};
+  try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();document.execCommand("copy");done()})}catch(err){t.select();document.execCommand("copy");done()}}
+document.getElementById("copy").addEventListener("click",e=>copyFrom("out",e.currentTarget,"Copiar datos"));
+document.getElementById("copyA").addEventListener("click",e=>copyFrom("analysis",e.currentTarget,"Copiar interpretación"));
+const RZ=document.getElementById("resetzone");
+RZ.addEventListener("click",e=>{
+  if(e.target.id==="reset")RZ.innerHTML=`<span class="confirm">¿Borrar los 5 ensayos y los datos? <button class="btn danger" id="yes">Sí, borrar</button><button class="btn ghost" id="no">Cancelar</button></span>`;
+  else if(e.target.id==="yes"){S=fresh();["name","age","esc","date"].forEach(k=>document.getElementById("p"+k).value=S[k]);update();RZ.innerHTML=`<button class="btn danger" id="reset">Borrar todo</button>`}
+  else if(e.target.id==="no")RZ.innerHTML=`<button class="btn danger" id="reset">Borrar todo</button>`;
+});
+
+// ---------- Gemini ----------
+function buildPrompt(R){
+  const who=S.sex==="F"?"la paciente":S.sex==="M"?"el paciente":"la persona evaluada";
+  return `Eres neuropsicólogo clínico. Redacta la interpretación de la subprueba "Metamemoria" de la BANFE-3 (Batería Neuropsicológica de Funciones Ejecutivas y Lóbulos Frontales) para un reporte neuropsicológico en español.
+
+Sobre la prueba (manual): evalúa el monitoreo y control metacognitivo. Se lee una lista de 9 palabras bisilábicas (Pera, Tubo, Vaca, Bote, Goma, Lija, Mano, Arco, Carta) durante 5 ensayos. Antes de cada ensayo la persona predice cuántas palabras aprenderá; después del recuerdo se le dice cuántas logró. Error = predicción − palabras recordadas. Errores positivos = sobrestimación; errores negativos = subestimación. Intrusiones = palabras que no pertenecen a la lista. Perseveraciones = palabras repetidas en un mismo ensayo (una intrusión que reaparece en otros ensayos cuenta como perseveración). No se exige recordar en orden.
+
+Datos de ${who}${S.age?`, ${S.age} años`:""}${S.esc?`, ${S.esc} años de escolaridad`:""}:
+${R.T.map(t=>`Ensayo ${t.n}: predicción ${t.pred??"no registrada"}; recordó ${t.total}/9; error ${t.err==null?"no calculable":sgn(t.err)}; orden en que las dijo: ${t.items.map(x=>x.label+(x.cls==="p"?" [perseveración]":x.cls==="i"?" [intrusión]":"")).join(", ")||"ninguna"}`).join("\n")}
+Totales: errores positivos ${R.pos}; errores negativos ${R.neg}; total de errores ${R.totErr}; intrusiones ${R.intr}; perseveraciones ${R.pers}.
+
+Analiza: (1) la curva de aprendizaje a lo largo de los 5 ensayos; (2) la precisión del monitoreo metacognitivo (tendencia a sobrestimar o subestimar, magnitud del error); (3) el control metacognitivo: si ajusta sus predicciones con la retroalimentación del ensayo anterior; (4) intrusiones y perseveraciones; (5) la estrategia de recuerdo (por ejemplo, si sigue el orden serial de la lista, efectos de primacía o recencia) solo si los datos lo muestran.
+
+Reglas: escribe en tercera persona refiriéndote a ${who}; 2 párrafos breves en prosa clínica, listos para pegar en el reporte; sin títulos, viñetas, negritas ni markdown; menciona las cifras clave; no inventes puntuaciones normalizadas, percentiles ni clasificaciones normativas, y no des diagnósticos; no uses guiones largos. No menciones inteligencia artificial, modelos de lenguaje ni herramientas usadas; no digas que el texto es provisional, preliminar o que debe revisarse o validarse; no agregues notas, advertencias ni descargos. Responde solo con el texto.`;
+}
+// ---------- Servicio de redacción (Gemini o ChatGPT, modelo más reciente) ----------
+const $=id=>document.getElementById(id);
+const AIB=$("aibtn"),AIM=$("aimsg"),GK=$("gkey"),OK=$("okey"),MN=$("mnote"),PV=$("prov");
+const GAPI="https://generativelanguage.googleapis.com/v1beta/",OAPI="https://api.openai.com/v1/";
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}}
+GK.value=ls("banfe-gemini-key");OK.value=ls("banfe-openai-key");
+let PROV=ls("banfe-provider")||(OK.value&&!GK.value?"openai":"gemini");
+const keyOf=p=>(p==="gemini"?GK:OK).value.trim();
+const NAME={gemini:"Gemini",openai:"ChatGPT"};
+function paintProv(){PV.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===PROV))}
+if(!GK.value&&!OK.value)$("gem").open=true;
+const MODELS={gemini:null,openai:null};
+function gver(n){const m=n.match(/^gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0}
+function grank(n){let r=gver(n)*100;if(/pro/.test(n))r+=8;else if(/flash/.test(n))r+=6;if(/lite/.test(n))r-=4;if(/preview|exp/.test(n))r-=2;return r}
+function over(n){const m=n.match(/^gpt-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0}
+function orank(n){let r=over(n)*100;if(/-mini/.test(n))r-=10;if(/-nano/.test(n))r-=20;return r}
+function httpErr(r,j){const e=new Error((j&&j.error&&(j.error.message||j.error))||("HTTP "+r.status));e.status=r.status;return e}
+async function listModels(p,force){
+  if(MODELS[p]&&!force)return MODELS[p];
+  const key=keyOf(p);if(!key)return [];
+  let list;
+  if(p==="gemini"){
+    const r=await fetch(GAPI+"models?pageSize=200",{headers:{"x-goog-api-key":key}});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw httpErr(r,j);
+    list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace(/^models\//,""))
+      .filter(n=>/^gemini-\d/.test(n)&&!/embed|tts|image|audio|live|robotics|computer|native|thinking-exp|learnlm|gemma/.test(n)).sort((a,b)=>grank(b)-grank(a));
+  }else{
+    const r=await fetch(OAPI+"models",{headers:{Authorization:"Bearer "+key}});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw httpErr(r,j);
+    const created={};(j.data||[]).forEach(m=>created[m.id]=m.created||0);
+    list=Object.keys(created).filter(id=>/^gpt-\d+(\.\d+)?(-mini|-nano)?$/.test(id)).sort((a,b)=>orank(b)-orank(a)||created[b]-created[a]);
+  }
+  MODELS[p]=list;return list;
+}
+async function checkKey(p){
+  if(!keyOf(p)){MN.textContent=`Falta la clave de ${NAME[p]}.`;return}
+  MN.textContent="Verificando la clave…";
+  try{const l=await listModels(p,true);MN.textContent=l.length?`Clave de ${NAME[p]} correcta. Modelo: ${l[0]}`:`La clave de ${NAME[p]} no tiene acceso a modelos de texto.`}
+  catch(e){MN.textContent=friendly(e).message}
+}
+PV.addEventListener("click",e=>{const p=e.target.dataset.p;if(!p)return;PROV=p;ls("banfe-provider",p);paintProv();checkKey(p)});
+GK.addEventListener("change",()=>{ls("banfe-gemini-key",GK.value.trim());MODELS.gemini=null;if(GK.value.trim()&&!OK.value.trim()){PROV="gemini";ls("banfe-provider",PROV);paintProv()}checkKey("gemini")});
+OK.addEventListener("change",()=>{ls("banfe-openai-key",OK.value.trim());MODELS.openai=null;if(OK.value.trim()&&!GK.value.trim()){PROV="openai";ls("banfe-provider",PROV);paintProv()}checkKey("openai")});
+paintProv();if(keyOf(PROV))checkKey(PROV);
+function openaiText(j){
+  if(typeof j.output_text==="string"&&j.output_text)return j.output_text;
+  return (j.output||[]).filter(o=>o.type==="message").flatMap(o=>o.content||[]).filter(c=>c.type==="output_text").map(c=>c.text||"").join("");
+}
+async function callModel(p,key,model,prompt,json){
+  if(p==="gemini"){
+    const cfg=json?{temperature:0.2,responseMimeType:"application/json"}:{temperature:0.4};
+    const r=await fetch(`${GAPI}models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:cfg})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw httpErr(r,j);
+    const t=((j.candidates||[])[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
+    if(!t){const e=new Error("No se recibió texto.");e.status=500;throw e}return t;
+  }
+  const H={"Content-Type":"application/json",Authorization:"Bearer "+key};
+  let r=await fetch(OAPI+"responses",{method:"POST",headers:H,body:JSON.stringify({model,input:prompt})});
+  let j=await r.json().catch(()=>({}));
+  if(r.ok){const t=openaiText(j).trim();if(t)return t}
+  else if(![400,404].includes(r.status))throw httpErr(r,j);
+  // respaldo: API de chat
+  r=await fetch(OAPI+"chat/completions",{method:"POST",headers:H,body:JSON.stringify({model,messages:[{role:"user",content:prompt}]})});
+  j=await r.json().catch(()=>({}));if(!r.ok)throw httpErr(r,j);
+  const t=(((j.choices||[])[0]||{}).message||{}).content||"";
+  if(!t.trim()){const e=new Error("No se recibió texto.");e.status=500;throw e}return t.trim();
+}
+function friendly(e){
+  if(!e)return new Error("No se pudo completar. Vuelve a pulsar.");
+  if(e.nokey)return e;
+  const m=String(e.message||"");
+  if(m==="Failed to fetch")return new Error("No hay conexión. Revisa tu internet.");
+  if(e.status===401||(e.status===400&&/API key/i.test(m))||(e.status===403&&/key|permission/i.test(m)))return new Error("La clave de API no es válida o no tiene permiso.");
+  if(e.status===429)return new Error(/quota|billing|insufficient|credit/i.test(m)?"La cuenta no tiene saldo o cupo disponible.":"Se alcanzó el límite de uso. Espera un minuto y vuelve a pulsar.");
+  return new Error("Error: "+m);
+}
+async function askAI(prompt,json){
+  const order=[PROV,PROV==="gemini"?"openai":"gemini"].filter(p=>keyOf(p));
+  if(!order.length){const e=new Error("Falta la clave de API (abre Configuración).");e.nokey=true;throw e}
+  let last;
+  for(const p of order){
+    ls(p==="gemini"?"banfe-gemini-key":"banfe-openai-key",keyOf(p));
+    let models;try{models=await listModels(p)}catch(e){last=e;continue}
+    if(!models.length){last=new Error("La clave no tiene acceso a modelos de texto.");continue}
+    for(const m of models.slice(0,4)){
+      try{const t=await callModel(p,keyOf(p),m,prompt,json);MN.textContent=`Último uso: ${NAME[p]} · ${m}`;return t}
+      catch(e){last=e;const msg=String(e.message||"");
+        if(e.status===401||(e.status===400&&/API key/i.test(msg))||(e.status===429&&/quota|billing|insufficient|credit/i.test(msg))||msg==="Failed to fetch")break;
+        AIM.textContent="Reintentando…"}
+    }
+  }
+  throw friendly(last);
+}
+AIB.addEventListener("click",async()=>{
+  const R=compute();AIM.className="aimsg";
+  if(!R.done){AIM.textContent="Primero registra al menos un ensayo.";return}
+  AIB.disabled=true;AIM.textContent="Redactando la interpretación…";
+  try{
+    const txt=await askAI(buildPrompt(R),false);
+    S.analysis=clean(txt);save();$("analysis").value=S.analysis;
+    AIM.textContent="Listo. Revisa el texto y pulsa Copiar interpretación.";
+  }catch(e){AIM.className="aimsg err";if(e.nokey)$("gem").open=true;AIM.textContent=e.message}
+  finally{AIB.disabled=false}
+});
+function clean(t){
+  const bad=/(inteligencia artificial|\bIA\b|\bAI\b|gemini|modelo de lenguaje|asistente virtual|provisional|preliminar|orientativ|^\s*(nota|advertencia|aviso|descargo)\s*:|generad[oa]s? (autom[aá]ticamente|por)|deb(e|en|er[aá]n?) (ser )?(revisad|validad|confirmad|corroborad|interpretad)|requiere (validaci[oó]n|revisi[oó]n|confirmaci[oó]n)|(revisi[oó]n|criterio|juicio) (cl[ií]nic[oa] )?(del|de un|por el|por un) (cl[ií]nico|profesional|especialista|evaluador)|no (sustituye|reemplaza))/i;
+  return String(t||"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"").replace(/—/g,", ")
+    .split(/\n/).map(par=>par.split(/(?<=[.!?])\s+/).filter(s=>!bad.test(s)).join(" ")).filter((x,i,a)=>x.trim()||(i>0&&a[i-1].trim())).join("\n").trim();
+}
+// ---------- Archivos ----------
+const FM=document.getElementById("fmsg");
+function fmsg(t,err){FM.className="aimsg"+(err?" err":"");FM.textContent=t}
+function baseName(){const n=(S.name||"paciente").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"_").replace(/^_|_$/g,"")||"paciente";return `BANFE_Metamemoria_${n}_${S.date||""}`}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+document.getElementById("jsave").addEventListener("click",()=>{download(new Blob([JSON.stringify({app:"banfe-metamemoria",version:1,guardado:new Date().toISOString(),...S},null,2)],{type:"application/json"}),baseName()+".json");fmsg("Avance guardado como "+baseName()+".json (revisa tu carpeta de Descargas).")});
+const JF=document.getElementById("jfile");
+document.getElementById("jload").addEventListener("click",()=>{JF.value="";JF.click()});
+JF.addEventListener("change",async()=>{const f=JF.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.trials)||d.trials.length!==NT)throw 0;
+    S=Object.assign(fresh(),{name:d.name||"",age:d.age||"",esc:d.esc||"",sex:d.sex||"",date:d.date||"",analysis:d.analysis||"",
+      trials:d.trials.map(t=>({pred:Number.isInteger(t.pred)&&t.pred>=0&&t.pred<=9?t.pred:null,seq:(t.seq||[]).filter(x=>x&&((x.w&&WORDS.includes(x.w))||typeof x.i==="string")).map(x=>x.w?{w:x.w}:{i:String(x.i).slice(0,40)})}))});
+    ["name","age","esc","date"].forEach(k=>document.getElementById("p"+k).value=S[k]);update();fmsg("Avance cargado: "+f.name)}
+  catch(e){fmsg("Ese archivo no es un avance de Metamemoria.",true)}});
+
+function sheetHTML(){
+  const R=compute();
+  const head=`<div class="sh-h"><div><div class="sh-t">13. Metamemoria</div><div class="sh-s">BANFE-3</div></div><div class="sh-p"><span>Paciente: <b>${esc(S.name)||"______________"}</b></span><span>Edad: <b>${esc(S.age)||"___"}</b></span><span>Escolaridad: <b>${esc(S.esc)||"___"}</b></span><span>Fecha: <b>${esc(S.date)||"________"}</b></span></div></div>`;
+  const cellW=(t,w)=>(t.positions[w]||[]).join(", ");
+  const main=`<table class="sh-m"><tr><th class="l"></th>${R.T.map(t=>`<th>Ensayo ${t.n}</th>`).join("")}</tr>
+  <tr class="pred"><td class="l">Predicción</td>${R.T.map(t=>`<td>${t.pred??""}</td>`).join("")}</tr>
+  <tr><td class="l sub" colspan="6">Palabras (número = orden en que la dijo)</td></tr>
+  ${WORDS.map(w=>`<tr><td class="l">${w}</td>${R.T.map(t=>`<td>${cellW(t,w)}</td>`).join("")}</tr>`).join("")}
+  <tr class="tot"><td class="l">Total</td>${R.T.map(t=>`<td>${t.started?t.total:""}</td>`).join("")}</tr>
+  <tr class="tot"><td class="l">Error</td>${R.T.map(t=>`<td>${sgn(t.err)}</td>`).join("")}</tr></table>`;
+  const intrL=R.T.flatMap(t=>t.items.filter(x=>x.intr||x.cls==="p").map(x=>`Ensayo ${t.n}: ${esc(x.label)} (${x.cls==="i"?"intrusión":"perseveración"}, posición ${x.pos})`));
+  const totals=`<table class="sh-s2"><tr><td>Intrusiones</td><td class="v">${R.intr}</td><td>Perseveraciones</td><td class="v">${R.pers}</td></tr>
+  <tr><td>Errores positivos</td><td class="v">${R.pos}</td><td>Errores negativos</td><td class="v">${R.neg}</td></tr>
+  <tr><td colspan="2"></td><td><b>Total de errores</b></td><td class="v"><b>${R.totErr}</b></td></tr></table>`;
+  return `<div class="shx"><style>
+.shx{width:700px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:12px;padding:4px 6px}
+.shx .sh-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:5px;margin-bottom:12px}
+.shx .sh-t{font-size:18px;font-weight:700}.shx .sh-s{font-size:11px;color:#444}.shx .sh-p{display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap;justify-content:flex-end}
+.shx table{border-collapse:collapse;width:100%}
+.shx th,.shx td{border:1px solid #333;padding:4px 6px;text-align:center;color:#111;font-family:Arial,Helvetica,sans-serif;text-transform:none;letter-spacing:0;font-size:12px}
+.shx th{background:#e6e6e6;font-weight:700}.shx .l{text-align:left;width:150px}.shx .sub{background:#f3f3f3;font-size:10.5px;color:#444;text-align:left}
+.shx .pred td,.shx .tot td{font-weight:700;background:#fafafa}
+.shx .sh-s2{margin-top:14px}.shx .sh-s2 td{text-align:left}.shx .sh-s2 .v{text-align:center;width:70px;font-weight:700}
+.shx h3{font-size:13px;margin:16px 0 6px}.shx p{margin:3px 0;line-height:1.45}.shx .an{text-align:justify;font-size:12px}
+</style>${head}${main}${totals}
+${intrL.length?`<h3>Intrusiones y perseveraciones</h3>${intrL.map(x=>`<p>${x}</p>`).join("")}`:""}
+${S.analysis?`<h3>Interpretación</h3>${S.analysis.split(/\n\s*\n|\n/).filter(Boolean).map(p=>`<p class="an">${esc(p)}</p>`).join("")}`:""}</div>`;
+}
+function loadScript(src,glob){if(window[glob])return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement("script");sc.src=src;sc.onload=()=>window[glob]?ok():no();sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{throw new Error("No pude cargar la herramienta para generar el archivo. Revisa tu conexión a internet.")})}
+document.getElementById("pdfbtn").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;fmsg("Generando PDF…");
+  try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js","html2pdf");
+    await window.html2pdf().set({margin:[10,10,10,10],filename:baseName()+".pdf",image:{type:"jpeg",quality:0.97},html2canvas:{scale:2,backgroundColor:"#ffffff",scrollX:0,scrollY:0},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"},pagebreak:{mode:["css","avoid-all"]}}).from(sheetHTML(),"string").save();
+    fmsg("PDF descargado: "+baseName()+".pdf")}
+  catch(err){fmsg(err.message||"No se pudo generar el PDF.",true)}finally{b.disabled=false}
+});
+document.getElementById("docbtn").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;fmsg("Generando Word…");
+  try{
+    await loadScript("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js","docx");
+    const X=window.docx,R=compute(),F="Arial";
+    const t=(text,o={})=>new X.TextRun({text:String(text),font:F,size:o.size||20,bold:o.bold,color:o.color});
+    const P=(runs,o={})=>new X.Paragraph({children:Array.isArray(runs)?runs:[runs],alignment:o.align,spacing:{before:o.before||0,after:o.after||0,line:o.line}});
+    const line={style:X.BorderStyle.SINGLE,size:6,color:"333333"},none={style:X.BorderStyle.NONE,size:0,color:"FFFFFF"};
+    const all={top:line,bottom:line,left:line,right:line},nob={top:none,bottom:none,left:none,right:none};
+    const C=(content,w,o={})=>new X.TableCell({children:[P(t(content,{bold:o.bold,size:o.size,color:o.color}),{align:o.left?X.AlignmentType.LEFT:X.AlignmentType.CENTER})],width:{size:w,type:X.WidthType.DXA},columnSpan:o.span,borders:o.borders||all,shading:o.shade?{fill:o.shade,type:X.ShadingType.CLEAR,color:"auto"}:undefined,margins:{top:40,bottom:40,left:90,right:90},verticalAlign:X.VerticalAlign.CENTER});
+    const LW=2300,EW=1500,TW=LW+EW*5;
+    const header=new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:[3000,TW-3000],borders:X.TableBorders.NONE,rows:[new X.TableRow({children:[
+      new X.TableCell({children:[P(t("13. Metamemoria",{bold:true,size:34})),P(t("BANFE-3",{size:18,color:"444444"}))],width:{size:3000,type:X.WidthType.DXA},borders:{...nob,bottom:line}}),
+      new X.TableCell({children:[P([t("Paciente: ",{size:18}),t(S.name||"______________",{bold:true,size:18}),t("   Edad: ",{size:18}),t(S.age||"___",{bold:true,size:18}),t("   Escolaridad: ",{size:18}),t(S.esc||"___",{bold:true,size:18}),t("   Fecha: ",{size:18}),t(S.date||"________",{bold:true,size:18})],{align:X.AlignmentType.RIGHT})],width:{size:TW-3000,type:X.WidthType.DXA},borders:{...nob,bottom:line},verticalAlign:X.VerticalAlign.BOTTOM})]})]});
+    const rows=[new X.TableRow({children:[C("",LW,{shade:"E6E6E6"}),...R.T.map(x=>C("Ensayo "+x.n,EW,{bold:true,shade:"E6E6E6"}))]}),
+      new X.TableRow({children:[C("Predicción",LW,{left:true,bold:true,shade:"FAFAFA"}),...R.T.map(x=>C(x.pred??"",EW,{bold:true,shade:"FAFAFA"}))]}),
+      new X.TableRow({children:[C("Palabras (número = orden en que la dijo)",TW,{left:true,span:6,size:17,color:"444444",shade:"F3F3F3"})]}),
+      ...WORDS.map(w=>new X.TableRow({children:[C(w,LW,{left:true}),...R.T.map(x=>C((x.positions[w]||[]).join(", "),EW))]})),
+      new X.TableRow({children:[C("Total",LW,{left:true,bold:true,shade:"FAFAFA"}),...R.T.map(x=>C(x.started?x.total:"",EW,{bold:true,shade:"FAFAFA"}))]}),
+      new X.TableRow({children:[C("Error",LW,{left:true,bold:true,shade:"FAFAFA"}),...R.T.map(x=>C(sgn(x.err),EW,{bold:true,shade:"FAFAFA"}))]})];
+    const main=new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:[LW,EW,EW,EW,EW,EW],rows});
+    const A=3300,V=1500;
+    const tot=new X.Table({width:{size:TW,type:X.WidthType.DXA},columnWidths:[A,V,A,V+500],rows:[
+      new X.TableRow({children:[C("Intrusiones",A,{left:true}),C(R.intr,V,{bold:true}),C("Perseveraciones",A,{left:true}),C(R.pers,V+500,{bold:true})]}),
+      new X.TableRow({children:[C("Errores positivos",A,{left:true}),C(R.pos,V,{bold:true}),C("Errores negativos",A,{left:true}),C(R.neg,V+500,{bold:true})]}),
+      new X.TableRow({children:[C("",A,{borders:nob}),C("",V,{borders:{...nob,right:line}}),C("Total de errores",A,{left:true,bold:true}),C(R.totErr,V+500,{bold:true})]})]});
+    const intrL=R.T.flatMap(x=>x.items.filter(y=>y.intr||y.cls==="p").map(y=>`Ensayo ${x.n}: ${y.label} (${y.cls==="i"?"intrusión":"perseveración"}, posición ${y.pos})`));
+    const extra=[...(intrL.length?[P(t("Intrusiones y perseveraciones",{bold:true,size:22}),{before:240,after:60}),...intrL.map(s=>P(t(s,{size:19})))]:[]),
+      ...(S.analysis?[P(t("Interpretación",{bold:true,size:22}),{before:240,after:60}),...S.analysis.split(/\n\s*\n|\n/).filter(Boolean).map(p=>new X.Paragraph({children:[t(p)],alignment:X.AlignmentType.JUSTIFIED,spacing:{after:100,line:300}}))]:[])];
+    const doc=new X.Document({sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:900,bottom:900,left:900,right:900}}},children:[header,P(t(""),{after:160}),main,P(t(""),{after:160}),tot,...extra]}]});
+    download(await X.Packer.toBlob(doc),baseName()+".docx");fmsg("Word descargado: "+baseName()+".docx. También se puede abrir en Google Docs.");
+  }catch(err){console.error(err);fmsg(err&&err.message&&/conexión/.test(err.message)?err.message:"No se pudo generar el Word.",true)}finally{b.disabled=false}
+});
+
+buildTrials();update();
+</script>
+</body></html>

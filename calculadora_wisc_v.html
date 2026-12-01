@@ -98,6 +98,12 @@ section.block{margin-top:20px}
 .callout b{color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media (max-width:820px){.two{grid-template-columns:1fr}}
+.sw-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media (max-width:520px){.sw-sum{grid-template-columns:1fr}}
+.sw-card{border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4}
+.sw-card span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.sw-card.pos{background:color-mix(in srgb,var(--pos) 10%,transparent)} .sw-card.pos span{color:var(--pos)}
+.sw-card.neg{background:color-mix(in srgb,var(--neg) 10%,transparent)} .sw-card.neg span{color:var(--neg)}
 details.editor summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
 details.editor summary::-webkit-details-marker{display:none}
 details.editor summary .chev{transition:transform 200ms var(--ease-out);color:var(--ink-3)}
@@ -448,6 +454,81 @@ function divergingSVG(width, rows, opts){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" width="${width}" height="${H}" role="img" aria-label="${esc(opts.label||'')}">${s}</svg>`;
 }
 
+/* Fortalezas y debilidades en lenguaje llano: compara a la persona consigo misma */
+function swStatus(r){
+  const p = r.sig == null ? null : r.sig === 'NS' ? 1 : parseFloat(String(r.sig).replace(/[^\d.]/g, ''));
+  if (p == null) return {k:'na', word:'Sin dato', icon:'·', strength:'Puntuación editada: sin significación'};
+  if (p <= 0.05) return {k:r.diff > 0 ? 'pos' : 'neg', word:r.diff > 0 ? 'Fortaleza' : 'Debilidad', icon:r.diff > 0 ? '▲' : '▼', strength:p <= 0.01 ? 'Diferencia muy clara' : 'Diferencia clara'};
+  if (p <= 0.15) return {k:r.diff > 0 ? 'pos-soft' : 'neg-soft', word:'Tendencia', icon:r.diff > 0 ? '△' : '▽', strength:'Diferencia leve, interpretar con cautela'};
+  return {k:'ns', word:'Esperado', icon:'●', strength:'Dentro de lo esperado'};
+}
+function brText(br){
+  if (!br) return '';
+  const n = parseFloat(br.replace(/[^\d.]/g, ''));
+  if (isNaN(n)) return '';
+  return n <= 15 ? `Poco frecuente: ≤${n}% de los niños` : `Algo frecuente: ≤${n}% de los niños`;
+}
+function swSVG(width, rows, opts){
+  const P = palette();
+  rows = rows.filter(r => r.diff != null).slice().sort((a, b) => b.diff - a.diff);
+  if (!rows.length) return '';
+  const wide = width >= 680;
+  const col = st => ({pos:P.pos, neg:P.neg, 'pos-soft':P.pos, 'neg-soft':P.neg, ns:P.ns, na:P.ns})[st.k];
+  const statusW = wide ? 112 : 0, nameW = wide ? 210 : 0, annW = wide ? 196 : 0;
+  const x0 = wide ? statusW + nameW + 16 : 8, x1 = width - (wide ? annW + 16 : 8);
+  const maxAbs = Math.max(opts.min, ...rows.map(r => Math.abs(r.diff))) * 1.18;
+  const sx = v => x0 + (v + maxAbs) / (2 * maxAbs) * (x1 - x0);
+  const zx = sx(0);
+  const rowH = wide ? 54 : 84, top = 44;
+  let s = '';
+  // cabecera: qué significa cada lado
+  s += T(x0, 16, wide ? '◀ Más bajo que su promedio' : '◀ Más bajo', {size:11.5, w:600, fill:P.neg});
+  s += T(x1, 16, wide ? 'Más alto que su promedio ▶' : 'Más alto ▶', {size:11.5, w:600, fill:P.pos, anchor:'end'});
+  s += `<rect x="${zx - 66}" y="24" width="132" height="20" rx="10" fill="${P.ink}"/>` + T(zx, 34, `Su promedio · ${fmt1(opts.comp)}`, {size:11.5, w:600, fill:P.surface, anchor:'middle', dy:'.35em'});
+  rows.forEach((r, i) => {
+    const st = swStatus(r), c = col(st);
+    const y = top + 8 + i * rowH;
+    const strong = st.k === 'pos' || st.k === 'neg';
+    const soft = st.k.endsWith('soft');
+    const barY = wide ? y + rowH / 2 : y + 44;
+    if (strong) s += `<rect x="0" y="${y + 3}" width="${width}" height="${rowH - 6}" rx="10" fill="${c}" fill-opacity=".07"/>`;
+    // etiqueta de estado (palabra + icono, no solo color)
+    const pillW = wide ? 100 : 92, px = wide ? 6 : 8, py = wide ? barY - 12 : y + 8;
+    s += `<rect x="${px}" y="${py}" width="${pillW}" height="24" rx="12" fill="${c}" fill-opacity="${strong ? .16 : .12}"/>`;
+    s += T(px + 12, py + 12, `${st.icon}  ${st.word}`, {size:12, w:700, fill:strong || soft ? c : P.ink3, dy:'.35em'});
+    // nombre y puntuación
+    const nx = wide ? statusW + 8 : px + pillW + 10, ny = wide ? barY - 7 : py + 12;
+    const room = Math.floor((width - nx - 58) / 7.6);
+    s += T(nx, ny, wide || r.name.length <= room ? r.name : shortName(r.label), {size:13.5, w:600, fill:P.ink, dy:wide ? '0' : '.35em'});
+    if (wide) s += T(nx, ny + 16, `${r.label} · puntuación ${r.s1}`, {size:11.5, fill:P.ink3});
+    else s += T(width - 8, ny, (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '') + fmt1(Math.abs(r.diff)), {size:13, w:700, fill:strong ? c : P.ink3, anchor:'end', dy:'.35em'});
+    // barra desde su promedio
+    const x = sx(r.diff), bx = Math.min(zx, x), bw = Math.max(3, Math.abs(x - zx));
+    s += `<rect x="${x0}" y="${barY - 1}" width="${x1 - x0}" height="2" rx="1" fill="${P.line}"/>`;
+    s += `<rect class="bar" style="--d:${i*45}ms;transform-origin:${zx}px ${barY}px" x="${bx}" y="${barY - 8}" width="${bw}" height="16" rx="5" fill="${c}" fill-opacity="${strong ? .95 : soft ? .6 : .45}"/>`;
+    const dtxt = (r.diff > 0 ? '+' : r.diff < 0 ? '−' : '') + fmt1(Math.abs(r.diff));
+    if (wide) s += T(r.diff >= 0 ? x + 7 : x - 7, barY, dtxt, {size:12.5, w:700, fill:strong ? c : P.ink3, anchor:r.diff >= 0 ? 'start' : 'end', dy:'.35em'});
+    // explicación
+    const b = strong || soft ? brText(r.br) : ''; // la tasa base solo informa si la diferencia es real
+    if (wide){
+      s += T(width - 8, barY - (b ? 7 : 0), st.strength, {size:12, w:strong ? 600 : 400, fill:strong ? P.ink : P.ink3, anchor:'end', dy:b ? '0' : '.35em'});
+      if (b) s += T(width - 8, barY + 10, b, {size:11.5, fill:P.ink3, anchor:'end'});
+    } else {
+      s += T(8, y + 70, `${r.label} ${r.s1} · ${st.strength.replace(', interpretar con cautela', '')}` + (b && r.br ? ' · ' + r.br.replace(/\s/g, '') + ' de niños' : ''), {size:11, fill:strong ? P.ink2 : P.ink3});
+    }
+  });
+  const H = top + 8 + rows.length * rowH + 8;
+  s = `<line x1="${zx}" x2="${zx}" y1="44" y2="${H - 6}" stroke="${P.ink}" stroke-opacity=".55" stroke-width="1.5"/>` + s;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" width="${width}" height="${H}" role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
+}
+function swSummary(rows, what){
+  const st = rows.filter(r => r.diff != null).map(r => ({r, s:swStatus(r)}));
+  const pos = st.filter(x => x.s.k === 'pos').sort((a, b) => b.r.diff - a.r.diff).map(x => x.r.name);
+  const neg = st.filter(x => x.s.k === 'neg').sort((a, b) => a.r.diff - b.r.diff).map(x => x.r.name);
+  const list = a => a.length ? a.map(n => `<b>${esc(n)}</b>`).join(', ') : '<span class="muted">ninguna</span>';
+  return `<div class="sw-sum"><div class="sw-card pos"><span>▲ Fortalezas</span><div>${list(pos)}</div></div><div class="sw-card neg"><span>▼ Debilidades</span><div>${list(neg)}</div></div></div>`;
+}
+
 function bellSVG(width, score){
   const P = palette();
   const H = 150, pad = 8, base = H - 26;
@@ -562,7 +643,7 @@ function render(){
   // bloques
   charts.length = 0;
   const blocks = [];
-  const add = (id, title, desc, build, extra = '', note = '') => { charts.push({id, title, build}); blocks.push(`<section class="block card"><div class="block-head"><div><h2>${title}</h2>${desc ? `<p>${desc}</p>` : ''}</div><button class="btn ghost no-print" data-dl="${id}" type="button" aria-label="Descargar ${esc(title)} como PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PNG</button></div><div class="chart" id="${id}"></div>${extra}${note ? `<div class="note">${note}</div>` : ''}</section>`); };
+  const add = (id, title, desc, build, extra = '', note = '', before = '') => { charts.push({id, title, build}); blocks.push(`<section class="block card"><div class="block-head"><div><h2>${title}</h2>${desc ? `<p>${desc}</p>` : ''}</div><button class="btn ghost no-print" data-dl="${id}" type="button" aria-label="Descargar ${esc(title)} como PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PNG</button></div>${before}<div class="chart" id="${id}"></div>${extra}${note ? `<div class="note">${note}</div>` : ''}</section>`); };
 
   const idxRows = PRIMARY_IDX.map(k => ({code:k, name:IDX[k], short:SHORT[k], value:d.idx[k]?.std ?? null}));
   if (cit?.std != null || idxRows.some(r => r.value != null))
@@ -577,13 +658,13 @@ function render(){
 
   const sI = swRows(d, 'swIdx');
   if (sI.length)
-    add('chSwIdx', 'Fortalezas y debilidades · índices', `Diferencia de cada índice respecto a ${d.compIdx === 'CIT' ? 'el CI total' : 'la media de los índices primarios'} (${d.compIdx} = ${fmt1(sI.comp)}).`,
-      w => divergingSVG(w, sI, {min:15, leftLabel:'← Debilidad', rightLabel:'Fortaleza →', zeroLabel:d.compIdx || 'MIP', label:'Fortalezas y debilidades de índices'}), sigLegend(false));
+    add('chSwIdx', 'Fortalezas y debilidades · índices', `Compara cada índice con <b>el promedio del propio niño</b> (${d.compIdx} = ${fmt1(sI.comp)}), no con otros niños. Una fortaleza es un área claramente mejor que su propio nivel; una debilidad, claramente peor.`,
+      w => swSVG(w, sI, {min:12, comp:sI.comp, label:'Fortalezas y debilidades de índices'}), '', '', swSummary(sI));
 
   const sS = swRows(d, 'swSub');
   if (sS.length)
-    add('chSwSub', 'Fortalezas y debilidades · subpruebas', `Diferencia de cada subprueba primaria respecto a la media de las escalares (${d.compSub} = ${fmt1(sS.comp)}).`,
-      w => divergingSVG(w, sS, {min:4, leftLabel:'← Debilidad', rightLabel:'Fortaleza →', zeroLabel:d.compSub || 'MPEP', label:'Fortalezas y debilidades de subpruebas'}), sigLegend(false));
+    add('chSwSub', 'Fortalezas y debilidades · subpruebas', `Compara cada subprueba con el promedio de sus propias puntuaciones escalares (${d.compSub} = ${fmt1(sS.comp)}).`,
+      w => swSVG(w, sS, {min:3, comp:sS.comp, label:'Fortalezas y debilidades de subpruebas'}), '', '', swSummary(sS));
 
   const pI = pairRows(d, 'pairsIdx');
   if (pI.length)

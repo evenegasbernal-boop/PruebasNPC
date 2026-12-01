@@ -201,6 +201,11 @@
     .form-section-title { color: var(--navy2); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; font-weight: 600; }
     .form-label { font-size: .88rem; font-weight: 500; color: #4a5568; margin-bottom: 4px; }
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
+    .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
+    .editor-resultado img { max-width: 100%; height: auto; }
+    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -263,7 +268,7 @@
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
       <div class="d-flex align-items-center gap-2">
-        <span id="autosaveStatus" class="form-text-hint"></span>
+        <span id="autosaveStatus" class="form-text-hint" role="status"></span>
         <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
     </div>
@@ -283,6 +288,7 @@
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-antecedentes">Antecedentes</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -408,6 +414,31 @@
         </div>
 
         <!-- PESTAÑA 5: DIAGNÓSTICO -->
+        <div class="tab-pane fade" id="tab-resultados" role="tabpanel" aria-labelledby="pestanaResultados">
+          <p class="text-muted small mb-2" id="ayudaResultados">Pega texto, tablas o imágenes con Ctrl+V, o arrastra imágenes al área de edición.</p>
+          <div id="bloquesResultados" class="d-grid gap-3 mb-3"></div>
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="agregarBloqueResultado()">Agregar bloque</button>
+          <template id="plantillaBloqueResultado">
+            <div class="card p-3">
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="imagen">Insertar imagen</button>
+                <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple hidden>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="subir">Subir</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="bajar">Bajar</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-accion="eliminar">Eliminar</button>
+              </div>
+              <label class="form-label d-block">Título
+                <input type="text" class="form-control" placeholder="Aprendizaje de palabras (BNE)">
+              </label>
+              <div class="form-label mb-1">Contenido del bloque</div>
+              <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
+              <label class="form-label mb-0">Nota o interpretación (opcional)
+                <textarea class="form-control" rows="2"></textarea>
+              </label>
+            </div>
+          </template>
+        </div>
+
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
           <div class="mb-3"><label class="form-label">Síndrome Neuropsicológico</label><textarea class="form-control" rows="3" name="sindromeNeuro" placeholder="Dominios comprometidos, mecanismos subyacentes, correlación cuali-cuantitativa, curso evolutivo."></textarea></div>
@@ -694,6 +725,266 @@
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
+  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
+  const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
+  const insercionesResultados = new Set();
+
+  function sanearResultado(html, paraPegar = false) {
+    const origen = document.createElement("template");
+    origen.innerHTML = html;
+    const salida = document.createDocumentFragment();
+    let imagenOmitida = false;
+
+    function copiar(nodo, destino) {
+      if (nodo.nodeType === Node.TEXT_NODE) {
+        destino.append(nodo.textContent);
+        return;
+      }
+      if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
+      const tag = nodo.localName;
+      if (omitirResultado.has(tag)) return;
+      if (tag === "img") {
+        const src = nodo.getAttribute("src") || "";
+        if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
+          imagenOmitida = true;
+          return;
+        }
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        destino.append(img);
+        return;
+      }
+
+      // Los editores suelen usar div para representar cada línea.
+      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      let contenedor = destino;
+      if (etiquetasResultado.has(etiqueta)) {
+        contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        if (tag === "td" || tag === "th") {
+          if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
+          if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
+        }
+        destino.append(contenedor);
+      }
+      // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
+      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+        const formatos = [];
+        if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
+        if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
+        formatos.forEach(formato => {
+          const enfasis = document.createElement(formato);
+          contenedor.append(enfasis);
+          contenedor = enfasis;
+        });
+      }
+      nodo.childNodes.forEach(hijo => copiar(hijo, contenedor));
+    }
+
+    origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    return { salida, imagenOmitida };
+  }
+
+  function leerImagenResultado(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  async function reducirImagenResultado(img) {
+    const original = await leerImagenResultado(img.src);
+    const escala = Math.min(1, 1600 / original.naturalWidth, 1600 / original.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(original.naturalWidth * escala));
+    canvas.height = Math.max(1, Math.round(original.naturalHeight * escala));
+    const contexto = canvas.getContext("2d");
+    contexto.drawImage(original, 0, 0, canvas.width, canvas.height);
+    const png = canvas.toDataURL("image/png");
+    img.src = png;
+    if (png.length > 700000) {
+      contexto.globalCompositeOperation = "destination-over";
+      contexto.fillStyle = "#fff";
+      contexto.fillRect(0, 0, canvas.width, canvas.height);
+      const jpg = canvas.toDataURL("image/jpeg", 0.86);
+      if (jpg.length < png.length) img.src = jpg;
+    }
+  }
+
+  function insertarResultado(editor, html, texto, archivos, usarSeleccion) {
+    const { salida, imagenOmitida } = sanearResultado(html, true);
+    if (!salida.textContent.trim() && !salida.querySelector("table, img") && texto) {
+      const lineas = texto.split(/\r\n?|\n/);
+      salida.replaceChildren();
+      lineas.forEach((linea, i) => {
+        if (i) salida.append(document.createElement("br"));
+        salida.append(linea);
+      });
+    }
+    let rango;
+    const seleccion = window.getSelection();
+    if (usarSeleccion && seleccion.rangeCount && editor.contains(seleccion.getRangeAt(0).commonAncestorContainer)) {
+      rango = seleccion.getRangeAt(0).cloneRange();
+      if (salida.querySelector("p, ul, ol, table") && rango.startContainer !== editor) {
+        // Insertar después del bloque actual evita anidar tablas o párrafos dentro de un párrafo.
+        let bloque = rango.startContainer;
+        while (bloque.parentNode !== editor) bloque = bloque.parentNode;
+        rango.setEndAfter(bloque);
+        rango.collapse(false);
+      }
+    }
+    let falloImagen = imagenOmitida;
+    const tarea = (async () => {
+      async function convertirImagen(img) {
+        try {
+          await reducirImagenResultado(img);
+          return img;
+        } catch {
+          img.remove();
+          falloImagen = true;
+          return null;
+        }
+      }
+      await Promise.all([...salida.querySelectorAll("img")].map(convertirImagen));
+      const imagenesPegadas = new Set([...salida.querySelectorAll("img")].map(img => img.src));
+      // Excel y Word también ponen en el portapapeles una imagen de lo copiado:
+      // si ya llegó una tabla o texto, esa imagen sería un duplicado.
+      const traeContenido = salida.querySelector("table") || salida.textContent.trim();
+      const fotos = traeContenido && html ? [] : archivos.filter(archivo => /^image\/(png|jpeg)$/i.test(archivo.type));
+      const adjuntos = await Promise.all(fotos.map(async archivo => {
+        const url = URL.createObjectURL(archivo);
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Resultado gráfico";
+        try { return await convertirImagen(img); }
+        finally { URL.revokeObjectURL(url); }
+      }));
+      // El portapapeles puede ofrecer el mismo gráfico como HTML y como archivo.
+      adjuntos.forEach(img => {
+        if (!img || imagenesPegadas.has(img.src)) return;
+        salida.append(img);
+        imagenesPegadas.add(img.src);
+      });
+      if (!editor.isConnected) return;
+      if (salida.hasChildNodes()) {
+        if (!rango || !editor.contains(rango.commonAncestorContainer)) {
+          rango = document.createRange();
+          rango.selectNodeContents(editor);
+          rango.collapse(false);
+        }
+        const ultimo = salida.lastChild;
+        rango.deleteContents();
+        rango.insertNode(salida);
+        rango.setStartAfter(ultimo);
+        rango.collapse(true);
+        if (document.activeElement === editor) {
+          seleccion.removeAllRanges();
+          seleccion.addRange(rango);
+        }
+        programarAutoguardado();
+      }
+      if (falloImagen) avisar("Se omitieron imágenes externas o ilegibles. Puedes adjuntarlas como PNG o JPG.", "warning");
+    })();
+    insercionesResultados.add(tarea);
+    tarea.then(() => insercionesResultados.delete(tarea), () => insercionesResultados.delete(tarea));
+  }
+
+  function estadoBotonesResultados() {
+    const lista = document.getElementById("bloquesResultados");
+    [...lista.children].forEach((bloque, i) => {
+      bloque.querySelector('[data-accion="subir"]').disabled = i === 0;
+      bloque.querySelector('[data-accion="bajar"]').disabled = i === lista.children.length - 1;
+    });
+  }
+
+  function agregarBloqueResultado(datos) {
+    const bloque = document.getElementById("plantillaBloqueResultado").content.firstElementChild.cloneNode(true);
+    const titulo = bloque.querySelector('input[type="text"]');
+    const archivo = bloque.querySelector('input[type="file"]');
+    const editor = bloque.querySelector("[contenteditable]");
+    const nota = bloque.querySelector("textarea");
+    if (datos) {
+      titulo.value = typeof datos.titulo === "string" ? datos.titulo : "";
+      editor.append(sanearResultado(typeof datos.html === "string" ? datos.html : "").salida);
+      nota.value = typeof datos.nota === "string" ? datos.nota : "";
+    }
+
+    bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    archivo.addEventListener("change", evento => {
+      evento.stopPropagation();
+      insertarResultado(editor, "", "", [...archivo.files], false);
+      archivo.value = "";
+    });
+    editor.addEventListener("paste", evento => {
+      evento.preventDefault();
+      const datosPegados = evento.clipboardData;
+      insertarResultado(editor, datosPegados.getData("text/html"), datosPegados.getData("text/plain"), [...datosPegados.files], true);
+    });
+    editor.addEventListener("dragover", evento => evento.preventDefault());
+    editor.addEventListener("drop", evento => {
+      evento.preventDefault();
+      const datosSoltados = evento.dataTransfer;
+      insertarResultado(editor, datosSoltados.getData("text/html"), datosSoltados.getData("text/plain"), [...datosSoltados.files], false);
+    });
+
+    const lista = document.getElementById("bloquesResultados");
+    bloque.querySelector('[data-accion="subir"]').onclick = () => {
+      lista.insertBefore(bloque, bloque.previousElementSibling);
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    bloque.querySelector('[data-accion="bajar"]').onclick = () => {
+      lista.insertBefore(bloque.nextElementSibling, bloque);
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    bloque.querySelector('[data-accion="eliminar"]').onclick = () => {
+      bloque.remove();
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    lista.append(bloque);
+    estadoBotonesResultados();
+    if (!datos) {
+      titulo.focus();
+      programarAutoguardado();
+    }
+  }
+
+  function leerBloquesResultados() {
+    return [...document.getElementById("bloquesResultados").children].map(bloque => {
+      const editor = bloque.querySelector("[contenteditable]");
+      const limpio = document.createElement("div");
+      limpio.append(sanearResultado(editor.innerHTML).salida);
+      return {
+        titulo: bloque.querySelector('input[type="text"]').value,
+        html: limpio.innerHTML,
+        nota: bloque.querySelector("textarea").value
+      };
+    });
+  }
+
+  function aplicarBloquesResultados(datos) {
+    document.getElementById("bloquesResultados").replaceChildren();
+    if (Array.isArray(datos)) datos.filter(bloque => bloque && typeof bloque === "object").forEach(agregarBloqueResultado);
+  }
+
+  async function prepararResultadosWord(bloques) {
+    const resultados = await Promise.all(bloques.map(async ({ titulo, html, nota }) => {
+      const { salida } = sanearResultado(html);
+      const imagenes = new Map();
+      await Promise.all([...salida.querySelectorAll("img")].map(async img => {
+        try { imagenes.set(img, await leerImagenResultado(img.src)); }
+        catch { img.remove(); }
+      }));
+      return { titulo: titulo.trim(), nota: nota.trim(), salida, imagenes };
+    }));
+    return resultados.filter(({ titulo, nota, salida }) => titulo || nota || salida.textContent.trim() || salida.querySelector("img, table"));
+  }
+
   function obtenerDatos() {
     const formData = new FormData(document.getElementById("reporteForm"));
     const data = { poblacion: POBLACION };
@@ -702,6 +993,7 @@
       if (key.endsWith("[]")) { (data[key] = data[key] || []).push(value); }
       else data[key] = value;
     });
+    data.resultados = leerBloquesResultados();
     return data;
   }
 
@@ -711,7 +1003,9 @@
     document.querySelector("#tablaDSM tbody").innerHTML = "";
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
 
+    aplicarBloquesResultados(data.resultados);
     Object.keys(data).forEach(key => {
+      if (key === "resultados") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -730,7 +1024,8 @@
     return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "") || "Paciente";
   }
 
-  function guardarProgreso() {
+  async function guardarProgreso() {
+    await Promise.all(insercionesResultados);
     const data = obtenerDatos();
     descargarArchivo(JSON.stringify(data, null, 2), `reporte_avance_${nombreSeguro(data.pacienteNombre)}.json`, "application/json");
     avisar("Avance descargado.", "success");
@@ -775,7 +1070,9 @@
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ poblacion: POBLACION, fecha: new Date().toISOString(), data: obtenerDatos() }));
       document.getElementById("autosaveStatus").textContent = "Guardado automático " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
     } catch (e) {
-      document.getElementById("autosaveStatus").textContent = "Autoguardado no disponible — usa “Guardar avance”";
+      document.getElementById("autosaveStatus").textContent = e.name === "QuotaExceededError"
+        ? "Almacenamiento lleno. Usa «Guardar avance (JSON)» para conservar los cambios."
+        : "Autoguardado no disponible. Usa «Guardar avance (JSON)».";
     }
   }
   function revisarAutoguardado() {
@@ -851,7 +1148,9 @@
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Generando…`;
     try {
       const lib = await obtenerLibreriaDocx();
+      await Promise.all(insercionesResultados);
       const D = obtenerDatos();
+      D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasPerfilConfig, niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
       const blob = await lib.Packer.toBlob(doc);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
@@ -1235,6 +1534,169 @@
       cuerpo.push(sint);
     }
 
+    const numeracionResultados = [];
+    function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
+      const contenido = [];
+      let runs = [];
+      let opciones = parrafoInicial;
+
+      function cerrarParrafo(forzar = false) {
+        if (runs.length || forzar) {
+          // Con imágenes, el interlineado debe ser "auto": si queda fijo, LibreOffice y Google Docs las recortan.
+          const conImagen = runs.some(r => r instanceof ImageRun);
+          contenido.push(p(runs, { alignment: AlignmentType.LEFT, ...(conImagen ? { spacing: { before: 60, after: 120, line: 240, lineRule: "auto" } } : {}), ...opciones }));
+          opciones = nivel ? { indent: { left: 360 * nivel } } : {};
+          runs = [];
+        }
+      }
+
+      function convertir(nodo, estilo) {
+        if (nodo.nodeType === Node.TEXT_NODE) {
+          const texto = nodo.textContent.replace(/[\t\r\n ]+/g, " ");
+          if (texto.trim() || runs.length) runs.push(run(texto, estilo));
+          return;
+        }
+        switch (nodo.localName) {
+          case "br":
+            runs.push(new TextRun({ break: 1 }));
+            break;
+          case "img": {
+            const img = imagenes.get(nodo);
+            if (!img) break;
+            const escala = Math.min(1, ancho / 15 / img.naturalWidth, 870 / img.naturalHeight);
+            const [, tipo, datos] = /^data:image\/(png|jpeg);base64,(.+)$/i.exec(nodo.src);
+            runs.push(new ImageRun({
+              type: tipo.toLowerCase() === "jpeg" ? "jpg" : "png",
+              data: Uint8Array.from(atob(datos), c => c.charCodeAt(0)),
+              transformation: {
+                width: Math.max(1, Math.round(img.naturalWidth * escala)),
+                height: Math.max(1, Math.round(img.naturalHeight * escala))
+              }
+            }));
+            break;
+          }
+          case "table": {
+            cerrarParrafo(Boolean(opciones.numbering));
+            const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
+            if (tablaResultado) contenido.push(tablaResultado);
+            break;
+          }
+          case "ol":
+          case "ul": {
+            cerrarParrafo(Boolean(opciones.numbering));
+            const ordenada = nodo.localName === "ol";
+            const reference = "resultados-" + numeracionResultados.length;
+            numeracionResultados.push({ reference, levels: [{
+              level: 0, format: ordenada ? LevelFormat.DECIMAL : LevelFormat.BULLET,
+              text: ordenada ? "%1." : "•", alignment: AlignmentType.LEFT,
+              style: { paragraph: { indent: { left: 360 * (nivel + 1), hanging: 240 } } }
+            }] });
+            for (const item of nodo.children) {
+              if (item.localName !== "li") continue;
+              contenido.push(...contenidoResultadoWord(item, imagenes, ancho, estilo, nivel + 1, {
+                numbering: { reference, level: 0 }
+              }));
+            }
+            break;
+          }
+          case "p":
+            cerrarParrafo();
+            nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
+            cerrarParrafo(true);
+            break;
+          default: {
+            const enfasis = { ...estilo };
+            if (nodo.matches("b, strong")) enfasis.bold = true;
+            if (nodo.matches("i, em")) enfasis.italics = true;
+            nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
+          }
+        }
+      }
+
+      origen.childNodes.forEach(nodo => convertir(nodo, formato));
+      cerrarParrafo(Boolean(opciones.numbering));
+      return contenido;
+    }
+
+    function tablaResultadoWord(tablaHtml, imagenes, ancho) {
+      // Se reserva cada columna ocupada por celdas combinadas para mantener la cuadrícula.
+      const filas = [...tablaHtml.rows];
+      const cuadricula = filas.map(() => []);
+      filas.forEach((fila, y) => {
+        let x = 0;
+        for (const celdaHtml of fila.cells) {
+          const columnas = celdaHtml.colSpan;
+          while (cuadricula[y].slice(x, x + columnas).some(Boolean)) x++;
+          const hastaFinGrupo = fila.parentElement.rows.length - fila.sectionRowIndex;
+          const alto = Math.min(filas.length - y, hastaFinGrupo, celdaHtml.rowSpan || hastaFinGrupo);
+          for (let dy = 0; dy < alto; dy++) {
+            const celda = { celdaHtml, columnas, continuacion: dy > 0, combinada: alto > 1 };
+            for (let dx = 0; dx < columnas; dx++) cuadricula[y + dy][x + dx] = celda;
+          }
+          x += columnas;
+        }
+      });
+      const columnas = cuadricula.reduce((max, fila) => Math.max(max, fila.length), 0);
+      if (!columnas) return null;
+      // Ancho de cada columna según la longitud de su texto (las etiquetas largas no se parten letra por letra).
+      const pesos = Array(columnas).fill(4);
+      cuadricula.forEach(fila => fila.forEach((celda, x) => {
+        if (!celda || celda.columnas > 1 || celda.continuacion) return;
+        const palabras = celda.celdaHtml.textContent.trim().split(/\s+/);
+        const largo = Math.max(celda.celdaHtml.textContent.trim().length * 0.6, ...palabras.map(w => w.length * 1.3 + 1));
+        pesos[x] = Math.max(pesos[x], Math.min(28, largo));
+      }));
+      const minimo = Math.min(700, Math.floor(ancho / columnas));
+      const total = pesos.reduce((a, b) => a + b, 0);
+      const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
+      const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
+      if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      let repetirEncabezado = true;
+      const rows = cuadricula.map((fila, y) => {
+        const encabezado = filas[y].parentElement.localName === "thead" ||
+          (filas[y].cells.length > 0 && [...filas[y].cells].every(celda => celda.localName === "th"));
+        repetirEncabezado = repetirEncabezado && encabezado;
+        const celdas = [];
+        for (let x = 0; x < columnas;) {
+          const entrada = fila[x];
+          const span = entrada?.columnas || 1;
+          const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
+          const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
+          const children = entrada && !entrada.continuacion
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            : [];
+          celdas.push(new TableCell({
+            children: children.length ? children : [p([])],
+            columnSpan: span > 1 ? span : undefined,
+            verticalMerge: entrada?.combinada
+              ? (entrada.continuacion ? L.VerticalMergeType.CONTINUE : L.VerticalMergeType.RESTART)
+              : undefined,
+            width: { size: w, type: WidthType.DXA },
+            shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
+            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+          }));
+          x += span;
+        }
+        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+      });
+      const borde = linea();
+      return new Table({
+        rows, columnWidths: medidas,
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        layout: TableLayoutType.FIXED,
+        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+      });
+    }
+
+    if (D.resultadosWord.length) {
+      cuerpo.push(h1("Resultados de las pruebas aplicadas"));
+      for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
+        if (titulo) cuerpo.push(h2(titulo));
+        cuerpo.push(...contenidoResultadoWord(salida, imagenes));
+        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+      }
+    }
+
     // ================================================================
     //  6. INTEGRACIÓN DIAGNÓSTICA
     // ================================================================
@@ -1392,7 +1854,7 @@
             paragraph: { spacing: { before: 220, after: 80 }, keepNext: true, outlineLevel: 1 } }
         ]
       },
-      numbering: { config: [{ reference: "recs", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT,
+      numbering: { config: [...numeracionResultados, { reference: "recs", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT,
         style: { run: { bold: true, color: C.gold }, paragraph: { indent: { left: 400, hanging: 400 } } } }] }] },
       sections: [{
         properties: {
@@ -1439,6 +1901,11 @@
     .form-section-title { color: var(--navy2); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; font-weight: 600; }
     .form-label { font-size: .88rem; font-weight: 500; color: #4a5568; margin-bottom: 4px; }
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
+    .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
+    .editor-resultado img { max-width: 100%; height: auto; }
+    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -1504,7 +1971,7 @@
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
       <div class="d-flex align-items-center gap-2">
-        <span id="autosaveStatus" class="form-text-hint"></span>
+        <span id="autosaveStatus" class="form-text-hint" role="status"></span>
         <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
     </div>
@@ -1524,6 +1991,7 @@
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-antecedentes">Antecedentes</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -1658,6 +2126,31 @@
         </div>
 
         <!-- PESTAÑA 5: DIAGNÓSTICO -->
+        <div class="tab-pane fade" id="tab-resultados" role="tabpanel" aria-labelledby="pestanaResultados">
+          <p class="text-muted small mb-2" id="ayudaResultados">Pega texto, tablas o imágenes con Ctrl+V, o arrastra imágenes al área de edición.</p>
+          <div id="bloquesResultados" class="d-grid gap-3 mb-3"></div>
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="agregarBloqueResultado()">Agregar bloque</button>
+          <template id="plantillaBloqueResultado">
+            <div class="card p-3">
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="imagen">Insertar imagen</button>
+                <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple hidden>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="subir">Subir</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-accion="bajar">Bajar</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-accion="eliminar">Eliminar</button>
+              </div>
+              <label class="form-label d-block">Título
+                <input type="text" class="form-control" placeholder="Aprendizaje de palabras (BNE)">
+              </label>
+              <div class="form-label mb-1">Contenido del bloque</div>
+              <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
+              <label class="form-label mb-0">Nota o interpretación (opcional)
+                <textarea class="form-control" rows="2"></textarea>
+              </label>
+            </div>
+          </template>
+        </div>
+
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
           <div class="mb-3"><button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Proponer diagnóstico (IA)</button></div>
@@ -2022,6 +2515,266 @@
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
+  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
+  const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
+  const insercionesResultados = new Set();
+
+  function sanearResultado(html, paraPegar = false) {
+    const origen = document.createElement("template");
+    origen.innerHTML = html;
+    const salida = document.createDocumentFragment();
+    let imagenOmitida = false;
+
+    function copiar(nodo, destino) {
+      if (nodo.nodeType === Node.TEXT_NODE) {
+        destino.append(nodo.textContent);
+        return;
+      }
+      if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
+      const tag = nodo.localName;
+      if (omitirResultado.has(tag)) return;
+      if (tag === "img") {
+        const src = nodo.getAttribute("src") || "";
+        if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
+          imagenOmitida = true;
+          return;
+        }
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        destino.append(img);
+        return;
+      }
+
+      // Los editores suelen usar div para representar cada línea.
+      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      let contenedor = destino;
+      if (etiquetasResultado.has(etiqueta)) {
+        contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        if (tag === "td" || tag === "th") {
+          if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
+          if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
+        }
+        destino.append(contenedor);
+      }
+      // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
+      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+        const formatos = [];
+        if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
+        if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
+        formatos.forEach(formato => {
+          const enfasis = document.createElement(formato);
+          contenedor.append(enfasis);
+          contenedor = enfasis;
+        });
+      }
+      nodo.childNodes.forEach(hijo => copiar(hijo, contenedor));
+    }
+
+    origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    return { salida, imagenOmitida };
+  }
+
+  function leerImagenResultado(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  async function reducirImagenResultado(img) {
+    const original = await leerImagenResultado(img.src);
+    const escala = Math.min(1, 1600 / original.naturalWidth, 1600 / original.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(original.naturalWidth * escala));
+    canvas.height = Math.max(1, Math.round(original.naturalHeight * escala));
+    const contexto = canvas.getContext("2d");
+    contexto.drawImage(original, 0, 0, canvas.width, canvas.height);
+    const png = canvas.toDataURL("image/png");
+    img.src = png;
+    if (png.length > 700000) {
+      contexto.globalCompositeOperation = "destination-over";
+      contexto.fillStyle = "#fff";
+      contexto.fillRect(0, 0, canvas.width, canvas.height);
+      const jpg = canvas.toDataURL("image/jpeg", 0.86);
+      if (jpg.length < png.length) img.src = jpg;
+    }
+  }
+
+  function insertarResultado(editor, html, texto, archivos, usarSeleccion) {
+    const { salida, imagenOmitida } = sanearResultado(html, true);
+    if (!salida.textContent.trim() && !salida.querySelector("table, img") && texto) {
+      const lineas = texto.split(/\r\n?|\n/);
+      salida.replaceChildren();
+      lineas.forEach((linea, i) => {
+        if (i) salida.append(document.createElement("br"));
+        salida.append(linea);
+      });
+    }
+    let rango;
+    const seleccion = window.getSelection();
+    if (usarSeleccion && seleccion.rangeCount && editor.contains(seleccion.getRangeAt(0).commonAncestorContainer)) {
+      rango = seleccion.getRangeAt(0).cloneRange();
+      if (salida.querySelector("p, ul, ol, table") && rango.startContainer !== editor) {
+        // Insertar después del bloque actual evita anidar tablas o párrafos dentro de un párrafo.
+        let bloque = rango.startContainer;
+        while (bloque.parentNode !== editor) bloque = bloque.parentNode;
+        rango.setEndAfter(bloque);
+        rango.collapse(false);
+      }
+    }
+    let falloImagen = imagenOmitida;
+    const tarea = (async () => {
+      async function convertirImagen(img) {
+        try {
+          await reducirImagenResultado(img);
+          return img;
+        } catch {
+          img.remove();
+          falloImagen = true;
+          return null;
+        }
+      }
+      await Promise.all([...salida.querySelectorAll("img")].map(convertirImagen));
+      const imagenesPegadas = new Set([...salida.querySelectorAll("img")].map(img => img.src));
+      // Excel y Word también ponen en el portapapeles una imagen de lo copiado:
+      // si ya llegó una tabla o texto, esa imagen sería un duplicado.
+      const traeContenido = salida.querySelector("table") || salida.textContent.trim();
+      const fotos = traeContenido && html ? [] : archivos.filter(archivo => /^image\/(png|jpeg)$/i.test(archivo.type));
+      const adjuntos = await Promise.all(fotos.map(async archivo => {
+        const url = URL.createObjectURL(archivo);
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Resultado gráfico";
+        try { return await convertirImagen(img); }
+        finally { URL.revokeObjectURL(url); }
+      }));
+      // El portapapeles puede ofrecer el mismo gráfico como HTML y como archivo.
+      adjuntos.forEach(img => {
+        if (!img || imagenesPegadas.has(img.src)) return;
+        salida.append(img);
+        imagenesPegadas.add(img.src);
+      });
+      if (!editor.isConnected) return;
+      if (salida.hasChildNodes()) {
+        if (!rango || !editor.contains(rango.commonAncestorContainer)) {
+          rango = document.createRange();
+          rango.selectNodeContents(editor);
+          rango.collapse(false);
+        }
+        const ultimo = salida.lastChild;
+        rango.deleteContents();
+        rango.insertNode(salida);
+        rango.setStartAfter(ultimo);
+        rango.collapse(true);
+        if (document.activeElement === editor) {
+          seleccion.removeAllRanges();
+          seleccion.addRange(rango);
+        }
+        programarAutoguardado();
+      }
+      if (falloImagen) avisar("Se omitieron imágenes externas o ilegibles. Puedes adjuntarlas como PNG o JPG.", "warning");
+    })();
+    insercionesResultados.add(tarea);
+    tarea.then(() => insercionesResultados.delete(tarea), () => insercionesResultados.delete(tarea));
+  }
+
+  function estadoBotonesResultados() {
+    const lista = document.getElementById("bloquesResultados");
+    [...lista.children].forEach((bloque, i) => {
+      bloque.querySelector('[data-accion="subir"]').disabled = i === 0;
+      bloque.querySelector('[data-accion="bajar"]').disabled = i === lista.children.length - 1;
+    });
+  }
+
+  function agregarBloqueResultado(datos) {
+    const bloque = document.getElementById("plantillaBloqueResultado").content.firstElementChild.cloneNode(true);
+    const titulo = bloque.querySelector('input[type="text"]');
+    const archivo = bloque.querySelector('input[type="file"]');
+    const editor = bloque.querySelector("[contenteditable]");
+    const nota = bloque.querySelector("textarea");
+    if (datos) {
+      titulo.value = typeof datos.titulo === "string" ? datos.titulo : "";
+      editor.append(sanearResultado(typeof datos.html === "string" ? datos.html : "").salida);
+      nota.value = typeof datos.nota === "string" ? datos.nota : "";
+    }
+
+    bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    archivo.addEventListener("change", evento => {
+      evento.stopPropagation();
+      insertarResultado(editor, "", "", [...archivo.files], false);
+      archivo.value = "";
+    });
+    editor.addEventListener("paste", evento => {
+      evento.preventDefault();
+      const datosPegados = evento.clipboardData;
+      insertarResultado(editor, datosPegados.getData("text/html"), datosPegados.getData("text/plain"), [...datosPegados.files], true);
+    });
+    editor.addEventListener("dragover", evento => evento.preventDefault());
+    editor.addEventListener("drop", evento => {
+      evento.preventDefault();
+      const datosSoltados = evento.dataTransfer;
+      insertarResultado(editor, datosSoltados.getData("text/html"), datosSoltados.getData("text/plain"), [...datosSoltados.files], false);
+    });
+
+    const lista = document.getElementById("bloquesResultados");
+    bloque.querySelector('[data-accion="subir"]').onclick = () => {
+      lista.insertBefore(bloque, bloque.previousElementSibling);
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    bloque.querySelector('[data-accion="bajar"]').onclick = () => {
+      lista.insertBefore(bloque.nextElementSibling, bloque);
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    bloque.querySelector('[data-accion="eliminar"]').onclick = () => {
+      bloque.remove();
+      estadoBotonesResultados();
+      programarAutoguardado();
+    };
+    lista.append(bloque);
+    estadoBotonesResultados();
+    if (!datos) {
+      titulo.focus();
+      programarAutoguardado();
+    }
+  }
+
+  function leerBloquesResultados() {
+    return [...document.getElementById("bloquesResultados").children].map(bloque => {
+      const editor = bloque.querySelector("[contenteditable]");
+      const limpio = document.createElement("div");
+      limpio.append(sanearResultado(editor.innerHTML).salida);
+      return {
+        titulo: bloque.querySelector('input[type="text"]').value,
+        html: limpio.innerHTML,
+        nota: bloque.querySelector("textarea").value
+      };
+    });
+  }
+
+  function aplicarBloquesResultados(datos) {
+    document.getElementById("bloquesResultados").replaceChildren();
+    if (Array.isArray(datos)) datos.filter(bloque => bloque && typeof bloque === "object").forEach(agregarBloqueResultado);
+  }
+
+  async function prepararResultadosWord(bloques) {
+    const resultados = await Promise.all(bloques.map(async ({ titulo, html, nota }) => {
+      const { salida } = sanearResultado(html);
+      const imagenes = new Map();
+      await Promise.all([...salida.querySelectorAll("img")].map(async img => {
+        try { imagenes.set(img, await leerImagenResultado(img.src)); }
+        catch { img.remove(); }
+      }));
+      return { titulo: titulo.trim(), nota: nota.trim(), salida, imagenes };
+    }));
+    return resultados.filter(({ titulo, nota, salida }) => titulo || nota || salida.textContent.trim() || salida.querySelector("img, table"));
+  }
+
   function obtenerDatos() {
     const formData = new FormData(document.getElementById("reporteForm"));
     const data = { poblacion: POBLACION };
@@ -2030,6 +2783,7 @@
       if (key.endsWith("[]")) { (data[key] = data[key] || []).push(value); }
       else data[key] = value;
     });
+    data.resultados = leerBloquesResultados();
     return data;
   }
 
@@ -2039,7 +2793,9 @@
     document.querySelector("#tablaDSM tbody").innerHTML = "";
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
 
+    aplicarBloquesResultados(data.resultados);
     Object.keys(data).forEach(key => {
+      if (key === "resultados") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -2059,7 +2815,8 @@
     return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "") || "Paciente";
   }
 
-  function guardarProgreso() {
+  async function guardarProgreso() {
+    await Promise.all(insercionesResultados);
     const data = obtenerDatos();
     descargarArchivo(JSON.stringify(data, null, 2), `reporte_avance_${nombreSeguro(data.pacienteNombre)}.json`, "application/json");
     avisar("Avance descargado.", "success");
@@ -2101,6 +2858,7 @@
     });
     cargarTablaAreas();
     filasDSMPorDefecto();
+    aplicarBloquesResultados([]);
     Object.keys(conservar).forEach(n => { form.elements[n].value = conservar[n]; });
     areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
     sincronizarCalendarios();
@@ -2137,7 +2895,9 @@
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ poblacion: POBLACION, fecha: new Date().toISOString(), data: obtenerDatos() }));
       document.getElementById("autosaveStatus").textContent = "Guardado automático " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
     } catch (e) {
-      document.getElementById("autosaveStatus").textContent = "Autoguardado no disponible — usa “Guardar avance”";
+      document.getElementById("autosaveStatus").textContent = e.name === "QuotaExceededError"
+        ? "Almacenamiento lleno. Usa «Guardar avance (JSON)» para conservar los cambios."
+        : "Autoguardado no disponible. Usa «Guardar avance (JSON)».";
     }
   }
   function revisarAutoguardado() {
@@ -2213,7 +2973,9 @@
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Generando…`;
     try {
       const lib = await obtenerLibreriaDocx();
+      await Promise.all(insercionesResultados);
       const D = obtenerDatos();
+      D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasPerfilConfig, niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
       const blob = await lib.Packer.toBlob(doc);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
@@ -2613,6 +3375,169 @@
       cuerpo.push(sint);
     }
 
+    const numeracionResultados = [];
+    function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
+      const contenido = [];
+      let runs = [];
+      let opciones = parrafoInicial;
+
+      function cerrarParrafo(forzar = false) {
+        if (runs.length || forzar) {
+          // Con imágenes, el interlineado debe ser "auto": si queda fijo, LibreOffice y Google Docs las recortan.
+          const conImagen = runs.some(r => r instanceof ImageRun);
+          contenido.push(p(runs, { alignment: AlignmentType.LEFT, ...(conImagen ? { spacing: { before: 60, after: 120, line: 240, lineRule: "auto" } } : {}), ...opciones }));
+          opciones = nivel ? { indent: { left: 360 * nivel } } : {};
+          runs = [];
+        }
+      }
+
+      function convertir(nodo, estilo) {
+        if (nodo.nodeType === Node.TEXT_NODE) {
+          const texto = nodo.textContent.replace(/[\t\r\n ]+/g, " ");
+          if (texto.trim() || runs.length) runs.push(run(texto, estilo));
+          return;
+        }
+        switch (nodo.localName) {
+          case "br":
+            runs.push(new TextRun({ break: 1 }));
+            break;
+          case "img": {
+            const img = imagenes.get(nodo);
+            if (!img) break;
+            const escala = Math.min(1, ancho / 15 / img.naturalWidth, 870 / img.naturalHeight);
+            const [, tipo, datos] = /^data:image\/(png|jpeg);base64,(.+)$/i.exec(nodo.src);
+            runs.push(new ImageRun({
+              type: tipo.toLowerCase() === "jpeg" ? "jpg" : "png",
+              data: Uint8Array.from(atob(datos), c => c.charCodeAt(0)),
+              transformation: {
+                width: Math.max(1, Math.round(img.naturalWidth * escala)),
+                height: Math.max(1, Math.round(img.naturalHeight * escala))
+              }
+            }));
+            break;
+          }
+          case "table": {
+            cerrarParrafo(Boolean(opciones.numbering));
+            const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
+            if (tablaResultado) contenido.push(tablaResultado);
+            break;
+          }
+          case "ol":
+          case "ul": {
+            cerrarParrafo(Boolean(opciones.numbering));
+            const ordenada = nodo.localName === "ol";
+            const reference = "resultados-" + numeracionResultados.length;
+            numeracionResultados.push({ reference, levels: [{
+              level: 0, format: ordenada ? LevelFormat.DECIMAL : LevelFormat.BULLET,
+              text: ordenada ? "%1." : "•", alignment: AlignmentType.LEFT,
+              style: { paragraph: { indent: { left: 360 * (nivel + 1), hanging: 240 } } }
+            }] });
+            for (const item of nodo.children) {
+              if (item.localName !== "li") continue;
+              contenido.push(...contenidoResultadoWord(item, imagenes, ancho, estilo, nivel + 1, {
+                numbering: { reference, level: 0 }
+              }));
+            }
+            break;
+          }
+          case "p":
+            cerrarParrafo();
+            nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
+            cerrarParrafo(true);
+            break;
+          default: {
+            const enfasis = { ...estilo };
+            if (nodo.matches("b, strong")) enfasis.bold = true;
+            if (nodo.matches("i, em")) enfasis.italics = true;
+            nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
+          }
+        }
+      }
+
+      origen.childNodes.forEach(nodo => convertir(nodo, formato));
+      cerrarParrafo(Boolean(opciones.numbering));
+      return contenido;
+    }
+
+    function tablaResultadoWord(tablaHtml, imagenes, ancho) {
+      // Se reserva cada columna ocupada por celdas combinadas para mantener la cuadrícula.
+      const filas = [...tablaHtml.rows];
+      const cuadricula = filas.map(() => []);
+      filas.forEach((fila, y) => {
+        let x = 0;
+        for (const celdaHtml of fila.cells) {
+          const columnas = celdaHtml.colSpan;
+          while (cuadricula[y].slice(x, x + columnas).some(Boolean)) x++;
+          const hastaFinGrupo = fila.parentElement.rows.length - fila.sectionRowIndex;
+          const alto = Math.min(filas.length - y, hastaFinGrupo, celdaHtml.rowSpan || hastaFinGrupo);
+          for (let dy = 0; dy < alto; dy++) {
+            const celda = { celdaHtml, columnas, continuacion: dy > 0, combinada: alto > 1 };
+            for (let dx = 0; dx < columnas; dx++) cuadricula[y + dy][x + dx] = celda;
+          }
+          x += columnas;
+        }
+      });
+      const columnas = cuadricula.reduce((max, fila) => Math.max(max, fila.length), 0);
+      if (!columnas) return null;
+      // Ancho de cada columna según la longitud de su texto (las etiquetas largas no se parten letra por letra).
+      const pesos = Array(columnas).fill(4);
+      cuadricula.forEach(fila => fila.forEach((celda, x) => {
+        if (!celda || celda.columnas > 1 || celda.continuacion) return;
+        const palabras = celda.celdaHtml.textContent.trim().split(/\s+/);
+        const largo = Math.max(celda.celdaHtml.textContent.trim().length * 0.6, ...palabras.map(w => w.length * 1.3 + 1));
+        pesos[x] = Math.max(pesos[x], Math.min(28, largo));
+      }));
+      const minimo = Math.min(700, Math.floor(ancho / columnas));
+      const total = pesos.reduce((a, b) => a + b, 0);
+      const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
+      const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
+      if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      let repetirEncabezado = true;
+      const rows = cuadricula.map((fila, y) => {
+        const encabezado = filas[y].parentElement.localName === "thead" ||
+          (filas[y].cells.length > 0 && [...filas[y].cells].every(celda => celda.localName === "th"));
+        repetirEncabezado = repetirEncabezado && encabezado;
+        const celdas = [];
+        for (let x = 0; x < columnas;) {
+          const entrada = fila[x];
+          const span = entrada?.columnas || 1;
+          const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
+          const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
+          const children = entrada && !entrada.continuacion
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            : [];
+          celdas.push(new TableCell({
+            children: children.length ? children : [p([])],
+            columnSpan: span > 1 ? span : undefined,
+            verticalMerge: entrada?.combinada
+              ? (entrada.continuacion ? L.VerticalMergeType.CONTINUE : L.VerticalMergeType.RESTART)
+              : undefined,
+            width: { size: w, type: WidthType.DXA },
+            shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
+            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+          }));
+          x += span;
+        }
+        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+      });
+      const borde = linea();
+      return new Table({
+        rows, columnWidths: medidas,
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        layout: TableLayoutType.FIXED,
+        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+      });
+    }
+
+    if (D.resultadosWord.length) {
+      cuerpo.push(h1("Resultados de las pruebas aplicadas"));
+      for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
+        if (titulo) cuerpo.push(h2(titulo));
+        cuerpo.push(...contenidoResultadoWord(salida, imagenes));
+        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+      }
+    }
+
     // ================================================================
     //  6. INTEGRACIÓN DIAGNÓSTICA
     // ================================================================
@@ -2777,7 +3702,7 @@
             paragraph: { spacing: { before: 220, after: 80 }, keepNext: true, outlineLevel: 1 } }
         ]
       },
-      numbering: { config: [{ reference: "recs", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT,
+      numbering: { config: [...numeracionResultados, { reference: "recs", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT,
         style: { run: { font: FONT, size: 22, bold: true, color: C.gold }, paragraph: { indent: { left: 400, hanging: 400 } } } }] }] },
       sections: [{
         properties: {

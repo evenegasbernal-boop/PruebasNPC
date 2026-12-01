@@ -5,36 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Generador de Reporte Neuropsicológico</title>
   <style>
+    :root { --navy: #1F3A5F; --navy2: #2C5282; --gold: #B8964A; --bg: #eef1f5; --line: #dbe3ed; --muted: #5a6b80; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #f4f7fb; color: #1f3a5f; font: 16px system-ui, sans-serif; }
-    main { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-    header { display: flex; align-items: center; gap: 12px; padding: 12px clamp(16px, 4vw, 48px); background: #fff; border-bottom: 1px solid #dbe3ed; }
-    main:not(.activo) { place-content: center; padding: 20px; }
-    main:not(.activo) header { display: grid; padding: 28px; border: 1px solid #dbe3ed; border-radius: 12px; }
-    h1 { margin: 0 0 6px; font-size: clamp(1.2rem, 4vw, 1.6rem); }
-    label { font-weight: 600; }
-    select { font: inherit; color: inherit; background: #fff; border: 1px solid #899bb1; border-radius: 6px; padding: 8px 12px; }
-    iframe { width: 100%; height: 100%; border: 0; }
-    [hidden] { display: none; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: #2D3748; font: 16px 'Segoe UI', Tahoma, Geneva, Verdana, system-ui, sans-serif; }
+    [hidden] { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+
+    /* ---------- Pantalla de inicio ---------- */
+    #inicio { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; }
+    .tarjeta { width: 100%; max-width: 820px; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(31, 58, 95, .12); }
+    .tarjeta-cabecera { display: flex; align-items: center; gap: 18px; padding: 24px 28px; background: var(--navy); color: #fff; border-bottom: 4px solid var(--gold); }
+    .logo { background: #fff; border-radius: 8px; padding: 6px 10px; display: flex; flex-shrink: 0; }
+    .logo img { height: 46px; display: block; }
+    .tarjeta-cabecera small { display: block; letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-size: .72rem; margin-bottom: 4px; }
+    .tarjeta-cabecera h1 { margin: 0; font-size: clamp(1.25rem, 3.4vw, 1.65rem); font-weight: 600; line-height: 1.25; }
+    .tarjeta-cuerpo { padding: 28px; }
+    .pregunta { margin: 0 0 4px; font-size: 1.15rem; color: var(--navy); font-weight: 600; }
+    .ayuda { margin: 0 0 22px; color: var(--muted); font-size: .92rem; }
+    .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; padding: 22px; background: #fff; color: inherit;
+      border: 1.5px solid var(--line); border-radius: 12px; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+    .opcion:focus-visible { outline: 3px solid rgba(44, 82, 130, .35); outline-offset: 2px; }
+    .icono { width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; background: #e8eef6; color: var(--navy2); }
+    .icono svg { width: 38px; height: 38px; }
+    .opcion h2 { margin: 4px 0 0; font-size: 1.2rem; color: var(--navy); }
+    .opcion p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .opcion .ir { margin-top: auto; padding-top: 6px; font-weight: 600; font-size: .9rem; color: var(--navy2); display: inline-flex; align-items: center; gap: 6px; }
+    .opcion .ir span { transition: transform .15s ease; }
+    @media (hover: hover) and (pointer: fine) {
+      .opcion:hover { border-color: var(--navy2); box-shadow: 0 6px 18px rgba(31, 58, 95, .12); transform: translateY(-2px); }
+      .opcion:hover .ir span { transform: translateX(3px); }
+    }
+    .opcion:active { transform: scale(.99); }
+    .pie { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+
+    /* ---------- Barra superior con el reporte abierto ---------- */
+    #app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .barra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 8px 16px; background: var(--navy); color: #fff; border-bottom: 3px solid var(--gold); }
+    .barra .marca { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .95rem; }
+    .barra .logo { padding: 3px 6px; border-radius: 6px; }
+    .barra .logo img { height: 26px; }
+    .segmentos { display: inline-flex; align-items: center; gap: 4px; padding: 3px; background: rgba(255, 255, 255, .12); border-radius: 999px; }
+    .segmentos .etiqueta { padding: 0 8px 0 10px; font-size: .8rem; opacity: .8; }
+    .segmentos button { border: 0; border-radius: 999px; padding: 6px 14px; font-size: .88rem; background: transparent; color: #fff; transition: background-color .15s ease, color .15s ease; }
+    .segmentos button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+    .segmentos button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .segmentos button:disabled { cursor: default; }
+    @media (hover: hover) and (pointer: fine) { .segmentos button[aria-pressed="false"]:not(:disabled):hover { background: rgba(255, 255, 255, .18); } }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    @media (max-width: 520px) {
+      .tarjeta-cabecera { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .tarjeta-cuerpo { padding: 20px; }
+      .barra .marca span { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Generador de Reporte Neuropsicológico</h1>
-      <label for="poblacion">Población</label>
-      <select id="poblacion">
-        <option value="" selected disabled>Selecciona una población</option>
-        <option value="infantil">Infantil</option>
-        <option value="adulto_mayor">Adulto mayor</option>
-      </select>
-    </header>
-    <iframe id="reporte" title="Reporte neuropsicológico" hidden></iframe>
-  </main>
+  <section id="inicio" aria-labelledby="tituloInicio">
+    <div class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <div class="logo"><img class="logoClinica" alt="Medicina Cognitiva"></div>
+        <div>
+          <small>Centro de Neuropsicología Infantil y del Adulto Mayor | Medicina Cognitiva</small>
+          <h1 id="tituloInicio">Generador de Reporte Neuropsicológico</h1>
+        </div>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <p class="pregunta">¿Qué población vas a evaluar?</p>
+        <p class="ayuda">Se abrirá el formulario y la plantilla de reporte correspondientes.</p>
+        <div class="opciones">
+          <button type="button" class="opcion" data-poblacion="infantil">
+            <span class="icono" aria-hidden="true">
+              <svg viewBox="4 1.5 16 20.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v6M8 11.5l4-1.5 4 1.5M10 21l2-6 2 6"/></svg>
+            </span>
+            <h2>Infantil</h2>
+            <p>Niñas, niños y adolescentes. Incluye antecedentes perinatales y del desarrollo, y perfil escolar.</p>
+            <span class="ir">Comenzar <span aria-hidden="true">→</span></span>
+          </button>
+          <button type="button" class="opcion" data-poblacion="adulto_mayor">
+            <span class="icono" aria-hidden="true">
+              <svg viewBox="4 1.5 16 20.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="5" r="2.6"/><path d="M11 8c-1.5 1.5-2 3.5-2 6M9 14l-2 7M10 14l3 7M11 9.5l3.5 2.5"/><path d="M17 11v10"/><path d="M17 11a1.5 1.5 0 0 0-2.5-1"/></svg>
+            </span>
+            <h2>Adulto mayor</h2>
+            <p>Personas mayores. Incluye historia laboral, autonomía en la vida diaria y apoyos de IA para neurología.</p>
+            <span class="ir">Comenzar <span aria-hidden="true">→</span></span>
+          </button>
+        </div>
+        <p class="pie">La edad cronológica se calcula sola en años y meses. Puedes cambiar de población en cualquier momento desde la barra superior.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <div class="barra">
+      <div class="marca"><div class="logo"><img class="logoClinica" alt="Medicina Cognitiva"></div><span>Reporte Neuropsicológico</span></div>
+      <div class="segmentos" role="group" aria-label="Población">
+        <span class="etiqueta">Población</span>
+        <button type="button" data-poblacion="infantil" aria-pressed="false">Infantil</button>
+        <button type="button" data-poblacion="adulto_mayor" aria-pressed="false">Adulto mayor</button>
+      </div>
+    </div>
+    <iframe id="reporte" title="Reporte neuropsicológico"></iframe>
+  </div>
 
   <script>
-    const selector = document.getElementById("poblacion");
     const marco = document.getElementById("reporte");
+    const botonesBarra = document.querySelectorAll(".segmentos button");
     const titulos = {
       infantil: "Reporte Neuropsicológico Infantil",
       adulto_mayor: "Reporte Neuropsicológico del Adulto Mayor"
@@ -42,34 +120,44 @@
     let poblacionActiva = "";
     let avancePendiente = null;
 
+    // El logotipo vive dentro de las plantillas; se reutiliza para no duplicarlo.
+    document.addEventListener("DOMContentLoaded", () => {
+      const logo = document.getElementById("plantilla-infantil").textContent.match(/LOGO_CLINICA = \{ data: "(data:image[^"]+)"/);
+      if (logo) document.querySelectorAll(".logoClinica").forEach(img => { img.src = logo[1]; });
+      else document.querySelectorAll(".logo").forEach(el => { el.hidden = true; });
+    });
+
+    function marcarBarra(bloquear) {
+      botonesBarra.forEach(b => {
+        b.setAttribute("aria-pressed", String(b.dataset.poblacion === poblacionActiva));
+        b.disabled = bloquear;
+      });
+    }
+
     function cambiarPoblacion(poblacion, avance = null) {
       if (!Object.hasOwn(titulos, poblacion)) throw new Error("Población desconocida");
+      if (poblacion === poblacionActiva && !avance) return false;
       const anterior = marco.contentWindow;
-      if (poblacionActiva && anterior.reporteModificado()) {
-        if (!confirm("¿Cambiar de población? Se guardará el avance de la población actual en este navegador.")) {
-          selector.value = poblacionActiva;
-          return false;
-        }
+      if (poblacionActiva && anterior.reporteModificado?.()) {
+        if (!confirm("¿Cambiar de población? Se guardará el avance de la población actual en este navegador.")) return false;
         anterior.autoguardar();
       }
 
       poblacionActiva = poblacion;
       avancePendiente = avance;
-      selector.value = poblacion;
-      selector.disabled = true;
+      marcarBarra(true);
       document.title = "Generador de " + titulos[poblacion];
-      document.querySelector("main").classList.add("activo");
-      document.querySelector("h1").hidden = true;
+      document.getElementById("inicio").hidden = true;
+      document.getElementById("app").hidden = false;
       marco.title = titulos[poblacion];
       marco.srcdoc = document.getElementById("plantilla-" + poblacion).textContent
         .replace(/<\\(\/?script)/gi, "<$1");
-      marco.hidden = false;
       return true;
     }
 
     marco.addEventListener("load", () => {
       if (!poblacionActiva || typeof marco.contentWindow.importarAvance !== "function") return;
-      selector.disabled = false;
+      marcarBarra(false);
       if (avancePendiente) {
         const avance = avancePendiente;
         avancePendiente = null;
@@ -77,7 +165,8 @@
       }
     });
 
-    selector.addEventListener("change", () => cambiarPoblacion(selector.value));
+    document.querySelectorAll("[data-poblacion]").forEach(boton =>
+      boton.addEventListener("click", () => cambiarPoblacion(boton.dataset.poblacion)));
 
     function calcularEdadCronologica(nacimiento, evaluacion) {
       let meses = (evaluacion.getFullYear() - nacimiento.getFullYear()) * 12

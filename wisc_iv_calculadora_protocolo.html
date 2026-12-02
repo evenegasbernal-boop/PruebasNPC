@@ -267,7 +267,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-card button:not(:disabled):active { transform: scale(0.97); }
 .proto-card button:disabled { opacity: .45; cursor: default; }
 .proto-card :is(button, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-#proto-reset { border-color: transparent; color: var(--muted); font-size: 12.5px; }
 @media (hover: hover) and (pointer: fine) {
   .proto-card button:not(:disabled):hover { background: var(--accent-soft); color: var(--fg); }
 }
@@ -395,7 +394,15 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #proto-total { font-size: 1.05rem; }
 }
 #workspace-header { display: grid; gap: 6px; }
-.workspace-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.workspace-actions { display: flex; justify-content: space-between; gap: 12px; }
+.workspace-action-group { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; min-width: 0; }
+.workspace-action-group button { min-width: 0; line-height: 1.2; }
+#workspace-header .primary { color: var(--surface); }
+#workspace-header .primary:focus-visible { outline-color: var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+  #workspace-header .primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--fg)); }
+}
+#save-status { text-align: right; color: var(--muted); font-size: 12.5px; }
 #save-status, #file-status { overflow-wrap: anywhere; }
 #file-status:empty { display: none; }
 .workspace-dialog { width: min(570px, calc(100% - 24px)); padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
@@ -405,7 +412,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .evaluation-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #report { display: none; }
 @media (width < 640px) {
-  .workspace-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .workspace-action-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #workspace-header .workspace-actions button { padding-inline: 3px; line-height: 1.2; font-size: 12.5px; min-height: 44px; }
 }
 @page { size: letter; margin: 18mm; }
@@ -416,11 +424,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #report h1 { font-size: 18pt; }
   #report h2 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
   #report p { margin: 0 0 4pt; }
-  #report table { font: inherit; table-layout: auto; }
+  #report table { font: inherit; width: 100%; table-layout: fixed; }
   #report thead { display: table-header-group; }
   #report tr, #report img { break-inside: avoid; page-break-inside: avoid; }
   #report th, #report td { position: static; color: black; font-weight: normal; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #aaa; padding: 3pt 4pt; }
   #report th { background: #eee; font-weight: bold; print-color-adjust: exact; }
+  #report .report-no-wrap { white-space: nowrap; overflow-wrap: normal; }
   #report img { display: block; width: 100%; max-width: 155mm; }
 }
 </style>
@@ -428,13 +437,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 <div class="wrap">
   <header id="workspace-header" class="proto-card">
     <h1>WISC-IV · Protocolo y calificación</h1>
-    <div class="workspace-actions" aria-label="Acciones de la evaluación">
-      <button type="button" id="open-evaluations" aria-haspopup="dialog">Evaluaciones</button>
-      <button type="button" id="save-file">Guardar archivo</button>
-      <button type="button" id="open-file">Abrir archivo</button>
-      <button type="button" id="export-word">Exportar Word</button>
-      <button type="button" id="export-pdf" aria-haspopup="dialog">Exportar PDF</button>
-      <button type="button" id="proto-reset">Nuevo protocolo</button>
+    <div class="workspace-actions" role="group" aria-label="Acciones de la evaluación">
+      <div class="workspace-action-group" role="group" aria-label="Evaluaciones">
+        <button type="button" id="open-evaluations" aria-haspopup="dialog">Evaluaciones</button>
+        <button type="button" id="proto-reset">Nuevo protocolo</button>
+      </div>
+      <div class="workspace-action-group" role="group" aria-label="Archivos de respaldo">
+        <button type="button" id="save-file">Guardar archivo</button>
+        <button type="button" id="open-file">Abrir archivo</button>
+      </div>
+      <div class="workspace-action-group" role="group" aria-label="Exportar informe">
+        <button type="button" id="export-word" class="primary">Exportar Word</button>
+        <button type="button" id="export-pdf" class="primary" aria-haspopup="dialog">Exportar PDF</button>
+      </div>
       <input type="file" id="protocol-file" accept=".json" aria-label="Archivo de evaluación JSON" hidden>
     </div>
     <p id="save-status" class="proto-muted" role="status">Los cambios se guardan en este navegador.</p>
@@ -2295,8 +2310,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     }
     function buildReport() {
       var blocks = [];
-      function table(title, headers, rows, context) {
-        blocks.push({title:title, headers:headers, rows:rows, context:context});
+      function table(title, headers, rows, widths, context) {
+        blocks.push({title:title, headers:headers, rows:rows, widths:widths, context:context});
       }
       table("Ficha del niño", ["Dato", "Valor"], [
         ["Nombre", draft.child["child-name"] || "Sin nombre"],
@@ -2305,13 +2320,13 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         ["Edad cronológica", chronologicalAge || "—"],
         ["Grupo normativo", ageSel.value.replace("-", "–")],
         ["Examinador", shown(draft.child["child-examiner"])]
-      ]);
+      ], [35,65]);
       table("Conversión de puntuaciones naturales a escalares", ["Subprueba","Código","PN","PE"], codes.map(function (code, index) {
         var extra = index >= 10;
         var raw = shown(cells[code].input.value);
         return [extra ? "(" + specs[code].name + ")" : specs[code].name,
           extra ? "(" + code + ")" : code, raw + (owns(draft.manual, code) ? " · PN manual" : ""), shown(cells[code].pe.textContent)];
-      }));
+      }), [45,13,27,15]);
       var hasChart = false;
       var compounds = CH_ITEMS.map(function (item) {
         var id = item[0];
@@ -2324,7 +2339,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         var interval = (total ? document.getElementById("tCI") : tile.querySelector(".tci")).textContent.split(": ")[1];
         return [id, total ? grand.sum : sums[id].sum, comp[id].v, shown(percent), shown(interval), clsOf(comp[id].v).name];
       });
-      table("Puntuaciones compuestas", ["Índice","Suma de PE","Puntuación compuesta","Percentil","IC " + ciLevel + "%","Clasificación"], compounds);
+      table("Puntuaciones compuestas", ["Índice","Suma de PE","Puntuación compuesta","Percentil","IC " + ciLevel + "%","Clasificación"], compounds, [12,14,18,14,18,24]);
       var processes = [];
       var notes = [];
       codes.forEach(function (code) {
@@ -2356,7 +2371,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         var basis = document.getElementById("swVp").checked ? "Medias de Comprensión verbal y Razonamiento perceptual" : "Media general";
         table("Fortalezas y debilidades", ["Subprueba","PE","Media","Diferencia","Valor crítico","F o D","Tasa base"],
           swLast.map(function (row) { return [row.name, shown(row.pe), shown(row.mean), shown(row.diff), row.crit, shown(row.fd), shown(row.br)]; }),
-          "Base: " + basis + " · Significación: " + document.getElementById("swSig").value);
+          [30,70/6,70/6,70/6,70/6,70/6,70/6], "Base: " + basis + " · Significación: " + document.getElementById("swSig").value);
       }
       if (hasChart) {
         var canvas = document.createElement("canvas");
@@ -2367,6 +2382,10 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       }
       if (notes.length) table("Respuestas registradas", ["Subprueba","N.º","Reactivo","Nota","Puntaje"], notes);
       return blocks;
+    }
+    function keepSubtestName(block, column, value) {
+      return block.headers[0] === "Subprueba" && column === 0 &&
+        (value === "Sucesión de números y letras" || value === "Diseño con cubos");
     }
     function renderPrint(blocks) {
       var report = document.getElementById("report");
@@ -2383,12 +2402,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           return;
         }
         var table = node(section, "table");
+        if (block.widths) {
+          var columns = node(table, "colgroup");
+          block.widths.forEach(function (width) { node(columns, "col").style.width = width + "%"; });
+        }
         var head = node(node(table, "thead"), "tr");
         block.headers.forEach(function (label) { node(head, "th", label).scope = "col"; });
         var body = node(table, "tbody");
         block.rows.forEach(function (values) {
           var row = node(body, "tr");
-          values.forEach(function (value) { node(row, "td", value); });
+          values.forEach(function (value, column) {
+            var cell = node(row, "td", value);
+            if (keepSubtestName(block, column, value)) cell.className = "report-no-wrap";
+          });
         });
       });
       report.classList.add("report-ready");
@@ -2454,20 +2480,31 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       return "<w:p>" + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : "") + "<w:r>" + text + "</w:r></w:p>";
     }
     function wordTable(block) {
-      var width = Math.floor(10100 / block.headers.length);
-      var grid = block.headers.map(function () { return '<w:gridCol w:w="' + width + '"/>'; }).join("");
+      // Letter width (12240 twips) minus the two 1020-twip page margins.
+      var tableWidth = 10200;
+      var percentage = 0, previousEdge = 0;
+      var widths = block.headers.map(function (header, index) {
+        percentage += block.widths ? block.widths[index] : 100 / block.headers.length;
+        var edge = Math.round(tableWidth * percentage / 100);
+        var width = edge - previousEdge;
+        previousEdge = edge;
+        return width;
+      });
+      var grid = widths.map(function (width) { return '<w:gridCol w:w="' + width + '"/>'; }).join("");
       var borders = ["top","left","bottom","right","insideH","insideV"].map(function (side) {
         return "<w:" + side + ' w:val="single" w:sz="4" w:color="B8B8B8"/>';
       }).join("");
       var rows = [block.headers].concat(block.rows).map(function (values, index) {
         return "<w:tr><w:trPr><w:cantSplit/>" + (index ? "" : "<w:tblHeader/>") + "</w:trPr>" +
-          values.map(function (value) {
-            return '<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' +
-              (index ? "" : '<w:shd w:fill="EAEAEA"/>') + "</w:tcPr>" + wordParagraph(value, index ? "Cell" : "TableHead") + "</w:tc>";
+          values.map(function (value, column) {
+            return '<w:tc><w:tcPr><w:tcW w:w="' + widths[column] + '" w:type="dxa"/>' +
+              (index ? "" : '<w:shd w:fill="EAEAEA"/>') +
+              (keepSubtestName(block, column, value) ? "<w:noWrap/>" : "") +
+              "</w:tcPr>" + wordParagraph(value, index ? "Cell" : "TableHead") + "</w:tc>";
           }).join("") + "</w:tr>";
       }).join("");
-      return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>' + borders +
-        '</w:tblBorders></w:tblPr><w:tblGrid>' + grid + "</w:tblGrid>" + rows + "</w:tbl>";
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + tableWidth + '" w:type="dxa"/><w:tblBorders>' + borders +
+        '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + "</w:tblGrid>" + rows + "</w:tbl>";
     }
     function wordImage() {
       return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +

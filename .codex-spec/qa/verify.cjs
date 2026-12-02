@@ -15,6 +15,8 @@ const { pathToFileURL } = require('node:url');
     const tab = code => page.locator('#protocol [data-code="' + code + '"]:visible').click();
     const item = id => page.locator('#proto-panel [data-item="' + id + '"]');
     const score = (id, value, group = 0) => item(id).locator('.proto-options[role=group]').nth(group).getByRole('button', { name: String(value), exact: true }).click();
+    const mode = name => page.locator('#proto-panel').getByRole('button', {name, exact:true});
+    const total = () => page.locator('#proto-panel').getByRole('spinbutton', {name:'PN total'});
     const pn = code => page.locator('#in-' + code).inputValue();
     const status = () => page.locator('#proto-panel [role=status]').textContent();
     const process = async () => (await page.locator('#proto-process .proto-chip').allTextContents()).join(' · ');
@@ -81,13 +83,17 @@ const { pathToFileURL } = require('node:url');
     assert.equal(await page.locator('#ageSel').inputValue(), '11:8-11:11');
     done(6, '11 años 8 meses 12 días, grupo 11:8-11:11');
 
-    await page.locator('#in-CM').fill('17');
     await tab('CM');
     await score(3, 2);
-    assert.equal(await pn('CM'), '17');
-    assert.equal(await page.getByRole('button', {name:'Volver a usar protocolo'}).isVisible(), true);
-    assert.equal(await page.locator('#proto-summary [data-code=CM]').getAttribute('data-state'), 'PN manual');
-    done(7, 'CM muestra PN manual y conserva 17 al calificar un reactivo');
+    await page.locator('#in-CM').fill('17');
+    assert.equal(await mode('PN total').getAttribute('aria-pressed'), 'true');
+    assert.equal(await total().inputValue(), '17');
+    assert.equal(await item(3).isVisible(), false);
+    assert.equal(await page.locator('#proto-summary [data-code=CM]').getAttribute('data-state'), 'PN capturada');
+    await mode('Por reactivo').click();
+    assert.equal(await item(3).getByRole('button', {name:'2', exact:true}).getAttribute('aria-pressed'), 'true');
+    await page.locator('#in-CM').fill('17');
+    done(7, 'CM sincroniza la PN 17 desde Resultados y conserva la calificación del reactivo');
 
     await tab('SE');
     for (const width of [390,1280]) for (const colorScheme of ['light','dark']) {
@@ -179,6 +185,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
     document = ET.fromstring(archive.read('word/document.xml'))
     assert sys.argv[2] in [el.text for el in document.findall('.//w:t', ns)]
+    assert '17 · PN capturada' in [el.text for el in document.findall('.//w:t', ns)]
     for row in document.findall('.//w:tr', ns):
         cells = [''.join(cell.itertext()) for cell in row.findall('./w:tc', ns)]
         if cells == ['Semejanzas', 'SE', '9', sys.argv[3]]:
@@ -206,6 +213,7 @@ else:
     assert.equal(await report.isVisible(), true);
     assert.match(await report.textContent(), /Ficha del niño.*Conversión de puntuaciones naturales a escalares.*Puntuaciones compuestas/);
     assert.equal(await report.getByRole('cell', {name, exact:true}).count(), 1);
+    assert.equal(await report.getByRole('cell', {name:'17 · PN capturada', exact:true}).count(), 1);
     assert.equal(await restored.locator('#workspace-header').isVisible(), false);
     assert.equal(await restored.locator('#protocol').isVisible(), false);
     assert.equal(await restored.locator('#results').isVisible(), false);
@@ -213,6 +221,47 @@ else:
     const pdf = await restored.pdf({path:path.join(__dirname, 'report.pdf'), preferCSSPageSize:true, printBackground:true});
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
     done(13, 'Vista impresa con ficha y tablas, UI oculta, PNG y PDF generados');
+
+    await page.locator('#child-eval').fill('');
+    await selectAge(9);
+    await tab('SE');
+    assert.equal(await pn('SE'), '9');
+    const previousPE = await page.locator('#pe-SE').textContent();
+    await mode('PN total').click();
+    assert.equal(await total().evaluate(input => document.activeElement === input), true);
+    assert.equal(await pn('SE'), '');
+    await total().fill('25');
+    assert.equal(await pn('SE'), '25');
+    const capturedPE = await page.locator('#pe-SE').textContent();
+    assert.match(capturedPE, /^\d+$/);
+    assert.notEqual(capturedPE, previousPE);
+    const mark = summary => page.locator(summary + ' [data-code=SE] [aria-label="PN capturada directamente"]');
+    assert.equal(await mark('#proto-summary').isVisible(), true);
+    assert.equal(await mark('#proto-summary').textContent(), 'M');
+    await page.setViewportSize({width:390, height:900});
+    assert.equal(await mark('#proto-tabs').isVisible(), true);
+    await page.setViewportSize({width:1280, height:900});
+
+    await page.waitForFunction(() => document.querySelector('#save-status').textContent.includes('Guardado automáticamente'));
+    await page.reload();
+    await tab('SE');
+    assert.equal(await mode('PN total').getAttribute('aria-pressed'), 'true');
+    assert.equal(await total().inputValue(), '25');
+    assert.equal(await page.locator('#pe-SE').textContent(), capturedPE);
+    await total().fill('99');
+    assert.match(await page.locator('#proto-direct-error').textContent(), /Escribe un entero de 0 a/);
+    assert.equal(await pn('SE'), '25');
+    await total().fill('24.5');
+    assert.equal(await total().getAttribute('aria-invalid'), 'true');
+    assert.equal(await pn('SE'), '25');
+    await total().press('Enter');
+    assert.match(await page.locator('#proto-panel h3').textContent(), /Retención de dígitos/);
+    await tab('SE');
+    await mode('Por reactivo').click();
+    assert.equal(await pn('SE'), '9');
+    assert.equal(await item(3).isVisible(), true);
+    assert.equal(await mark('#proto-summary').isVisible(), false);
+    done(14, 'SE a los 9 años: PN 25 y PE actualizada, M en ambas vistas, persistencia, validación y retorno a PN 9');
 
     console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);

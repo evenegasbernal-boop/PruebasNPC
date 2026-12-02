@@ -276,11 +276,11 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 
 #protocol { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px 16px; align-items: start; }
 #protocol-title { grid-column: 1 / -1; }
-#proto-panel { grid-column: 1; grid-row: 2; }
-#proto-summary { grid-column: 2; grid-row: 2; position: sticky; top: 16px; padding: 9px; }
+#proto-panel { grid-column: 1; grid-row: 3; }
+#proto-summary { grid-column: 2; grid-row: 3; position: sticky; top: 16px; padding: 9px; }
 #proto-summary h3 { font-size: 15px; font-weight: 600; }
 .proto-summary-row, .proto-columns {
-  display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px 28px 8px;
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) 40px 28px 8px;
   gap: 4px; align-items: center; text-align: left;
 }
 .proto-columns { margin: 0 5px; }
@@ -292,7 +292,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-dot { width: 8px; height: 8px; border: 1px solid var(--muted); border-radius: 50%; }
 [data-state="en curso"] .proto-dot { background: var(--accent); border-color: var(--accent); }
 [data-state="discontinuada"] .proto-dot,
-[data-state="PN manual"] .proto-dot { background: var(--warn); border-color: var(--warn); }
+[data-state="PN capturada"] .proto-dot { background: var(--warn); border-color: var(--warn); }
 #proto-summary a { display: inline-block; margin: 5px; color: var(--accent); font-size: 12.5px; }
 #proto-tabs { display: none; }
 .proto-card [data-code][aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -304,12 +304,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-meta { flex-wrap: wrap; gap: 3px 5px; }
 .proto-chip { border-radius: 5px; background: var(--bg); color: var(--muted); padding: 1px 5px; font-size: 12.5px; }
 .proto-head .proto-hint { margin-block: 3px; }
-.proto-notice, .proto-manual { padding: 5px 8px; margin-top: 4px; border-radius: 5px; font-size: 12.5px; }
+.proto-notice { padding: 5px 8px; margin-top: 4px; border-radius: 5px; font-size: 12.5px; }
 .proto-notice { background: var(--warn-soft); color: var(--warn); }
 #child-age[data-invalid] { background: var(--crit-soft); color: var(--crit); }
 .proto-inversion[data-applicable] { background: var(--accent-soft); color: var(--accent); }
 .proto-notice p + p { margin-top: 2px; }
-.proto-manual { background: var(--warn-soft); color: var(--warn); }
+.proto-mode { margin-block: 4px; }
+.proto-direct label { display: inline-block; }
+.proto-direct input { width: 6rem; font: 600 1.35rem var(--font-data); }
+.proto-direct-max { margin-inline-start: 6px; }
+.proto-direct-error { color: var(--warn); font-size: 12.5px; }
+.proto-direct-mark { color: var(--muted); font-size: 0.75em; margin-inline-start: 3px; }
+.proto-bulk { grid-column: 1 / -1; justify-self: start; color: var(--accent); font-size: 12.5px; }
+
 .proto-items h4 { margin: 0; padding: 6px 10px; background: var(--bg); }
 .proto-row {
   --segment-width: 40px;
@@ -369,6 +376,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #protocol-title { margin-bottom: 4px; }
   #proto-summary { display: none; }
   #proto-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; scrollbar-width: thin; }
+  .proto-bulk { display: inline-block; margin-block: 4px; }
   #proto-tabs button { flex: none; min-height: 44px; }
   .proto-head { top: var(--proto-strip-height, 56px); }
   .proto-row { --segment-width: 44px; }
@@ -470,6 +478,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   <section id="protocol" class="proto-card" aria-labelledby="protocol-title">
     <h2 id="protocol-title">Protocolo de calificación</h2>
     <nav id="proto-tabs" aria-label="Subpruebas"></nav>
+    <a class="proto-bulk" href="#grid">Capturar todas las PN de una vez ↓</a>
     <nav id="proto-summary" aria-labelledby="proto-summary-title">
       <h3 id="proto-summary-title">Resumen</h3>
       <div class="proto-columns proto-muted" aria-hidden="true"><span></span><span></span><span>PN</span><span>PE</span></div>
@@ -557,7 +566,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     <div class="idx" id="idxRow"></div>
   </section>
 
-  <div class="grid" id="grid"></div>
+  <div class="grid" id="grid" tabindex="-1"></div>
 
   <div class="legend" aria-label="Leyenda de colores">
     <span><i class="c"></i>PE 1 a 4 (2 DE o más bajo la media)</span>
@@ -2325,7 +2334,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         var extra = index >= 10;
         var raw = shown(cells[code].input.value);
         return [extra ? "(" + specs[code].name + ")" : specs[code].name,
-          extra ? "(" + code + ")" : code, raw + (owns(draft.manual, code) ? " · PN manual" : ""), shown(cells[code].pe.textContent)];
+          extra ? "(" + code + ")" : code, raw + (owns(draft.manual, code) && cells[code].input.value !== "" ? " · PN capturada" : ""), shown(cells[code].pe.textContent)];
       }), [45,13,27,15]);
       var hasChart = false;
       var compounds = CH_ITEMS.map(function (item) {
@@ -2774,18 +2783,30 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         writePN(code, result);
         var raw = cells[code].input.value || "—";
         var scaled = document.getElementById("pe-" + code).textContent.trim().replace(/^[-–]$/, "—") || "—";
-        var status = manual ? "PN manual" : result.notices.length ? "discontinuada" : result.hasScore ? "en curso" : "vacía";
+        var captured = manual && raw !== "—";
+        var status = captured ? "PN capturada" : result.notices.length ? "discontinuada" : result.hasScore ? "en curso" : "vacía";
         var navigation = tabButtons[code];
-        navigation.pn.textContent = raw;
+        navigation.pnText.textContent = raw;
+        navigation.pnMark.hidden = !captured;
         navigation.pe.textContent = scaled;
-        navigation.chip.textContent = code + " " + raw;
+        navigation.chipText.textContent = code + " " + raw;
+        navigation.chipMark.hidden = !captured;
         [navigation.chip, navigation.summary].forEach(function (el) {
           el.dataset.state = status;
-          el.setAttribute("aria-label", [code, specs[code].name, "PN " + raw, "PE " + scaled, status].join(" · "));
+          el.setAttribute("aria-label", [code, specs[code].name, "PN " + raw, "PE " + scaled, captured ? "PN capturada directamente" : status].join(" · "));
         });
         navigation.dot.title = status;
         if (code !== active) return;
-        view.manual.hidden = !manual;
+        view.byItem.setAttribute("aria-pressed", String(!manual));
+        view.byTotal.setAttribute("aria-pressed", String(manual));
+        view.protocolDetails.hidden = manual;
+        view.list.hidden = manual;
+        view.direct.hidden = !manual;
+        var directValue = manual ? cells[code].input.value : "";
+        if (view.directInput.value !== directValue || view.directInput.validity.badInput) {
+          view.directInput.value = directValue;
+        }
+        validateTotal(view.directInput, view.directError);
         view.total.textContent = raw + " / " + cap(code);
         view.scaled.textContent = "PE " + scaled;
         var messages = result.reverse ? ["Aplicar en orden inverso."].concat(result.notices) : result.notices;
@@ -2816,6 +2837,27 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           });
         });
       });
+    }
+
+    function validateTotal(input, error) {
+      var value = Number(input.value);
+      var invalid = input.validity.badInput || input.value !== "" &&
+        (value < 0 || value > Number(input.max) || Math.floor(value) !== value);
+      error.textContent = invalid ? "Escribe un entero de 0 a " + input.max + "." : "";
+      input.setAttribute("aria-invalid", String(invalid));
+      return !invalid;
+    }
+
+    function inputPN(code, value) {
+      var input = cells[code].input;
+      input.value = value;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    }
+
+    function directMark(parent) {
+      var mark = node(parent, "span", "M", "proto-direct-mark");
+      mark.setAttribute("aria-label", "PN capturada directamente");
+      return mark;
     }
 
     function button(parent, label) {
@@ -3019,7 +3061,46 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       view.total = node(totals, "span");
       view.total.id = "proto-total";
       view.scaled = node(totals, "span", "", "proto-muted");
-      var rules = node(head, "div", undefined, "proto-meta");
+      var modes = node(head, "div", undefined, "proto-options proto-mode");
+      modes.setAttribute("role", "group");
+      modes.setAttribute("aria-label", "Modo de captura");
+      view.byItem = button(modes, "Por reactivo");
+      view.byTotal = button(modes, "PN total");
+      view.byItem.addEventListener("click", function () {
+        if (!owns(draft.manual, active)) return;
+        delete draft.manual[active];
+        refresh(true);
+        save();
+      });
+      view.byTotal.addEventListener("click", function () {
+        if (!owns(draft.manual, active)) inputPN(active, "");
+        view.directInput.focus();
+      });
+      view.direct = node(head, "div", undefined, "proto-direct");
+      var label = node(view.direct, "label", "PN total ");
+      var input = view.directInput = node(label, "input");
+      input.type = "number";
+      input.inputMode = "numeric";
+      input.min = "0";
+      input.step = "1";
+      input.max = cap(active);
+      var maximum = node(view.direct, "span", "de " + input.max, "proto-muted proto-direct-max");
+      maximum.id = "proto-direct-max";
+      input.setAttribute("aria-describedby", "proto-direct-max proto-direct-error");
+      var error = view.directError = node(view.direct, "p", "", "proto-direct-error");
+      error.id = "proto-direct-error";
+      error.setAttribute("aria-live", "polite");
+      node(view.direct, "p", "Se usa la PN total capturada. Las calificaciones por reactivo se conservan.", "proto-muted proto-hint");
+      input.addEventListener("input", function () {
+        if (validateTotal(input, error)) inputPN(active, input.value);
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        if (codes[index + 1]) openSubtest(codes[index + 1], true);
+      });
+      var details = view.protocolDetails = node(head, "div");
+      var rules = node(details, "div", undefined, "proto-meta");
       var initiation = active === "RD" ? "1 en cada orden" : first || (active === "RG" ? "1, aleatorio" : "forma " + form());
       var discontinue = first ? spec.zeros === 1 ? "todos los ensayos en 0" : spec.zeros + " × 0" : "por tiempo";
       if (active === "MT") discontinue += " o 4 de 5 en 0";
@@ -3041,22 +3122,16 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         NL:"0–1 por ensayo" + (form() === "A" ? " · Verifique las aptitudes antes de empezar" : ""),
         CL:"Correctas y tiempo según la forma", BS:"Correctas menos incorrectas", RG:"Correctas menos incorrectas, con bonificación por tiempo"
       };
-      node(head, "p", scoring[active] || "0–1 por reactivo", "proto-hint");
+      node(details, "p", scoring[active] || "0–1 por reactivo", "proto-hint");
       var processNames = {DC:["DCSB"], RD:["RDD","RDI","RDDL","RDIL"], RG:["RA","RE"]}[active];
       if (processNames) {
-        var process = node(head, "div", undefined, "proto-meta proto-num");
+        var process = node(details, "div", undefined, "proto-meta proto-num");
         process.id = "proto-process";
         processNames.forEach(function (name) { view.process[name] = node(process, "span", "", "proto-chip"); });
       }
-      view.notices = node(head, "div", undefined, "proto-notice");
+      view.notices = node(details, "div", undefined, "proto-notice");
       view.notices.setAttribute("role", "status");
-      view.manual = node(head, "div", "PN manual ", "proto-manual");
-      button(view.manual, "Volver a usar protocolo").addEventListener("click", function () {
-        delete draft.manual[active];
-        refresh(true);
-        save();
-      });
-      var list = node(panel, "div", undefined, "proto-items");
+      var list = view.list = node(panel, "div", undefined, "proto-items");
       if (active === "CL" || active === "BS" || active === "RG") renderNumbers(list);
       else if (active === "RD") {
         node(list, "h4", "Orden directo");
@@ -3087,7 +3162,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var next = button(footer, "Siguiente →");
       next.disabled = index === codes.length - 1;
       next.addEventListener("click", function () { openSubtest(codes[index + 1], true); });
-      if (first) node(head, "p", "Teclado: número = calificar · ↑ ↓ = moverse", "proto-hint");
+      if (first) node(details, "p", "Teclado: número = calificar · ↑ ↓ = moverse", "proto-hint");
     }
 
     function focusRow(row, control) {
@@ -3199,8 +3274,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         tab.toggleAttribute("data-extra", extra);
         node(tab, "span", extra ? "(" + code + ")" : code, "proto-num");
         node(tab, "span", shortNames[code] || specs[code].name);
+        var pn = node(tab, "span", undefined, "proto-value proto-num");
         tabButtons[code] = {
-          summary:tab, pn:node(tab, "span", "", "proto-value proto-num"),
+          summary:tab, pnText:node(pn, "span"), pnMark:directMark(pn),
           pe:node(tab, "span", "", "proto-value proto-num"), dot:node(tab, "span", "", "proto-dot")
         };
         tab.addEventListener("click", function () { openSubtest(code, false); });
@@ -3211,10 +3287,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       revealActiveChip();
     }).observe(tabs);
     codes.forEach(function (code) {
-      var chip = button(tabs, code);
+      var chip = button(tabs);
       chip.dataset.code = code;
       chip.className = "proto-num";
       tabButtons[code].chip = chip;
+      tabButtons[code].chipText = node(chip, "span");
+      tabButtons[code].chipMark = directMark(chip);
       chip.addEventListener("click", function () { openSubtest(code, false); });
       var input = cells[code].input;
       input.addEventListener("input", function () {

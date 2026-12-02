@@ -394,16 +394,55 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   .proto-totals { gap: 3px; }
   #proto-total { font-size: 1.05rem; }
 }
+#workspace-header { display: grid; gap: 6px; }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+#save-status, #file-status { overflow-wrap: anywhere; }
+#file-status:empty { display: none; }
+.workspace-dialog { width: min(570px, calc(100% - 24px)); padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.workspace-dialog h2 { font-size: 1rem; }
+.workspace-dialog::backdrop { background: color-mix(in srgb, var(--fg) 35%, transparent); }
+.workspace-dialog form { margin-bottom: 6px; }
+.evaluation-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#report { display: none; }
+@media (width < 640px) {
+  .workspace-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #workspace-header .workspace-actions button { padding-inline: 3px; line-height: 1.2; font-size: 12.5px; min-height: 44px; }
+}
+@page { size: letter; margin: 18mm; }
+@media print {
+  html, body { padding: 0; margin: 0; background: white; color: black; }
+  body > :not(#report) { display: none !important; }
+  #report.report-ready { display: block; color: black; font: 10pt/1.35 Arial, sans-serif; }
+  #report h1 { font-size: 18pt; }
+  #report h2 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
+  #report p { margin: 0 0 4pt; }
+  #report table { font: inherit; table-layout: auto; }
+  #report thead { display: table-header-group; }
+  #report tr, #report img { break-inside: avoid; page-break-inside: avoid; }
+  #report th, #report td { position: static; color: black; font-weight: normal; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #aaa; padding: 3pt 4pt; }
+  #report th { background: #eee; font-weight: bold; print-color-adjust: exact; }
+  #report img { display: block; width: 100%; max-width: 155mm; }
+}
 </style>
 
 <div class="wrap">
-  <header>
+  <header id="workspace-header" class="proto-card">
     <h1>WISC-IV · Protocolo y calificación</h1>
+    <div class="workspace-actions" aria-label="Acciones de la evaluación">
+      <button type="button" id="open-evaluations" aria-haspopup="dialog">Evaluaciones</button>
+      <button type="button" id="save-file">Guardar archivo</button>
+      <button type="button" id="open-file">Abrir archivo</button>
+      <button type="button" id="export-word">Exportar Word</button>
+      <button type="button" id="export-pdf" aria-haspopup="dialog">Exportar PDF</button>
+      <button type="button" id="proto-reset">Nuevo protocolo</button>
+      <input type="file" id="protocol-file" accept=".json" aria-label="Archivo de evaluación JSON" hidden>
+    </div>
+    <p id="save-status" class="proto-muted" role="status">Los cambios se guardan en este navegador.</p>
+    <p id="file-status" class="proto-muted" role="status"></p>
   </header>
   <section id="child-card" class="proto-card" aria-labelledby="child-title">
     <div class="proto-heading">
       <h2 id="child-title">Ficha del niño</h2>
-      <button type="button" id="proto-reset">Nuevo protocolo</button>
     </div>
     <div class="proto-fields">
       <label>Nombre<input id="child-name" type="text" autocomplete="off"></label>
@@ -567,6 +606,23 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     </div>
   </section>
 </div>
+
+<dialog id="evaluation-dialog" class="proto-card workspace-dialog" aria-labelledby="evaluation-title">
+  <form method="dialog" class="proto-heading">
+    <h2 id="evaluation-title">Evaluaciones guardadas en este navegador</h2>
+    <button type="submit">Cerrar</button>
+  </form>
+  <div id="evaluation-list"></div>
+</dialog>
+<dialog id="print-tip" class="proto-card workspace-dialog" aria-labelledby="print-tip-title">
+  <h2 id="print-tip-title">Exportar PDF</h2>
+  <p>En el cuadro de impresión elige «Guardar como PDF».</p>
+  <form method="dialog" class="proto-footer">
+    <button type="submit">Cancelar</button>
+    <button type="button" id="print-report" class="primary">Imprimir informe</button>
+  </form>
+</dialog>
+<article id="report" aria-label="Informe de puntuaciones"></article>
 
 <script>
 (function () {
@@ -1563,23 +1619,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     ctx.fillText("Para fortalezas y debilidades, v\u00e9ase tabla B-5. La tasa base se calcula con la diferencia absoluta.", X0, yEnd + 86);
     ctx.restore();
   }
+  function download(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
   function offerSW(blob, name) {
-    var msg = document.getElementById("swDlMsg");
-    var p;
-    try { p = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads") : null; } catch (e) { p = null; }
-    Promise.resolve(p).catch(function () { return null; }).then(function (d) {
-      if (d) {
-        return d.save({ filename: name, data: blob }).then(
-          function () { msg.textContent = "Guardado: " + name; },
-          function (e) { msg.textContent = e && e.code === "declined" ? "Descarga cancelada" : "No se pudo guardar el archivo"; }
-        );
-      }
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      msg.textContent = "Descarga iniciada: " + name;
-    });
+    download(blob, name);
+    document.getElementById("swDlMsg").textContent = "Descarga iniciada: " + name;
   }
   document.getElementById("swPng").addEventListener("click", function () {
     var msg = document.getElementById("swDlMsg");
@@ -1886,21 +1938,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   var dlMsg = document.getElementById("dlMsg");
   function say(t) { dlMsg.textContent = t; }
   function offer(blob, name) {
-    var p;
-    try { p = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads") : null; } catch (e) { p = null; }
-    Promise.resolve(p).catch(function () { return null; }).then(function (d) {
-      if (d) {
-        return d.save({ filename: name, data: blob }).then(
-          function () { say("Guardado: " + name); },
-          function (e) { say(e && e.code === "declined" ? "Descarga cancelada" : "No se pudo guardar el archivo"); }
-        );
-      }
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      say("Descarga iniciada: " + name);
-    });
+    download(blob, name);
+    say("Descarga iniciada: " + name);
   }
   function exportChart(type, ext) {
     var S = 2, c = document.createElement("canvas");
@@ -2000,10 +2039,518 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var items = state(code);
       return items[id] || (items[id] = {});
     }
-    function save() {
-      draft.age = ageSel.value;
-      try { localStorage.setItem(key, JSON.stringify(draft)); } catch (error) {}
+    var evaluationsKey = "wisc4-evaluaciones-v1";
+    var evaluations = [];
+    var saveTimer = null;
+    var loading = false;
+    var storageDirty = false;
+    var saveStatus = document.getElementById("save-status");
+    var fileStatus = document.getElementById("file-status");
+    var evaluationDialog = document.getElementById("evaluation-dialog");
+    var evaluationList = document.getElementById("evaluation-list");
+
+    function record(value) {
+      return value !== null && typeof value === "object" && !Array.isArray(value);
     }
+    function owns(object, keyName) {
+      return Object.prototype.hasOwnProperty.call(object, keyName);
+    }
+    function whole(value, minimum) {
+      return typeof value === "number" && isFinite(value) && value >= minimum && Math.floor(value) === value;
+    }
+    function validDate(value) {
+      if (value === "") return true;
+      if (!/^\d{4,}-\d{2}-\d{2}$/.test(value)) return false;
+      var date = new Date(value + "T00:00:00Z");
+      return isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+    function validDraft(value, legacy) {
+      if (!record(value) || !record(value.child) || !record(value.manual) || !record(value.items) ||
+          (!(legacy && value.age === undefined) && (typeof value.age !== "string" || !owns(AGES, value.age)))) return false;
+      if (!Object.keys(value.child).every(function (id) {
+        return fields.indexOf(id) >= 0 && typeof value.child[id] === "string" &&
+          (id !== "child-birth" && id !== "child-eval" || validDate(value.child[id]));
+      })) return false;
+      if (!Object.keys(value.manual).every(function (code) {
+        return codes.indexOf(code) >= 0 && typeof value.manual[code] === "string";
+      })) return false;
+      if (value.options !== undefined && (!record(value.options) ||
+          [90,95].indexOf(value.options.ci) < 0 || ["0.05","0.15"].indexOf(value.options.sig) < 0 ||
+          typeof value.options.vp !== "boolean" || typeof value.options.title !== "string" ||
+          typeof value.options.chartCI !== "boolean")) return false;
+      return Object.keys(value.items).every(function (keyName) {
+        var code = /^(CL|BS)[AB]$/.test(keyName) ? keyName.slice(0, 2) : keyName;
+        if (codes.indexOf(code) < 0 || code === keyName && (code === "CL" || code === "BS") ||
+            !record(value.items[keyName])) return false;
+        return Object.keys(value.items[keyName]).every(function (id) {
+          var item = value.items[keyName][id];
+          if (id === "aptitude" && code !== "NL") return record(item) && Object.keys(item).length === 0;
+          var numericForm = code === "CL" || code === "BS" || code === "RG";
+          var aptitude = code === "NL" && id === "aptitude";
+          var digits = code === "RD" ? /^[di]([1-9]\d*)$/.exec(id) : /^([1-9]\d*)$/.exec(id);
+          var number = digits ? Number(digits[1]) : 0;
+          if (!record(item) || (!aptitude && (!number || number > (numericForm ? (code === "RG" ? 2 : 1) : specs[code].count)))) return false;
+          return Object.keys(item).every(function (field) {
+            var point = item[field];
+            if (aptitude) return /^(count|alphabet)$/.test(field) && (point === 0 || point === 1);
+            if (field === "answer") return typeof point === "string";
+            if (numericForm) return /^(time|corrects|errors)$/.test(field) && whole(point, field === "time" && code !== "RG" ? 1 : 0);
+            if (code === "RD" || code === "NL") return (code === "RD" ? /^[01]$/ : /^[012]$/).test(field) && (point === 0 || point === 1);
+            if (field === "score") return values(code, number).indexOf(point) >= 0;
+            return code === "DC" && number >= 9 && (field === "correct" && point === true || field === "time" && whole(point, 1));
+          });
+        });
+      });
+    }
+    function newId() {
+      return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    }
+    function blankDraft() {
+      return {id:newId(), age:ageSel.options[0].value, items:{}, manual:{}, child:{}};
+    }
+    function readOptions() {
+      return {ci:ciLevel, vp:document.getElementById("swVp").checked, sig:document.getElementById("swSig").value,
+        title:document.getElementById("chTitle").value, chartCI:document.getElementById("chCI").checked};
+    }
+    function storeOptions(options) {
+      options = options || {ci:95, vp:false, sig:"0.05", title:"Puntuaciones compuestas", chartCI:false};
+      ciLevel = options.ci;
+      Array.prototype.forEach.call(ciBtns, function (el) {
+        el.setAttribute("aria-pressed", String(Number(el.dataset.ci) === ciLevel));
+      });
+      document.getElementById("swVp").checked = options.vp;
+      document.getElementById("swAll").checked = !options.vp;
+      document.getElementById("swSig").value = options.sig;
+      document.getElementById("chTitle").value = options.title;
+      document.getElementById("chCI").checked = options.chartCI;
+    }
+    function timestamp(date, withDate) {
+      var time = date.toLocaleTimeString("es", {hour:"2-digit", minute:"2-digit", hour12:false});
+      return withDate ? date.toLocaleDateString("es") + " " + time : time;
+    }
+    function savedLabel(date) {
+      saveStatus.textContent = "Guardado automáticamente · " + timestamp(date, false);
+    }
+    function syncEvaluations() {
+      var stored = JSON.parse(localStorage.getItem(evaluationsKey) || "[]");
+      if (!Array.isArray(stored)) throw new Error("Lista inválida");
+      if (!storageDirty) evaluations = [];
+      stored.forEach(function (entry) {
+        if (!record(entry) || typeof entry.id !== "string" || !validDraft(entry.state, false) ||
+            !isFinite(Date.parse(entry.modified))) return;
+        var index = evaluations.map(function (local) { return local.id; }).indexOf(entry.id);
+        if (index < 0) evaluations.push(entry);
+        else if (entry.modified > evaluations[index].modified) evaluations[index] = entry;
+      });
+    }
+    function remember() {
+      var now = new Date();
+      draft.modified = now.toISOString();
+      var entry = {id:draft.id, name:draft.child["child-name"] || "", evaluationDate:draft.child["child-eval"] || "",
+        modified:draft.modified, state:JSON.parse(JSON.stringify(draft))};
+      evaluations = evaluations.filter(function (previous) { return previous.id !== entry.id; });
+      evaluations.unshift(entry);
+      return now;
+    }
+    function writeStorage(date) {
+      try {
+        localStorage.setItem(evaluationsKey, JSON.stringify(evaluations));
+        localStorage.setItem(key, JSON.stringify(draft));
+        storageDirty = false;
+        savedLabel(date);
+      } catch (error) {
+        storageDirty = true;
+        saveStatus.textContent = "No se pudo guardar en este navegador";
+      }
+    }
+    function flushSave() {
+      if (saveTimer === null) return;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      try { syncEvaluations(); } catch (error) {}
+      writeStorage(remember());
+      if (evaluationDialog.open) renderEvaluations();
+    }
+    function save() {
+      if (loading) return;
+      draft.age = ageSel.value;
+      draft.options = readOptions();
+      clearTimeout(saveTimer);
+      saveStatus.textContent = "Guardando…";
+      saveTimer = setTimeout(flushSave, 400);
+    }
+    function loadEvaluation(next) {
+      loading = true;
+      draft = next;
+      active = "DC";
+      fields.forEach(function (id) { document.getElementById(id).value = draft.child[id] || ""; });
+      codes.forEach(function (code) { cells[code].input.value = owns(draft.manual, code) ? draft.manual[code] : ""; });
+      storeOptions(draft.options);
+      ageSel.value = draft.age || ageSel.options[0].value;
+      childAge(false);
+      ageSel.dispatchEvent(new Event("change", {bubbles:true}));
+      loading = false;
+    }
+    function displayDate(value) {
+      return value ? value.split("-").reverse().join("/") : "—";
+    }
+    function renderEvaluations() {
+      evaluationList.textContent = "";
+      if (!evaluations.length) node(evaluationList, "p", "Todavía no hay evaluaciones guardadas.");
+      evaluations.slice().sort(function (a,b) { return b.modified.localeCompare(a.modified); }).forEach(function (entry) {
+        var row = node(evaluationList, "div", undefined, "evaluation-row");
+        var info = node(row, "div");
+        node(info, "strong", entry.state.child["child-name"] && entry.state.child["child-name"].trim() || "Sin nombre");
+        if (entry.id === draft.id) node(info, "span", "Activa", "proto-chip proto-start-tag");
+        node(info, "p", displayDate(entry.state.child["child-eval"]) + " · Modificada " + timestamp(new Date(entry.modified), true), "proto-muted");
+        var actions = node(row, "div", undefined, "proto-actions");
+        var open = button(actions, "Abrir");
+        open.disabled = entry.id === draft.id;
+        open.addEventListener("click", function () {
+          flushSave();
+          loadEvaluation(JSON.parse(JSON.stringify(entry.state)));
+          draft.id = entry.id;
+          try {
+            localStorage.setItem(key, JSON.stringify(draft));
+            savedLabel(new Date(entry.modified));
+          } catch (error) { saveStatus.textContent = "No se pudo guardar en este navegador"; }
+          evaluationDialog.close();
+        });
+        button(actions, "Eliminar").addEventListener("click", function () {
+          if (!window.confirm("¿Eliminar esta evaluación del navegador?")) return;
+          flushSave();
+          evaluations = evaluations.filter(function (other) { return other.id !== entry.id; });
+          if (entry.id === draft.id) loadEvaluation(blankDraft());
+          writeStorage(new Date());
+          renderEvaluations();
+        });
+      });
+    }
+    function filename(extension) {
+      var name = (draft.child["child-name"] || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "Sin_nombre";
+      var date = draft.child["child-eval"] || new Date().toISOString().slice(0, 10);
+      return "WISC-IV_" + name + "_" + date + "." + extension;
+    }
+    function connectStorageActions() {
+      window.addEventListener("pagehide", flushSave);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") flushSave();
+      });
+      document.getElementById("open-evaluations").addEventListener("click", function () {
+        flushSave();
+        try { syncEvaluations(); } catch (error) {}
+        renderEvaluations();
+        evaluationDialog.showModal();
+      });
+      document.getElementById("proto-reset").addEventListener("click", function () {
+        if (!window.confirm("¿Iniciar un nuevo protocolo? La evaluación actual se conservará en el navegador si el almacenamiento está disponible.")) return;
+        if (saveTimer === null) save();
+        flushSave();
+        loadEvaluation(blankDraft());
+        save();
+      });
+      document.getElementById("save-file").addEventListener("click", function () {
+        var exported = {version:1, exportedAt:new Date().toISOString(), age:ageSel.value,
+          child:draft.child, items:draft.items, manual:draft.manual, options:readOptions()};
+        download(new Blob([JSON.stringify(exported, null, 2)], {type:"application/json"}), filename("json"));
+        fileStatus.textContent = "Descarga del respaldo iniciada.";
+      });
+      var picker = document.getElementById("protocol-file");
+      document.getElementById("open-file").addEventListener("click", function () { picker.click(); });
+      picker.addEventListener("change", function () {
+        var file = picker.files[0];
+        picker.value = "";
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onerror = function () { fileStatus.textContent = "No se pudo leer el archivo."; };
+        reader.onload = function () {
+          var imported;
+          try {
+            imported = JSON.parse(reader.result);
+            if (!record(imported) || imported.version !== 1 || !validDraft(imported, false)) throw new Error("Formato inválido");
+          } catch (error) {
+            fileStatus.textContent = "Archivo inválido. Elige un respaldo JSON de WISC-IV versión 1.";
+            return;
+          }
+          flushSave();
+          loadEvaluation({id:newId(), age:imported.age, child:imported.child, items:imported.items,
+            manual:imported.manual, options:imported.options});
+          save();
+          flushSave();
+          fileStatus.textContent = "Evaluación abierta desde el archivo.";
+        };
+        reader.readAsText(file);
+      });
+      ["swAll","swVp","swSig","chCI"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", save);
+      });
+      document.getElementById("chTitle").addEventListener("input", save);
+      Array.prototype.forEach.call(ciBtns, function (el) { el.addEventListener("click", save); });
+    }
+
+    var reportTitle = "WISC-IV · Informe de puntuaciones";
+    function shown(value) {
+      return value === null || value === undefined || value === "" || value === "-" ? "—" : String(value);
+    }
+    function buildReport() {
+      var blocks = [];
+      function table(title, headers, rows, context) {
+        blocks.push({title:title, headers:headers, rows:rows, context:context});
+      }
+      table("Ficha del niño", ["Dato", "Valor"], [
+        ["Nombre", draft.child["child-name"] || "Sin nombre"],
+        ["Fecha de nacimiento", displayDate(draft.child["child-birth"])],
+        ["Fecha de evaluación", displayDate(draft.child["child-eval"])],
+        ["Edad cronológica", chronologicalAge || "—"],
+        ["Grupo normativo", ageSel.value.replace("-", "–")],
+        ["Examinador", shown(draft.child["child-examiner"])]
+      ]);
+      table("Conversión de puntuaciones naturales a escalares", ["Subprueba","Código","PN","PE"], codes.map(function (code, index) {
+        var extra = index >= 10;
+        var raw = shown(cells[code].input.value);
+        return [extra ? "(" + specs[code].name + ")" : specs[code].name,
+          extra ? "(" + code + ")" : code, raw + (owns(draft.manual, code) ? " · PN manual" : ""), shown(cells[code].pe.textContent)];
+      }));
+      var hasChart = false;
+      var compounds = CH_ITEMS.map(function (item) {
+        var id = item[0];
+        if (!comp[id]) return [id, "—", "—", "—", "—", "—"];
+        hasChart = true;
+        var total = id === "CIT";
+        var tile = total ? null : document.getElementById("tile-" + id);
+        var percent = total ? document.getElementById("tPct").textContent.split(": ")[1] :
+          tile.querySelector(".ts").textContent.split(" · Percentil ")[1];
+        var interval = (total ? document.getElementById("tCI") : tile.querySelector(".tci")).textContent.split(": ")[1];
+        return [id, total ? grand.sum : sums[id].sum, comp[id].v, shown(percent), shown(interval), clsOf(comp[id].v).name];
+      });
+      table("Puntuaciones compuestas", ["Índice","Suma de PE","Puntuación compuesta","Percentil","IC " + ciLevel + "%","Clasificación"], compounds);
+      var processes = [];
+      var notes = [];
+      codes.forEach(function (code) {
+        var result = evaluate(code);
+        if (result.hasScore) Object.keys(result.process).forEach(function (name) {
+          processes.push([name, result.process[name]]);
+        });
+        var variants = code === "CL" || code === "BS" ? [code + "A", code + "B"] : [code];
+        variants.forEach(function (keyName) {
+          var rows = draft.items[keyName] || {};
+          Object.keys(rows).forEach(function (id) {
+            var item = rows[id];
+            if (!item.answer || !item.answer.trim()) return;
+            var number = Number(id.replace(/^[di]/, ""));
+            var trials = code === "RD" ? 2 : code === "NL" ? 3 : 0;
+            var label = specs[code].labels && specs[code].labels.split("|")[number - 1];
+            if (code === "RD") label = id.charAt(0) === "d" ? "Orden directo" : "Orden inverso";
+            if (code === "NL") label = letters[number - 1].replace(/\//g, " · ");
+            if (code === "DC") label = number <= 2 ? "Modelo" : number === 3 ? "Modelo y dibujo" : "Dibujo";
+            if (keyName !== code) label = "Forma " + keyName.charAt(2);
+            var points = code === "CL" || code === "BS" || code === "RG" ? numericScore(code, item) : score(code, number, item, trials);
+            if (points === null && owns(result.credit, id)) points = result.credit[id] + " (crédito)";
+            notes.push([specs[code].name, number, label || "Reactivo " + number, item.answer, shown(points)]);
+          });
+        });
+      });
+      if (processes.length) table("Puntajes de proceso", ["Puntaje","Valor"], processes);
+      if (swLast.some(function (row) { return row.pe !== null; })) {
+        var basis = document.getElementById("swVp").checked ? "Medias de Comprensión verbal y Razonamiento perceptual" : "Media general";
+        table("Fortalezas y debilidades", ["Subprueba","PE","Media","Diferencia","Valor crítico","F o D","Tasa base"],
+          swLast.map(function (row) { return [row.name, shown(row.pe), shown(row.mean), shown(row.diff), row.crit, shown(row.fd), shown(row.br)]; }),
+          "Base: " + basis + " · Significación: " + document.getElementById("swSig").value);
+      }
+      if (hasChart) {
+        var canvas = document.createElement("canvas");
+        canvas.width = 1800;
+        canvas.height = 1400;
+        drawChart(canvas.getContext("2d"), canvas.width, canvas.height);
+        blocks.push({title:"Gráfica de puntuaciones compuestas", image:canvas.toDataURL("image/png")});
+      }
+      if (notes.length) table("Respuestas registradas", ["Subprueba","N.º","Reactivo","Nota","Puntaje"], notes);
+      return blocks;
+    }
+    function renderPrint(blocks) {
+      var report = document.getElementById("report");
+      report.textContent = "";
+      node(report, "h1", reportTitle);
+      blocks.forEach(function (block) {
+        var section = node(report, "section");
+        node(section, "h2", block.title);
+        if (block.context) node(section, "p", block.context);
+        if (block.image) {
+          var image = node(section, "img");
+          image.src = block.image;
+          image.alt = block.title;
+          return;
+        }
+        var table = node(section, "table");
+        var head = node(node(table, "thead"), "tr");
+        block.headers.forEach(function (label) { node(head, "th", label).scope = "col"; });
+        var body = node(table, "tbody");
+        block.rows.forEach(function (values) {
+          var row = node(body, "tr");
+          values.forEach(function (value) { node(row, "td", value); });
+        });
+      });
+      report.classList.add("report-ready");
+    }
+
+    // ZIP records are written little-endian. Local headers and the central directory
+    // contain the same CRC and sizes because each entry is stored uncompressed.
+    function crc32(bytes) {
+      var crc = 0xffffffff;
+      for (var i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (var bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+    function zipStore(files) {
+      var encoder = new TextEncoder();
+      var chunks = [], directory = [], offset = 0, directorySize = 0;
+      Object.keys(files).forEach(function (path) {
+        var name = encoder.encode(path);
+        var data = typeof files[path] === "string" ? encoder.encode(files[path]) : files[path];
+        var crc = crc32(data);
+        var local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(12, 33, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, data.length, true);
+        local.setUint32(22, data.length, true);
+        local.setUint16(26, name.length, true);
+        var central = new DataView(new ArrayBuffer(46));
+        central.setUint32(0, 0x02014b50, true);
+        central.setUint16(4, 20, true);
+        central.setUint16(6, 20, true);
+        central.setUint16(14, 33, true);
+        central.setUint32(16, crc, true);
+        central.setUint32(20, data.length, true);
+        central.setUint32(24, data.length, true);
+        central.setUint16(28, name.length, true);
+        central.setUint32(42, offset, true);
+        chunks.push(local.buffer, name, data);
+        directory.push(central.buffer, name);
+        offset += 30 + name.length + data.length;
+        directorySize += 46 + name.length;
+      });
+      var end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, directory.length / 2, true);
+      end.setUint16(10, directory.length / 2, true);
+      end.setUint32(12, directorySize, true);
+      end.setUint32(16, offset, true);
+      return chunks.concat(directory, [end.buffer]);
+    }
+    function xmlText(value) {
+      var entities = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"};
+      return String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "")
+        .replace(/[&<>"']/g, function (character) { return entities[character]; });
+    }
+    function wordParagraph(value, style) {
+      var text = String(value).split(/\r\n|\r|\n/).map(function (line) {
+        return '<w:t xml:space="preserve">' + xmlText(line) + '</w:t>';
+      }).join("<w:br/>");
+      return "<w:p>" + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : "") + "<w:r>" + text + "</w:r></w:p>";
+    }
+    function wordTable(block) {
+      var width = Math.floor(10100 / block.headers.length);
+      var grid = block.headers.map(function () { return '<w:gridCol w:w="' + width + '"/>'; }).join("");
+      var borders = ["top","left","bottom","right","insideH","insideV"].map(function (side) {
+        return "<w:" + side + ' w:val="single" w:sz="4" w:color="B8B8B8"/>';
+      }).join("");
+      var rows = [block.headers].concat(block.rows).map(function (values, index) {
+        return "<w:tr><w:trPr><w:cantSplit/>" + (index ? "" : "<w:tblHeader/>") + "</w:trPr>" +
+          values.map(function (value) {
+            return '<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' +
+              (index ? "" : '<w:shd w:fill="EAEAEA"/>') + "</w:tcPr>" + wordParagraph(value, index ? "Cell" : "TableHead") + "</w:tc>";
+          }).join("") + "</w:tr>";
+      }).join("");
+      return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>' + borders +
+        '</w:tblBorders></w:tblPr><w:tblGrid>' + grid + "</w:tblGrid>" + rows + "</w:tbl>";
+    }
+    function wordImage() {
+      return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+        '<wp:extent cx="5500000" cy="4277778"/><wp:docPr id="1" name="Gráfica de puntuaciones"/>' +
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="chart.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="rIdChart"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="5500000" cy="4277778"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
+        '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    function makeDocx(blocks) {
+      var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      var office = "http://schemas.openxmlformats.org/";
+      var relationships = office + "officeDocument/2006/relationships";
+      var word = office + "wordprocessingml/2006/main";
+      var drawing = office + "drawingml/2006/";
+      var mime = "application/vnd.openxmlformats-officedocument.";
+      var image = null;
+      var body = wordParagraph(reportTitle, "Title") + blocks.map(function (block) {
+        var heading = wordParagraph(block.title, "Heading1");
+        if (block.image) {
+          image = atob(block.image.split(",")[1]);
+          return heading + wordImage();
+        }
+        return heading + (block.context ? wordParagraph(block.context) : "") + wordTable(block);
+      }).join("");
+      var files = {};
+      files["[Content_Types].xml"] = xml + '<Types xmlns="' + office + 'package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        (image ? '<Default Extension="png" ContentType="image/png"/>' : "") +
+        '<Override PartName="/word/document.xml" ContentType="' + mime + 'wordprocessingml.document.main+xml"/>' +
+        '<Override PartName="/word/styles.xml" ContentType="' + mime + 'wordprocessingml.styles+xml"/></Types>';
+      var rels = xml + '<Relationships xmlns="' + office + 'package/2006/relationships">';
+      function rel(id, type, target) {
+        return '<Relationship Id="' + id + '" Type="' + relationships + "/" + type + '" Target="' + target + '"/>';
+      }
+      files["_rels/.rels"] = rels + rel("rIdDocument", "officeDocument", "word/document.xml") + "</Relationships>";
+      files["word/_rels/document.xml.rels"] = rels + rel("rIdStyles", "styles", "styles.xml") +
+        (image ? rel("rIdChart", "image", "media/chart.png") : "") + "</Relationships>";
+      files["word/document.xml"] = xml + '<w:document xmlns:w="' + word + '" xmlns:r="' + relationships +
+        '" xmlns:wp="' + drawing + 'wordprocessingDrawing" xmlns:a="' + drawing + 'main" xmlns:pic="' + drawing + 'picture">' +
+        "<w:body>" + body + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>' +
+        '<w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      function style(id, name, paragraphProps, runProps) {
+        return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name +
+          '"/><w:basedOn w:val="Normal"/><w:pPr>' + paragraphProps + '</w:pPr><w:rPr>' + runProps + '</w:rPr></w:style>';
+      }
+      files["word/styles.xml"] = xml + '<w:styles xmlns:w="' + word + '">' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>' +
+        '<w:pPr><w:spacing w:after="100"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="21"/><w:lang w:val="es"/></w:rPr></w:style>' +
+        style("Title", "Título", '<w:keepNext/><w:spacing w:after="160"/>', '<w:b/><w:sz w:val="34"/>') +
+        style("Heading1", "heading 1", '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="25"/>') +
+        style("Cell", "Celda", '<w:spacing w:before="24" w:after="24"/>', '<w:sz w:val="19"/>') +
+        style("TableHead", "Encabezado de tabla", '<w:spacing w:before="24" w:after="24"/>', '<w:b/><w:sz w:val="19"/>') + "</w:styles>";
+      if (image) {
+        var bytes = new Uint8Array(image.length);
+        for (var i = 0; i < image.length; i++) bytes[i] = image.charCodeAt(i);
+        files["word/media/chart.png"] = bytes;
+      }
+      return new Blob(zipStore(files), {type:mime + "wordprocessingml.document"});
+    }
+    function connectReportActions() {
+      document.getElementById("export-word").addEventListener("click", function () {
+        try {
+          download(makeDocx(buildReport()), filename("docx"));
+          fileStatus.textContent = "Descarga del informe Word iniciada.";
+        } catch (error) { fileStatus.textContent = "No se pudo generar el informe Word."; }
+      });
+      document.getElementById("export-pdf").addEventListener("click", function () {
+        try {
+          renderPrint(buildReport());
+          var tip = document.getElementById("print-tip");
+          tip.showModal();
+        } catch (error) { fileStatus.textContent = "No se pudo preparar el informe para imprimir."; }
+      });
+      document.getElementById("print-report").addEventListener("click", function () {
+        document.getElementById("print-tip").close();
+        window.print();
+      });
+    }
+
     function dcLimit(item) {
       return item === 1 ? 30 : item <= 5 ? 45 : item <= 10 ? 75 : 120;
     }
@@ -2549,7 +3096,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       focusRow(next || view.rows[index + 1] || row);
     });
 
-    function childAge() {
+    var chronologicalAge = "";
+    function childAge(selectGroup) {
+      chronologicalAge = "";
       var born = draft.child["child-birth"];
       var tested = draft.child["child-eval"];
       var output = document.getElementById("child-age");
@@ -2569,21 +3118,36 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var years = e[0] - b[0];
       if (days < 0) { days += 30; months--; }
       if (months < 0) { months += 12; years--; }
+      chronologicalAge = years + " " + (years === 1 ? "año" : "años") + ", " +
+        months + " " + (months === 1 ? "mes" : "meses") + " y " + days + " " + (days === 1 ? "día" : "días");
       output.textContent = years + " a " + months + " m " + days + " d";
       if (years < 6 || years > 16) {
         output.textContent += " · Edad fuera del rango de 6:0 a 16:11.";
         return;
       }
       var lower = Math.floor(months / 4) * 4;
-      ageSel.value = years + ":" + lower + "-" + years + ":" + (lower + 3);
+      if (selectGroup !== false) ageSel.value = years + ":" + lower + "-" + years + ":" + (lower + 3);
       output.textContent += " · grupo " + ageSel.value.replace("-", "–");
-      ageSel.dispatchEvent(new Event("change", {bubbles:true}));
+      if (selectGroup !== false) ageSel.dispatchEvent(new Event("change", {bubbles:true}));
     }
 
+    var initial = blankDraft();
+    initial.age = ageSel.value;
+    codes.forEach(function (code) {
+      if (cells[code].input.value !== "") initial.manual[code] = cells[code].input.value;
+    });
+    var migrate = Object.keys(initial.manual).length > 0;
     try {
+      syncEvaluations();
       var stored = JSON.parse(localStorage.getItem(key));
-      if (stored && stored.items && stored.manual && stored.child) draft = stored;
-    } catch (error) {}
+      if (validDraft(stored, true)) {
+        var match = evaluations.filter(function (entry) { return entry.id === stored.id; })[0];
+        initial = match ? JSON.parse(JSON.stringify(match.state)) : stored;
+        migrate = !initial.id;
+        initial.id = initial.id || newId();
+        if (match) savedLabel(new Date(match.modified));
+      }
+    } catch (error) { saveStatus.textContent = "No se pudo guardar en este navegador"; }
     var indexes = {ICV:["SE","VB","CM","IN","PC"], IRP:["DC","CD","MT","FI"], IMT:["RD","NL","AR"], IVP:["CL","BS","RG"]};
     var shortNames = {NL:"Números y letras", PC:"Palabras en contexto"};
     var summary = document.getElementById("proto-indexes");
@@ -2616,8 +3180,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       tabButtons[code].chip = chip;
       chip.addEventListener("click", function () { openSubtest(code, false); });
       var input = cells[code].input;
-      if (Object.prototype.hasOwnProperty.call(draft.manual, code)) input.value = draft.manual[code];
-      else if (input.value !== "") draft.manual[code] = input.value;
       input.addEventListener("input", function () {
         if (writing) return;
         draft.manual[code] = input.value;
@@ -2627,7 +3189,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     });
     fields.forEach(function (id) {
       var input = document.getElementById(id);
-      input.value = draft.child[id] || "";
       input.addEventListener("input", function () {
         draft.child[id] = input.value;
         if (id === "child-birth" || id === "child-eval") childAge();
@@ -2635,27 +3196,15 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       });
     });
     ageSel.addEventListener("change", function () {
+      childAge(false);
       render();
       refresh(false);
       save();
     });
-    document.getElementById("proto-reset").addEventListener("click", function () {
-      if (!window.confirm("¿Iniciar un nuevo protocolo y borrar la ficha y las puntuaciones?")) return;
-      draft = {items:{}, manual:{}, child:{}};
-      fields.forEach(function (id) { document.getElementById(id).value = ""; });
-      childAge();
-      render();
-      refresh(false);
-      try { localStorage.removeItem(key); } catch (error) {}
-    });
-    if (AGES[draft.age]) {
-      ageSel.value = draft.age;
-      ageSel.dispatchEvent(new Event("change", {bubbles:true}));
-    } else {
-      render();
-      refresh(false);
-    }
-    childAge();
+    connectStorageActions();
+    connectReportActions();
+    loadEvaluation(initial);
+    if (migrate) save();
   })();
 })();
 </script>

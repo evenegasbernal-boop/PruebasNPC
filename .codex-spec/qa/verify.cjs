@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 (async () => {
@@ -98,6 +99,121 @@ const { pathToFileURL } = require('node:url');
       await page.screenshot({path:path.join(__dirname, width + '-' + colorScheme + '.png'), fullPage:true});
       done(8, width + ' px ' + colorScheme + ', ancho de página ' + sizes[0] + ' px');
     }
+    await page.emulateMedia({colorScheme:'light'});
+    const name = 'Lucía & <Ríos> "A"';
+    await page.locator('#child-name').fill(name);
+    await page.locator('#child-examiner').fill('Dra. Sol');
+    await page.locator('#save-status').waitFor();
+    await page.waitForFunction(() => document.querySelector('#save-status').textContent.includes('Guardado automáticamente'));
+    await page.reload();
+    assert.equal(await page.locator('#child-name').inputValue(), name);
+    assert.equal(await pn('SE'), '9');
+    assert.match(await page.locator('#save-status').textContent(), /Guardado automáticamente/);
+    done(9, 'SE = 9 y ficha persisten tras recargar, indicador Guardado');
+
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#proto-reset').click();
+    await page.locator('#child-name').fill('Mateo');
+    await selectAge(9);
+    await tab('SE');
+    await score(3, 1);
+    assert.equal(await pn('SE'), '1');
+    const openSaved = async child => {
+      await page.locator('#open-evaluations').click();
+      await page.locator('.evaluation-row').filter({has:page.getByText(child, {exact:true})}).getByRole('button', {name:'Abrir', exact:true}).click();
+      assert.equal(await page.locator('#child-name').inputValue(), child);
+    };
+    await openSaved(name);
+    assert.equal(await pn('SE'), '9');
+    await openSaved('Mateo');
+    assert.equal(await pn('SE'), '1');
+    await openSaved(name);
+    assert.equal(await pn('SE'), '9');
+    done(10, 'Lucía conserva SE = 9 y Mateo conserva SE = 1');
+
+    await tab('SE');
+    await item(3).getByRole('button', {name:'Añadir nota'}).click();
+    await item(3).getByRole('textbox', {name:'Nota del reactivo 3'}).fill('Nota & <detalle>');
+    await page.locator('[data-ci="90"]').click();
+    const backupEvent = page.waitForEvent('download');
+    await page.locator('#save-file').click();
+    const backup = await backupEvent;
+    assert.equal(backup.suggestedFilename(), 'WISC-IV_Lucia_Rios_A_2026-12-02.json');
+    const restored = await browser.newPage({locale:'es-MX'});
+    restored.on('pageerror', error => errors.push(error.message));
+    restored.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await restored.goto(page.url());
+    assert.equal(await restored.locator('#child-name').inputValue(), '');
+    await restored.locator('#protocol-file').setInputFiles({
+      name:backup.suggestedFilename(), mimeType:'application/json', buffer:require('node:fs').readFileSync(await backup.path())
+    });
+    await restored.waitForFunction(() => document.querySelector('#file-status').textContent.includes('abierta desde'));
+    for (const [id, expected] of Object.entries({'child-name':name, 'child-examiner':'Dra. Sol', 'child-birth':'2015-03-20', 'child-eval':'2026-12-02', ageSel:'11:8-11:11', 'in-SE':'9', 'in-CM':'17'})) {
+      assert.equal(await restored.locator('#' + id).inputValue(), expected);
+    }
+    await restored.locator('#protocol [data-code=SE]:visible').click();
+    const restoredItem = restored.locator('#proto-panel [data-item="3"]');
+    await restoredItem.getByRole('button', {name:'Editar nota'}).click();
+    assert.equal(await restoredItem.getByRole('textbox').inputValue(), 'Nota & <detalle>');
+    assert.equal(await restored.locator('[data-ci="90"]').getAttribute('aria-pressed'), 'true');
+    done(11, 'Respaldo JSON restaura ficha, edad, PN, nota y nivel de IC en una página limpia');
+
+    const pe = await restored.locator('#pe-SE').textContent();
+    assert.match(pe, /^\d+$/);
+    const wordEvent = restored.waitForEvent('download');
+    await restored.locator('#export-word').click();
+    const word = await wordEvent;
+    assert.equal(word.suggestedFilename(), 'WISC-IV_Lucia_Rios_A_2026-12-02.docx');
+    const wordCheck = spawnSync('python3', ['-c', `
+import io
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    assert archive.testzip() is None
+    assert all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist())
+    for part in ['[Content_Types].xml', '_rels/.rels', 'word/document.xml',
+                 'word/styles.xml', 'word/_rels/document.xml.rels']:
+        ET.fromstring(archive.read(part))
+    assert archive.read('word/media/chart.png').startswith(b'\\x89PNG')
+    ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    document = ET.fromstring(archive.read('word/document.xml'))
+    assert sys.argv[2] in [el.text for el in document.findall('.//w:t', ns)]
+    for row in document.findall('.//w:tr', ns):
+        cells = [''.join(cell.itertext()) for cell in row.findall('./w:tc', ns)]
+        if cells == ['Semejanzas', 'SE', '9', sys.argv[3]]:
+            break
+    else:
+        raise AssertionError('No se encontró SE con la PN y PE esperadas')
+try:
+    from docx import Document
+except ImportError:
+    pass
+else:
+    assert len(Document(io.BytesIO(open(sys.argv[1], 'rb').read())).tables) >= 3
+`, await word.path(), name, pe], {encoding:'utf8'});
+    assert.equal(wordCheck.status, 0, wordCheck.error?.message || wordCheck.stderr);
+    done(12, 'DOCX ZIP store válido, XML bien formado, gráfica PNG y SE = 9 / PE ' + pe);
+
+    await restored.evaluate(() => { window.print = () => { document.body.dataset.printed = 'true'; }; });
+    await restored.locator('#export-pdf').click();
+    assert.match(await restored.locator('#print-tip').textContent(), /Guardar como PDF/);
+    await restored.locator('#print-report').click();
+    assert.equal(await restored.locator('body').getAttribute('data-printed'), 'true');
+    assert.equal(await restored.locator('#report').isVisible(), false);
+    await restored.emulateMedia({media:'print'});
+    const report = restored.locator('#report');
+    assert.equal(await report.isVisible(), true);
+    assert.match(await report.textContent(), /Ficha del niño.*Conversión de puntuaciones naturales a escalares.*Puntuaciones compuestas/);
+    assert.equal(await report.getByRole('cell', {name, exact:true}).count(), 1);
+    assert.equal(await restored.locator('#workspace-header').isVisible(), false);
+    assert.equal(await restored.locator('#protocol').isVisible(), false);
+    assert.equal(await restored.locator('#results').isVisible(), false);
+    await restored.screenshot({path:path.join(__dirname, 'report-print.png'), fullPage:true});
+    const pdf = await restored.pdf({path:path.join(__dirname, 'report.pdf'), preferCSSPageSize:true, printBackground:true});
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    done(13, 'Vista impresa con ficha y tablas, UI oculta, PNG y PDF generados');
+
     console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);
   } finally {

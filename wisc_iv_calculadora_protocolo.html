@@ -1,0 +1,1766 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Calculadora de puntuaciones escalares</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: encabezado con rango de edad, rejilla de 15 pruebas (entrada PN, salida PE), resumen y tabla de referencia plegable. */
+:root {
+  --bg: #f3f6f6;
+  --surface: #ffffff;
+  --fg: #16262b;
+  --muted: #566a70;
+  --line: #d3dcde;
+  --accent: #0e6a72;
+  --accent-soft: #dcefef;
+  --crit: #b3261e;
+  --crit-soft: #fbe6e4;
+  --warn: #8f5600;
+  --warn-soft: #fbeed5;
+  --high: #0e6a72;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1d;
+    --surface: #15252a;
+    --fg: #e3eef0;
+    --muted: #93a9ae;
+    --line: #293d43;
+    --accent: #62c6ce;
+    --accent-soft: #17383d;
+    --crit: #ff9087;
+    --crit-soft: #3d1f1d;
+    --warn: #f0b659;
+    --warn-soft: #3a2c12;
+    --high: #62c6ce;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1d;
+  --surface: #15252a;
+  --fg: #e3eef0;
+  --muted: #93a9ae;
+  --line: #293d43;
+  --accent: #62c6ce;
+  --accent-soft: #17383d;
+  --crit: #ff9087;
+  --crit-soft: #3d1f1d;
+  --warn: #f0b659;
+  --warn-soft: #3a2c12;
+  --high: #62c6ce;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-inline: 16px;
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1080px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; font-weight: 700; text-wrap: balance; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.age {
+  font-family: var(--font-data);
+  font-size: 0.85rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agepick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.agepick label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.agepick select { font: inherit; font-family: var(--font-data); font-weight: 600; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.agepick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 24px; color: var(--muted); font-size: 0.9rem; }
+.stats b { color: var(--fg); font-family: var(--font-data); font-weight: 600; }
+.actions { display: flex; gap: 8px; }
+button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.total {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: minmax(150px, auto) 1fr;
+  gap: 16px 28px;
+  align-items: center;
+}
+.tmain { display: flex; flex-direction: column; gap: 4px; }
+.tmain .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.big { font-family: var(--font-data); font-size: 2.8rem; font-weight: 600; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tsub { font-size: 0.82rem; color: var(--muted); }
+.idx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--bg); }
+.tile .tc { font-family: var(--font-data); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--accent); }
+.tile .tn { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
+.tile .tm { font-family: var(--font-data); font-size: 0.72rem; color: var(--muted); }
+.tile .tv { font-family: var(--font-data); font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tile .tv.empty { color: var(--line); }
+.tile .tk { font-size: 0.74rem; color: var(--muted); }
+.tile.full { border-color: var(--accent); }
+.tile.part .tk { color: var(--warn); }
+.thead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.thead h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.ci { display: flex; align-items: center; gap: 10px; }
+.ci .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; padding: 6px 14px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); position: relative; }
+.tile .ts { font-size: 0.78rem; color: var(--fg); min-height: 1.2em; }
+.tile .tci { font-family: var(--font-data); font-size: 0.76rem; color: var(--muted); min-height: 1.2em; }
+.tmain .pct { color: var(--fg); }
+
+.swbox { --formhead: #8a5a5c; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.swhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px; }
+.swhead h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.swopts { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; }
+.swbasis { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.swbasis legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-inline: 4px; }
+.swbasis label, .swsig { font-size: 0.88rem; display: flex; align-items: center; gap: 8px; }
+.swbasis input { width: auto; accent-color: var(--accent); }
+.swsig select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.swwrap { overflow-x: auto; }
+.swdl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.swdl span { font-size: 0.82rem; color: var(--muted); }
+table.sw { border-collapse: collapse; width: 100%; min-width: 660px; font-family: var(--font-body); font-size: 0.9rem; }
+table.sw th { background: var(--formhead); color: #ffffff; font-weight: 600; padding: 8px 10px; text-align: center; position: static; border-bottom: 0; white-space: normal; line-height: 1.25; }
+table.sw th:first-child { text-align: left; color: #ffffff; }
+table.sw td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+table.sw td:first-child { text-align: left; font-family: var(--font-body); font-weight: 500; color: var(--fg); white-space: normal; }
+table.sw tr.sigF td { background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+table.sw tr.sigD td { background: color-mix(in srgb, var(--crit-soft) 60%, var(--surface)); }
+table.sw td.fd { font-weight: 700; font-size: 1.05rem; }
+table.sw td.fd.F { color: var(--high); }
+table.sw td.fd.D { color: var(--crit); }
+.chartbox { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.chartbox h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.copts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.copts label { font-size: 0.85rem; color: var(--muted); }
+.copts input[type="text"] { width: min(360px, 100%); font-family: var(--font-body); font-size: 0.95rem; }
+.copts .chk { display: flex; align-items: center; gap: 8px; }
+.copts .chk input { width: auto; accent-color: var(--accent); }
+.cwrap { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #ffffff; }
+.cwrap canvas { display: block; width: 100%; height: auto; }
+.cbtn { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+@media (max-width: 760px) {
+  .total { grid-template-columns: 1fr; }
+  .idx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cell .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code { font-family: var(--font-data); font-weight: 600; font-size: 1rem; letter-spacing: 0.04em; }
+.cell label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.row { display: flex; align-items: end; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+input {
+  font-family: var(--font-data);
+  font-size: 1.15rem;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+input:focus { border-color: var(--accent); }
+.out { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 64px; }
+.out .pe {
+  font-family: var(--font-data);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.9rem;
+}
+.out .pe.empty { color: var(--line); }
+.msg { font-size: 0.74rem; color: var(--muted); min-height: 1.1em; }
+.msg.err { color: var(--crit); }
+
+.strip { display: grid; grid-template-columns: repeat(19, 1fr); gap: 2px; height: 8px; }
+.strip span { background: var(--line); border-radius: 1px; opacity: 0.55; }
+.strip span.on { opacity: 1; }
+.strip span.on.crit { background: var(--crit); }
+.strip span.on.warn { background: var(--warn); }
+.strip span.on.avg { background: var(--muted); }
+.strip span.on.high { background: var(--high); }
+.cell.crit { border-color: var(--crit); background: color-mix(in srgb, var(--crit-soft) 55%, var(--surface)); }
+.cell.warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 55%, var(--surface)); }
+.pe.crit { color: var(--crit); }
+.pe.warn { color: var(--warn); }
+.pe.high { color: var(--high); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .c { background: var(--crit); } .legend .w { background: var(--warn); } .legend .a { background: var(--muted); } .legend .h { background: var(--high); }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.tablewrap { overflow-x: auto; padding: 0 14px 14px; }
+table { border-collapse: collapse; font-family: var(--font-data); font-size: 0.78rem; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 4px 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+td:first-child, th:first-child { font-weight: 600; color: var(--accent); }
+tr.hit td { background: var(--accent-soft); }
+td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
+.note { color: var(--muted); font-size: 0.82rem; margin: 0; max-width: 78ch; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell { transition: border-color .15s, background-color .15s; }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 1.35rem; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Calculadora de puntuaciones escalares</h1>
+      <p class="sub">Captura la puntuación natural (PN) de cada prueba y obtén la puntuación escalar (PE) de la tabla normativa.</p>
+    </div>
+    <div class="agepick">
+      <label for="ageSel">Grupo de edad</label>
+      <select id="ageSel">
+<option value="6:0-6:3" selected>6:0 a 6:3</option>
+        <option value="6:4-6:7">6:4 a 6:7</option>
+        <option value="6:8-6:11">6:8 a 6:11</option>
+        <option value="7:0-7:3">7:0 a 7:3</option>
+        <option value="7:4-7:7">7:4 a 7:7</option>
+        <option value="7:8-7:11">7:8 a 7:11</option>
+        <option value="8:0-8:3">8:0 a 8:3</option>
+        <option value="8:4-8:7">8:4 a 8:7</option>
+        <option value="8:8-8:11">8:8 a 8:11</option>
+        <option value="9:0-9:3">9:0 a 9:3</option>
+        <option value="9:4-9:7">9:4 a 9:7</option>
+        <option value="9:8-9:11">9:8 a 9:11</option>
+        <option value="10:0-10:3">10:0 a 10:3</option>
+        <option value="10:4-10:7">10:4 a 10:7</option>
+        <option value="10:8-10:11">10:8 a 10:11</option>
+        <option value="11:0-11:3">11:0 a 11:3</option>
+        <option value="11:4-11:7">11:4 a 11:7</option>
+        <option value="11:8-11:11">11:8 a 11:11</option>
+        <option value="12:0-12:3">12:0 a 12:3</option>
+        <option value="12:4-12:7">12:4 a 12:7</option>
+        <option value="12:8-12:11">12:8 a 12:11</option>
+        <option value="13:0-13:3">13:0 a 13:3</option>
+        <option value="13:4-13:7">13:4 a 13:7</option>
+        <option value="13:8-13:11">13:8 a 13:11</option>
+        <option value="14:0-14:3">14:0 a 14:3</option>
+        <option value="14:4-14:7">14:4 a 14:7</option>
+        <option value="14:8-14:11">14:8 a 14:11</option>
+        <option value="15:0-15:3">15:0 a 15:3</option>
+        <option value="15:4-15:7">15:4 a 15:7</option>
+        <option value="15:8-15:11">15:8 a 15:11</option>
+        <option value="16:0-16:3">16:0 a 16:3</option>
+        <option value="16:4-16:7">16:4 a 16:7</option>
+        <option value="16:8-16:11">16:8 a 16:11</option>
+      </select>
+      <span class="age" id="ageFull" title="Rango de edad de la tabla">6 años 0 m 0 d a 6 años 3 m 30 d</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="stats" aria-live="polite">
+      <span>Pruebas capturadas <b id="sCount">0</b> de 15</span>
+      <span>Promedio de PE <b id="sMean">-</b></span>
+    </div>
+    <div class="actions">
+      <button type="button" id="copyBtn" class="primary">Copiar resultados</button>
+      <button type="button" id="clearBtn">Limpiar</button>
+    </div>
+  </div>
+
+  <section class="total" aria-live="polite" aria-label="Sumas, índices compuestos y escala total">
+    <div class="thead">
+      <h2>Índices compuestos</h2>
+      <div class="ci" role="group" aria-label="Nivel de confianza del intervalo">
+        <span class="lab">Intervalo de confianza</span>
+        <div class="seg">
+          <button type="button" data-ci="90" aria-pressed="false">90%</button>
+          <button type="button" data-ci="95" aria-pressed="true">95%</button>
+        </div>
+      </div>
+    </div>
+    <div class="tmain">
+      <span class="lab">Escala total (CIT)</span>
+      <span class="big" id="tTotal">-</span>
+      <span class="tsub" id="tSum">Suma de PE: -</span>
+      <span class="tsub pct" id="tPct"></span>
+      <span class="tsub" id="tCI"></span>
+      <span class="tsub" id="tCount">0 de 10 pruebas base</span>
+    </div>
+    <div class="idx" id="idxRow"></div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="legend" aria-label="Leyenda de colores">
+    <span><i class="c"></i>PE 1 a 4 (2 DE o más bajo la media)</span>
+    <span><i class="w"></i>PE 5 a 7</span>
+    <span><i class="a"></i>PE 8 a 12</span>
+    <span><i class="h"></i>PE 13 o más</span>
+  </div>
+  <p class="note">La puntuación escalar se obtiene con la tabla del grupo de edad elegido arriba. Las conversiones de suma a compuesto y la tabla B-5 son las mismas para todos los grupos. Los índices compuestos, rangos percentiles e intervalos de confianza vienen de las tablas de conversión que proporcionaste y solo se calculan cuando están capturadas todas las pruebas base del índice. Cada índice y la escala total suman solo las pruebas base: SE, VB y CM en comprensión verbal; DC, CD y MT en razonamiento perceptual; RD y NL en memoria de trabajo; CL y BS en velocidad de procesamiento. IN, PC, FI, AR y RG se calculan pero no entran en las sumas. Los colores siguen la convención de puntuaciones escalares (media 10, desviación estándar 3) y no sustituyen la interpretación clínica. Cuando una PE no tiene PN en la tabla (guion), el valor se omite y la PN cae en la PE contigua. Una PN fuera de la tabla se marca como fuera de rango.</p>
+
+  <p class="note" id="fixNote" hidden></p>
+
+  <details id="refDetails">
+    <summary id="refTitle">Ver tabla de referencia (6:0 a 6:3)</summary>
+    <div class="tablewrap"><table id="ref"></table></div>
+  </details>
+
+  <section class="swbox" aria-label="Determinación de fortalezas y debilidades">
+    <div class="swhead">
+      <h2>Determinación de fortalezas y debilidades</h2>
+      <div class="swopts">
+        <fieldset class="swbasis">
+          <legend>Base para la comparación</legend>
+          <label for="swAll"><input type="radio" name="swBasis" id="swAll" checked> Media general</label>
+          <label for="swVp"><input type="radio" name="swBasis" id="swVp"> Medias de Comprensión verbal y Razonamiento perceptual</label>
+        </fieldset>
+        <label class="swsig" for="swSig">Significación
+          <select id="swSig"><option value="0.05" selected>0.05</option><option value="0.15">0.15</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="swwrap">
+      <table class="sw">
+        <thead><tr>
+          <th>Subprueba</th><th>Puntuación escalar de subprueba</th><th>Puntuación escalar media</th>
+          <th>Diferencia de la media</th><th>Valor crítico (<span id="swCritHead">0.05</span>)</th>
+          <th>Fortaleza o debilidad (F o D)</th><th>Tasa base</th>
+        </tr></thead>
+        <tbody id="swBody"></tbody>
+      </table>
+    </div>
+    <div class="swdl">
+      <button type="button" id="swPng" class="primary">Descargar PNG</button>
+      <span id="swDlMsg" role="status">Alta resolución: 3600 px de ancho, fondo blanco</span>
+    </div>
+    <p class="note" id="swMsg" aria-live="polite"></p>
+    <p class="note">Valores de la tabla B-5. La diferencia se calcula contra la media exacta de las subpruebas de la base elegida. Hay fortaleza (F) si la diferencia es positiva y debilidad (D) si es negativa, siempre que su valor absoluto alcance el valor crítico. La tasa base se muestra solo para diferencias significativas y se asigna con el valor absoluto de la diferencia. Con la base de Comprensión verbal y Razonamiento perceptual, las subpruebas de memoria de trabajo y velocidad de procesamiento (RD, NL, CL y BS) se comparan con la media general, porque las tablas proporcionadas solo incluyen esa comparación para ellas.</p>
+  </section>
+
+  <section class="chartbox" aria-label="Gráfica de puntuaciones compuestas">
+    <h2>Gráfica de puntuaciones compuestas</h2>
+    <div class="copts">
+      <label for="chTitle">Título</label>
+      <input id="chTitle" type="text" value="Puntuaciones compuestas" autocomplete="off">
+      <label class="chk" for="chCI"><input id="chCI" type="checkbox"> Mostrar intervalo de confianza (usa el nivel elegido arriba)</label>
+    </div>
+    <div class="cwrap"><canvas id="chart" width="1800" height="1400" role="img" aria-label="Gráfica de barras de las puntuaciones compuestas ICV, IRP, IMT, IVP y CIT"></canvas></div>
+    <div class="cbtn">
+      <button type="button" id="dlPng" class="primary">Descargar PNG</button>
+      <button type="button" id="dlJpg">Descargar JPG</button>
+      <span class="msg" id="dlMsg" aria-live="polite">Alta resolución: 3600 × 2800 px</span>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  // Cada arreglo tiene 19 posiciones: PE 1 a 19. null indica guion (sin PN para esa PE).
+  // Hay una tabla por grupo de edad (tabla A-1, 6:0 a 16:11). Las tablas de suma a compuesto y la tabla B-5 son comunes a todos los grupos.
+  var AGES = {
+    "6:0-6:3": {
+      label: "6:0 a 6:3",
+      full: "6 años 0 m 0 d a 6 años 3 m 30 d",
+      data: {
+        DC: ["0","1","2","3","4","5","6-7","8-10","11-12","13-14","15-16","17-19","20-23","24-28","29-33","34-39","40-45","46-52","53-68"],
+        SE: [null,"0","1","2","3","4","5","6","7","8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-44"],
+        RD: ["0-2","3","4",null,"5","6","7","8-9","10","11","12","13","14","15",null,"16","17","18","19-32"],
+        CD: ["0","1",null,"2","3","4","5","6","7","8-9","10-11","12","13","14","15","16-17","18","19","20-28"],
+        CL: ["0-3","4-6","7-10","11-13","14-15","16-18","19-22","23-27","28-32","33-37","38-42","43-47","48-51","52-55","56-58","59-61","62-63","64","65"],
+        VB: ["0-1","2-3","4-5","6-7","8-9","10-11","12","13-14","15-16","17","18-19","20-21","22-23","24-25","26-27","28-29","30-31","32-33","34-68"],
+        NL: [null,"0",null,"1","2","3","4","5","6-7","8","9","10-11","12","13-14","15","16","17","18","19-30"],
+        MT: ["0","1",null,"2","3","4","5","6-7","8","9-10","11","12","13-14","15-16","17","18","19-20","21","22-35"],
+        CM: ["0","1","2","3","4","5","6-7","8","9","10-11","12-13","14","15-16","17-18","19","20-21","22","23-24","25-42"],
+        BS: ["0","1",null,"2","3","4-5","6-8","9-11","12-13","14-16","17-19","20-22","23-25","26-28","29-32","33-36","37-39","40-42","43-45"],
+        FI: ["0","1","2","3","4-5","6-7","8","9-10","11-12","13-14","15","16-17","18-19","20","21","22","23-24","25","26-38"],
+        RG: ["0-7","8-11","12-15","16-20","21-25","26-30","31-35","36-40","41-45","46-51","52-56","57-62","63-67","68-73","74-79","80-84","85-90","91-96","97-136"],
+        IN: ["0-2","3",null,"4","5","6","7","8","9",null,"10","11","12","13","14","15","16","17","18-33"],
+        AR: ["0","1","2","3","4","5","6","7","8-9","10-11","12","13","14-15","16","17-18","19","20","21","22-34"],
+        PC: ["0","1","2","3","4","5","6","7",null,"8","9","10","11","12",null,"13","14","15","16-24"]
+      }
+    },
+    "6:4-6:7": {
+      label: "6:4 a 6:7",
+      full: "6 años 4 m 0 d a 6 años 7 m 30 d",
+      data: {
+        DC: ["0","1","2","3","4","5","6-7","8-10","11-12","13-15","16-18","19-21","22-24","25-28","29-33","34-39","40-45","46-52","53-68"],
+        SE: [null,"0","1","2","3","4","5","6","7-8","9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-44"],
+        RD: ["0-2","3","4","5","6","7","8-9","10",null,"11","12","13","14","15","16","17","18","19","20-32"],
+        CD: ["0","1","2","3","4","5","6","7","8-9","10-11","12","13","14","15","16-17","18","19","20","21-28"],
+        CL: ["0-3","4-8","9-12","13-15","16-18","19-22","23-27","28-31","32-36","37-41","42-45","46-49","50-53","54-56","57-59","60-61","62-63","64","65"],
+        VB: ["0-1","2-3","4-5","6-7","8-9","10-11","12-13","14-15","16-17","18","19-20","21-22","23-24","25-26","27-28","29-30","31-32","33-35","36-68"],
+        NL: [null,"0","1","2","3","4","5","6-7","8","9","10-11","12","13-14","15","16","17","18","19","20-30"],
+        MT: ["0","1","2","3","4","5","6-7","8","9-10","11","12","13-14","15-16","17","18","19-20","21","22","23-35"],
+        CM: ["0","1","2","3-4","5","6-7","8","9","10-11","12-13","14","15-16","17-18","19","20-21","22","23-24","25","26-42"],
+        BS: ["0","1","2","3","4-5","6-8","9-11","12-13","14-16","17-19","20-22","23-25","26-28","29-31","32-34","35-37","38-40","41-42","43-45"],
+        FI: ["0","1","2-3","4-5","6-7","8","9-10","11-12","13-14","15","16-17","18-19","20","21","22","23-24","25","26","27-38"],
+        RG: ["0-7","8-12","13-16","17-21","22-27","28-32","33-37","38-41","42-47","48-53","54-58","59-64","65-69","70-75","76-81","82-86","87-92","93-98","99-136"],
+        IN: ["0-2","3","4","5","6","7","8","9",null,"10","11","12","13","14","15","16","17","18","19-33"],
+        AR: ["0","1","2","3-4","5","6","7","8-9","10-11","12","13","14-15","16","17-18","19","20","21","22","23-34"],
+        PC: ["0","1","2","3","4","5","6","7","8","9","10","11","12",null,"13","14","15","16","17-24"]
+      }
+    },
+    "6:8-6:11": {
+      label: "6:8 a 6:11",
+      full: "6 años 8 m 0 d a 6 años 11 m 30 d",
+      data: {
+        DC: ["0","1","2","3","4","5","6-7","8-10","11-13","14-17","18-20","21-23","24-26","27-29","30-33","34-39","40-45","46-52","53-68"],
+        SE: [null,"0","1","2","3","4-5","6","7-8","9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-44"],
+        RD: ["0-2","3","4-5","6","7","8","9","10","11",null,"12","13","14","15-16","17","18","19","20","21-32"],
+        CD: ["0","1-2","3","4","5","6","7","8-9","10","11","12-13","14","15","16-17","18","19","20","21","22-28"],
+        CL: ["0-4","5-10","11-14","15-18","19-22","23-26","27-30","31-35","36-39","40-43","44-47","48-51","52-54","55-57","58-59","60-61","62-63","64","65"],
+        VB: ["0-2","3-4","5-6","7-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-30","31-33","34-36","37-39","40-68"],
+        NL: [null,"0-1","2","3","4","5","6","7-8","9","10-11","12","13-14","15","16","17","18","19","20","21-30"],
+        MT: ["0","1-2","3","4","5","6","7-8","9","10-11","12","13-14","15-16","17","18","19-20","21","22","23-24","25-35"],
+        CM: ["0","1","2-3","4-5","6","7-8","9","10","11-12","13-14","15","16-17","18","19-20","21-22","23","24-25","26","27-42"],
+        BS: ["0","1-2","3","4-5","6-8","9-11","12-13","14-16","17-19","20-22","23-25","26-28","29-30","31-33","34-35","36-38","39-40","41-42","43-45"],
+        FI: ["0","1-2","3-4","5-6","7","8-9","10-11","12","13-14","15-16","17-18","19-20","21","22","23-24","25","26","27-29","30-38"],
+        RG: ["0-8","9-13","14-18","19-23","24-29","30-34","35-39","40-43","44-49","50-55","56-60","61-66","67-71","72-77","78-83","84-88","89-94","95-103","104-136"],
+        IN: ["0-2","3-4","5","6","7","8","9",null,"10","11","12","13","14","15","16","17","18","19-20","21-33"],
+        AR: ["0","1","2-3","4-5","6","7","8-9","10-11","12","13","14-15","16","17-18","19","20","21","22","23-25","26-34"],
+        PC: ["0","1","2","3","4","5","6","7-8","9",null,"10-11",null,"12","13","14","15","16","17-18","19-24"]
+      },
+      fixes: ["VB, PE 12: el manual imprime 22-23; se usa 23-24"]
+    },
+    "7:0-7:3": {
+      label: "7:0 a 7:3",
+      full: "7 años 0 m 0 d a 7 años 3 m 30 d",
+      data: {
+        DC: ["0-1","2","3","4","5","6-7","8-10","11-12","13-15","16-18","19-21","22-24","25-28","29-33","34-38","39-44","45-50","51-56","57-68"],
+        SE: ["0","1","2","3","4","5","6","7-8","9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-28","29-44"],
+        RD: ["0-3","4","5","6","7","8-9","10",null,"11","12","13","14","15","16","17","18","19","20-21","22-32"],
+        CD: ["0-1","2","3","4","5","6","7-8","9","10-11","12","13","14","15-16","17","18","19","20","21-22","23-28"],
+        CL: ["0-7","8-13","14-17","18-21","22-25","26-29","30-33","34-37","38-41","42-45","46-49","50-53","54-55","56-58","59-60","61-62","63","64","65"],
+        VB: ["0-3","4-5","6-7","8-9","10-11","12-13","14-15","16-17","18","19-20","21-22","23-25","26-27","28-29","30-32","33-34","35-36","37-40","41-68"],
+        NL: ["0","1","2","3","4","5","6-7","8","9","10-11","12-13","14","15","16","17","18","19","20-21","22-30"],
+        MT: ["0-1","2","3","4","5","6-7","8","9-10","11","12","13-14","15-16","17","18-19","20-21","22","23","24-25","26-35"],
+        CM: ["0-1","2","3-4","5","6-7","8","9","10-11","12-13","14","15-16","17-18","19","20-21","22","23-24","25","26-27","28-42"],
+        BS: ["0-1","2-3","4-5","6-7","8-10","11-12","13-15","16-18","19-20","21-22","23-25","26-28","29-31","32-34","35-37","38-40","41-42","43-44","45"],
+        FI: ["0-1","2-3","4-5","6-7","8","9-10","11-12","13-14","15","16-17","18-19","20","21-22","23","24-25","26","27-28","29-30","31-38"],
+        RG: ["0-9","10-15","16-20","21-25","26-31","32-36","37-41","42-45","46-51","52-57","58-63","64-69","70-74","75-80","81-86","87-91","92-97","98-105","106-136"],
+        IN: ["0-3","4","5","6","7","8","9",null,"10","11","12","13","14","15","16","17","18","19-21","22-33"],
+        AR: ["0-1","2","3-4","5","6","7-8","9-10","11","12","13-14","15","16-17","18","19","20","21-22","23","24-25","26-34"],
+        PC: ["0","1","2-3","4","5","6","7","8","9","10","11","12",null,"13","14","15","16","17-19","20-24"]
+      }
+    },
+    "7:4-7:7": {
+      label: "7:4 a 7:7",
+      full: "7 años 4 m 0 d a 7 años 7 m 30 d",
+      data: {
+        DC: ["0-1","2","3","4","5","6-7","8-10","11-13","14-17","18-20","21-23","24-26","27-29","30-33","34-38","39-44","45-50","51-56","57-68"],
+        SE: ["0","1","2","3","4","5-6","7","8-9","10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-44"],
+        RD: ["0-3","4-5","6","7","8","9","10","11",null,"12","13","14","15-16","17","18","19","20","21","22-32"],
+        CD: ["0-2","3","4","5","6","7-8","9","10","11","12-13","14","15-16","17","18","19","20","21","22","23-28"],
+        CL: ["0-11","12-16","17-20","21-24","25-28","29-32","33-36","37-40","41-44","45-47","48-51","52-54","55-56","57-58","59-60","61-62","63","64","65"],
+        VB: ["0-3","4-5","6-7","8-9","10-11","12-14","15-16","17-18","19-20","21-22","23-25","26-27","28-29","30-32","33-34","35-36","37-38","39-40","41-68"],
+        NL: ["0-1","2","3","4","5","6","7-8","9","10-11","12-13","14","15","16","17","18","19","20","21","22-30"],
+        MT: ["0-2","3","4","5","6","7-8","9","10-11","12","13-14","15-16","17","18-19","20-21","22","23","24","25","26-35"],
+        CM: ["0-1","2-3","4-5","6","7-8","9","10","11-12","13-14","15","16-17","18","19-20","21-22","23","24-25","26","27","28-42"],
+        BS: ["0-3","4-5","6-7","8-10","11-12","13-15","16-18","19-20","21-22","23-25","26-28","29-30","31-33","34-35","36-38","39-40","41-42","43-44","45"],
+        FI: ["0-2","3-4","5-6","7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23","24-25","26","27-28","29","30","31-38"],
+        RG: ["0-12","13-17","18-22","23-27","28-33","34-38","39-42","43-47","48-53","54-59","60-65","66-71","72-77","78-82","83-88","89-94","95-99","100-105","106-136"],
+        IN: ["0-4","5","6","7","8","9",null,"10","11","12","13","14","15","16","17","18","19","20-21","22-33"],
+        AR: ["0-1","2-3","4-5","6","7-8","9-10","11","12","13-14","15","16-17","18","19","20","21-22","23","24","25","26-34"],
+        PC: ["0","1","2-3","4","5","6","7-8","9",null,"10-11",null,"12","13","14","15","16","17","18-19","20-24"]
+      },
+      fixes: ["CL, PE 4: el manual imprime 25-28; se usa 21-24", "CL, PE 5: el manual imprime 21-24; se usa 25-28"]
+    },
+    "7:8-7:11": {
+      label: "7:8 a 7:11",
+      full: "7 años 8 m 0 d a 7 años 11 m 30 d",
+      data: {
+        DC: ["0-1","2","3","4","5-6","7-8","9-11","12-14","15-18","19-21","22-24","25-27","28-31","32-35","36-40","41-45","46-50","51-56","57-68"],
+        SE: ["0","1","2","3","4-5","6-7","8-9","10","11-12","13-14","15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-44"],
+        RD: ["0-3","4-5","6","7","8","9","10","11","12",null,"13","14","15-16","17","18","19","20","21","22-32"],
+        CD: ["0-2","3-4","5","6","7","8","9-10","11","12-13","14","15","16","17","18-19","20","21","22","23","24-28"],
+        CL: ["0-15","16-20","21-24","25-27","28-31","32-35","36-39","40-42","43-46","47-49","50-52","53-54","55-56","57-58","59-60","61-62","63","64","65"],
+        VB: ["0-3","4-7","8-9","10-11","12-13","14-15","16-18","19-20","21-22","23-25","26-27","28-29","30-32","33-34","35-36","37-38","39-40","41-43","44-68"],
+        NL: ["0-1","2","3","4","5-6","7","8-9","10-11","12","13","14","15","16-17","18","19","20","21","22","23-30"],
+        MT: ["0-2","3","4","5","6-7","8-9","10-11","12","13-14","15","16-17","18-19","20-21","22","23","24","25","26-27","28-35"],
+        CM: ["0-1","2-3","4-5","6-7","8","9-10","11","12-13","14-15","16-17","18","19-20","21","22-23","24","25-26","27","28","29-42"],
+        BS: ["0-5","6-7","8-10","11-12","13-15","16-18","19-20","21-22","23-25","26-28","29-30","31-32","33-34","35-36","37-38","39-40","41-42","43-44","45"],
+        FI: ["0-2","3-5","6-7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23","24-25","26","27-28","29","30","31","32-38"],
+        RG: ["0-12","13-18","19-23","24-29","30-34","35-39","40-43","44-49","50-55","56-61","62-67","68-73","74-79","80-84","85-90","91-96","97-102","103-111","112-136"],
+        IN: ["0-4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21-23","24-33"],
+        AR: ["0-1","2-3","4-5","6-7","8-9","10-11","12","13-14","15","16-17","18","19","20","21-22","23","24","25","26-27","28-34"],
+        PC: ["0","1","2-3","4","5","6-7","8","9","10","11","12","13","14","15","16","17","18","19-20","21-24"]
+      }
+    },
+    "8:0-8:3": {
+      label: "8:0 a 8:3",
+      full: "8 años 0 m 0 d a 8 años 3 m 30 d",
+      data: {
+        DC: ["0-2","3","4","5","6-7","8-10","11-13","14-17","18-20","21-23","24-26","27-29","30-33","34-38","39-44","45-50","51-55","56-59","60-68"],
+        SE: ["0","1","2","3-4","5-6","7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-32","33-44"],
+        RD: ["0-4","5","6-7","8","9","10","11",null,"12","13","14","15","16","17-18","19","20","21","22","23-32"],
+        CD: ["0-3","4","5","6","7-8","9","10","11-12","13","14","15-16","17","18","19","20","21","22","23-24","25-28"],
+        CL: ["0-7","8-10","11-13","14-16","17-20","21-23","24-26","27-29","30-31","32-34","35-37","38-39","40-42","43-45","46-48","49-50","51-53","54-56","57-119"],
+        VB: ["0-5","6-7","8-9","10-11","12-14","15-16","17-18","19-20","21-23","24-25","26-27","28-30","31-32","33-34","35-37","38-39","40-41","42-45","46-68"],
+        NL: ["0-2","3","4","5","6","7-8","9","10-11","12-13","14","15","16","17","18","19","20","21","22-23","24-30"],
+        MT: ["0-3","4","5","6","7-8","9","10-11","12","13-14","15-16","17","18-19","20-21","22","23-24","25","26","27-28","29-35"],
+        CM: ["0-3","4-5","6","7-8","9","10","11-12","13-14","15","16-17","18","19-20","21-22","23","24-25","26","27","28-29","30-42"],
+        BS: ["0-1","2","3","4","5-6","7-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-31","32-33","34-60"],
+        FI: ["0-4","5-6","7","8-9","10-11","12-13","14","15-16","17-18","19-20","21-22","23-24","25","26-27","28","29","30","31-32","33-38"],
+        RG: ["0-14","15-20","21-25","26-31","32-36","37-41","42-45","46-52","53-58","59-63","64-69","70-75","76-81","82-87","88-93","94-99","100-105","106-113","114-136"],
+        IN: ["0-4","5-6","7","8","9",null,"10","11","12","13","14","15","16","17","18","19","20-21","22-23","24-33"],
+        AR: ["0-2","3-4","5-6","7-8","9-10","11-12","13-14","15","16-17","18","19","20","21","22","23","24","25","26-27","28-34"],
+        PC: ["0","1","2-3","4-5","6","7-8","9",null,"10-11",null,"12","13","14","15","16","17","18-19","20-21","22-24"]
+      }
+    },
+    "8:4-8:7": {
+      label: "8:4 a 8:7",
+      full: "8 años 4 m 0 d a 8 años 7 m 30 d",
+      data: {
+        DC: ["0-2","3","4","5-6","7-8","9-11","12-14","15-18","19-21","22-24","25-27","28-31","32-35","36-40","41-45","46-50","51-55","56-59","60-68"],
+        SE: ["0","1","2","3-5","6-7","8-9","10-11","12","13-14","15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-44"],
+        RD: ["0-4","5","6-7","8","9","10","11","12",null,"13","14","15","16","17-18","19","20","21","22","23-32"],
+        CD: ["0-4","5","6","7","8","9-10","11-12","13","14","15","16","17","18-19","20","21","22","23","24","25-28"],
+        CL: ["0-7","8-11","12-14","15-18","19-21","22-24","25-27","28-30","31-33","34-36","37-38","39-41","42-44","45-47","48-50","51-53","54-56","57-59","60-119"],
+        VB: ["0-7","8-9","10-11","12-13","14-15","16-18","19-20","21-23","24-25","26-27","28-30","31-32","33-34","35-37","38-39","40-41","42-43","44-45","46-68"],
+        NL: ["0-2","3","4","5-6","7","8-9","10-11","12","13","14","15","16-17","18","19","20","21","22","23","24-30"],
+        MT: ["0-3","4","5","6-7","8-9","10-11","12","13-14","15","16-17","18-19","20-21","22","23-24","25","26","27","28","29-35"],
+        CM: ["0-3","4-5","6-7","8","9-10","11","12-13","14-15","16-17","18","19-20","21","22-23","24","25-26","27","28","29","30-42"],
+        BS: ["0-1","2","3-4","5-6","7-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-31","32-33","34-35","36-60"],
+        FI: ["0-5","6-7","8-9","10-11","12-13","14","15-16","17-18","19-20","21-22","23-24","25","26-27","28","29","30","31","32","33-38"],
+        RG: ["0-17","18-22","23-27","28-33","34-38","39-42","43-47","48-54","55-60","61-65","66-71","72-77","78-83","84-89","90-96","97-102","103-107","108-113","114-136"],
+        IN: ["0-5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20-21","22","23","24-33"],
+        AR: ["0-2","3-4","5-7","8-9","10-12","13-14","15","16-17","18","19","20","21","22","23","24","25","26","27","28-34"],
+        PC: ["0","1","2-3","4-5","6-7","8","9","10","11","12","13","14","15","16","17","18","19","20-21","22-24"]
+      }
+    },
+    "8:8-8:11": {
+      label: "8:8 a 8:11",
+      full: "8 años 8 m 0 d a 8 años 11 m 30 d",
+      data: {
+        DC: ["0-2","3","4","5-6","7-9","10-13","14-17","18-20","21-23","24-26","27-30","31-34","35-38","39-42","43-46","47-50","51-55","56-59","60-68"],
+        SE: ["0","1","2","3-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-26","27","28-29","30-31","32-33","34-44"],
+        RD: ["0-4","5","6-7","8","9","10","11","12","13","14","15","16","17","18-19","20","21","22","23","24-32"],
+        CD: ["0-4","5","6","7","8-9","10","11-12","13","14","15-16","17","18","19-20","21","22","23","24","25","26-28"],
+        CL: ["0-7","8-12","13-15","16-19","20-22","23-26","27-29","30-32","33-35","36-38","39-40","41-43","44-46","47-49","50-52","53-55","56-58","59-66","67-119"],
+        VB: ["0-7","8-9","10-11","12-13","14-16","17-18","19-21","22-24","25-26","27-29","30-31","32-34","35-36","37-39","40-41","42-43","44-45","46-48","49-68"],
+        NL: ["0-2","3","4-5","6","7-8","9","10-11","12","13","14-15","16","17","18-19","20","21","22","23","24","25-30"],
+        MT: ["0-3","4","5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22","23-24","25","26","27","28","29","30-35"],
+        CM: ["0-3","4-5","6-7","8","9-10","11-12","13","14-15","16-17","18","19-20","21-22","23-24","25","26-27","28","29","30-31","32-42"],
+        BS: ["0-1","2-3","4-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-32","33-34","35-36","37-60"],
+        FI: ["0-5","6-7","8-9","10-11","12-13","14","15-16","17-18","19-20","21-22","23-24","25-26","27","28","29-30","31","32","33","34-38"],
+        RG: ["0-17","18-23","24-28","29-34","35-39","40-43","44-49","50-55","56-61","62-67","68-73","74-79","80-85","86-91","92-98","99-103","104-109","110-117","118-136"],
+        IN: ["0-5","6","7","8","9","10","11","12","13-14","15","16","17","18","19","20","21","22","23-24","25-33"],
+        AR: ["0-2","3-4","5-7","8-9","10-12","13-14","15-16","17","18","19-20","21","22","23","24","25","26","27","28-29","30-34"],
+        PC: ["0","1","2-3","4-5","6-7","8","9","10","11","12","13","14","15","16","17","18","19-20","21","22-24"]
+      },
+      fixes: ["SE, PE 19: el manual imprime 33-44; se usa 34-44"]
+    },
+    "9:0-9:3": {
+      label: "9:0 a 9:3",
+      full: "9 años 0 m 0 d a 9 años 3 m 30 d",
+      data: {
+        DC: ["0-3","4","5-6","7-8","9-11","12-14","15-18","19-21","22-24","25-27","28-31","32-35","36-40","41-45","46-50","51-54","55-57","58-60","61-68"],
+        SE: ["0","1","2-3","4-6","7-8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-35","36-44"],
+        RD: ["0-5","6","7","8","9","10","11-12",null,"13","14","15","16","17-18","19","20","21","22","23-24","25-32"],
+        CD: ["0-5","6","7","8","9-10","11-12","13","14","15","16","17","18-19","20","21","22","23","24","25-26","27-28"],
+        CL: ["0-9","10-14","15-17","18-21","22-24","25-27","28-30","31-33","34-36","37-39","40-42","43-45","46-48","49-51","52-54","55-57","58-61","62-66","67-119"],
+        VB: ["0-9","10-11","12-13","14-15","16-18","19-20","21-23","24-25","26-27","28-30","31-32","33-34","35-37","38-39","40-42","43-44","45-46","47-50","51-68"],
+        NL: ["0-3","4","5-6","7","8-9","10-11","12","13","14","15","16-17","18","19","20","21","22","23","24-25","26-30"],
+        MT: ["0-4","5","6-7","8-9","10-11","12","13-14","15","16-17","18-19","20-21","22-23","24","25","26","27","28","29-30","31-35"],
+        CM: ["0-5","6-7","8","9-10","11","12-13","14-15","16-17","18","19-20","21","22-23","24","25-26","27","28-29","30","31-32","33-42"],
+        BS: ["0-2","3-4","5-6","7-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27-28","29-31","32-33","34-35","36-38","39-60"],
+        FI: ["0-7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23-24","25","26-27","28","29","30","31","32","33-34","35-38"],
+        RG: ["0-18","19-25","26-30","31-36","37-41","42-45","46-51","52-57","58-64","65-70","71-75","76-81","82-87","88-94","95-100","101-105","106-111","112-119","120-136"],
+        IN: ["0-5","6-7","8","9","10","11","12","13","14","15","16","17","18","19","20-21","22","23","24-25","26-33"],
+        AR: ["0-3","4-5","6-8","9-10","11-13","14-15","16-17","18","19","20","21","22","23","24","25","26","27-28","29-30","31-34"],
+        PC: ["0","1-2","3-4","5-6","7-8","9","10","11","12","13","14","15","16","17","18","19","20-21","22","23-24"]
+      },
+      fixes: ["RG, PE 17: el manual imprime 106-11; se usa 106-111"]
+    },
+    "9:4-9:7": {
+      label: "9:4 a 9:7",
+      full: "9 años 4 m 0 d a 9 años 7 m 30 d",
+      data: {
+        DC: ["0-3","4","5-6","7-9","10-13","14-17","18-20","21-23","24-26","27-30","31-34","35-38","39-42","43-46","47-50","51-54","55-57","58-60","61-68"],
+        SE: ["0","1","2-3","4-6","7-8","9-10","11-13","14-15","16-17","18-19","20-21","22-23","24-26","27","28-29","30-31","32-33","34-35","36-44"],
+        RD: ["0-5","6","7","8","9","10","11-12","13","14","15","16","17","18-19","20","21","22","23","24","25-32"],
+        CD: ["0-5","6","7","8-9","10","11-12","13","14","15-16","17","18","19-20","21","22","23","24","25","26","27-28"],
+        CL: ["0-11","12-15","16-19","20-22","23-26","27-29","30-32","33-35","36-38","39-41","42-44","45-47","48-51","52-54","55-57","58-60","61-63","64-66","67-119"],
+        VB: ["0-9","10-11","12-13","14-16","17-18","19-21","22-24","25-26","27-29","30-31","32-34","35-36","37-39","40-42","43-44","45-46","47-48","49-50","51-68"],
+        NL: ["0-3","4-5","6","7-8","9","10-11","12","13","14-15","16","17","18-19","20","21","22","23","24","25","26-30"],
+        MT: ["0-4","5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24","25","26","27","28","29","30","31-35"],
+        CM: ["0-5","6-7","8","9-10","11-12","13","14-15","16-17","18","19-20","21-22","23-24","25","26-27","28-29","30","31","32","33-42"],
+        BS: ["0-3","4-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-32","33-34","35-36","37-38","39-60"],
+        FI: ["0-7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27","28","29-30","31","32","33","34","35-38"],
+        RG: ["0-21","22-26","27-31","32-37","38-42","43-47","48-52","53-59","60-65","66-72","73-77","78-83","84-89","90-96","97-102","103-107","108-113","114-119","120-136"],
+        IN: ["0-6","7","8","9","10","11","12","13-14","15","16","17","18","19","20","21","22","23","24-25","26-33"],
+        AR: ["0-3","4-5","6-8","9-11","12-14","15-16","17","18","19-20","21","22","23","24","25","26","27-28","29","30","31-34"],
+        PC: ["0","1-2","3-4","5-6","7-8","9","10","11","12","13","14","15","16","17","18","19-20","21","22","23-24"]
+      }
+    },
+    "9:8-9:11": {
+      label: "9:8 a 9:11",
+      full: "9 años 8 m 0 d a 9 años 11 m 30 d",
+      data: {
+        DC: ["0-3","4","5-6","7-9","10-13","14-17","18-20","21-23","24-26","27-30","31-34","35-39","40-43","44-47","48-50","51-54","55-57","58-60","61-68"],
+        SE: ["0","1","2-3","4-6","7-8","9-10","11-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31","32-33","34-35","36-44"],
+        RD: ["0-5","6","7","8","9","10","11-12","13","14","15","16","17","18-19","20","21","22","23","24","25-32"],
+        CD: ["0-5","6","7","8-9","10","11-12","13","14","15-16","17","18","19-20","21","22","23","24","25","26","27-28"],
+        CL: ["0-11","12-16","17-20","21-23","24-27","28-30","31-33","34-36","37-39","40-42","43-46","47-49","50-53","54-56","57-59","60-62","63-65","66-72","73-119"],
+        VB: ["0-9","10-11","12-13","14-16","17-18","19-21","22-24","25-27","28-30","31-32","33-35","36-38","39-40","41-43","44-45","46-48","49-50","51-52","53-68"],
+        NL: ["0-3","4-5","6","7-8","9","10-11","12","13","14-15","16","17","18-19","20","21","22","23","24","25","26-30"],
+        MT: ["0-4","5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24","25","26","27","28","29","30","31-35"],
+        CM: ["0-5","6-7","8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27","28-29","30-31","32","33","34-42"],
+        BS: ["0-3","4-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-33","34-35","36-37","38-39","40-60"],
+        FI: ["0-7","8-9","10-11","12","13-14","15-16","17-18","19-20","21-22","23-24","25-26","27","28-29","30","31","32","33","34","35-38"],
+        RG: ["0-21","22-27","28-32","33-38","39-44","45-49","50-54","55-61","62-67","68-73","74-79","80-85","86-91","92-98","99-104","105-109","110-115","116-122","123-136"],
+        IN: ["0-6","7","8","9","10","11","12-13","14","15","16","17","18","19","20","21","22-23","24","25-26","27-33"],
+        AR: ["0-3","4-5","6-8","9-11","12-14","15-16","17","18-19","20","21","22","23","24","25-26","27","28","29","30-31","32-34"],
+        PC: ["0","1-2","3-4","5-6","7-8","9","10","11","12","13","14","15","16","17","18","19-20","21","22","23-24"]
+      }
+    },
+    "10:0-10:3": {
+      label: "10:0 a 10:3",
+      full: "10 años 0 m 0 d a 10 años 3 m 30 d",
+      data: {
+        DC: ["0-3","4-5","6-8","9-12","13-16","17-19","20-22","23-26","27-30","31-34","35-38","39-42","43-46","47-50","51-53","54-56","57-59","60-61","62-68"],
+        SE: ["0","1-2","3-5","6-8","9-10","11-12","13-15","16-17","18-19","20-21","22-23","24-26","27","28-29","30-31","32-33","34-35","36-37","38-44"],
+        RD: ["0-6","7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23","24","25-32"],
+        CD: ["0-6","7","8","9-10","11","12","13-14","15","16","17-18","19","20","21","22","23","24","25","26","27-28"],
+        CL: ["0-12","13-18","19-22","23-25","26-28","29-32","33-35","36-38","39-41","42-44","45-47","48-51","52-54","55-57","58-61","62-64","65-67","68-73","74-119"],
+        VB: ["0-11","12-13","14-16","17-18","19-21","22-24","25-26","27-29","30-31","32-34","35-36","37-39","40-42","43-44","45-46","47-48","49-50","51-54","55-68"],
+        NL: ["0-4","5-6","7","8-9","10-11","12","13","14","15-16","17","18","19","20","21","22","23","24","25","26-30"],
+        MT: ["0-5","6-7","8-9","10-11","12-13","14-15","16-17","18","19","20-21","22-23","24-25","26","27","28","29","30","31","32-35"],
+        CM: ["0-7","8","9-10","11-12","13","14-15","16-17","18","19-20","21-22","23-24","25","26-27","28-29","30","31","32","33-34","35-42"],
+        BS: ["0-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-32","33-34","35-36","37-38","39-41","42-60"],
+        FI: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21","22-23","24-25","26-27","28","29-30","31","32","33","34","35","36-38"],
+        RG: ["0-22","23-29","30-34","35-40","41-46","47-51","52-56","57-63","64-69","70-76","77-82","83-88","89-94","95-100","101-106","107-111","112-117","118-124","125-136"],
+        IN: ["0-6","7-8","9","10","11","12","13-14","15","16","17","18","19","20","21","22","23","24-25","26-27","28-33"],
+        AR: ["0-3","4-6","7-9","10-12","13-15","16-17","18","19-20","21","22","23","24","25","26","27-28","29","30","31","32-34"],
+        PC: ["0-1","2-3","4-5","6-7","8-9","10","11","12","13","14","15","16","17","18","19","20-21","22","23","24"]
+      }
+    },
+    "10:4-10:7": {
+      label: "10:4 a 10:7",
+      full: "10 años 4 m 0 d a 10 años 7 m 30 d",
+      data: {
+        DC: ["0-3","4-5","6-8","9-12","13-16","17-19","20-22","23-26","27-30","31-34","35-39","40-43","44-47","48-50","51-53","54-56","57-59","60-61","62-68"],
+        SE: ["0","1-2","3-5","6-8","9-10","11-12","13-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31","32-33","34-35","36-37","38-44"],
+        RD: ["0-6","7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23","24","25-32"],
+        CD: ["0-6","7","8","9-10","11","12","13-14","15","16","17-18","19","20","21","22","23","24","25","26","27-28"],
+        CL: ["0-15","16-19","20-23","24-26","27-29","30-33","34-36","37-39","40-42","43-46","47-49","50-53","54-56","57-60","61-63","64-66","67-69","70-73","74-119"],
+        VB: ["0-11","12-13","14-16","17-18","19-21","22-24","25-27","28-30","31-32","33-35","36-38","39-40","41-43","44-45","46-48","49-50","51-52","53-54","55-68"],
+        NL: ["0-4","5-6","7","8-9","10-11","12","13","14","15-16","17","18","19","20","21","22","23","24","25","26-30"],
+        MT: ["0-5","6-7","8-9","10-11","12-13","14-15","16-17","18","19","20-21","22-23","24-25","26","27","28","29","30","31","32-35"],
+        CM: ["0-7","8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29-30","31","32","33","34","35-42"],
+        BS: ["0-5","6-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-33","34-35","36-37","38-39","40-41","42-60"],
+        FI: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21","22-23","24-25","26-27","28-29","30","31","32","33","34","35","36-38"],
+        RG: ["0-25","26-30","31-36","37-42","43-48","49-52","53-58","59-64","65-71","72-77","78-84","85-90","91-96","97-102","103-108","109-113","114-119","120-125","126-136"],
+        IN: ["0-7","8","9","10","11","12-13","14","15","16","17","18","19","20","21","22-23","24","25","26-27","28-33"],
+        AR: ["0-4","5-6","7-9","10-12","13-15","16-17","18-19","20","21","22","23","24","25-26","27","28","29","30","31","32-34"],
+        PC: ["0-1","2-3","4-5","6-7","8-9","10","11","12","13","14","15","16","17","18","19","20-21","22","23","24"]
+      }
+    },
+    "10:8-10:11": {
+      label: "10:8 a 10:11",
+      full: "10 años 8 m 0 d a 10 años 11 m 30 d",
+      data: {
+        DC: ["0-3","4-5","6-8","9-12","13-16","17-19","20-22","23-26","27-30","31-34","35-39","40-44","45-48","49-51","52-54","55-57","58-59","60-61","62-68"],
+        SE: ["0","1-2","3-5","6-8","9-10","11-12","13-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31","32-33","34-35","36-37","38-44"],
+        RD: ["0-6","7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23","24","25-32"],
+        CD: ["0-6","7","8-9","10","11-12","13","14","15","16","17-18","19","20","21","22","23","24","25","26","27-28"],
+        CL: ["0-15","16-20","21-24","25-27","28-30","31-34","35-38","39-41","42-45","46-48","49-51","52-55","56-58","59-62","63-65","66-68","69-72","73-79","80-119"],
+        VB: ["0-11","12-13","14-16","17-18","19-21","22-24","25-27","28-30","31-32","33-35","36-38","39-40","41-43","44-45","46-48","49-51","52-53","54-55","56-68"],
+        NL: ["0-4","5-6","7","8-9","10-11","12","13","14","15-16","17","18","19","20","21","22","23","24","25","26-30"],
+        MT: ["0-5","6-7","8-9","10-11","12-13","14-15","16-17","18","19","20-21","22-23","24-25","26","27","28","29","30","31","32-35"],
+        CM: ["0-7","8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29-30","31","32","33","34","35-42"],
+        BS: ["0-5","6-8","9","10-11","12-13","14-15","16-17","18-20","21-22","23-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-60"],
+        FI: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21","22-23","24-25","26-27","28-29","30","31","32","33","34","35","36-38"],
+        RG: ["0-25","26-31","32-37","38-43","44-49","50-54","55-60","61-66","67-73","74-79","80-86","87-92","93-98","99-104","105-110","111-115","116-121","122-127","128-136"],
+        IN: ["0-7","8","9","10","11","12-13","14","15","16","17","18","19","20","21-22","23","24","25-26","27-28","29-33"],
+        AR: ["0-4","5-6","7-9","10-12","13-15","16-17","18-19","20-21","22","23",null,"24","25-26","27","28","29","30","31","32-34"],
+        PC: ["0-1","2-3","4-5","6-7","8-9","10","11","12","13","14","15","16","17","18","19","20-21","22","23","24"]
+      }
+    },
+    "11:0-11:3": {
+      label: "11:0 a 11:3",
+      full: "11 años 0 m 0 d a 11 años 3 m 30 d",
+      data: {
+        DC: ["0-4","5-7","8-10","11-14","15-18","19-22","23-25","26-29","30-34","35-39","40-43","44-47","47-50","51-53","54-56","57-59","60-61","62","63-68"],
+        SE: ["0","1-3","4-6","7-9","10-12","13-15","16-17","18-19","20-21","22-23","24-25","26-27","28-29","30-31","32","33-34","35-37","38-39","40-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15","16","17","18","19","20","21-22","23","24","25","26-32"],
+        CD: ["0-7","8","9-10","11","12","13-14","15","16","17","18","19","20-21","22","23","24","25","26","27","28"],
+        CL: ["0-16","17-22","23-25","26-29","30-32","33-36","37-39","40-43","44-46","47-49","50-53","54-56","57-60","61-63","64-67","68-70","71-74","75-80","81-119"],
+        VB: ["0-13","14-15","16-18","19-21","22-23","24-26","27-29","30-32","33-35","36-37","38-40","41-43","44-45","46-48","49-50","51-52","53-54","55-57","58-68"],
+        NL: ["0-6","7","8-9","10-11","12","13","14","15","16","17","18-19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-6","7-8","9-10","11-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26","27","28","29","30","31","32","33-35"],
+        CM: ["0-8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30-31","32","33","34","35","36-42"],
+        BS: ["0-7","8-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26-27","28-30","31-33","34-35","36-37","38-39","40-41","42-43","44-60"],
+        FI: ["0-10","11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36","37-38"],
+        RG: ["0-26","27-33","34-39","40-45","46-51","52-56","57-62","63-68","69-75","76-82","83-89","90-95","96-101","102-107","108-112","113-117","118-123","124-128","129-136"],
+        IN: ["0-7","8-9","10","11","12","13","15","16","17","18","19","20","21","22-23","24","25","26-27","28","29-33"],
+        AR: ["0-4","5-7","8-10","11-13","14-16","17-18","19-20","21","22","23","24","25","26-27","28","29","30","31","32","33-34"],
+        PC: ["0-2","3-4","5-6","7-8","9-10","11","12","13","14","15","16","17","18","19","20","21","22","23","24"]
+      },
+      warn: { DC: { pn: [47], note: "El manual pone PN 47 en PE 12 (44-47) y en PE 13 (47-50): confirma en el manual" }, IN: { pn: [14], note: "El manual no asigna la PN 14 (PE 6 = 13, PE 7 = 15): confirma en el manual" } }
+    },
+    "11:4-11:7": {
+      label: "11:4 a 11:7",
+      full: "11 años 4 m 0 d a 11 años 7 m 30 d",
+      data: {
+        DC: ["0-4","5-7","8-10","11-14","15-18","19-22","23-25","26-29","30-34","35-39","40-44","45-48","49-51","52-54","55-57","58-59","60-61","62","63-68"],
+        SE: ["0","1-3","4-6","7-9","10-12","13-15","16-17","18-19","20-21","22-23","24-25","26-27","28-29","30-31","32","33-34","35-37","38-39","40-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15","16","17","18","19","20","21-22","23","24","25","26-32"],
+        CD: ["0-7","8-9","10","11-12","13","14","15","16","17","18","19","20-21","22","23","24","25","26","27","28"],
+        CL: ["0-19","20-23","24-26","27-30","31-34","35-38","39-41","42-45","46-48","49-51","52-55","56-58","59-62","63-66","67-69","70-72","73-76","77-80","81-119"],
+        VB: ["0-13","14-15","16-18","19-21","22-23","24-26","27-29","30-32","33-35","36-37","38-40","41-43","44-45","46-48","49-51","52-53","54-55","56-57","58-68"],
+        NL: ["0-6","7","8-9","10-11","12","13","14","15","16","17","18-19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-6","7-8","9-10","11-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26","27","28","29","30","31","32","33-35"],
+        CM: ["0-8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30-31","32","33","34","35","36-42"],
+        BS: ["0-8","9","10-11","12-13","14-15","16-17","18-20","21-22","23-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-60"],
+        FI: ["0-10","11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36","37-38"],
+        RG: ["0-29","30-35","36-41","42-47","48-52","53-58","59-64","65-70","71-77","78-84","85-91","92-97","98-103","104-109","110-114","115-119","120-124","125-129","130-136"],
+        IN: ["0-8","9","10","11","12-13","14","15","16","17","18","19","20","21-22","23","24","25-26","27","28","29-33"],
+        AR: ["0-5","6-7","8-10","11-13","14-16","17-18","19-21","22","23",null,"24","25","26-27","28","29","30","31","32","33-34"],
+        PC: ["0-2","3-4","5-6","7-8","9-10","11","12","13","14","15","16","17","18","19","20","21","22","23","24"]
+      }
+    },
+    "11:8-11:11": {
+      label: "11:8 a 11:11",
+      full: "11 años 8 m 0 d a 11 años 11 m 30 d",
+      data: {
+        DC: ["0-4","5-7","8-10","11-14","15-18","19-22","23-25","26-29","30-34","35-39","40-44","45-48","49-51","52-54","55-57","58-59","60-61","62","63-68"],
+        SE: ["0","1-3","4-6","7-9","10-12","13-15","16-17","18-19","20-21","22-23","24-25","26-27","28-29","30-31","32-33","34","35-37","38-39","40-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15","16","17","18","19","20","21-22","23","24","25","26-32"],
+        CD: ["0-7","8-9","10","11-12","13","14","15","16","17","18","19","20-21","22","23","24","25","26","27","28"],
+        CL: ["0-19","20-24","25-27","28-31","32-35","36-39","40-42","43-46","47-49","50-53","54-56","57-60","61-63","64-67","68-71","72-74","75-78","79-85","86-119"],
+        VB: ["0-13","14-15","16-18","19-21","22-23","24-26","27-29","30-32","33-35","36-37","38-40","41-43","44-46","47-48","49-51","52-53","54-55","56-57","58-68"],
+        NL: ["0-6","7","8-9","10-11","12","13","14","15","16","17","18-19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-6","7-8","9-10","11-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26","27","28","29","30","31","32","33-35"],
+        CM: ["0-8","9-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29-30","31-32","33","34","35","36","37-42"],
+        BS: ["0-8","9","10-11","12-13","14-15","16-17","18-20","21-22","23-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-60"],
+        FI: ["0-10","11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36","37-38"],
+        RG: ["0-29","30-37","38-43","44-48","49-54","55-60","61-65","66-72","73-78","79-86","87-92","93-98","99-104","105-110","111-115","116-120","121-125","126-130","131-136"],
+        IN: ["0-8","9","10","11","12-13","14","15","16","17","18","19-20","21","22","23","24","25-26","27","28-29","30-33"],
+        AR: ["0-5","6-7","8-10","11-13","14-16","17-18","19-21","22","23",null,"24","25","26-27","28","29","30","31","32","33-34"],
+        PC: ["0-2","3-4","5-6","7-8","9-10","11","12","13","14","15","16","17","18","19","20","21","22","23","24"]
+      }
+    },
+    "12:0-12:3": {
+      label: "12:0 a 12:3",
+      full: "12 años 0 m 0 d a 12 años 3 m 30 d",
+      data: {
+        DC: ["0-5","6-8","9-12","13-16","17-20","21-24","25-28","29-33","34-38","39-43","44-47","48-51","52-54","55-57","58-59","60-61","62","63","64-68"],
+        SE: ["0-1","2-4","5-7","8-10","11-13","14-16","17-18","19-20","21-23","24-25","26-27","28-29","30-31","32","33-34","35-37","38-39","40-41","42-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23-24","25","26","27-32"],
+        CD: ["0-8","9","10-11","12","13","14","15","16-17","18","19","20","21","22","23","24","25","26","27","28"],
+        CL: ["0-20","21-25","26-29","30-33","34-36","37-40","41-44","45-48","49-51","52-55","56-58","59-62","63-65","66-69","70-72","73-76","77-80","81-86","87-119"],
+        VB: ["0-15","16-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-40","41-43","44-45","46-48","49-51","52-53","54-55","56-57","58-59","60-68"],
+        NL: ["0-7","8-9","10","11","12","13","14","15","16","17-18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-7","8-9","10-11","12-13","14-15","16-17","18-19","20","21-22","23-24","25-26","27","28","29","30","31","32","33","34-35"],
+        CM: ["0-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30-31","32","33","34","35","36-37","38-42"],
+        BS: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-45","46-60"],
+        FI: ["0-11","12-13","14","15-17","18-19","20-21","22","23-24","25-26","27-28","29","30-31","32","33","34","35","36","37","38"],
+        RG: ["0-30","31-39","40-45","46-50","51-56","57-62","63-67","68-74","75-80","81-88","89-94","95-101","102-106","107-112","113-117","118-122","123-126","127-131","132-136"],
+        IN: ["0-8","9-10","11","12","13","14-15","16","17","18","19","20","21-22","23","24","25","26-27","28","29","30-33"],
+        AR: ["0-5","6-8","9-11","12-14","15-17","18-19","20-21","22-23",null,"24","25","26","27-28","29","30","31","32","33","34"],
+        PC: ["0-3","4-5","6-7","8-9","10-11","12","13","14","15","16","17","18","19",null,"20","21-22",null,"23","24"]
+      }
+    },
+    "12:4-12:7": {
+      label: "12:4 a 12:7",
+      full: "12 años 4 m 0 d a 12 años 7 m 30 d",
+      data: {
+        DC: ["0-5","6-8","9-12","13-16","17-20","21-24","25-28","29-33","34-38","39-43","44-47","48-51","52-54","55-57","58-59","60-61","62","63","64-68"],
+        SE: ["0-1","2-4","5-7","8-10","11-13","14-16","17-18","19-20","21-23","24-25","26-27","28-29","30-31","32-33","34","35-37","38-39","40-41","42-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23-24","25","26","27-32"],
+        CD: ["0-8","9","10-11","12","13","14","15","16-17","18","19","20","21","22","23","24","25","26","27","28"],
+        CL: ["0-23","24-26","27-30","31-34","35-37","38-41","42-45","46-49","50-52","53-56","57-59","60-63","64-67","68-71","72-75","76-78","79-82","83-86","87-119"],
+        VB: ["0-15","16-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-40","41-43","44-46","47-48","49-51","52-53","54-55","56-57","58-59","60-68"],
+        NL: ["0-7","8-9","10","11","12","13","14","15","16","17-18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-7","8-9","10-11","12-13","14-15","16-17","18-19","20","21-22","23-24","25-26","27","28","29","30","31","32","33","34-35"],
+        CM: ["0-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29-30","31-32","33","34","35","36","37","38-42"],
+        BS: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-45","46-60"],
+        FI: ["0-11","12-13","14","15-17","18-19","20-21","22","23-24","25-26","27-28","29","30-31","32","33","34","35","36","37","38"],
+        RG: ["0-34","35-41","42-47","48-52","53-58","59-63","64-69","70-75","76-82","83-89","90-95","96-102","103-108","109-113","114-118","119-123","124-127","128-131","132-136"],
+        IN: ["0-9","10","11","12","13","14-15","16","17","18","19-20","21","22","23","24","25-26","27","28","29","30-33"],
+        AR: ["0-6","7-8","9-11","12-14","15-17","18-19","20-22","23",null,"24","25","26","27-28","29","30","31","32","33","34"],
+        PC: ["0-3","4-5","6-7","8-9","10-11","12","13","14","15","16","17","18","19",null,"20","21-22",null,"23","24"]
+      }
+    },
+    "12:8-12:11": {
+      label: "12:8 a 12:11",
+      full: "12 años 8 m 0 d a 12 años 11 m 30 d",
+      data: {
+        DC: ["0-5","6-8","9-12","13-16","17-20","21-24","25-28","29-34","35-39","40-43","44-47","48-51","52-54","55-57","58-59","60-61","62","63","64-68"],
+        SE: ["0-1","2-4","5-7","8-10","11-13","14-16","17-18","19-20","21-23","24-25","26-27","28-29","30-31","32-33","34","35-37","38-39","40-41","42-44"],
+        RD: ["0-7","8","9","10","11","12","13","14","15-16","17","18","19","20","21","22","23-24","25","26","27-32"],
+        CD: ["0-8","9","10-11","12","13","14","15","16-17","18","19","20","21","22","23","24","25","26","27","28"],
+        CL: ["0-23","24-27","28-31","32-35","36-38","39-42","43-46","47-50","51-53","54-57","58-61","62-65","66-69","70-73","74-76","77-80","81-84","85-91","92-119"],
+        VB: ["0-15","16-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-40","41-43","44-46","47-48","49-51","52-53","54-55","56-58","59-60","61-68"],
+        NL: ["0-7","8-9","10-11","12","13","14","15",null,"16","17-18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-7","8-9","10-11","12-13","14-15","16-17","18-19","20","21-22","23-24","25-26","27","28","29","30","31","32","33","34-35"],
+        CM: ["0-10","11-12","13-14","15","16-17","18-19","20-21","22-23","24","25-26","27-28","29-30","31-32","33","34","35","36","37","38-42"],
+        BS: ["0-9","10-11","12-13","14-15","16-17","18-19","20-22","23-24","25-26","27-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44-45","46-60"],
+        FI: ["0-11","12-13","14","15-17","18-19","20-21","22","23-24","25-26","27-28","29","30-31","32","33","34","35","36","37","38"],
+        RG: ["0-34","35-42","43-48","49-53","54-59","60-65","66-71","72-77","78-84","85-91","92-98","99-104","105-110","111-115","116-120","121-124","125-128","129-132","133-136"],
+        IN: ["0-9","10","11","12","13","14-15","16","17","18","19-20","21","22","23","24","25-26","27","28","29-30","31-33"],
+        AR: ["0-6","7-8","9-11","12-14","15-17","18-19","20-22","23",null,"24","25","26","27-28","29","30","31","32","33","34"],
+        PC: ["0-3","4-5","6-7","8-9","10-11","12","13","14","15","16","17","18","19","20","21","22",null,"23","24"]
+      }
+    },
+    "13:0-13:3": {
+      label: "13:0 a 13:3",
+      full: "13 años 0 m 0 d a 13 años 3 m 30 d",
+      data: {
+        DC: ["0-6","7-9","10-13","14-18","19-23","24-28","29-33","34-38","39-43","44-47","48-50","51-53","54-56","57-59","60-61","62","63","64","65-68"],
+        SE: ["0-2","3-5","6-8","9-11","12-14","15-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-34","35-36","37-38","39-40","41-42","43-44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22","23-24","25","26","27","28-32"],
+        CD: ["0-9","10","11","12-13","14","15","16","17","18","19","20","21","22-23","24",null,"25","26","27","28"],
+        CL: ["0-23","24-29","30-33","34-36","37-40","41-44","45-48","49-52","53-55","56-59","60-63","64-67","68-71","72-75","76-78","79-82","83-86","87-93","94-119"],
+        VB: ["0-16","17-19","20-22","23-25","26-28","29-30","31-33","34-36","37-39","40-42","43-45","46-48","49-51","52-53","54-55","56-57","58-59","60-62","63-68"],
+        NL: ["0-9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23","24-25","26","27","28","29","30","31","32-33","34","35"],
+        CM: ["0-12","13","14-15","16-17","18","19-20","21-22","23-24","25-26","27","28-29","30-31","32-33","34","35","36","37","38","39-42"],
+        BS: ["0-11","12-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-45","46-47","48-60"],
+        FI: ["0-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26-27","28-29","30","31","32-33","34","35","36",null,"37","38"],
+        RG: ["0-35","36-44","45-50","51-55","56-61","62-67","68-73","74-79","80-86","87-93","94-100","101-106","107-112","113-117","118-122","123-126","127-130","131-133","134-136"],
+        IN: ["0-9","10-11","12","13","14","15","16","17-18","19","20","21-22","23","24","25","26-27","28","29","30","31-33"],
+        AR: ["0-6","7-9","10-12","13-15","16-17","18-20","21-22","23","24","25","26","27","28","29","30","31","32","33","34"],
+        PC: ["0-3","4-6","7-8","9","10-11","12","13-14","15","16","17","18","19",null,"20","21-22",null,"23",null,"24"]
+      }
+    },
+    "13:4-13:7": {
+      label: "13:4 a 13:7",
+      full: "13 años 4 m 0 d a 13 años 7 m 30 d",
+      data: {
+        DC: ["0-6","7-9","10-13","14-18","19-23","24-28","29-34","35-39","40-43","44-47","48-50","51-53","54-56","57-59","60-61","62","63","64","65-68"],
+        SE: ["0-2","3-5","6-8","9-11","12-14","15-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-34","35-36","37-38","39-40","41-42","43-44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22","23-24","25","26","27","28-32"],
+        CD: ["0-9","10","11","12-13","14","15","16","17","18","19","20","21","22-23","24",null,"25","26","27","28"],
+        CL: ["0-26","27-30","31-34","35-37","38-41","42-45","46-49","50-53","54-57","58-61","62-65","66-69","70-73","74-76","77-80","81-84","85-88","89-93","94-119"],
+        VB: ["0-16","17-19","20-22","23-25","26-28","29-30","31-33","34-36","37-39","40-42","43-45","46-48","49-51","52-53","54-55","56-58","59-60","61-62","63-68"],
+        NL: ["0-9","10-11","12","13","14","15",null,"16","17","18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23","24-25","26","27","28","29","30","31","32-33","34","35"],
+        CM: ["0-12","13","14-15","16-17","18","19-20","21-22","23-24","25-26","27","28-29","30-31","32-33","34","35","36","37","38","39-42"],
+        BS: ["0-11","12-13","14-15","16-17","18-19","20-22","23-24","25-26","27-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44-45","46-47","48-60"],
+        FI: ["0-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26-27","28-29","30","31","32-33","34","35","36",null,"37","38"],
+        RG: ["0-39","40-45","46-51","52-57","58-63","64-69","70-75","76-81","82-88","89-96","97-102","103-108","109-114","115-119","120-124","125-128","129-131","132-133","134-136"],
+        IN: ["0-10","11","12","13","14","15","16","17-18","19","20","21-22","23","24","25","26-27","28","29","30","31-33"],
+        AR: ["0-7","8-9","10-12","13-15","16-17","18-20","21-22","23","24","25","26","27","28","29","30","31","32","33","34"],
+        PC: ["0-4","5-6","7-8","9","10-11","12","13-14","15","16","17","18","19","20","21","22",null,"23",null,"24"]
+      }
+    },
+    "13:8-13:11": {
+      label: "13:8 a 13:11",
+      full: "13 años 8 m 0 d a 13 años 11 m 30 d",
+      data: {
+        DC: ["0-6","7-9","10-13","14-18","19-23","24-28","29-34","35-39","40-43","44-47","48-50","51-53","54-56","57-59","60-61","62","63","64","65-68"],
+        SE: ["0-2","3-5","6-8","9-11","12-14","15-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-34","35-36","37-38","39-40","41-42","43-44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22","23-24","25","26","27","28-32"],
+        CD: ["0-9","10","11","12-13","14","15","16","17","18","19","20","21","22-23","24",null,"25","26","27","28"],
+        CL: ["0-26","27-31","32-35","36-38","39-42","43-46","47-50","51-54","55-58","59-62","63-66","67-70","71-74","75-78","79-81","82-85","86-90","91-97","98-119"],
+        VB: ["0-16","17-19","20-22","23-25","26-28","29-30","31-33","34-36","37-39","40-42","43-45","46-48","49-51","52-53","54-55","56-58","59-60","61-62","63-68"],
+        NL: ["0-9","10-11","12","13","14","15",null,"16","17","18","19","20","21","22","23","24","25","26","27-30"],
+        MT: ["0-8","9-10","11-12","13-14","15-16","17-18","19-20","21-22","23","24-25","26","27","28","29","30","31","32-33","34","35"],
+        CM: ["0-12","13","14-15","16-17","18","19-20","21-22","23-24","25-26","27","28-29","30-31","32-33","34","35","36","37","38","39-42"],
+        BS: ["0-11","12-13","14-15","16-17","18-19","20-22","23-24","25-26","27-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44-45","46-47","48-60"],
+        FI: ["0-12","13-14","15-16","17","18-19","20-21","22-23","24-25","26-27","28-29","30","31","32-33","34","35","36",null,"37","38"],
+        RG: ["0-39","40-46","47-52","53-58","59-64","65-70","71-76","77-82","83-89","90-96","97-103","104-109","110-115","116-120","121-124","125-128","129-131","132-133","134-136"],
+        IN: ["0-10","11","12","13","14","15","16","17-18","19","20","21-22","23","24","25-26","27","28","29","30","31-33"],
+        AR: ["0-7","8-9","10-12","13-15","16-17","18-20","21-22","23","24","25","26","27","28","29","30","31","32","33","34"],
+        PC: ["0-4","5-6","7-8","9","10-11","12","13-14","15","16","17","18","19","20","21","22",null,"23",null,"24"]
+      }
+    },
+    "14:0-14:3": {
+      label: "14:0 a 14:3",
+      full: "14 años 0 m 0 d a 14 años 3 m 30 d",
+      data: {
+        DC: ["0-8","9-11","12-15","16-20","21-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-57","58-60","61-62","63","64","65","66-68"],
+        SE: ["0-3","4-6","7-9","10-12","13-15","16-18","19-21","22-23","24-25","26-27","28-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22-23","24-25","26","27","28","29-32"],
+        CD: ["0-9","10","11-12","13","14","15","16","17","18-19","20","21","22","23","24",null,"25","26","27","28"],
+        CL: ["0-26","27-32","33-36","37-39","40-43","44-47","48-51","52-56","57-60","61-64","65-68","69-72","73-76","77-80","81-83","84-87","88-92","93-98","99-119"],
+        VB: ["0-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-41","42-44","45-47","48-50","51-53","54-55","56-58","59-60","61-62","63-64","65-68"],
+        NL: ["0-10","11","12","13","14","15",null,"16","17","18-19","20","21","22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25","26","27-28","29","30","31","32","33","34","35"],
+        CM: ["0-13","14","15-16","17-18","19","20-21","22-23","24-25","26-27","28-29","30-31","32","33-34","35","36","37","38","39","40-42"],
+        BS: ["0-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-35","36-37","38-39","40-41","42-43","44-45","46-47","48-49","50-60"],
+        FI: ["0-13","14-15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30","31-32","33-34","35","36",null,"37",null,"38"],
+        RG: ["0-40","41-48","49-54","55-60","61-66","67-71","72-77","78-83","84-90","91-97","98-105","106-110","111-116","117-121","122-125","126-129","130-132","133-134","135-136"],
+        IN: ["0-10","11","12","13","14-15","16","17","18","19-20","21","22-23","24","25","26-27","28","29","30","31","32-33"],
+        AR: ["0-7","8-10","11-13","14-16","17-18","19-21","22","23","24","25-26","27","28","29","30","31",null,"32","33","34"],
+        PC: ["0-4","5-6","7-8","9-10","11","12-13","14","15","16","17-18",null,"19","20","21","22","23",null,"24",null]
+      }
+    },
+    "14:4-14:7": {
+      label: "14:4 a 14:7",
+      full: "14 años 4 m 0 d a 14 años 7 m 30 d",
+      data: {
+        DC: ["0-8","9-11","12-15","16-20","21-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-57","58-60","61-62","63","64","65","66-68"],
+        SE: ["0-3","4-6","7-9","10-12","13-15","16-18","19-21","22-23","24-25","26-27","28-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22-23","24-25","26","27","28","29-32"],
+        CD: ["0-9","10","11-12","13","14","15","16","17","18-19","20","21","22","23","24",null,"25","26","27","28"],
+        CL: ["0-29","30-33","34-37","38-40","41-44","45-48","49-52","53-57","58-61","62-65","66-69","70-73","74-77","78-81","82-85","86-89","90-93","94-98","99-119"],
+        VB: ["0-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-41","42-44","45-47","48-50","51-53","54-55","56-58","59-60","61-62","63-64","65-68"],
+        NL: ["0-10","11","12","13","14","15",null,"16","17","18-19","20","21","22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25","26","27-28","29","30","31","32","33","34","35"],
+        CM: ["0-13","14","15-16","17-18","19","20-21","22-23","24-25","26-27","28-29","30-31","32","33-34","35","36","37","38","39","40-42"],
+        BS: ["0-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-32","33-35","36-37","38-39","40-41","42-43","44-45","46-47","48-49","50-60"],
+        FI: ["0-13","14-15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30","31-32","33-34","35","36",null,"37",null,"38"],
+        RG: ["0-44","45-49","50-55","56-61","62-67","68-72","73-78","79-84","85-91","92-98","99-106","107-110","111-117","118-121","122-126","127-129","130-132","133-134","135-136"],
+        IN: ["0-10","11","12","13","14-15","16","17","18","19-20","21","22-23","24","25","26-27","28","29","30","31","32-33"],
+        AR: ["0-7","8-10","11-13","14-16","17-19","20-21","22","23","24","25-26","27","28","29","30","31",null,"32","33","34"],
+        PC: ["0-5","6","7-8","9-10","11","12-13","14","15","16","17-18",null,"19","20","21","22","23",null,"24",null]
+      }
+    },
+    "14:8-14:11": {
+      label: "14:8 a 14:11",
+      full: "14 años 8 m 0 d a 14 años 11 m 30 d",
+      data: {
+        DC: ["0-8","9-11","12-15","16-20","21-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-57","58-60","61-62","63","64","65","66-68"],
+        SE: ["0-3","4-6","7-9","10-12","13-15","16-18","19-21","22-23","24-25","26-27","28-29","30-31","32-33","34-35","36-37","38-39","40-41","42-43","44"],
+        RD: ["0-8","9","10","11","12","13","14","15","16","17","18-19","20","21","22-23","24-25","26","27","28","29-32"],
+        CD: ["0-9","10","11-12","13","14","15","16","17","18-19","20","21","22","23","24",null,"25","26","27","28"],
+        CL: ["0-29","30-34","35-38","39-41","42-45","46-49","50-53","54-58","59-62","63-67","68-71","72-75","76-79","80-83","84-87","88-91","92-95","96-102","103-119"],
+        VB: ["0-17","18-20","21-23","24-26","27-28","29-31","32-34","35-37","38-41","42-44","45-47","48-50","51-53","54-56","57-59","60-61","62-63","64-65","66-68"],
+        NL: ["0-10","11","12","13","14","15",null,"16","17-18","19","20","21","22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10","11-12","13-14","15-16","17-18","19-20","21-22","23-24","25","26","27-28","29","30","31","32","33","34","35"],
+        CM: ["0-13","14-15","16","17-18","19","20-21","22-23","24-25","26-27","28-29","30-31","32","33-34","35","36","37","38","39-40","41-42"],
+        BS: ["0-13","14-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-37","38-39","40-41","42-43","44-46","47-48","49-50","51-60"],
+        FI: ["0-13","14-15","16-17","18-19","20-21","22-23","24","25-26","27-28","29","30","31-32","33-34","35","36",null,"37",null,"38"],
+        RG: ["0-44","45-50","51-56","57-62","63-68","69-73","74-79","80-85","86-92","93-100","101-106","107-111","112-117","118-122","123-126","127-129","130-132","133-134","135-136"],
+        IN: ["0-10","11","12","13","14-15","16","17","18","19-20","21","22-23","24-25","26","27","28-29","30",null,"31","32-33"],
+        AR: ["0-7","8-10","11-13","14-16","17-19","20-21","22","23","24","25-26","27","28","29","30","31",null,"32","33","34"],
+        PC: ["0-5","6","7-8","9-10","11","12-13","14","15","16","17-18",null,"19","20","21","22","23",null,"24",null]
+      }
+    },
+    "15:0-15:3": {
+      label: "15:0 a 15:3",
+      full: "15 años 0 m 0 d a 15 años 3 m 30 d",
+      data: {
+        DC: ["0-9","10-13","14-17","18-22","23-27","28-33","34-38","39-43","44-47","48-51","52-54","55-56","57-59","60-61","62-63","64","65","66","67-68"],
+        SE: ["0-4","5-7","8-10","11-13","14-16","17-19","20-22","23-25","26-27","28-29","30-31","32","33-34","35-36","37-38","39-40","41-42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18","19-20","21","22","23-24","25-26","27","28","29","30-32"],
+        CD: ["0-10","11","12","13","14","15","16-17","18","19","20","21","22","23","24",null,"25","26","27","28"],
+        CL: ["0-29","30-35","36-39","40-43","44-47","48-51","52-55","56-60","61-64","65-69","70-73","74-77","78-81","82-85","86-89","90-93","94-97","98-103","104-119"],
+        VB: ["0-19","20-22","23-25","26-28","29-31","32-34","35-37","38-40","41-43","44-46","47-49","50-53","54-55","56-58","59-60","61-62","63-64","65-67","68"],
+        NL: ["0-10","11","12","13","14","15","16","17","18-19","20","21",null,"22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22","23-24","25-26","27","28","29","30","31","32","33","34","35"],
+        CM: ["0-14","15-16","17-18","19","20-21","22-23","24-25","26-27","28","29-30","31-32","33-34","35","36","37","38","39","40-41","42"],
+        BS: ["0-14","15-16","17-18","19-20","21-22","23-25","26-27","28-30","31-32","33-35","36-37","38-39","40-41","42-43","44-45","46-47","48-49","50-52","53-60"],
+        FI: ["0-14","15-16","17-18","19-20","21-22","23-24","25-26","27","28-29","30","31-32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-44","45-52","53-58","59-64","65-69","70-75","76-81","82-87","88-94","95-102","103-107","108-113","114-118","119-123","124-128","129-130","131-133","134-135","136"],
+        IN: ["0-10","11-12","13","14","15","16","17-18","19","20-21","22","23-24","25","26-27","28","29","30","31","32","33"],
+        AR: ["0-7","8-11","12-14","15-17","18-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-5","6-7","8-9","10","11-12","13","14-15","16","17","18","19","20","21","22",null,"23",null,"24",null]
+      },
+      fixes: ["VB, PE 1: el manual imprime 0-10; se usa 0-19"]
+    },
+    "15:4-15:7": {
+      label: "15:4 a 15:7",
+      full: "15 años 4 m 0 d a 15 años 7 m 30 d",
+      data: {
+        DC: ["0-9","10-13","14-17","18-22","23-27","28-33","34-38","39-43","44-47","48-51","52-54","55-56","57-59","60-61","62-63","64","65","66","67-68"],
+        SE: ["0-4","5-7","8-10","11-13","14-16","17-19","20-22","23-25","26-27","28-29","30-31","32","33-34","35-36","37-38","39-40","41-42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18","19-20","21","22","23-24","25-26","27","28","29","30-32"],
+        CD: ["0-10","11","12","13","14","15","16-17","18","19","20","21","22","23","24",null,"25","26","27","28"],
+        CL: ["0-32","33-36","37-40","41-44","45-48","49-52","53-57","58-61","62-66","67-71","72-75","76-79","80-83","84-87","88-91","92-95","96-99","100-103","104-119"],
+        VB: ["0-19","20-22","23-25","26-28","29-31","32-34","35-37","38-40","41-43","44-46","47-49","50-53","54-56","57-59","60-61","62-63","64-65","66-67","68"],
+        NL: ["0-10","11","12","13","14","15","16","17-18","19","20","21",null,"22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22","23-24","25-26","27","28","29","30","31","32","33","34","35"],
+        CM: ["0-15","16","17-18","19","20-21","22-23","24-25","26-27","28","29-30","31-32","33-34","35","36","37","38","39-40","41","42"],
+        BS: ["0-14","15-16","17-18","19-20","21-22","23-25","26-27","28-30","31-33","34-35","36-37","38-39","40-41","42-43","44-46","47-48","49-50","51-52","53-60"],
+        FI: ["0-14","15-16","17-18","19-20","21-22","23-24","25-26","27","28-29","30","31-32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-48","49-54","55-59","60-65","66-70","71-76","77-82","83-89","90-96","97-103","104-108","109-114","115-119","120-124","125-128","129-131","132-133","134-135","136"],
+        IN: ["0-11","12","13","14","15","16","17-18","19","20-21","22-23","24-25",null,"26-27","28-29","30",null,"31","32","33"],
+        AR: ["0-8","9-11","12-14","15-18","19-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-5","6-7","8-9","10","11-12","13","14-15","16","17","18","19","20","21","22",null,"23",null,"24",null]
+      }
+    },
+    "15:8-15:11": {
+      label: "15:8 a 15:11",
+      full: "15 años 8 m 0 d a 15 años 11 m 30 d",
+      data: {
+        DC: ["0-9","10-13","14-18","19-22","23-27","28-33","34-38","39-43","44-47","48-51","52-54","55-56","57-59","60-61","62-63","64","65","66","67-68"],
+        SE: ["0-4","5-7","8-10","11-13","14-16","17-19","20-22","23-25","26-27","28-29","30-31","32","33-34","35-36","37-38","39-40","41-42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18","19-20","21","22","23-24","25-26","27","28","29","30-32"],
+        CD: ["0-10","11","12","13","14","15","16-17","18","19","20","21","22","23","24","25",null,"26","27","28"],
+        CL: ["0-32","33-36","37-40","41-44","45-49","50-53","54-58","59-62","63-67","68-72","73-76","77-80","81-84","85-88","89-92","93-96","97-100","101-105","106-119"],
+        VB: ["0-19","20-22","23-25","26-28","29-31","32-34","35-37","38-40","41-43","44-46","47-49","50-53","54-56","57-59","60-61","62-63","64-65","66-67","68"],
+        NL: ["0-10","11","12","13","14","15","16","17-18","19","20","21",null,"22","23","24","25","26","27","28-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22","23-24","25-26","27","28","29","30","31","32","33","34","35"],
+        CM: ["0-15","16","17-18","19","20-21","22-23","24-25","26-27","28","29-30","31-32","33-34","35","36","37","38","39-40","41","42"],
+        BS: ["0-14","15-16","17-18","19-20","21-22","23-25","26-27","28-30","31-33","34-35","36-37","38-39","40-41","42-43","44-46","47-48","49-50","51-52","53-60"],
+        FI: ["0-14","15-16","17-18","19-20","21-22","23-24","25-26","27","28-29","30","31-32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-48","49-54","55-60","61-66","67-71","72-77","78-83","84-90","91-97","98-104","105-109","110-115","116-120","121-125","126-128","129-131","132-133","134-135","136"],
+        IN: ["0-11","12","13","14","15","16","17-18","19","20-21","22-23","24-25","26","27","28-29","30",null,"31","32","33"],
+        AR: ["0-8","9-11","12-14","15-18","19-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-5","6-7","8-9","10","11-12","13","14-15","16","17","18","19","20","21","22",null,"23",null,"24",null]
+      }
+    },
+    "16:0-16:3": {
+      label: "16:0 a 16:3",
+      full: "16 años 0 m 0 d a 16 años 3 m 30 d",
+      data: {
+        DC: ["0-12","13-17","18-21","22-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-58","59-60","61-62","63-64","65","66","67","68"],
+        SE: ["0-5","6-8","9-12","13-15","16-19","20-22","23-24","25-26","27-28","29-30","31-32","33-34","35-36","37","38-39","40-41","42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18-19","20","21-22","23","24-25","26","27","28","29","30-32"],
+        CD: ["0-11","12","13","14","15","16","17-18","19","20","21","22","23","24",null,"25","26",null,"27","28"],
+        CL: ["0-32","33-37","38-41","42-45","46-50","51-54","55-59","60-64","65-69","70-74","75-78","79-82","83-85","86-89","90-93","94-98","99-101","102-107","108-119"],
+        VB: ["0-22","23-25","26-28","29-31","32-34","35-37","38-40","41-42","43-45","46-48","49-51","52-54","55-57","58-60","61-62","63-64","65-66","67","68"],
+        NL: ["0-11","12","13","14","15","16","17","18","19","20","21","22","23",null,"24","25-26","27","28","29-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27","28","29","30","31-32","33","34",null,"35"],
+        CM: ["0-16","17","18-19","20","21-22","23-24","25","26-27","28-29","30-31","32-33","34","35-36","37","38","39","40","41","42"],
+        BS: ["0-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-38","39-40","41-43","44-45","46-47","48-49","50-51","52-53","54-60"],
+        FI: ["0-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-48","49-55","56-61","62-67","68-73","74-79","80-85","86-92","93-99","100-105","106-110","111-116","117-121","122-126","127-129","130-132","133-134","135","136"],
+        IN: ["0-11","12-13","14","15","16","17","18","19-20","21-22","23-24","25","26-27","28","29","30","31","32",null,"33"],
+        AR: ["0-8","9-12","13-15","16-18","19-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-5","6-7","8-9","10-11","12-13","14","15","16","17-18","19","20","21",null,"22","23",null,"24",null,null]
+      }
+    },
+    "16:4-16:7": {
+      label: "16:4 a 16:7",
+      full: "16 años 4 m 0 d a 16 años 7 m 30 d",
+      data: {
+        DC: ["0-12","13-18","19-21","22-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-58","59-60","61-62","63-64","65","66","67","68"],
+        SE: ["0-5","6-8","9-12","13-15","16-19","20-22","23-24","25-26","27-28","29-30","31-32","33-34","35-36","37","38-39","40-41","42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18-19","20","21-22","23","24-25","26","27","28","29","30-32"],
+        CD: ["0-11","12","13","14","15","16","17-18","19","20","21","22","23","24","25",null,"26",null,"27","28"],
+        CL: ["0-34","35-38","39-42","43-46","47-51","52-55","56-60","61-65","66-70","71-76","77-79","80-83","84-86","87-90","91-94","95-98","99-102","103-107","108-119"],
+        VB: ["0-22","23-25","26-28","29-31","32-34","35-37","38-40","41-42","43-45","46-48","49-51","52-54","55-57","58-60","61-62","63-64","65-66","67","68"],
+        NL: ["0-11","12","13","14","15","16","17","18","19","20","21","22","23",null,"24","25-26","27","28","29-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27","28","29","30","31-32","33","34",null,"35"],
+        CM: ["0-16","17","18-19","20","21-22","23-24","25","26-27","28-29","30-31","32-33","34","35-36","37","38","39","40","41","42"],
+        BS: ["0-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-38","39-40","41-43","44-45","46-47","48-49","50-51","52-53","54-60"],
+        FI: ["0-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-51","52-56","57-62","63-68","69-74","75-80","81-87","88-93","94-100","101-106","107-111","112-117","118-122","123-126","127-129","130-132","133-134","135","136"],
+        IN: ["0-12","13","14","15","16","17","18","19-20","21-22","23-24","25-26","27","28","29","30","31","32",null,"33"],
+        AR: ["0-8","9-12","13-15","16-18","19-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-6","7","8-9","10-11","12-13","14","15","16","17-18","19","20","21",null,"22","23",null,"24",null,null]
+      }
+    },
+    "16:8-16:11": {
+      label: "16:8 a 16:11",
+      full: "16 años 8 m 0 d a 16 años 11 m 30 d",
+      data: {
+        DC: ["0-14","15-18","19-21","22-25","26-30","31-35","36-40","41-45","46-49","50-52","53-55","56-58","59-60","61-62","63-64","65","66","67","68"],
+        SE: ["0-5","6-8","9-12","13-15","16-19","20-22","23-24","25-26","27-28","29-30","31-32","33-34","35-36","37","38-39","40-41","42","43","44"],
+        RD: ["0-9","10","11","12","13","14","15","16","17","18-19","20","21-22","23","24-25","26","27","28","29","30-32"],
+        CD: ["0-11","12","13","14","15","16","17-18","19","20","21","22","23","24","25",null,"26",null,"27","28"],
+        CL: ["0-34","35-38","39-42","43-46","47-51","52-56","57-61","62-66","67-71","72-76","77-80","81-83","84-86","87-90","91-94","95-98","99-103","104-107","108-119"],
+        VB: ["0-22","23-25","26-28","29-31","32-34","35-37","38-40","41-42","43-45","46-48","49-51","52-54","55-57","58-60","61-62","63-64","65-66","67","68"],
+        NL: ["0-11","12","13","14","15","16","17","18","19","20","21","22","23",null,"24","25-26","27","28","29-30"],
+        MT: ["0-9","10-11","12-13","14-15","16-17","18-19","20-21","22-23","24-25","26","27","28","29","30","31-32","33","34",null,"35"],
+        CM: ["0-16","17","18-19","20","21-22","23-24","25","26-27","28-29","30-31","32-33","34","35-36","37","38","39","40","41","42"],
+        BS: ["0-15","16-17","18-19","20-21","22-24","25-26","27-28","29-30","31-33","34-35","36-38","39-40","41-43","44-45","46-47","48-49","50-51","52-53","54-60"],
+        FI: ["0-15","16-17","18-19","20-21","22-23","24-25","26","27-28","29-30","31","32","33","34","35","36",null,"37",null,"38"],
+        RG: ["0-51","52-56","57-62","63-69","70-75","76-81","82-88","89-94","95-100","101-106","107-111","112-117","118-122","123-126","127-129","130-132","133-134","135","136"],
+        IN: ["0-12","13","14","15","16","17","18","19-20","21-22","23-24","25-26","27","28","29","30","31","32",null,"33"],
+        AR: ["0-8","9-12","13-15","16-18","19-20","21","22-23","24","25","26-27","28","29","30","31",null,"32","33",null,"34"],
+        PC: ["0-6","7","8-9","10-11","12-13","14","15","16","17-18","19","20","21",null,"22","23",null,"24",null,null]
+      }
+    }
+  };
+  var ageKey = "6:0-6:3";
+  var DATA = AGES[ageKey].data;
+  var CODES = Object.keys(DATA);
+
+  function parse(s) {
+    var p = s.split("-");
+    var lo = parseInt(p[0], 10);
+    return [lo, p.length > 1 ? parseInt(p[1], 10) : lo];
+  }
+  var RANGES = {};
+  function buildRanges() {
+    RANGES = {};
+    CODES.forEach(function (c) {
+      RANGES[c] = DATA[c].map(function (s, i) {
+        if (s === null) return null;
+        var r = parse(s);
+        return { lo: r[0], hi: r[1], pe: i + 1 };
+      }).filter(Boolean);
+    });
+  }
+  buildRanges();
+
+  function lookup(code, raw) {
+    var list = RANGES[code];
+    for (var i = 0; i < list.length; i++) {
+      if (raw >= list[i].lo && raw <= list[i].hi) return list[i];
+    }
+    return null;
+  }
+  function band(pe) {
+    if (pe <= 4) return "crit";
+    if (pe <= 7) return "warn";
+    if (pe <= 12) return "avg";
+    return "high";
+  }
+
+  var grid = document.getElementById("grid");
+  var cells = {};
+
+  CODES.forEach(function (c) {
+    var cell = document.createElement("div");
+    cell.className = "cell";
+    var strip = "";
+    for (var i = 1; i <= 19; i++) strip += "<span data-pe='" + i + "'></span>";
+    cell.innerHTML =
+      "<div class='top'><span class='code'>" + c + "</span></div>" +
+      "<div class='row'>" +
+        "<div class='field'><label for='in-" + c + "'>PN</label>" +
+        "<input id='in-" + c + "' type='number' inputmode='numeric' min='0' step='1' autocomplete='off' placeholder='0'></div>" +
+        "<div class='out'><label>PE</label><div class='pe empty' id='pe-" + c + "'>-</div></div>" +
+      "</div>" +
+      "<div class='strip' aria-hidden='true'>" + strip + "</div>" +
+      "<div class='msg' id='msg-" + c + "'></div>";
+    grid.appendChild(cell);
+    cells[c] = {
+      el: cell,
+      input: cell.querySelector("input"),
+      pe: cell.querySelector(".pe"),
+      msg: cell.querySelector(".msg"),
+      spans: cell.querySelectorAll(".strip span")
+    };
+    cells[c].input.addEventListener("input", update);
+  });
+
+  // Tabla de referencia
+  var ref = document.getElementById("ref");
+  function buildRef() {
+    var t = "<thead><tr><th>PE</th>" + CODES.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
+    for (var r = 0; r < 19; r++) {
+      t += "<tr data-pe='" + (r + 1) + "'><td>" + (r + 1) + "</td>";
+      CODES.forEach(function (c) {
+        t += "<td data-c='" + c + "'>" + (DATA[c][r] === null ? "-" : DATA[c][r]) + "</td>";
+      });
+      t += "</tr>";
+    }
+    ref.innerHTML = t + "</tbody>";
+  }
+  buildRef();
+
+  var ageSel = document.getElementById("ageSel");
+  ageSel.addEventListener("change", function () {
+    if (!AGES[ageSel.value]) return;
+    ageKey = ageSel.value;
+    DATA = AGES[ageKey].data;
+    buildRanges();
+    buildRef();
+    document.getElementById("refTitle").textContent = "Ver tabla de referencia (" + AGES[ageKey].label + ")";
+    document.getElementById("ageFull").textContent = AGES[ageKey].full;
+    showFixes();
+    update();
+  });
+  // Erratas del manual corregidas en el grupo elegido
+  function showFixes() {
+    var el = document.getElementById("fixNote"), f = AGES[ageKey].fixes;
+    el.hidden = !f;
+    el.textContent = f ? "Correcciones a erratas del manual en este grupo: " + f.join("; ") + "." : "";
+  }
+  showFixes();
+
+  // Tablas de conversión: CONV[índice][suma] = [compuesto, rango percentil, IC 90%, IC 95%]
+  var CONV = {"ICV":{"3":[45,"<0.1","43-54","42-55"],"4":[47,"<0.1","44-56","43-57"],"5":[50,"<0.1","47-59","46-60"],"6":[53,"0.1","50-62","49-63"],"7":[55,"0.1","52-63","51-64"],"8":[57,"0.2","54-65","53-66"],"9":[59,"0.3","56-67","55-68"],"10":[61,"0.5","58-69","57-70"],"11":[63,"1","60-71","58-72"],"12":[65,"1","61-73","60-74"],"13":[67,"1","63-75","62-76"],"14":[69,"2","65-77","64-78"],"15":[71,"3","67-78","66-80"],"16":[73,"4","69-80","68-81"],"17":[75,"5","71-82","70-83"],"18":[77,"6","73-84","72-85"],"19":[79,"8","75-86","73-87"],"20":[81,"10","76-88","75-89"],"21":[83,"13","78-90","77-91"],"22":[85,"16","80-92","79-93"],"23":[87,"19","82-93","81-95"],"24":[89,"23","84-95","83-96"],"25":[91,"27","86-97","85-98"],"26":[93,"32","88-99","87-100"],"27":[95,"37","90-101","89-102"],"28":[96,"39","91-102","89-103"],"29":[98,"45","92-104","91-105"],"30":[99,"47","93-105","92-106"],"31":[100,"50","94-106","93-107"],"32":[102,"55","96-108","95-109"],"33":[104,"61","98-109","97-111"],"34":[106,"66","100-111","99-112"],"35":[108,"70","102-113","101-114"],"36":[110,"75","104-115","103-116"],"37":[112,"79","106-117","105-118"],"38":[114,"82","107-119","106-120"],"39":[116,"86","109-121","108-122"],"40":[119,"90","112-124","111-125"],"41":[121,"92","114-125","113-127"],"42":[124,"95","117-128","116-129"],"43":[126,"96","119-130","118-131"],"44":[128,"97","121-132","120-133"],"45":[130,"98","123-134","121-135"],"46":[132,"98","124-136","123-137"],"47":[134,"99","126-138","125-139"],"48":[136,"99","128-140","127-141"],"49":[138,"99","130-141","129-142"],"50":[140,"99.6","132-143","131-144"],"51":[142,"99.7","134-145","133-146"],"52":[144,"99.8","136-147","135-148"],"53":[146,"99.9","138-149","136-150"],"54":[148,"99.9","139-151","138-152"],"55":[150,">99.9","141-153","140-154"],"56":[152,">99.9","143-155","142-156"],"57":[155,">99.9","146-157","145-158"]},"IRP":{"3":[45,"<0.1","43-56","42-57"],"4":[47,"<0.1","45-58","44-59"],"5":[49,"<0.1","47-60","45-61"],"6":[51,"0.1","48-61","47-63"],"7":[53,"0.1","50-63","49-64"],"8":[55,"0.1","52-65","51-66"],"9":[57,"0.2","54-67","53-68"],"10":[59,"0.3","56-69","55-70"],"11":[61,"0.5","58-71","56-72"],"12":[63,"1","60-72","58-74"],"13":[65,"1","61-74","60-75"],"14":[67,"1","63-76","62-77"],"15":[69,"2","65-78","64-79"],"16":[71,"3","67-80","66-81"],"17":[73,"4","69-82","68-83"],"18":[75,"5","71-83","69-85"],"19":[77,"6","72-85","71-86"],"20":[79,"8","74-87","73-88"],"21":[82,"12","77-90","76-91"],"22":[84,"14","79-92","78-93"],"23":[86,"18","81-94","79-95"],"24":[88,"21","83-95","81-97"],"25":[90,"25","84-97","83-98"],"26":[92,"30","86-99","85-100"],"27":[94,"34","88-101","87-102"],"28":[96,"39","90-103","89-104"],"29":[98,"45","92-105","91-106"],"30":[100,"50","94-106","92-108"],"31":[102,"55","95-108","94-109"],"32":[104,"61","97-110","96-111"],"33":[106,"66","99-112","98-113"],"34":[108,"70","101-114","100-115"],"35":[110,"75","103-116","102-117"],"36":[112,"79","105-117","103-119"],"37":[115,"84","107-120","106-121"],"38":[117,"87","109-122","108-123"],"39":[119,"90","111-124","110-125"],"40":[121,"92","113-126","112-127"],"41":[123,"94","115-128","114-129"],"42":[125,"95","117-129","115-131"],"43":[127,"96","118-131","117-132"],"44":[129,"97","120-133","119-134"],"45":[131,"98","122-135","121-136"],"46":[133,"98","124-137","123-138"],"47":[135,"99","126-139","125-140"],"48":[137,"99","128-140","126-142"],"49":[139,"99.5","129-142","128-144"],"50":[141,"99.7","131-144","130-145"],"51":[143,"99.8","133-146","132-147"],"52":[145,"99.9","135-148","134-149"],"53":[147,"99.9","137-150","136-151"],"54":[149,"99.9","139-152","137-153"],"55":[151,">99.9","140-153","139-155"],"56":[153,">99.9","142-155","141-156"],"57":[155,">99.9","144-157","143-158"]},"IMT":{"2":[50,"<0.1","48-60","46-62"],"3":[52,"0.1","49-62","48-63"],"4":[54,"0.1","51-64","50-65"],"5":[56,"0.2","53-66","52-67"],"6":[59,"0.3","56-69","55-70"],"7":[62,"1","59-71","57-73"],"8":[65,"1","61-74","60-75"],"9":[68,"2","64-77","63-78"],"10":[71,"3","67-80","66-81"],"11":[74,"4","70-83","68-84"],"12":[77,"6","72-85","71-86"],"13":[80,"9","75-88","74-89"],"14":[83,"13","78-91","77-92"],"15":[86,"18","81-94","79-95"],"16":[88,"21","83-95","81-97"],"17":[91,"27","85-98","84-99"],"18":[94,"34","88-101","87-102"],"19":[97,"42","91-104","90-105"],"20":[99,"47","93-106","91-107"],"21":[102,"55","95-108","94-109"],"22":[104,"61","97-110","96-111"],"23":[107,"68","100-113","99-114"],"24":[110,"75","103-116","102-117"],"25":[113,"81","106-118","104-120"],"26":[116,"86","108-121","107-122"],"27":[120,"91","112-125","111-126"],"28":[123,"94","115-128","114-129"],"29":[126,"96","117-130","116-132"],"30":[129,"97","120-133","119-134"],"31":[132,"98","123-136","122-137"],"32":[135,"99","126-139","125-140"],"33":[138,"99","129-141","127-143"],"34":[141,"99.7","131-144","130-145"],"35":[144,"99.8","134-147","133-148"],"36":[146,"99.9","136-149","135-150"],"37":[148,"99.9","138-151","137-152"],"38":[150,">99.9","140-152","138-154"]},"IVP":{"2":[50,"<0.1","48-64","47-65"],"3":[53,"0.1","51-66","50-68"],"4":[56,"0.2","54-69","52-70"],"5":[59,"0.3","56-71","55-73"],"6":[62,"1","59-74","58-76"],"7":[65,"1","62-77","60-78"],"8":[68,"2","64-79","63-81"],"9":[70,"2","66-81","65-83"],"10":[73,"4","69-84","67-85"],"11":[75,"5","70-86","69-87"],"12":[78,"7","73-88","72-90"],"13":[80,"9","75-90","73-91"],"14":[83,"13","78-93","76-94"],"15":[85,"16","79-94","78-96"],"16":[88,"21","82-97","80-98"],"17":[91,"27","85-100","83-101"],"18":[94,"34","87-102","86-104"],"19":[97,"42","90-105","88-106"],"20":[100,"50","92-108","91-109"],"21":[103,"58","95-110","94-112"],"22":[106,"66","98-113","96-114"],"23":[109,"73","100-115","99-117"],"24":[112,"79","103-118","102-120"],"25":[115,"84","106-121","104-122"],"26":[118,"88","108-123","107-125"],"27":[121,"92","111-126","110-127"],"28":[123,"94","113-128","111-129"],"29":[126,"96","115-130","114-132"],"30":[128,"97","117-132","116-134"],"31":[131,"98","120-135","118-136"],"32":[133,"99","122-137","120-138"],"33":[136,"99","124-139","123-141"],"34":[138,"99","126-141","124-142"],"35":[141,"99.7","129-144","127-145"],"36":[144,"99.8","131-146","130-148"],"37":[147,"99.9","134-149","132-150"],"38":[150,">99.9","136-152","135-153"]},"CIT":{"10":[40,"<0.1","38-46","37-47"],"11":[40,"<0.1","38-46","37-47"],"12":[40,"<0.1","38-46","37-47"],"13":[40,"<0.1","38-46","37-47"],"14":[40,"<0.1","38-46","37-47"],"15":[41,"<0.1","39-47","38-48"],"16":[41,"<0.1","39-47","38-48"],"17":[42,"<0.1","40-48","39-49"],"18":[42,"<0.1","40-48","39-49"],"19":[43,"<0.1","41-49","40-50"],"20":[44,"<0.1","42-50","41-51"],"21":[44,"<0.1","42-50","41-51"],"22":[45,"<0.1","43-51","42-52"],"23":[46,"<0.1","43-52","43-53"],"24":[46,"<0.1","43-52","43-53"],"25":[47,"<0.1","44-53","44-54"],"26":[48,"<0.1","45-54","45-54"],"27":[48,"<0.1","45-54","45-54"],"28":[49,"<0.1","46-55","46-55"],"29":[50,"<0.1","47-56","47-56"],"30":[50,"<0.1","47-56","47-56"],"31":[51,"0.1","48-57","48-57"],"32":[52,"0.1","49-58","49-58"],"33":[52,"0.1","49-58","49-58"],"34":[53,"0.1","50-59","49-59"],"35":[54,"0.1","51-60","50-60"],"36":[54,"0.1","51-60","50-60"],"37":[55,"0.1","52-60","51-61"],"38":[56,"0.2","53-61","52-62"],"39":[56,"0.2","53-61","52-62"],"40":[57,"0.2","54-62","53-63"],"41":[58,"0.3","55-63","54-64"],"42":[58,"0.3","55-63","54-64"],"43":[59,"0.3","56-64","55-65"],"44":[60,"0.4","57-65","56-66"],"45":[60,"0.4","57-65","56-66"],"46":[61,"0.5","58-66","57-67"],"47":[62,"1","59-67","58-68"],"48":[62,"1","59-67","58-68"],"49":[63,"1","60-68","59-69"],"50":[64,"1","61-69","60-70"],"51":[65,"1","62-70","61-71"],"52":[66,"1","63-71","62-72"],"53":[67,"1","64-72","63-73"],"54":[68,"2","65-73","64-74"],"55":[68,"2","65-73","64-74"],"56":[69,"2","66-74","65-75"],"57":[70,"2","67-75","66-76"],"58":[70,"2","67-75","66-76"],"59":[71,"3","68-76","67-77"],"60":[71,"3","68-76","67-77"],"61":[72,"3","69-77","68-78"],"62":[72,"3","69-77","68-78"],"63":[73,"4","70-78","69-79"],"64":[73,"4","70-78","69-79"],"65":[74,"4","71-79","70-80"],"66":[75,"5","72-80","71-81"],"67":[75,"5","72-80","71-81"],"68":[76,"5","73-81","72-82"],"69":[77,"6","74-82","73-83"],"70":[78,"7","75-83","74-84"],"71":[78,"7","75-83","74-84"],"72":[79,"8","75-84","75-85"],"73":[80,"9","76-85","76-86"],"74":[81,"10","77-86","77-87"],"75":[81,"10","77-86","77-87"],"76":[82,"12","78-87","78-87"],"77":[83,"13","79-88","79-88"],"78":[84,"14","80-89","80-89"],"79":[84,"14","80-89","80-89"],"80":[85,"16","81-90","81-90"],"81":[86,"18","82-91","81-91"],"82":[87,"19","83-92","82-92"],"83":[87,"19","83-92","82-92"],"84":[88,"21","84-93","83-93"],"85":[88,"21","84-93","83-93"],"86":[89,"23","85-93","84-94"],"87":[89,"23","85-93","84-94"],"88":[90,"25","86-94","85-95"],"89":[91,"27","87-95","86-96"],"90":[92,"30","88-96","87-97"],"91":[92,"30","88-96","87-97"],"92":[93,"32","89-97","88-98"],"93":[94,"34","90-98","89-99"],"94":[95,"37","91-99","90-100"],"95":[96,"39","92-100","91-101"],"96":[97,"42","93-101","92-102"],"97":[98,"45","94-102","93-103"],"98":[99,"47","95-103","94-104"],"99":[99,"47","95-103","94-104"],"100":[100,"50","96-104","95-105"],"101":[101,"53","97-105","96-106"],"102":[102,"55","98-106","97-107"],"103":[102,"55","98-106","97-107"],"104":[103,"58","99-107","98-108"],"105":[104,"61","100-108","99-109"],"106":[105,"63","101-109","100-110"],"107":[105,"63","101-109","100-110"],"108":[106,"66","102-110","101-111"],"109":[107,"68","103-111","102-112"],"110":[108,"70","104-112","103-113"],"111":[108,"70","104-112","103-113"],"112":[109,"73","105-113","104-114"],"113":[109,"73","105-113","104-114"],"114":[110,"75","106-114","105-115"],"115":[111,"77","107-115","106-116"],"116":[112,"79","108-116","107-117"],"117":[113,"81","108-117","108-118"],"118":[114,"82","109-118","109-119"],"119":[114,"82","109-118","109-119"],"120":[115,"84","110-119","110-119"],"121":[116,"86","111-120","111-120"],"122":[117,"87","112-121","112-121"],"123":[118,"88","113-122","113-122"],"124":[119,"90","114-123","113-123"],"125":[119,"90","114-123","113-123"],"126":[120,"91","115-124","114-124"],"127":[120,"91","115-124","114-124"],"128":[121,"92","116-125","115-125"],"129":[122,"93","117-125","116-126"],"130":[123,"94","118-126","117-127"],"131":[123,"94","118-126","117-127"],"132":[124,"95","119-127","118-128"],"133":[125,"95","120-128","119-129"],"134":[126,"96","121-129","120-130"],"135":[126,"96","121-129","120-130"],"136":[127,"96","122-130","121-131"],"137":[128,"97","123-131","122-132"],"138":[129,"97","124-132","123-133"],"139":[130,"98","125-133","124-134"],"140":[130,"98","125-133","124-134"],"141":[131,"98","126-134","125-135"],"142":[132,"98","127-135","126-136"],"143":[132,"98","127-135","126-136"],"144":[133,"99","128-136","127-137"],"145":[134,"99","129-137","128-138"],"146":[135,"99","130-138","129-139"],"147":[135,"99","130-138","129-139"],"148":[136,"99","131-139","130-140"],"149":[137,"99","132-140","131-141"],"150":[138,"99","133-141","132-142"],"151":[138,"99","133-141","132-142"],"152":[139,"99.5","134-142","133-143"],"153":[140,"99.6","135-143","134-144"],"154":[141,"99.7","136-144","135-145"],"155":[141,"99.7","136-144","135-145"],"156":[142,"99.7","137-145","136-146"],"157":[143,"99.8","138-146","137-147"],"158":[144,"99.8","139-147","138-148"],"159":[144,"99.8","139-147","138-148"],"160":[145,"99.9","140-148","139-149"],"161":[146,"99.9","140-149","140-150"],"162":[147,"99.9","141-150","141-151"],"163":[147,"99.9","141-150","141-151"],"164":[148,"99.9","142-151","142-151"],"165":[149,"99.9","143-152","143-152"],"166":[149,"99.9","143-152","143-152"],"167":[150,">99.9","144-153","144-153"],"168":[150,">99.9","144-153","144-153"],"169":[151,">99.9","145-154","145-154"],"170":[151,">99.9","145-154","145-154"],"171":[152,">99.9","146-155","146-155"],"172":[152,">99.9","146-155","146-155"],"173":[153,">99.9","147-156","146-156"],"174":[153,">99.9","147-156","146-156"],"175":[154,">99.9","148-157","147-157"],"176":[154,">99.9","148-157","147-157"],"177":[155,">99.9","149-157","148-158"],"178":[155,">99.9","149-157","148-158"],"179":[156,">99.9","150-158","149-159"],"180":[156,">99.9","150-158","149-159"],"181":[157,">99.9","151-159","150-160"],"182":[157,">99.9","151-159","150-160"],"183":[158,">99.9","152-160","151-161"],"184":[158,">99.9","152-160","151-161"],"185":[159,">99.9","153-161","152-162"],"186":[159,">99.9","153-161","152-162"],"187":[160,">99.9","154-162","153-163"],"188":[160,">99.9","154-162","153-163"],"189":[160,">99.9","154-162","153-163"],"190":[160,">99.9","154-162","153-163"]}};
+  // Sumas por índice: solo pruebas base. Las demás pruebas se calculan pero no suman.
+  var GROUPS = [
+    { id: "ICV", name: "Comprensión verbal", core: ["SE", "VB", "CM"] },
+    { id: "IRP", name: "Razonamiento perceptual", core: ["DC", "CD", "MT"] },
+    { id: "IMT", name: "Memoria de trabajo", core: ["RD", "NL"] },
+    { id: "IVP", name: "Velocidad de procesamiento", core: ["CL", "BS"] }
+  ];
+  var CORE_TOTAL = 10;
+  var idxRow = document.getElementById("idxRow");
+  GROUPS.forEach(function (g) {
+    var tile = document.createElement("div");
+    tile.className = "tile";
+    tile.id = "tile-" + g.id;
+    tile.innerHTML =
+      "<span class='tc'>" + g.id + "</span><span class='tn'>" + g.name + "</span>" +
+      "<span class='tm'>" + g.core.join(" + ") + "</span>" +
+      "<span class='tv empty'>-</span><span class='ts'></span><span class='tci'></span><span class='tk'>0 de " + g.core.length + " pruebas</span>";
+    idxRow.appendChild(tile);
+  });
+  var sums = {};
+  var grand = { sum: 0, n: 0 };
+  // ---- Fortalezas y debilidades (tabla B-5) ----
+  // [valor critico 0.15, valor critico 0.05, tasa base 1%, 2%, 5%, 10%, 25%]
+  var B5 = {
+    VC: {
+      SE: [1.82, 2.23, 3.67, 3.33, 2.67, 2.33, 1.67],
+      VB: [1.72, 2.11, 3.33, 3.00, 2.33, 2.00, 1.33],
+      CM: [1.97, 2.41, 4.00, 3.67, 3.00, 2.33, 1.67]
+    },
+    PR: {
+      DC: [1.81, 2.22, 4.33, 4.00, 3.33, 3.00, 2.00],
+      CD: [1.94, 2.38, 5.00, 4.33, 3.67, 3.00, 2.00],
+      MT: [1.70, 2.09, 4.33, 3.67, 3.33, 2.67, 2.00]
+    },
+    ALL: {
+      DC: [2.60, 3.01, 5.50, 5.00, 4.20, 3.60, 2.50],
+      SE: [2.60, 3.01, 4.90, 4.40, 3.70, 3.10, 2.20],
+      RD: [2.48, 2.87, 6.50, 5.90, 4.80, 3.90, 2.75],
+      CD: [2.93, 3.39, 6.25, 5.40, 4.55, 3.80, 2.60],
+      CL: [2.74, 3.17, 6.45, 5.70, 4.90, 4.10, 2.80],
+      VB: [2.34, 2.70, 4.80, 4.30, 3.70, 3.10, 2.10],
+      NL: [2.28, 2.63, 6.80, 5.80, 4.50, 3.50, 2.30],
+      MT: [2.32, 2.68, 5.40, 4.90, 4.10, 3.40, 2.30],
+      CM: [2.97, 3.44, 5.45, 4.90, 4.10, 3.40, 2.30],
+      BS: [3.07, 3.56, 6.30, 5.60, 4.40, 3.70, 2.50]
+    }
+  };
+  var SW_ROWS = [
+    ["DC", "Diseño con cubos"], ["SE", "Semejanzas"], ["RD", "Retención de dígitos"],
+    ["CD", "Conceptos con dibujos"], ["CL", "Claves"], ["VB", "Vocabulario"],
+    ["NL", "Sucesión de números y letras"], ["MT", "Matrices"], ["CM", "Comprensión"],
+    ["BS", "Búsqueda de símbolos"]
+  ];
+  var SW_GROUPS = {
+    VC: ["SE", "VB", "CM"],
+    PR: ["DC", "CD", "MT"],
+    ALL: ["DC", "SE", "RD", "CD", "CL", "VB", "NL", "MT", "CM", "BS"]
+  };
+  var BR_PCT = ["1", "2", "5", "10", "25"];
+  var swLast = [];
+
+  function swPanel(code, vpBasis) {
+    if (!vpBasis) return "ALL";
+    if (SW_GROUPS.VC.indexOf(code) >= 0) return "VC";
+    if (SW_GROUPS.PR.indexOf(code) >= 0) return "PR";
+    return "ALL";
+  }
+  function renderSW() {
+    var vp = document.getElementById("swVp").checked;
+    var sigIdx = document.getElementById("swSig").value === "0.15" ? 0 : 1;
+    document.getElementById("swCritHead").textContent = sigIdx === 0 ? "0.15" : "0.05";
+    var html = "", anyPE = false;
+    swLast = [];
+    SW_ROWS.forEach(function (r) {
+      var code = r[0], pe = state[code] ? state[code].pe : null;
+      if (pe !== null) anyPE = true;
+      var panel = swPanel(code, vp), grp = SW_GROUPS[panel];
+      var sum = 0, n = 0;
+      grp.forEach(function (c) { if (state[c]) { sum += state[c].pe; n++; } });
+      var meanOk = n === grp.length;
+      var mean = meanOk ? sum / grp.length : null;
+      var row = B5[panel][code], crit = row[sigIdx];
+      var diff = (pe !== null && meanOk) ? Math.round((pe - mean) * 100) / 100 : null;
+      var sig = diff !== null && Math.abs(diff) >= crit;
+      var fd = sig ? (diff > 0 ? "F" : "D") : "";
+      var br = "-";
+      if (sig) {
+        var a = Math.abs(diff);
+        br = "> 25%";
+        for (var k = 0; k < 5; k++) {
+          if (a >= row[2 + k]) { br = "\u2264 " + BR_PCT[k] + "%"; break; }
+        }
+      }
+      swLast.push({
+        name: r[1], pe: pe,
+        mean: meanOk ? mean.toFixed(panel === "ALL" ? 1 : 2) : "-",
+        diff: diff !== null ? (diff > 0 ? "+" : "") + diff.toFixed(2) : "-",
+        crit: crit.toFixed(2), fd: fd, br: br
+      });
+      html += "<tr" + (sig ? " class='sig" + fd + "'" : "") + ">" +
+        "<td>" + r[1] + "</td>" +
+        "<td>" + (pe !== null ? pe : "-") + "</td>" +
+        "<td>" + (meanOk ? mean.toFixed(panel === "ALL" ? 1 : 2) : "-") + "</td>" +
+        "<td>" + (diff !== null ? (diff > 0 ? "+" : "") + diff.toFixed(2) : "-") + "</td>" +
+        "<td>" + crit.toFixed(2) + "</td>" +
+        "<td class='fd " + fd + "'>" + (fd || "") + "</td>" +
+        "<td>" + br + "</td></tr>";
+    });
+    document.getElementById("swBody").innerHTML = html;
+    var missing = SW_GROUPS.ALL.filter(function (c) { return !state[c]; });
+    document.getElementById("swMsg").textContent = !anyPE
+      ? "Captura las pruebas base para ver la determinación."
+      : (missing.length ? "Pruebas base sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando est\u00e1n completas las subpruebas de la base elegida." : "");
+  }
+  ["swAll", "swVp", "swSig"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", renderSW);
+  });
+
+  // Exportacion de la tabla como imagen
+  var SWW = 1800, SWH = 1102;
+  function drawSW(ctx, W, H) {
+    var FB = '"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+    var FM = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+    var vp = document.getElementById("swVp").checked;
+    var sigTxt = document.getElementById("swSig").value === "0.15" ? "0.15" : "0.05";
+    var cols = [480, 200, 200, 200, 190, 220, 214];
+    var heads = [["Subprueba"], ["Puntuaci\u00f3n", "escalar de", "subprueba"], ["Puntuaci\u00f3n", "escalar", "media"],
+      ["Diferencia", "de la media"], ["Valor", "cr\u00edtico", "(" + sigTxt + ")"], ["Fortaleza", "o debilidad", "(F o D)"], ["Tasa", "base"]];
+    var X0 = 48, Y0 = 48, TH = 84, HH = 140, RH = 72, TW = 1704;
+    var yRows = Y0 + TH + HH, yEnd = yRows + RH * SW_ROWS.length;
+    ctx.save();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = "#8a5a5c"; ctx.fillRect(X0, Y0, TW, TH + HH);
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 42px " + FB;
+    ctx.fillText("Determinaci\u00f3n de fortalezas y debilidades", X0 + 18, Y0 + 58);
+
+    ctx.textAlign = "center"; ctx.font = "700 26px " + FB;
+    var x = X0;
+    heads.forEach(function (lines, i) {
+      var cx = x + cols[i] / 2;
+      var y = Y0 + TH + HH / 2 - (lines.length - 1) * 16 + 9;
+      lines.forEach(function (ln, k) { ctx.fillText(ln, cx, y + k * 32); });
+      x += cols[i];
+    });
+
+    swLast.forEach(function (r, i) {
+      var y = yRows + i * RH;
+      if (r.fd === "F") { ctx.fillStyle = "#dcefef"; ctx.fillRect(X0, y, TW, RH); }
+      if (r.fd === "D") { ctx.fillStyle = "#fbe6e4"; ctx.fillRect(X0, y, TW, RH); }
+      var cx = X0;
+      ctx.fillStyle = "#1c1f22"; ctx.textAlign = "left"; ctx.font = "500 29px " + FB;
+      ctx.fillText(r.name, cx + 18, y + 47);
+      cx += cols[0];
+      var vals = [r.pe === null ? "-" : String(r.pe), r.mean, r.diff, r.crit];
+      ctx.textAlign = "center"; ctx.font = "400 30px " + FM;
+      vals.forEach(function (v, k) {
+        ctx.fillStyle = "#1c1f22";
+        ctx.fillText(v, cx + cols[k + 1] / 2, y + 47);
+        cx += cols[k + 1];
+      });
+      if (r.fd) {
+        ctx.font = "700 40px " + FB;
+        ctx.fillStyle = r.fd === "F" ? "#0e6a72" : "#b3261e";
+        ctx.fillText(r.fd, cx + cols[5] / 2, y + 49);
+      }
+      cx += cols[5];
+      ctx.font = "400 30px " + FM; ctx.fillStyle = "#1c1f22";
+      ctx.fillText(r.br, cx + cols[6] / 2, y + 47);
+    });
+
+    ctx.strokeStyle = "#555a5e"; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var i = 0; i <= SW_ROWS.length; i++) { ctx.moveTo(X0, yRows + i * RH); ctx.lineTo(X0 + TW, yRows + i * RH); }
+    var vx = X0;
+    for (var k = 0; k <= cols.length; k++) {
+      ctx.moveTo(vx, yRows); ctx.lineTo(vx, yEnd);
+      if (k < cols.length) vx += cols[k];
+    }
+    ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.strokeRect(X0, Y0, TW, yEnd - Y0);
+
+    ctx.textAlign = "left"; ctx.fillStyle = "#4a5054"; ctx.font = "400 26px " + FB;
+    ctx.fillText("Base para la comparaci\u00f3n: " + (vp ? "Medias de Comprensi\u00f3n verbal y Razonamiento perceptual" : "Media general") + ". Significaci\u00f3n " + sigTxt + ".", X0, yEnd + 48);
+    ctx.fillStyle = "#7b8286"; ctx.font = "400 23px " + FB;
+    ctx.fillText("Para fortalezas y debilidades, v\u00e9ase tabla B-5. La tasa base se calcula con la diferencia absoluta.", X0, yEnd + 86);
+    ctx.restore();
+  }
+  function offerSW(blob, name) {
+    var msg = document.getElementById("swDlMsg");
+    var p;
+    try { p = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads") : null; } catch (e) { p = null; }
+    Promise.resolve(p).catch(function () { return null; }).then(function (d) {
+      if (d) {
+        return d.save({ filename: name, data: blob }).then(
+          function () { msg.textContent = "Guardado: " + name; },
+          function (e) { msg.textContent = e && e.code === "declined" ? "Descarga cancelada" : "No se pudo guardar el archivo"; }
+        );
+      }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      msg.textContent = "Descarga iniciada: " + name;
+    });
+  }
+  document.getElementById("swPng").addEventListener("click", function () {
+    var msg = document.getElementById("swDlMsg");
+    var S = 2, c = document.createElement("canvas");
+    c.width = SWW * S; c.height = SWH * S;
+    var ctx = c.getContext("2d");
+    ctx.scale(S, S);
+    drawSW(ctx, SWW, SWH);
+    c.toBlob(function (blob) {
+      if (!blob) { msg.textContent = "No se pudo generar la imagen"; return; }
+      offerSW(blob, "fortalezas-y-debilidades.png");
+    }, "image/png");
+  });
+
+  var comp = {};
+  function parseCI(s) { var p = String(s).split("-"); return [Number(p[0]), Number(p[1])]; }
+
+  var ciLevel = 95;
+  var ciBtns = document.querySelectorAll(".seg button");
+  Array.prototype.forEach.call(ciBtns, function (b) {
+    b.addEventListener("click", function () {
+      ciLevel = Number(b.getAttribute("data-ci"));
+      Array.prototype.forEach.call(ciBtns, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      update();
+    });
+  });
+  function convert(id, s) { return CONV[id] && CONV[id][s]; }
+
+  var state = {};
+
+  function update() {
+    var n = 0, sum = 0;
+    state = {};
+    Array.prototype.forEach.call(ref.querySelectorAll("td.hit"), function (td) { td.classList.remove("hit"); });
+
+    CODES.forEach(function (c) {
+      var x = cells[c];
+      var v = x.input.value.trim();
+      x.el.className = "cell";
+      x.pe.className = "pe empty";
+      x.pe.textContent = "-";
+      x.msg.className = "msg";
+      x.msg.textContent = "";
+      Array.prototype.forEach.call(x.spans, function (s) { s.className = ""; });
+      if (v === "") return;
+
+      var raw = Number(v);
+      if (!isFinite(raw) || raw < 0 || Math.floor(raw) !== raw) {
+        x.msg.className = "msg err";
+        x.msg.textContent = "Escribe un entero de 0 o más";
+        return;
+      }
+      var warn = AGES[ageKey].warn && AGES[ageKey].warn[c];
+      if (warn && warn.pn.indexOf(raw) >= 0) {
+        x.msg.className = "msg err";
+        x.msg.textContent = warn.note;
+        return;
+      }
+      var hit = lookup(c, raw);
+      if (!hit) {
+        x.msg.className = "msg err";
+        var max = RANGES[c][RANGES[c].length - 1].hi;
+        x.msg.textContent = "Fuera de rango (la tabla llega a " + max + ")";
+        return;
+      }
+      var b = band(hit.pe);
+      x.pe.className = "pe " + b;
+      x.pe.textContent = hit.pe;
+      if (b === "crit" || b === "warn") x.el.classList.add(b);
+      x.msg.textContent = "PN " + (hit.lo === hit.hi ? hit.lo : hit.lo + " a " + hit.hi) + " = PE " + hit.pe;
+      x.spans[hit.pe - 1].className = "on " + b;
+      state[c] = { raw: raw, pe: hit.pe };
+      n++; sum += hit.pe;
+
+      var td = ref.querySelector("tr[data-pe='" + hit.pe + "'] td[data-c='" + c + "']");
+      if (td) td.classList.add("hit");
+    });
+
+    document.getElementById("sCount").textContent = n;
+    document.getElementById("sMean").textContent = n ? (sum / n).toFixed(1) : "-";
+
+    var ciIdx = ciLevel === 90 ? 2 : 3;
+    sums = {};
+    grand = { sum: 0, n: 0 };
+    GROUPS.forEach(function (g) {
+      var s = 0, k = 0;
+      g.core.forEach(function (c) { if (state[c]) { s += state[c].pe; k++; } });
+      sums[g.id] = { sum: s, n: k, of: g.core.length };
+      grand.sum += s; grand.n += k;
+      var tile = document.getElementById("tile-" + g.id);
+      var full = k === g.core.length;
+      var cv = full ? convert(g.id, s) : null;
+      comp[g.id] = cv ? { v: cv[0], ci: parseCI(cv[ciIdx]) } : null;
+      var tv = tile.querySelector(".tv");
+      tv.textContent = cv ? cv[0] : "-";
+      tv.className = "tv" + (cv ? "" : " empty");
+      tile.querySelector(".ts").textContent = !k ? "" : (cv ? "Suma " + s + " · Percentil " + cv[1] : "Suma parcial " + s);
+      tile.querySelector(".tci").textContent = cv ? "IC " + ciLevel + "%: " + cv[ciIdx] : "";
+      tile.querySelector(".tk").textContent = full ? "Completo" : k + " de " + g.core.length + " pruebas" + (k ? " (parcial)" : "");
+      tile.className = "tile" + (full ? " full" : (k ? " part" : ""));
+    });
+    var fullT = grand.n === CORE_TOTAL;
+    var ct = fullT ? convert("CIT", grand.sum) : null;
+    comp.CIT = ct ? { v: ct[0], ci: parseCI(ct[ciIdx]) } : null;
+    document.getElementById("tTotal").textContent = ct ? ct[0] : "-";
+    document.getElementById("tSum").textContent = (fullT ? "Suma de PE: " : "Suma parcial de PE: ") + (grand.n ? grand.sum : "-");
+    document.getElementById("tPct").textContent = ct ? "Rango percentil: " + ct[1] : "";
+    document.getElementById("tCI").textContent = ct ? "IC " + ciLevel + "%: " + ct[ciIdx] : "";
+    document.getElementById("tCount").textContent = fullT
+      ? "10 de 10 pruebas base (completa)"
+      : grand.n + " de " + CORE_TOTAL + " pruebas base" + (grand.n ? " (parcial)" : "");
+    renderChart();
+    renderSW();
+  }
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    CODES.forEach(function (c) { cells[c].input.value = ""; });
+    update();
+    cells[CODES[0]].input.focus();
+  });
+
+  var copyBtn = document.getElementById("copyBtn");
+  copyBtn.addEventListener("click", function () {
+    var lines = CODES.filter(function (c) { return state[c]; }).map(function (c) {
+      return c + ": PN " + state[c].raw + " = PE " + state[c].pe;
+    });
+    function reset() { copyBtn.textContent = "Copiar resultados"; }
+    if (!lines.length) { copyBtn.textContent = "Nada que copiar"; setTimeout(reset, 1400); return; }
+    var ciI = ciLevel === 90 ? 2 : 3;
+    function cline(id, s, n, of) {
+      var cv = n === of ? convert(id, s) : null;
+      return id + ": suma " + (n ? s : "-") + " (" + n + " de " + of + " pruebas)" +
+        (cv ? ", compuesto " + cv[0] + ", percentil " + cv[1] + ", IC " + ciLevel + "% " + cv[ciI] : "");
+    }
+    GROUPS.forEach(function (g) { var s = sums[g.id]; lines.push(cline(g.id, s.sum, s.n, s.of)); });
+    lines.push(cline("CIT", grand.sum, grand.n, CORE_TOTAL));
+    lines.unshift("Grupo de edad: " + AGES[ageKey].full + " (" + AGES[ageKey].label + ")");
+    var text = lines.join("\n");
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      copyBtn.textContent = ok ? "Copiado" : "No se pudo copiar";
+      setTimeout(reset, 1400);
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        copyBtn.textContent = "Copiado"; setTimeout(reset, 1400);
+      }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  // Enter pasa a la siguiente prueba
+  grid.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    var i = CODES.indexOf(e.target.id.replace("in-", ""));
+    var next = cells[CODES[(i + 1) % CODES.length]];
+    next.input.focus(); next.input.select();
+  });
+
+  /*CHART_START*/
+  var CLS = [
+    { name: "Muy superior", rng: "≥130", bar: "#4B3F8A", band: "#DCE0EE", lo: 130, hi: 165, min: 130 },
+    { name: "Superior", rng: "120–129", bar: "#3B5FB5", band: "#DDE5F5", lo: 120, hi: 130, min: 120 },
+    { name: "Medio-alto", rng: "110–119", bar: "#2DAE8A", band: "#DCF0E8", lo: 110, hi: 120, min: 110 },
+    { name: "Medio", rng: "90–109", bar: "#7DB77C", band: "#E6F0E6", lo: 90, hi: 110, min: 90 },
+    { name: "Medio-bajo", rng: "80–89", bar: "#EBAE49", band: "#F8F0DA", lo: 80, hi: 90, min: 80 },
+    { name: "Inferior", rng: "70–79", bar: "#E07B2A", band: "#F9E4D3", lo: 70, hi: 80, min: 70 },
+    { name: "Muy bajo", rng: "≤69", bar: "#DC5040", band: "#FBE0DE", lo: 40, hi: 70, min: 0 }
+  ];
+  var CH_ITEMS = [
+    ["ICV", "Comprensión", "Verbal"],
+    ["IRP", "Razonamiento", "Perceptual"],
+    ["IMT", "Memoria de", "Trabajo"],
+    ["IVP", "Velocidad de", "Procesamiento"],
+    ["CIT", "CI Total", ""]
+  ];
+  function clsOf(v) {
+    for (var i = 0; i < CLS.length; i++) if (v >= CLS[i].min) return CLS[i];
+    return CLS[CLS.length - 1];
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function rrTop(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+  }
+
+  function drawChart(ctx, W, H) {
+    var FB = '"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+    var FM = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+    var title = (document.getElementById("chTitle").value || "").trim() || "Puntuaciones compuestas";
+    var showCI = document.getElementById("chCI").checked;
+    var YMIN = 40, YMAX = 165, L = 380, R = W - 48, T = 290, B = 1190;
+    function Y(v) { return B - (v - YMIN) / (YMAX - YMIN) * (B - T); }
+
+    ctx.save();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+
+    ctx.textAlign = "left"; ctx.fillStyle = "#858a8f"; ctx.font = "400 40px " + FM;
+    ctx.fillText(title, 48, 96);
+    if (showCI) {
+      ctx.textAlign = "right"; ctx.font = "400 27px " + FB; ctx.fillStyle = "#858a8f";
+      ctx.fillText("Barras de error: IC " + ciLevel + "%", W - 48, 96);
+    }
+
+    ctx.textAlign = "left"; ctx.font = "400 27px " + FB;
+    var lx = 48, ly = 162;
+    CLS.forEach(function (c) {
+      var label = c.name + " " + c.rng;
+      var w = 36 + ctx.measureText(label).width + 34;
+      if (lx + w > W - 48) { lx = 48; ly += 44; }
+      ctx.fillStyle = c.bar; ctx.beginPath(); ctx.arc(lx + 11, ly - 9, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2b2f33"; ctx.fillText(label, lx + 36, ly);
+      lx += w;
+    });
+
+    CLS.forEach(function (c) {
+      ctx.fillStyle = c.band; ctx.fillRect(L, Y(c.hi), R - L, Y(c.lo) - Y(c.hi));
+    });
+    ctx.fillStyle = "#ffffff";
+    CLS.forEach(function (c) { if (c.lo > YMIN) ctx.fillRect(L, Y(c.lo) - 1.5, R - L, 3); });
+
+    ctx.textAlign = "right"; ctx.font = "500 29px " + FB; ctx.fillStyle = "#2b2f33";
+    CLS.forEach(function (c) { ctx.fillText(c.name, L - 90, (Y(c.hi) + Y(c.lo)) / 2 + 10); });
+    ctx.font = "400 25px " + FB; ctx.fillStyle = "#8d9297";
+    for (var t = 50; t <= 160; t += 10) ctx.fillText(String(t), L - 14, Y(t) + 9);
+
+    var sw = (R - L) / CH_ITEMS.length, bw = Math.min(sw * 0.62, 230);
+    CH_ITEMS.forEach(function (it, i) {
+      var cx = L + sw * (i + 0.5), d = comp[it[0]];
+      ctx.textAlign = "center"; ctx.fillStyle = "#1c1f22"; ctx.font = "700 42px " + FB;
+      ctx.fillText(it[0], cx, B + 62);
+      ctx.fillStyle = "#8d9297"; ctx.font = "400 29px " + FB;
+      ctx.fillText(it[1], cx, B + 104);
+      if (it[2]) ctx.fillText(it[2], cx, B + 140);
+      if (showCI && d && d.ci) {
+        ctx.font = "400 25px " + FB;
+        ctx.fillText("IC " + ciLevel + "%: " + d.ci[0] + "-" + d.ci[1], cx, B + 180);
+      }
+      if (!d) {
+        ctx.fillStyle = "#a9aeb3"; ctx.font = "400 26px " + FB;
+        ctx.fillText("Sin dato", cx, B - 24);
+        return;
+      }
+      var top = Y(d.v);
+      ctx.fillStyle = clsOf(d.v).bar; rrTop(ctx, cx - bw / 2, top, bw, B - top, 14); ctx.fill();
+      var labTop = top;
+      if (showCI && d.ci) {
+        var yh = Y(Math.min(d.ci[1], YMAX)), yl = Y(Math.max(d.ci[0], YMIN));
+        [["#ffffff", 11], ["#1c1f22", 5]].forEach(function (s) {
+          ctx.strokeStyle = s[0]; ctx.lineWidth = s[1]; ctx.lineCap = "butt";
+          ctx.beginPath();
+          ctx.moveTo(cx, yh); ctx.lineTo(cx, yl);
+          ctx.moveTo(cx - 20, yh); ctx.lineTo(cx + 20, yh);
+          ctx.moveTo(cx - 20, yl); ctx.lineTo(cx + 20, yl);
+          ctx.stroke();
+        });
+        labTop = Math.min(top, yh);
+      }
+      ctx.font = "700 38px " + FB;
+      var txt = String(d.v), tw = ctx.measureText(txt).width;
+      var bwid = tw + 40, bh = 58, bx = cx - bwid / 2, by = labTop - 16 - bh;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.14)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = "#ffffff"; rr(ctx, bx, by, bwid, bh, 14); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#17191b"; ctx.textAlign = "center"; ctx.fillText(txt, cx, by + 42);
+    });
+    ctx.restore();
+  }
+  /*CHART_END*/
+
+  var chartEl = document.getElementById("chart");
+  function renderChart() {
+    var ctx = chartEl.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawChart(ctx, 1800, 1400);
+  }
+  document.getElementById("chTitle").addEventListener("input", renderChart);
+  document.getElementById("chCI").addEventListener("change", renderChart);
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('400 27px "Public Sans"'), document.fonts.load('500 29px "Public Sans"'),
+      document.fonts.load('700 38px "Public Sans"'), document.fonts.load('400 40px "IBM Plex Mono"')
+    ]).then(renderChart, function () {});
+  }
+
+  var dlMsg = document.getElementById("dlMsg");
+  function say(t) { dlMsg.textContent = t; }
+  function offer(blob, name) {
+    var p;
+    try { p = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads") : null; } catch (e) { p = null; }
+    Promise.resolve(p).catch(function () { return null; }).then(function (d) {
+      if (d) {
+        return d.save({ filename: name, data: blob }).then(
+          function () { say("Guardado: " + name); },
+          function (e) { say(e && e.code === "declined" ? "Descarga cancelada" : "No se pudo guardar el archivo"); }
+        );
+      }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      say("Descarga iniciada: " + name);
+    });
+  }
+  function exportChart(type, ext) {
+    var S = 2, c = document.createElement("canvas");
+    c.width = 1800 * S; c.height = 1400 * S;
+    var ctx = c.getContext("2d");
+    ctx.scale(S, S);
+    drawChart(ctx, 1800, 1400);
+    c.toBlob(function (blob) {
+      if (!blob) { say("No se pudo generar la imagen"); return; }
+      offer(blob, "puntuaciones-compuestas." + ext);
+    }, type, 0.95);
+  }
+  document.getElementById("dlPng").addEventListener("click", function () { exportChart("image/png", "png"); });
+  document.getElementById("dlJpg").addEventListener("click", function () { exportChart("image/jpeg", "jpg"); });
+
+  // Valores precargados desde el enlace: #edad=8:4-8:7&DC=30&SE=12...
+  (function () {
+    var q = {};
+    location.hash.replace(/^#/, "").split("&").forEach(function (kv) {
+      var p = kv.split("=");
+      if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || "");
+    });
+    if (q.edad && AGES[q.edad]) { ageSel.value = q.edad; ageSel.dispatchEvent(new Event("change")); }
+    CODES.forEach(function (c) { if (q[c]) cells[c].input.value = q[c]; });
+  })();
+
+  update();
+})();
+</script>
+
+</body></html>

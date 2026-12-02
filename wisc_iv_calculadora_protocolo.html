@@ -292,7 +292,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-summary-row[data-extra] { color: var(--muted); }
 .proto-dot { width: 8px; height: 8px; border: 1px solid var(--muted); border-radius: 50%; }
 [data-state="en curso"] .proto-dot { background: var(--accent); border-color: var(--accent); }
-[data-state="discontinuada"] .proto-dot { background: var(--crit); border-color: var(--crit); }
+[data-state="discontinuada"] .proto-dot,
 [data-state="PN manual"] .proto-dot { background: var(--warn); border-color: var(--warn); }
 #proto-summary a { display: inline-block; margin: 5px; color: var(--accent); font-size: 12.5px; }
 #proto-tabs { display: none; }
@@ -307,12 +307,14 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-head .proto-hint { margin-block: 3px; }
 .proto-notice, .proto-manual { padding: 5px 8px; margin-top: 4px; border-radius: 5px; font-size: 12.5px; }
 .proto-notice { background: var(--warn-soft); color: var(--warn); }
-.proto-notice[data-critical] { background: var(--crit-soft); color: var(--crit); }
+#child-age[data-invalid] { background: var(--crit-soft); color: var(--crit); }
+.proto-inversion[data-applicable] { background: var(--accent-soft); color: var(--accent); }
 .proto-notice p + p { margin-top: 2px; }
 .proto-manual { background: var(--warn-soft); color: var(--warn); }
 .proto-items h4 { margin: 0; padding: 6px 10px; background: var(--bg); }
 .proto-row {
-  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 36px;
+  --segment-width: 40px;
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) calc(3 * var(--segment-width) + 2px) 36px;
   gap: 5px; align-items: center; min-height: 48px; padding: 3px 8px 3px 5px;
   border-top: 1px solid var(--line); border-left: 3px solid transparent;
   scroll-margin-block-start: 240px;
@@ -325,9 +327,13 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-sample { min-height: 28px; }
 .proto-sample span:last-child { grid-column: 2 / -1; }
 .proto-name { overflow-wrap: anywhere; font-size: 15px; }
-.proto-actions { gap: 5px; justify-content: end; }
+.proto-actions { gap: 5px; justify-content: start; }
+.proto-cubes { grid-template-columns: 28px minmax(0, 1fr) calc(5 * var(--segment-width) + 184px) 36px; }
+.proto-cube-method { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.proto-timing { display: flex; align-items: center; gap: 5px; }
+.proto-timing output { min-width: 2ch; }
 .proto-options { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 5px; }
-.proto-card .proto-options button { min-width: 40px; border: 0; border-radius: 0; font: inherit; }
+.proto-card .proto-options button { min-width: var(--segment-width); border: 0; border-radius: 0; font: inherit; }
 .proto-card .proto-options button + button { border-left: 1px solid var(--line); }
 .proto-card .proto-options button:first-child { border-radius: 4px 0 0 4px; }
 .proto-card .proto-options button:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
@@ -341,13 +347,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .proto-note-input { grid-column: 2 / -1; }
 .proto-time { width: 64px; }
 .proto-time label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
-.proto-trials { grid-column: 2 / 4; min-width: 0; display: grid; gap: 3px; }
-.proto-trial { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.proto-attempts { grid-template-columns: 28px minmax(0, 1fr) 30px 36px; }
+.proto-attempts .proto-number, .proto-attempts .proto-row-result { align-self: start; padding-top: 11px; }
+.proto-attempts .proto-row-result { grid-column: 3; grid-row: 1; }
+.proto-attempts .proto-note { grid-row: 1; }
+.proto-trials { grid-column: 2; grid-row: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.proto-trial { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 3px 6px; font-size: 12.5px; overflow-wrap: anywhere; min-width: 0; }
+.proto-sequence { min-width: 0; }
+.proto-start-tag { display: inline-block; margin-inline-start: 4px; }
 .proto-row-result { text-align: right; font-weight: 600; color: var(--accent); }
-.proto-trials + .proto-note { grid-row: 1; }
-.proto-numeric { grid-template-columns: 28px minmax(0, 1fr) auto; margin: 8px; border: 1px solid var(--line); border-radius: 6px; }
-.proto-numeric .proto-fields { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.proto-numeric .proto-name { grid-column: 2 / -1; }
+.proto-aptitude .proto-trials { grid-column: 2 / -1; }
+.proto-trial > :last-child { margin-left: auto; }
+.proto-numeric { grid-template-columns: 28px minmax(110px, 1fr) minmax(0, 360px) 40px; }
+.proto-numeric .proto-fields { grid-column: 3; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
 .proto-numeric output { font-size: 1.35rem; }
 .proto-footer { border-top: 1px solid var(--line); padding: 8px; }
 #results { scroll-margin-top: 16px; }
@@ -360,14 +372,24 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #proto-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; scrollbar-width: thin; }
   #proto-tabs button { flex: none; min-height: 44px; }
   .proto-head { top: var(--proto-strip-height, 56px); }
-  .proto-card .proto-options button { min-width: 44px; min-height: 44px; }
+  .proto-row { --segment-width: 44px; }
+  .proto-card .proto-options button { min-height: 44px; }
   .proto-card .proto-note { min-height: 44px; }
   .proto-row { scroll-margin-block-start: 310px; }
 }
+@media (width < 640px) {
+  .proto-cubes { grid-template-columns: 28px minmax(0, 1fr) 0 36px; }
+  .proto-cubes .proto-name { grid-column: 2 / 4; }
+  .proto-cubes .proto-actions { grid-column: 2 / -1; grid-row: 2; flex-wrap: wrap; }
+  .proto-cubes .proto-note { grid-row: 1; }
+  .proto-cubes .proto-note-input { grid-row: 3; }
+  .proto-trials { grid-auto-flow: row; }
+  .proto-trial { justify-content: space-between; flex-wrap: nowrap; }
+  .proto-numeric { grid-template-columns: 28px minmax(0, 1fr) 40px; }
+  .proto-numeric .proto-fields { grid-column: 2; grid-row: 2; }
+  .proto-numeric output { grid-column: 3; grid-row: 2; }
+}
 @media (max-width: 580px) {
-  .proto-row[data-timed] .proto-actions { grid-column: 2 / -1; grid-row: 2; flex-wrap: wrap; justify-content: start; }
-  .proto-row[data-timed] .proto-note { grid-row: 1; }
-  .proto-row[data-timed] .proto-note-input { grid-row: 3; }
   .proto-head { padding-inline: 6px; }
   .proto-totals { gap: 3px; }
   #proto-total { font-size: 1.05rem; }
@@ -2189,7 +2211,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           messages.forEach(function (message) { node(view.notices, "p", "⚠ " + message); });
         }
         view.notices.hidden = !messages.length;
-        view.notices.toggleAttribute("data-critical", result.notices.length > 0);
         Object.keys(result.process).forEach(function (name) {
           view.process[name].textContent = name + " " + (result.hasScore ? result.process[name] : "—");
         });
@@ -2269,11 +2290,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       el.setAttribute("aria-label", [number && "Reactivo " + number, label === "Reactivo" ? "" : label].filter(Boolean).join(" · "));
       node(el, "span", number, "proto-number proto-num");
       var heading = node(el, "div", label, "proto-name");
+      var startTag;
       if (first) {
         el.setAttribute("data-start", "");
-        node(heading, "span", " Inicio", "proto-chip");
+        startTag = node(heading, "span", "Inicio", "proto-chip proto-start-tag");
       }
-      var entry = {id:id, el:el, heading:heading, credit:node(heading, "span", "", "proto-credit"), record:itemState(active, id), groups:[]};
+      var entry = {id:id, el:el, heading:heading, startTag:startTag, credit:node(heading, "span", "", "proto-credit"), record:itemState(active, id), groups:[]};
       view.rows.push(entry);
       return entry;
     }
@@ -2322,9 +2344,17 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var spec = specs[active];
       var labels = spec.labels ? spec.labels.split("|") : [];
       for (var i = 1; i <= spec.count; i++) {
-        var entry = row(container, prefix + i, String(i), labels[i - 1] || "Reactivo", i === first);
-        if (active === "DC") node(entry.heading, "small", " " + dcLimit(i) + " s", "proto-muted");
+        var cubes = active === "DC";
+        var method = i <= 2 ? "Modelo" : i === 3 ? "Modelo y dibujo" : "Dibujo";
+        var label = cubes ? method : labels[i - 1] || "Reactivo";
+        var entry = row(container, prefix + i, String(i), label, i === first);
+        if (cubes) {
+          entry.el.classList.add("proto-cubes");
+          var limit = node(entry.heading, "span", " · " + dcLimit(i) + " s", "proto-cube-method");
+          entry.heading.insertBefore(limit, entry.startTag || entry.credit);
+        }
         if (sequences) {
+          entry.el.classList.add("proto-attempts");
           var trials = node(entry.el, "div", undefined, "proto-trials");
           entry.heading.hidden = true;
           var attempts = sequences[i - 1].split("/");
@@ -2333,22 +2363,24 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
             if (active === "NL") sequence += " → " + sequence.split("-").sort().join("-");
             var trial = node(trials, "div", undefined, "proto-trial proto-num");
             var label = (t + 1) + " · " + sequence;
-            node(trial, "span", label);
+            var sequenceText = node(trial, "span", label, "proto-sequence");
+            if (t === 0 && entry.startTag) sequenceText.appendChild(entry.startTag);
             group(entry, trial, t, [{label:"0",value:0},{label:"1",value:1}], "Ensayo " + label);
           });
-          if (i === first) node(trials, "span", "Inicio", "proto-chip");
-          entry.output = node(trials, "output", "—", "proto-row-result proto-num");
+          entry.output = node(entry.el, "output", "—", "proto-row-result proto-num");
+          entry.output.setAttribute("aria-label", "Puntaje del reactivo");
         } else {
           var actions = node(entry.el, "div", undefined, "proto-actions");
           group(entry, actions, "score", values(active, i).map(function (value) {
             return {label:String(value), value:value};
           }), "Puntaje del reactivo " + i);
-          if (active === "DC" && i >= 9) {
-            entry.el.dataset.timed = "";
-            group(entry, actions, "correct", [{label:"Correcto",value:true}], "Calificación por tiempo");
-            var time = node(actions, "div", undefined, "proto-time");
+          if (cubes && i >= 9) {
+            var timing = node(actions, "div", undefined, "proto-timing");
+            group(entry, timing, "correct", [{label:"Correcto",value:true}], "Calificación por tiempo");
+            var time = node(timing, "div", undefined, "proto-time");
             numeric(time, entry.record, "time", "Tiempo (s)", 1, undefined, "s");
-            entry.output = node(actions, "output", "—", "proto-row-result proto-num");
+            entry.output = node(timing, "output", "—", "proto-row-result proto-num");
+            entry.output.setAttribute("aria-label", "Puntaje calculado por tiempo");
           }
         }
         answer(entry);
@@ -2366,6 +2398,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         if (active !== "CL") numeric(inputs, entry.record, "errors", "Incorrectas", 0);
         numeric(inputs, entry.record, "time", "Tiempo (s)", isRG ? 0 : 1);
         entry.output = node(entry.el, "output", "—", "proto-row-result proto-num");
+        entry.output.setAttribute("aria-label", "Puntaje del reactivo");
       }
     }
     function openSubtest(code, moveFocus) {
@@ -2409,8 +2442,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       if (active === "RD") discontinue += " por orden";
       if (active === "NL" && form() === "A") discontinue += " o aptitud sin cumplir";
       node(rules, "span", "Inicio " + initiation, "proto-chip");
-      var inverseChip = node(rules, "span", first > 1 ? "Inversión " + (first - 1) + "–1" : "Sin inversión", "proto-chip");
-      if (first > 1) inverseChip.title = "Si alguno de los dos primeros puntajes no es perfecto, retroceda hasta dos perfectos consecutivos.";
+      var inversionAge = {DC:8, SE:9, CD:9, CM:9, FI:9, VB:6, MT:6, IN:6, AR:6, PC:10}[active];
+      var inverseChip = node(rules, "span", inversionAge ? "Inversión " + inversionAge + "–16" : "Sin inversión", "proto-chip proto-inversion");
+      if (inversionAge) {
+        inverseChip.toggleAttribute("data-applicable", year() >= inversionAge && year() <= 16);
+        inverseChip.title = "Si alguno de los dos primeros puntajes no es perfecto, retroceda hasta dos perfectos consecutivos.";
+      }
       node(rules, "span", "Discontinuar " + discontinue, "proto-chip");
       if (spec.time) node(rules, "span", "Tiempo " + spec.time, "proto-chip");
       var scoring = {
@@ -2448,6 +2485,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           node(list, "h4", "Verificación de aptitudes");
           var aptitude = row(list, "aptitude", "", "Verificación de aptitudes", false);
           aptitude.heading.hidden = true;
+          aptitude.el.classList.add("proto-attempts", "proto-aptitude");
           var checks = node(aptitude.el, "div", undefined, "proto-trials");
           ["Enumeración: cuenta hasta tres", "Abecedario: dice hasta la C"].forEach(function (label, index) {
             var check = node(checks, "div", undefined, "proto-trial");
@@ -2515,6 +2553,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var born = draft.child["child-birth"];
       var tested = draft.child["child-eval"];
       var output = document.getElementById("child-age");
+      output.toggleAttribute("data-invalid", Boolean(born && tested && tested < born));
       if (!born || !tested) {
         output.textContent = "Edad pendiente de fechas";
         return;

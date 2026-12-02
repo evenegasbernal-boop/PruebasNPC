@@ -7,16 +7,16 @@ const { pathToFileURL } = require('node:url');
   const browser = await chromium.launch();
   const errors = [];
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'es-MX' });
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto(pathToFileURL(path.resolve(__dirname, '../../wisc_iv_calculadora_protocolo.html')).href);
-    const tab = code => page.locator('#proto-tabs [data-code="' + code + '"]').click();
+    const tab = code => page.locator('#protocol [data-code="' + code + '"]:visible').click();
     const item = id => page.locator('#proto-panel [data-item="' + id + '"]');
-    const score = (id, value, group = 0) => item(id).getByRole('group').nth(group).getByRole('button', { name: String(value), exact: true }).click();
+    const score = (id, value, group = 0) => item(id).locator('.proto-options[role=group]').nth(group).getByRole('button', { name: String(value), exact: true }).click();
     const pn = code => page.locator('#in-' + code).inputValue();
     const status = () => page.locator('#proto-panel [role=status]').textContent();
-    const process = () => page.locator('#proto-process').textContent();
+    const process = async () => (await page.locator('#proto-process .proto-chip').allTextContents()).join(' · ');
     const selectAge = years => page.selectOption('#ageSel', years + ':0-' + years + ':3');
     const done = (number, actual) => console.log(number + '. ' + actual);
 
@@ -27,6 +27,14 @@ const { pathToFileURL } = require('node:url');
     assert.match(await status(), /reactivo 9\./);
     assert.deepEqual(await page.locator('#proto-panel .proto-credit').filter({ hasText: 'Crédito' }).allTextContents(), ['Crédito +1','Crédito +1']);
     done(1, 'SE = 9, créditos +1/+1, discontinuación en 9');
+
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({width, height:900});
+      await page.emulateMedia({colorScheme:'light'});
+      await page.locator('#protocol').evaluate(element => element.scrollIntoView({block:'start'}));
+      await page.screenshot({path:path.join(__dirname, 'se-scored-' + width + '.png')});
+    }
+    await page.setViewportSize({width:1280, height:900});
 
     await selectAge(12);
     await tab('VB');
@@ -68,7 +76,7 @@ const { pathToFileURL } = require('node:url');
 
     await page.locator('#child-birth').fill('2015-03-20');
     await page.locator('#child-eval').fill('2026-12-02');
-    assert.equal(await page.locator('#child-age').textContent(), '11 años 8 meses 12 días');
+    assert.equal(await page.locator('#child-age').textContent(), '11 a 8 m 12 d · grupo 11:8–11:11');
     assert.equal(await page.locator('#ageSel').inputValue(), '11:8-11:11');
     done(6, '11 años 8 meses 12 días, grupo 11:8-11:11');
 
@@ -77,7 +85,7 @@ const { pathToFileURL } = require('node:url');
     await score(3, 2);
     assert.equal(await pn('CM'), '17');
     assert.equal(await page.getByRole('button', {name:'Volver a usar protocolo'}).isVisible(), true);
-    assert.match(await page.locator('#proto-tabs [data-code=CM]').textContent(), /PN manual/);
+    assert.equal(await page.locator('#proto-summary [data-code=CM]').getAttribute('data-state'), 'PN manual');
     done(7, 'CM muestra PN manual y conserva 17 al calificar un reactivo');
 
     await tab('SE');
@@ -90,8 +98,8 @@ const { pathToFileURL } = require('node:url');
       await page.screenshot({path:path.join(__dirname, width + '-' + colorScheme + '.png'), fullPage:true});
       done(8, width + ' px ' + colorScheme + ', ancho de página ' + sizes[0] + ' px');
     }
+    console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);
-    console.log('Errores de consola:', errors.length);
   } finally {
     await browser.close();
   }

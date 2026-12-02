@@ -1,8 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Calculadora de puntuaciones escalares</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>WISC-IV · Protocolo y calificación</title>
 <style>
 /* Layout: encabezado con rango de edad, rejilla de 15 pruebas (entrada PN, salida PE), resumen y tabla de referencia plegable. */
 :root {
@@ -100,7 +97,7 @@ button {
   cursor: pointer;
 }
 button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-button:hover { border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { button:hover { border-color: var(--accent); } }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .total {
@@ -246,68 +243,168 @@ tr.hit td { background: var(--accent-soft); }
 td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .note { color: var(--muted); font-size: 0.82rem; margin: 0; max-width: 78ch; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .cell { transition: border-color .15s, background-color .15s; }
-}
 @media (max-width: 480px) {
   h1 { font-size: 1.35rem; }
   .grid { grid-template-columns: 1fr; }
 }
-.proto-card { min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.proto-card { min-width: 0; }
 .proto-card h2, .proto-card h3, .proto-card p { margin: 0; }
-.proto-card h2 { font-size: 1.2rem; }
-.proto-card h3 { font-size: 1.08rem; }
-.proto-heading, .proto-fields, .proto-options { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.proto-heading { justify-content: space-between; }
-.proto-fields { margin-block: 8px; align-items: flex-end; }
-.proto-fields label { flex: 1 1 145px; display: grid; gap: 4px; min-width: 0; }
-.proto-card input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 6px; }
-.proto-card button { min-height: 40px; min-width: 40px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 120ms cubic-bezier(0.23,1,0.32,1); }
-.proto-card button:active { transform: scale(0.97); }
-.proto-card button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-@media (hover:hover) and (pointer:fine) { .proto-card button:hover { border-color: var(--accent); } }
-@media (prefers-reduced-motion: reduce) { .proto-card button { transition: none; } }
-#proto-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px; }
-#proto-tabs button { flex: none; }
-#proto-panel > * { margin-top: 8px; }
+#child-card, #proto-panel, #proto-summary { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+#child-card { padding: 10px 12px; }
+.proto-heading, .proto-fields, .proto-meta, .proto-actions, .proto-footer {
+  display: flex; gap: 8px; align-items: center;
+}
+.proto-heading, .proto-footer { justify-content: space-between; }
+#child-title, #protocol-title { font-size: 15px; font-weight: 600; }
+.proto-fields { flex-wrap: wrap; align-items: end; }
+.proto-fields label { flex: 1 1 135px; display: grid; gap: 2px; min-width: 0; }
+.proto-card label, .proto-muted, .proto-hint { color: var(--muted); font-size: 12.5px; }
+#child-age { max-width: 230px; align-self: end; padding: 5px 8px; background: var(--accent-soft); color: var(--accent); border-radius: 5px; }
+.proto-card input { min-width: 0; min-height: 36px; font-size: 14px; padding: 4px 6px; border-radius: 5px; }
+.proto-card :is(button, input, a) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.proto-card button { min-height: 40px; border-radius: 5px; padding: 3px 8px; }
+.proto-card button:not(:disabled) { transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+.proto-card button:not(:disabled):active { transform: scale(0.97); }
+.proto-card button:disabled { opacity: .45; cursor: default; }
+.proto-card :is(button, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#proto-reset { border-color: transparent; color: var(--muted); font-size: 12.5px; }
+@media (hover: hover) and (pointer: fine) {
+  .proto-card button:not(:disabled):hover { background: var(--accent-soft); color: var(--fg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proto-card button:not(:disabled) { transition: none; }
+}
+
+#protocol { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px 16px; align-items: start; }
+#protocol-title { grid-column: 1 / -1; }
+#proto-panel { grid-column: 1; grid-row: 2; }
+#proto-summary { grid-column: 2; grid-row: 2; position: sticky; top: 16px; padding: 9px; }
+#proto-summary h3 { font-size: 15px; font-weight: 600; }
+.proto-summary-row, .proto-columns {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px 28px 8px;
+  gap: 4px; align-items: center; text-align: left;
+}
+.proto-columns { margin: 0 5px; }
+.proto-columns span:nth-last-child(-n+2), .proto-summary-row .proto-value { text-align: right; }
+#proto-summary .proto-summary-row { width: 100%; min-height: 28px; border-color: transparent; padding: 2px 5px; font-size: 12.5px; }
+.proto-index { border-top: 1px solid var(--line); padding-top: 3px; }
+.proto-index h4 { color: var(--muted); font-size: 12.5px; margin: 0 5px; }
+.proto-summary-row[data-extra] { color: var(--muted); }
+.proto-dot { width: 8px; height: 8px; border: 1px solid var(--muted); border-radius: 50%; }
+[data-state="en curso"] .proto-dot { background: var(--accent); border-color: var(--accent); }
+[data-state="discontinuada"] .proto-dot { background: var(--crit); border-color: var(--crit); }
+[data-state="PN manual"] .proto-dot { background: var(--warn); border-color: var(--warn); }
+#proto-summary a { display: inline-block; margin: 5px; color: var(--accent); font-size: 12.5px; }
+#proto-tabs { display: none; }
+.proto-card [data-code][aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
 .proto-num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-#proto-total { font-size: 1.55rem; font-weight: 700; }
-.proto-notice { color: var(--crit); }
-.proto-items { max-height: 55vh; overflow: auto; padding: 2px; }
-.proto-row { padding: 8px; border-top: 1px solid var(--line); }
-.proto-row[data-start], .proto-row[data-reverse] { background: var(--accent-soft); }
-.proto-row[data-after] { opacity: .62; }
-.proto-row:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
-.proto-row .proto-options { margin-top: 4px; }
-.proto-row small, .proto-credit, .proto-rules { color: var(--muted); }
-.proto-credit { margin-left: 8px; font-weight: 600; }
-.proto-row details { margin-top: 4px; }
-.proto-row summary { cursor: pointer; }
-.proto-time { display: inline-grid; gap: 2px; width: 90px; }
+.proto-head { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; padding: 6px 10px; }
+.proto-head h3 { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.proto-totals { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+#proto-total { font-size: 1.35rem; font-weight: 600; color: var(--accent); }
+.proto-meta { flex-wrap: wrap; gap: 3px 5px; }
+.proto-chip { border-radius: 5px; background: var(--bg); color: var(--muted); padding: 1px 5px; font-size: 12.5px; }
+.proto-head .proto-hint { margin-block: 3px; }
+.proto-notice, .proto-manual { padding: 5px 8px; margin-top: 4px; border-radius: 5px; font-size: 12.5px; }
+.proto-notice { background: var(--warn-soft); color: var(--warn); }
+.proto-notice[data-critical] { background: var(--crit-soft); color: var(--crit); }
+.proto-notice p + p { margin-top: 2px; }
+.proto-manual { background: var(--warn-soft); color: var(--warn); }
+.proto-items h4 { margin: 0; padding: 6px 10px; background: var(--bg); }
+.proto-row {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 36px;
+  gap: 5px; align-items: center; min-height: 48px; padding: 3px 8px 3px 5px;
+  border-top: 1px solid var(--line); border-left: 3px solid transparent;
+  scroll-margin-block-start: 240px;
+}
+.proto-row[data-start] { border-left-color: var(--accent); }
+.proto-row[data-reverse] { border-left-color: var(--warn); }
+.proto-row[data-after] { opacity: .45; }
+.proto-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.proto-number, .proto-sample, .proto-credit { color: var(--muted); font-size: 12.5px; }
+.proto-sample { min-height: 28px; }
+.proto-sample span:last-child { grid-column: 2 / -1; }
+.proto-name { overflow-wrap: anywhere; font-size: 15px; }
+.proto-actions { gap: 5px; justify-content: end; }
+.proto-options { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 5px; }
+.proto-card .proto-options button { min-width: 40px; border: 0; border-radius: 0; font: inherit; }
+.proto-card .proto-options button + button { border-left: 1px solid var(--line); }
+.proto-card .proto-options button:first-child { border-radius: 4px 0 0 4px; }
+.proto-card .proto-options button:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.proto-card .proto-options button[aria-pressed="true"] { color: var(--surface); background: var(--accent); font-weight: 600; }
+.proto-card .proto-options button[data-credit] { outline: 1px dashed var(--muted); outline-offset: -3px; color: var(--muted); }
+.proto-card .proto-options button[data-credit]:focus-visible { outline: 2px solid var(--accent); }
+.proto-credit:not(:empty) { white-space: nowrap; margin-inline-start: 5px; }
+.proto-note { grid-column: 4; align-self: start; }
+.proto-card .proto-note { width: 36px; padding: 0; border-color: transparent; color: var(--muted); font-size: 19px; }
+.proto-card .proto-note[data-filled] { color: var(--accent); background: var(--accent-soft); }
+.proto-note-input { grid-column: 2 / -1; }
+.proto-time { width: 64px; }
+.proto-time label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
+.proto-trials { grid-column: 2 / 4; min-width: 0; display: grid; gap: 3px; }
+.proto-trial { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.5px; overflow-wrap: anywhere; }
+.proto-row-result { text-align: right; font-weight: 600; color: var(--accent); }
+.proto-trials + .proto-note { grid-row: 1; }
+.proto-numeric { grid-template-columns: 28px minmax(0, 1fr) auto; margin: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.proto-numeric .proto-fields { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.proto-numeric .proto-name { grid-column: 2 / -1; }
+.proto-numeric output { font-size: 1.35rem; }
+.proto-footer { border-top: 1px solid var(--line); padding: 8px; }
+#results { scroll-margin-top: 16px; }
+#results h2 { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+
+@media (max-width: 999px) {
+  #protocol { display: block; }
+  #protocol-title { margin-bottom: 4px; }
+  #proto-summary { display: none; }
+  #proto-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; scrollbar-width: thin; }
+  #proto-tabs button { flex: none; min-height: 44px; }
+  .proto-head { top: var(--proto-strip-height, 56px); }
+  .proto-card .proto-options button { min-width: 44px; min-height: 44px; }
+  .proto-card .proto-note { min-height: 44px; }
+  .proto-row { scroll-margin-block-start: 310px; }
+}
+@media (max-width: 580px) {
+  .proto-row[data-timed] .proto-actions { grid-column: 2 / -1; grid-row: 2; flex-wrap: wrap; justify-content: start; }
+  .proto-row[data-timed] .proto-note { grid-row: 1; }
+  .proto-row[data-timed] .proto-note-input { grid-row: 3; }
+  .proto-head { padding-inline: 6px; }
+  .proto-totals { gap: 3px; }
+  #proto-total { font-size: 1.05rem; }
+}
 </style>
 
 <div class="wrap">
+  <header>
+    <h1>WISC-IV · Protocolo y calificación</h1>
+  </header>
   <section id="child-card" class="proto-card" aria-labelledby="child-title">
-    <h2 id="child-title">Ficha del niño</h2>
-    <div class="proto-fields">
-      <label>Nombre<input id="child-name" type="text" autocomplete="off"></label>
-      <label>Examinador<input id="child-examiner" type="text" autocomplete="off"></label>
-      <label>Fecha de nacimiento<input id="child-birth" type="date"></label>
-      <label>Fecha de evaluación<input id="child-eval" type="date"></label>
-    </div>
-    <p id="child-age" role="status">Indique ambas fechas para calcular la edad cronológica.</p>
-  </section>
-  <section id="protocol" class="proto-card" aria-labelledby="protocol-title">
     <div class="proto-heading">
-      <h2 id="protocol-title">Protocolo de calificación</h2>
+      <h2 id="child-title">Ficha del niño</h2>
       <button type="button" id="proto-reset">Nuevo protocolo</button>
     </div>
+    <div class="proto-fields">
+      <label>Nombre<input id="child-name" type="text" autocomplete="off"></label>
+      <label>Fecha de nacimiento<input id="child-birth" type="date" lang="es"></label>
+      <label>Fecha de evaluación<input id="child-eval" type="date" lang="es"></label>
+      <label>Examinador<input id="child-examiner" type="text" autocomplete="off"></label>
+      <p id="child-age" class="proto-chip proto-num" role="status"></p>
+    </div>
+  </section>
+  <section id="protocol" class="proto-card" aria-labelledby="protocol-title">
+    <h2 id="protocol-title">Protocolo de calificación</h2>
     <nav id="proto-tabs" aria-label="Subpruebas"></nav>
+    <nav id="proto-summary" aria-labelledby="proto-summary-title">
+      <h3 id="proto-summary-title">Resumen</h3>
+      <div class="proto-columns proto-muted" aria-hidden="true"><span></span><span></span><span>PN</span><span>PE</span></div>
+      <div id="proto-indexes"></div>
+      <a href="#results">Ver índices y gráfica ↓</a>
+    </nav>
     <div id="proto-panel"></div>
   </section>
-  <header>
+  <header id="results">
     <div>
-      <h1>Calculadora de puntuaciones escalares</h1>
+      <h2>Resultados</h2>
       <p class="sub">Captura la puntuación natural (PN) de cada prueba y obtén la puntuación escalar (PE) de la tabla normativa.</p>
     </div>
     <div class="agepick">
@@ -2068,29 +2165,47 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         if (onlyActive && code !== active) return;
         var result = evaluate(code);
         var manual = Object.prototype.hasOwnProperty.call(draft.manual, code);
-        var raw = result.hasScore ? result.raw : "—";
-        tabButtons[code].total.textContent = " · PN " + raw + (manual ? " · PN manual" : "");
         writePN(code, result);
+        var raw = cells[code].input.value || "—";
+        var scaled = document.getElementById("pe-" + code).textContent.trim().replace(/^[-–]$/, "—") || "—";
+        var status = manual ? "PN manual" : result.notices.length ? "discontinuada" : result.hasScore ? "en curso" : "vacía";
+        var navigation = tabButtons[code];
+        navigation.pn.textContent = raw;
+        navigation.pe.textContent = scaled;
+        navigation.chip.textContent = code + " " + raw;
+        [navigation.chip, navigation.summary].forEach(function (el) {
+          el.dataset.state = status;
+          el.setAttribute("aria-label", [code, specs[code].name, "PN " + raw, "PE " + scaled, status].join(" · "));
+        });
+        navigation.dot.title = status;
         if (code !== active) return;
         view.manual.hidden = !manual;
-        view.total.textContent = "PN " + raw + " / " + cap(code);
-        view.notices.textContent = (result.reverse ? ["Aplicar en orden inverso."].concat(result.notices) : result.notices).join(" ");
-        view.process.textContent = Object.keys(result.process).map(function (name) {
-          return name + " " + result.process[name];
-        }).join(" · ");
+        view.total.textContent = raw + " / " + cap(code);
+        view.scaled.textContent = "PE " + scaled;
+        var messages = result.reverse ? ["Aplicar en orden inverso."].concat(result.notices) : result.notices;
+        if (view.noticeText !== messages.join(" ")) {
+          view.noticeText = messages.join(" ");
+          view.notices.replaceChildren();
+          messages.forEach(function (message) { node(view.notices, "p", "⚠ " + message); });
+        }
+        view.notices.hidden = !messages.length;
+        view.notices.toggleAttribute("data-critical", result.notices.length > 0);
+        Object.keys(result.process).forEach(function (name) {
+          view.process[name].textContent = name + " " + (result.hasScore ? result.process[name] : "—");
+        });
         view.rows.forEach(function (row) {
           var credit = result.credit[row.id];
           row.credit.textContent = credit === undefined ? "" : "Crédito +" + credit;
-          if (result.reverseRows[row.id]) row.el.setAttribute("data-reverse", "");
-          else row.el.removeAttribute("data-reverse");
-          if (result.after[row.id]) row.el.setAttribute("data-after", "");
-          else row.el.removeAttribute("data-after");
-          if (row.timed) {
-            var points = score("DC", Number(row.id), row.record, 0);
-            row.timed.textContent = points === null ? "" : "Puntaje " + points;
+          row.el.toggleAttribute("data-reverse", Boolean(result.reverseRows[row.id]));
+          row.el.toggleAttribute("data-after", Boolean(result.after[row.id]));
+          if (row.output) {
+            var points = row.trials ? score(code, Number(row.id.replace(/^[di]/, "")), row.record, row.trials) :
+              row.numeric ? numericScore(code, row.record) : score("DC", Number(row.id), row.record, 0);
+            row.output.textContent = points === null ? "—" : String(points);
           }
-          if (row.groups) row.groups.forEach(function (group) {
+          row.groups.forEach(function (group) {
             group.buttons.forEach(function (entry) {
+              entry.button.toggleAttribute("data-credit", group.field === "score" && entry.value === credit);
               entry.button.setAttribute("aria-pressed", String(row.record[group.field] === entry.value));
             });
           });
@@ -2126,10 +2241,14 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       });
       return entry;
     }
-    function numeric(parent, record, field, title, minimum, maximumValue) {
-      var label = node(parent, "label", title);
+    function numeric(parent, record, field, title, minimum, maximumValue, shortLabel) {
+      var label = node(parent, "label", shortLabel ? undefined : title);
       var input = node(label, "input");
       input.type = "number";
+      if (shortLabel) {
+        input.setAttribute("aria-label", title);
+        node(label, "span", shortLabel);
+      }
       input.inputMode = "numeric";
       input.step = "1";
       input.min = minimum;
@@ -2142,59 +2261,94 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         save();
       });
     }
-    function row(container, id, label, first) {
+    function row(container, id, number, label, first) {
       var el = node(container, "div", undefined, "proto-row");
-      el.setAttribute("data-item", id);
-      var heading = node(el, "div");
-      node(heading, "strong", label);
+      el.dataset.item = id;
+      el.tabIndex = -1;
+      el.setAttribute("role", "group");
+      el.setAttribute("aria-label", [number && "Reactivo " + number, label === "Reactivo" ? "" : label].filter(Boolean).join(" · "));
+      node(el, "span", number, "proto-number proto-num");
+      var heading = node(el, "div", label, "proto-name");
       if (first) {
         el.setAttribute("data-start", "");
-        node(heading, "span", "Inicio", "proto-credit");
+        node(heading, "span", " Inicio", "proto-chip");
       }
-      var entry = {id:id, el:el, credit:node(heading, "span", "", "proto-credit"), record:itemState(active, id), groups:[]};
+      var entry = {id:id, el:el, heading:heading, credit:node(heading, "span", "", "proto-credit"), record:itemState(active, id), groups:[]};
       view.rows.push(entry);
       return entry;
     }
     function answer(entry) {
-      var details = node(entry.el, "details");
-      node(details, "summary", "Respuesta");
-      var input = node(details, "input");
+      var note = button(entry.el, "✎");
+      note.className = "proto-note";
+      note.setAttribute("aria-expanded", "false");
+      var input = node(entry.el, "input", undefined, "proto-note-input");
       input.type = "text";
-      input.setAttribute("aria-label", "Respuesta del reactivo");
+      input.id = "proto-note-" + entry.id;
+      input.hidden = true;
+      input.setAttribute("aria-label", "Nota del reactivo " + entry.id);
       input.value = entry.record.answer || "";
+      note.setAttribute("aria-controls", input.id);
+      function updateNote() {
+        var filled = Boolean(input.value.trim());
+        note.textContent = filled ? "✏︎" : "✎";
+        note.toggleAttribute("data-filled", filled);
+        note.setAttribute("aria-label", filled ? "Editar nota" : "Añadir nota");
+      }
+      updateNote();
+      note.addEventListener("click", function () {
+        input.hidden = !input.hidden;
+        note.setAttribute("aria-expanded", String(!input.hidden));
+        if (!input.hidden) input.focus();
+      });
       input.addEventListener("input", function () {
         entry.record.answer = input.value;
+        updateNote();
         save();
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          note.click();
+          note.focus();
+        }
       });
     }
     function addSample(container, label) {
-      node(container, "div", "Muestra " + label, "proto-row");
+      var parts = label.split(" · ");
+      var sample = node(container, "div", undefined, "proto-row proto-sample");
+      node(sample, "span", parts[0], "proto-num");
+      node(sample, "span", ["Muestra"].concat(parts.slice(1)).join(" · "));
     }
     function renderSeries(container, prefix, sequences, first) {
       var spec = specs[active];
       var labels = spec.labels ? spec.labels.split("|") : [];
       for (var i = 1; i <= spec.count; i++) {
-        var entry = row(container, prefix + i, "Reactivo " + i + (labels[i - 1] ? " · " + labels[i - 1] : ""), i === first);
-        if (active === "DC") {
-          node(entry.el, "small", "Límite " + dcLimit(i) + " s" + (i <= 3 ? " · 2 si acierta en el primer ensayo, 1 en el segundo" : ""));
-        }
+        var entry = row(container, prefix + i, String(i), labels[i - 1] || "Reactivo", i === first);
+        if (active === "DC") node(entry.heading, "small", " " + dcLimit(i) + " s", "proto-muted");
         if (sequences) {
-          sequences[i - 1].split("/").forEach(function (sequence, t) {
-            var label = "Ensayo " + (t + 1) + " · " + sequence;
-            if (active === "NL") label += " → " + sequence.split("-").sort().join("-");
-            node(entry.el, "div", label, "proto-num");
-            group(entry, entry.el, t, [{label:"0",value:0},{label:"1",value:1}], label);
+          var trials = node(entry.el, "div", undefined, "proto-trials");
+          entry.heading.hidden = true;
+          var attempts = sequences[i - 1].split("/");
+          entry.trials = attempts.length;
+          attempts.forEach(function (sequence, t) {
+            if (active === "NL") sequence += " → " + sequence.split("-").sort().join("-");
+            var trial = node(trials, "div", undefined, "proto-trial proto-num");
+            var label = (t + 1) + " · " + sequence;
+            node(trial, "span", label);
+            group(entry, trial, t, [{label:"0",value:0},{label:"1",value:1}], "Ensayo " + label);
           });
+          if (i === first) node(trials, "span", "Inicio", "proto-chip");
+          entry.output = node(trials, "output", "—", "proto-row-result proto-num");
         } else {
-          group(entry, entry.el, "score", values(active, i).map(function (value) {
+          var actions = node(entry.el, "div", undefined, "proto-actions");
+          group(entry, actions, "score", values(active, i).map(function (value) {
             return {label:String(value), value:value};
           }), "Puntaje del reactivo " + i);
           if (active === "DC" && i >= 9) {
-            var timed = node(entry.el, "div", undefined, "proto-options");
-            group(entry, timed, "correct", [{label:"Correcto",value:true}], "Calificación por tiempo");
-            var time = node(timed, "div", undefined, "proto-time");
-            numeric(time, entry.record, "time", "Tiempo (s)", 1);
-            entry.timed = node(timed, "span", "", "proto-num");
+            entry.el.dataset.timed = "";
+            group(entry, actions, "correct", [{label:"Correcto",value:true}], "Calificación por tiempo");
+            var time = node(actions, "div", undefined, "proto-time");
+            numeric(time, entry.record, "time", "Tiempo (s)", 1, undefined, "s");
+            entry.output = node(actions, "output", "—", "proto-row-result proto-num");
           }
         }
         answer(entry);
@@ -2203,41 +2357,79 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     function renderNumbers(container) {
       var isRG = active === "RG";
       for (var i = 1; i <= (isRG ? 2 : 1); i++) {
-        var entry = row(container, String(i), isRG ? "Reactivo " + i + (i === 1 ? " · Aleatorio" : " · Estructurado") : "Forma " + form(), i === 1);
+        var entry = row(container, String(i), String(i), isRG ? (i === 1 ? "Aleatorio" : "Estructurado") : "Forma " + form(), i === 1);
+        entry.numeric = true;
+        entry.el.classList.add("proto-numeric");
         var inputs = node(entry.el, "div", undefined, "proto-fields");
         var maxCorrect = active === "CL" ? (form() === "A" ? 59 : 119) : undefined;
         numeric(inputs, entry.record, "corrects", "Correctas", 0, maxCorrect);
         if (active !== "CL") numeric(inputs, entry.record, "errors", "Incorrectas", 0);
         numeric(inputs, entry.record, "time", "Tiempo (s)", isRG ? 0 : 1);
+        entry.output = node(entry.el, "output", "—", "proto-row-result proto-num");
       }
     }
+    function openSubtest(code, moveFocus) {
+      var strip = tabs.getBoundingClientRect();
+      var wasScrolled = panel.getBoundingClientRect().top < (strip.height || 0);
+      active = code;
+      render();
+      refresh(true);
+      if (wasScrolled || moveFocus) {
+        document.getElementById("protocol").scrollIntoView({block:"start"});
+      }
+      if (moveFocus) view.heading.focus({preventScroll:true});
+    }
+    function revealActiveChip() {
+      var chip = tabButtons[active].chip;
+      if (tabs.clientWidth) tabs.scrollLeft = chip.offsetLeft - (tabs.clientWidth - chip.offsetWidth) / 2;
+    }
     function render() {
-      tabs.querySelectorAll("button").forEach(function (el) {
-        el.setAttribute("aria-pressed", String(el.dataset.code === active));
+      document.querySelectorAll("#protocol [data-code]").forEach(function (el) {
+        el.setAttribute("aria-current", String(el.dataset.code === active));
       });
-      panel.textContent = "";
+      revealActiveChip();
+      panel.replaceChildren();
       var spec = specs[active];
+      var index = codes.indexOf(active);
       var first = spec.starts ? start(spec) : null;
-      node(panel, "h3", spec.name + (codes.indexOf(active) >= 10 ? " · Suplementaria" : ""));
-      var sample = spec.samples ? "Muestra " + spec.samples.map(function (label) { return label.split(" · ")[0]; }).join(", ") + ", luego " : "";
-      if (active === "NL" && form() === "A") sample = "Verificación de aptitudes, " + sample.toLowerCase();
-      var initiation = active === "RD" ? "directo en 1 e inverso en M, luego 1" :
-        first ? sample + "reactivo " + first : active === "RG" ? "reactivo 1, aleatorio" : "forma " + form();
-      var discontinue = first ? spec.zeros === 1 ? "todos los ensayos del reactivo en 0" : spec.zeros + " ceros consecutivos" : "por tiempo";
-      if (active === "MT") discontinue += " o 4 ceros en 5 reactivos consecutivos";
-      if (active === "RD") discontinue += " en cada orden por separado";
-      if (active === "NL" && form() === "A") discontinue += " o una aptitud sin cumplir";
-      node(panel, "p", "Inicio · " + initiation + " | Inversión · " +
-        (first > 1 ? "si alguno de los dos primeros puntajes no es perfecto, retroceda hasta dos perfectos consecutivos" : "sin inversión") +
-        " | Discontinuación · " + discontinue + (spec.time ? " | Tiempo · " + spec.time : ""), "proto-rules");
-      view = {rows:[]};
-      view.total = node(panel, "p", "", "proto-num");
+      var head = node(panel, "div", undefined, "proto-head");
+      var heading = node(head, "div", undefined, "proto-heading");
+      view = {rows:[], process:{}, noticeText:""};
+      view.heading = node(heading, "h3", (index + 1) + " · " + spec.name);
+      view.heading.tabIndex = -1;
+      var totals = node(heading, "div", undefined, "proto-totals proto-num");
+      node(totals, "span", "PN", "proto-muted");
+      view.total = node(totals, "span");
       view.total.id = "proto-total";
-      view.process = node(panel, "p", "", "proto-num");
-      view.process.id = "proto-process";
-      view.notices = node(panel, "p", "", "proto-notice");
+      view.scaled = node(totals, "span", "", "proto-muted");
+      var rules = node(head, "div", undefined, "proto-meta");
+      var initiation = active === "RD" ? "1 en cada orden" : first || (active === "RG" ? "1, aleatorio" : "forma " + form());
+      var discontinue = first ? spec.zeros === 1 ? "todos los ensayos en 0" : spec.zeros + " × 0" : "por tiempo";
+      if (active === "MT") discontinue += " o 4 de 5 en 0";
+      if (active === "RD") discontinue += " por orden";
+      if (active === "NL" && form() === "A") discontinue += " o aptitud sin cumplir";
+      node(rules, "span", "Inicio " + initiation, "proto-chip");
+      var inverseChip = node(rules, "span", first > 1 ? "Inversión " + (first - 1) + "–1" : "Sin inversión", "proto-chip");
+      if (first > 1) inverseChip.title = "Si alguno de los dos primeros puntajes no es perfecto, retroceda hasta dos perfectos consecutivos.";
+      node(rules, "span", "Discontinuar " + discontinue, "proto-chip");
+      if (spec.time) node(rules, "span", "Tiempo " + spec.time, "proto-chip");
+      var scoring = {
+        DC:"1–3: 0–2 (2 en el primer ensayo, 1 en el segundo) · 4–8: 0 o 4 · 9–14: 0 o 4–7",
+        SE:"1–2: 0–1 · 3–23: 0–2", VB:"1–4: 0–1 · 5–36: 0–2", CM:"0–2 por reactivo",
+        RD:"0–1 por ensayo · Muestra antes del orden inverso",
+        NL:"0–1 por ensayo" + (form() === "A" ? " · Verifique las aptitudes antes de empezar" : ""),
+        CL:"Correctas y tiempo según la forma", BS:"Correctas menos incorrectas", RG:"Correctas menos incorrectas, con bonificación por tiempo"
+      };
+      node(head, "p", scoring[active] || "0–1 por reactivo", "proto-hint");
+      var processNames = {DC:["DCSB"], RD:["RDD","RDI","RDDL","RDIL"], RG:["RA","RE"]}[active];
+      if (processNames) {
+        var process = node(head, "div", undefined, "proto-meta proto-num");
+        process.id = "proto-process";
+        processNames.forEach(function (name) { view.process[name] = node(process, "span", "", "proto-chip"); });
+      }
+      view.notices = node(head, "div", undefined, "proto-notice");
       view.notices.setAttribute("role", "status");
-      view.manual = node(panel, "div", "PN manual ", "proto-options");
+      view.manual = node(head, "div", "PN manual ", "proto-manual");
       button(view.manual, "Volver a usar protocolo").addEventListener("click", function () {
         delete draft.manual[active];
         refresh(true);
@@ -2246,55 +2438,77 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var list = node(panel, "div", undefined, "proto-items");
       if (active === "CL" || active === "BS" || active === "RG") renderNumbers(list);
       else if (active === "RD") {
-        node(list, "h3", "Orden directo");
+        node(list, "h4", "Orden directo");
         renderSeries(list, "d", direct, 1);
-        node(list, "h3", "Orden inverso");
+        node(list, "h4", "Orden inverso");
         addSample(list, "M · 8-2 / 5-6");
         renderSeries(list, "i", inverse, 1);
       } else {
         if (active === "NL" && form() === "A") {
-          var aptitude = row(list, "aptitude", "Verificación de aptitudes", false);
+          node(list, "h4", "Verificación de aptitudes");
+          var aptitude = row(list, "aptitude", "", "Verificación de aptitudes", false);
+          aptitude.heading.hidden = true;
+          var checks = node(aptitude.el, "div", undefined, "proto-trials");
           ["Enumeración: cuenta hasta tres", "Abecedario: dice hasta la C"].forEach(function (label, index) {
-            node(aptitude.el, "div", label);
-            group(aptitude, aptitude.el, index ? "alphabet" : "count", [{label:"S",value:1},{label:"N",value:0}], label);
+            var check = node(checks, "div", undefined, "proto-trial");
+            node(check, "span", label);
+            group(aptitude, check, index ? "alphabet" : "count", [{label:"Sí",value:1},{label:"No",value:0}], label);
           });
         }
         (spec.samples || []).forEach(function (label) { addSample(list, label); });
         renderSeries(list, "", active === "NL" ? letters : null, first);
       }
+      var footer = node(panel, "div", undefined, "proto-footer");
+      var previous = button(footer, "← Anterior");
+      previous.disabled = index === 0;
+      previous.addEventListener("click", function () { openSubtest(codes[index - 1], true); });
+      var next = button(footer, "Siguiente →");
+      next.disabled = index === codes.length - 1;
+      next.addEventListener("click", function () { openSubtest(codes[index + 1], true); });
+      if (first) node(head, "p", "Teclado: número = calificar · ↑ ↓ = moverse", "proto-hint");
     }
 
+    function focusRow(row, control) {
+      if (!row) return;
+      (control || row.el).focus({preventScroll:true});
+      var position = row.el.getBoundingClientRect();
+      var headerBottom = view.heading.closest(".proto-head").getBoundingClientRect().bottom;
+      if (position.top < headerBottom) window.scrollBy(0, position.top - headerBottom - 4);
+      else if (position.bottom > window.innerHeight) window.scrollBy(0, position.bottom - window.innerHeight + 4);
+    }
     panel.addEventListener("keydown", function (event) {
-      if (!/^[0-9]$/.test(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.repeat ||
-          event.target.tagName !== "BUTTON") return;
-      for (var i = 0; i < view.rows.length; i++) {
-        var groups = view.rows[i].groups;
-        for (var j = 0; j < groups.length; j++) {
-          var buttons = groups[j].buttons;
-          if (!buttons.some(function (entry) { return entry.button === event.target; })) continue;
-          var match = buttons.filter(function (entry) { return entry.button.textContent === event.key; })[0];
-          if (!match) return;
-          event.preventDefault();
-          var reversing = view.rows[i].el.hasAttribute("data-reverse");
-          match.button.click();
-          var next = active === "DC" ? null : groups[j + 1];
-          if (!next) {
-            var subsequent = view.rows[i + 1];
-            var pendingReverse = view.rows.filter(function (row) {
-              return row.el.hasAttribute("data-reverse");
-            }).pop();
-            if (pendingReverse) subsequent = pendingReverse;
-            else if (reversing) {
-              var first = start(specs[active]);
-              var second = view.rows[first];
-              subsequent = second.record.score === undefined ? second : view.rows[first + 1];
-            }
-            next = subsequent && subsequent.groups[0];
-          }
-          (next ? next.buttons[0].button : match.button).focus();
-          return;
-        }
+      if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input")) return;
+      var index = view.rows.findIndex(function (row) { return row.el.contains(event.target); });
+      if (index < 0) return;
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        focusRow(view.rows[index + (event.key === "ArrowUp" ? -1 : 1)]);
+        return;
       }
+      if (!/^[0-9]$/.test(event.key) || event.repeat) return;
+      var row = view.rows[index];
+      var groups = row.groups;
+      var current = groups.findIndex(function (group) {
+        return group.buttons.some(function (entry) { return entry.button === event.target; });
+      });
+      var groupIndex = Math.max(0, current);
+      var group = groups[groupIndex];
+      var match = group && group.buttons.find(function (entry) { return entry.button.textContent === event.key; });
+      if (!match) return;
+      event.preventDefault();
+      var reversing = row.el.hasAttribute("data-reverse");
+      match.button.click();
+      var nextTrial = row.trials && groups[groupIndex + 1];
+      if (nextTrial) {
+        focusRow(row, nextTrial.buttons[0].button);
+        return;
+      }
+      var next = view.rows.filter(function (entry) { return entry.el.hasAttribute("data-reverse"); }).pop();
+      if (!next && reversing) {
+        var second = start(specs[active]);
+        next = view.rows[second].record.score === undefined ? view.rows[second] : view.rows[second + 1];
+      }
+      focusRow(next || view.rows[index + 1] || row);
     });
 
     function childAge() {
@@ -2302,7 +2516,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var tested = draft.child["child-eval"];
       var output = document.getElementById("child-age");
       if (!born || !tested) {
-        output.textContent = "Indique ambas fechas para calcular la edad cronológica.";
+        output.textContent = "Edad pendiente de fechas";
         return;
       }
       if (tested < born) {
@@ -2316,13 +2530,14 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var years = e[0] - b[0];
       if (days < 0) { days += 30; months--; }
       if (months < 0) { months += 12; years--; }
-      output.textContent = years + " años " + months + " meses " + days + " días";
+      output.textContent = years + " a " + months + " m " + days + " d";
       if (years < 6 || years > 16) {
         output.textContent += " · Edad fuera del rango de 6:0 a 16:11.";
         return;
       }
       var lower = Math.floor(months / 4) * 4;
       ageSel.value = years + ":" + lower + "-" + years + ":" + (lower + 3);
+      output.textContent += " · grupo " + ageSel.value.replace("-", "–");
       ageSel.dispatchEvent(new Event("change", {bubbles:true}));
     }
 
@@ -2330,15 +2545,37 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var stored = JSON.parse(localStorage.getItem(key));
       if (stored && stored.items && stored.manual && stored.child) draft = stored;
     } catch (error) {}
-    codes.forEach(function (code) {
-      var tab = button(tabs, code + " · " + specs[code].name);
-      tab.dataset.code = code;
-      tabButtons[code] = {total:node(tab, "span", "", "proto-num")};
-      tab.addEventListener("click", function () {
-        active = code;
-        render();
-        refresh(true);
+    var indexes = {ICV:["SE","VB","CM","IN","PC"], IRP:["DC","CD","MT","FI"], IMT:["RD","NL","AR"], IVP:["CL","BS","RG"]};
+    var shortNames = {NL:"Números y letras", PC:"Palabras en contexto"};
+    var summary = document.getElementById("proto-indexes");
+    Object.keys(indexes).forEach(function (index) {
+      var section = node(summary, "section", undefined, "proto-index");
+      node(section, "h4", index);
+      indexes[index].forEach(function (code) {
+        var tab = button(section);
+        tab.className = "proto-summary-row";
+        tab.dataset.code = code;
+        var extra = codes.indexOf(code) >= 10;
+        tab.toggleAttribute("data-extra", extra);
+        node(tab, "span", extra ? "(" + code + ")" : code, "proto-num");
+        node(tab, "span", shortNames[code] || specs[code].name);
+        tabButtons[code] = {
+          summary:tab, pn:node(tab, "span", "", "proto-value proto-num"),
+          pe:node(tab, "span", "", "proto-value proto-num"), dot:node(tab, "span", "", "proto-dot")
+        };
+        tab.addEventListener("click", function () { openSubtest(code, false); });
       });
+    });
+    new ResizeObserver(function () {
+      document.getElementById("protocol").style.setProperty("--proto-strip-height", tabs.offsetHeight + "px");
+      revealActiveChip();
+    }).observe(tabs);
+    codes.forEach(function (code) {
+      var chip = button(tabs, code);
+      chip.dataset.code = code;
+      chip.className = "proto-num";
+      tabButtons[code].chip = chip;
+      chip.addEventListener("click", function () { openSubtest(code, false); });
       var input = cells[code].input;
       if (Object.prototype.hasOwnProperty.call(draft.manual, code)) input.value = draft.manual[code];
       else if (input.value !== "") draft.manual[code] = input.value;

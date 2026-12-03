@@ -187,7 +187,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
     document = ET.fromstring(archive.read('word/document.xml'))
     assert sys.argv[2] in [el.text for el in document.findall('.//w:t', ns)]
-    assert '17 · PN capturada' in [el.text for el in document.findall('.//w:t', ns)]
+    assert 'M = PN capturada directamente' in [el.text for el in document.findall('.//w:t', ns)]
+    assert any([el.text for el in cell.findall('.//w:t', ns)] == ['17', ' M']
+               for cell in document.findall('.//w:tc', ns))
     for row in document.findall('.//w:tr', ns):
         cells = [''.join(cell.itertext()) for cell in row.findall('./w:tc', ns)]
         if cells[:4] == ['SE', 'Semejanzas', '9', sys.argv[3]]:
@@ -215,7 +217,9 @@ else:
     assert.equal(await report.isVisible(), true);
     assert.match(await report.textContent(), /Ficha del niño.*Índices compuestos.*Puntuaciones escalares/s);
     assert.equal(await report.getByRole('cell', {name, exact:true}).count(), 1);
-    assert.equal(await report.locator('.scalar-box').getByText('17 · PN capturada', {exact:true}).count(), 1);
+    const capturedPN = report.locator('.scalar-box .report-pn').filter({hasText:/^17 M$/});
+    assert.equal(await capturedPN.locator('.report-mark').textContent(), ' M');
+    assert.equal(await report.locator('.report-pn-note').textContent(), 'M = PN capturada directamente');
     assert.equal(await restored.locator('#workspace-header').isVisible(), false);
     assert.equal(await restored.locator('#protocol').isVisible(), false);
     assert.equal(await restored.locator('#results').isVisible(), false);
@@ -462,6 +466,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         run('pdftoppm', ['-r', '80', '-png', file, output]);
         const pages = fs.readdirSync(temporary).filter(name => name.startsWith(prefix + '-') && name.endsWith('.png'));
         assert.ok(pages.length > 0);
+        if (file === pdfPath) assert.ok(pages.length <= 5, `El PDF del caso 16 tiene ${pages.length} páginas`);
         for (const name of pages) {
           const page = Number(name.slice(prefix.length + 1, -4));
           fs.copyFileSync(path.join(temporary, name), path.join(__dirname, prefix + page + '.png'));

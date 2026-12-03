@@ -545,7 +545,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   }
   #report h1 { margin: 0 0 12pt; font-size: 18pt; break-after: avoid; }
   #report h2 { font-size: 14pt; margin: 0 0 6pt; break-after: avoid; }
-  #report > section { margin: 0 0 10pt; break-inside: avoid; }
+  #report > section { margin: 0 0 10pt; }
   #report p { margin: 0 0 4pt; }
   #report .total { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   #report .total > h2 { grid-column: 1 / -1; }
@@ -555,33 +555,42 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #report .scalar-box, #report .total, #report .swbox, #report .chartbox, #report .profile-box {
     padding: 10px; gap: 6px;
   }
-  #report .scalar-group { margin-top: 4px; break-inside: avoid; }
+  #report .scalar-group { margin-top: 4px; }
   #report .scalar-group h3 { break-after: avoid; }
-  #report .cell { grid-template-columns: 3em minmax(0, 1fr) 11em 3em 26%; padding: 4px 0; }
+  #report .cell { grid-template-columns: 3em minmax(0, 1fr) 4em 3em 26%; padding: 4px 0; }
   #report .cell .strip { grid-column: auto; width: 100%; max-width: none; }
   #report .cell .field { font-family: var(--font-data); }
+  #report .report-pn { white-space: nowrap; }
+  #report .report-mark, #report .report-pn-note { color: var(--muted); font: 8pt Arial, sans-serif; }
+  #report .report-pn-note { margin: 6pt 0 0; }
   #report .cell .pe { font-size: 14pt; }
-  #report .diverging { --plot-cols: 98px minmax(0, 1.1fr) minmax(0, 1.7fr) minmax(0, 1.25fr); }
-  #report .diverging.descriptive { --plot-cols: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+  #report .diverging { --plot-cols: minmax(0, 14fr) minmax(0, 24fr) minmax(0, 38fr) minmax(0, 24fr); }
+  #report .diverging.descriptive { --plot-cols: minmax(0, 38fr) minmax(0, 38fr) minmax(0, 24fr); }
   #report .plot-row, #report .plot-head { grid-template-columns: var(--plot-cols); gap: 6px; padding: 0 6px; }
-  #report .plot-row { min-height: 42px; }
+  #report .plot-row { min-height: 38px; }
   #report .plot-guide { grid-column: 3; }
   #report .descriptive .plot-guide { grid-column: 2; }
   #report .plot-guide::before { display: block; }
   #report .plot-mean { width: max-content; max-width: 160%; left: 50%; transform: translateX(-50%); display: block; }
   #report .plot-name, #report .plot-track, #report .plot-detail { grid-column: auto; }
-  #report .plot-track { height: auto; padding-inline: 31px; }
+  #report .plot-track { height: auto; padding-inline: 36px; }
   #report .plot-track::before { top: -4px; }
-  #report .plot-name strong, #report .plot-badge { font-size: 10pt; }
+  #report .plot-name strong { font-size: 9.5pt; white-space: nowrap; }
+  #report .plot-row[data-code="NL"] .plot-name strong {
+    display: inline-block; transform: scaleX(.92); transform-origin: left;
+  }
+  #report .plot-badge { font-size: 9pt; }
   #report .plot-detail { text-align: right; }
   #report .plot-detail, #report .plot-name small, #report .plot-detail small,
   #report .plot-delta, #report .plot-directions { font-size: 9pt; }
   #report .plot-delta { padding-inline: 2px; }
+  #report .report-context { break-after: avoid; }
+  #report .swbox, #report .profile-box, #report .chartbox { display: block; }
   #report .plot-badge { padding-inline: 6px; }
   #report .note, #report .report-context { color: var(--muted); font-size: 8.5pt; }
   #report table { font: inherit; width: 100%; table-layout: fixed; border-collapse: collapse; }
   #report thead { display: table-header-group; }
-  #report tr, #report img, #report .tile, #report .tmain, #report .cell, #report .plot-row { break-inside: avoid; }
+  #report tr, #report .diverging, #report .cwrap, #report img, #report .tile, #report .tmain, #report .cell, #report .plot-row { break-inside: avoid; }
   #report th, #report td {
     position: static; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
     border: 0; border-bottom: 0.5pt solid var(--line); padding: 4pt 5pt; background: transparent;
@@ -1930,17 +1939,21 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     return canvas;
   }
 
-  function reportPlotCanvas(plot, title) {
+  function reportPlotDetail(row) {
+    return row.detail.replace(/^Diferencia significativa /, "Significativa ");
+  }
+
+  function reportPlotCanvas(plot) {
     var canvas = document.createElement("canvas");
-    var width = 1000, start = 135, rowHeight = plot.descriptive ? 72 : 100;
+    var width = 1000, start = 83, rowHeight = 62;
     var end = start + plot.rows.length * rowHeight;
     canvas.width = width * 3;
-    canvas.height = (plot.rows.length ? end + 10 : 110) * 3;
+    canvas.height = (plot.rows.length ? end + 10 : 76) * 3;
     var ctx = canvas.getContext("2d");
     ctx.scale(3, 3);
     var fg = "#16262b", muted = "#566a70", line = "#d3dcde";
     var strength = "#2b7463", weak = "#a84d38";
-    var left = plot.descriptive ? 280 : 387, right = plot.descriptive ? 755 : 687;
+    var left = 380, right = 760;
     var center = (left + right) / 2;
 
     function pill(x, y, w, h, radius, color) {
@@ -1949,11 +1962,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       ctx.fillStyle = color;
       ctx.fill();
     }
-    function label(value, x, y, color, align, weight, size) {
+    function label(value, x, y, color, align, weight, size, maxWidth) {
       ctx.font = weight + " " + (size || 22) + "px Arial, sans-serif";
       ctx.textAlign = align;
       ctx.fillStyle = color;
-      ctx.fillText(value, x, y);
+      if (maxWidth) ctx.fillText(value, x, y, maxWidth);
+      else ctx.fillText(value, x, y);
     }
     function lines(value, maxWidth, weight) {
       ctx.font = weight + " 22px Arial, sans-serif";
@@ -1973,10 +1987,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, canvas.height / 3);
-    label(title, 16, 35, fg, "left", 700, 30);
     if (!plot.rows.length) {
       lines(plot.pending || "Sin puntuaciones disponibles.", width - 32, 400).forEach(function (line, i) {
-        label(line, 16, 69 + 25 * i, muted, "left", 400);
+        label(line, 16, 27 + 25 * i, muted, "left", 400);
       });
       return canvas;
     }
@@ -1985,41 +1998,39 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       if (row.fd) pill(6, start + index * rowHeight, width - 12, rowHeight - 4, 10,
         row.fd === "F" ? "#eaf3f0" : "#f8efeb");
     });
-    label(PLOT_LOW, center - 10, 73, weak, "right", 700);
-    label(PLOT_HIGH, center + 10, 73, strength, "left", 700);
+    label(PLOT_LOW, center - 10, 24, weak, "right", 700);
+    label(PLOT_HIGH, center + 10, 24, strength, "left", 700);
     ctx.font = "700 22px Arial, sans-serif";
     var meanWidth = ctx.measureText(plot.mean).width + 30;
     ctx.fillStyle = muted;
-    ctx.fillRect(center - 0.75, 104, 1.5, end - 104);
-    pill(center - meanWidth / 2, 87, meanWidth, 35, 17, fg);
-    label(plot.mean, center, 112, "#fff", "center", 700);
+    ctx.fillRect(center - 0.75, 55, 1.5, end - 55);
+    pill(center - meanWidth / 2, 38, meanWidth, 35, 17, fg);
+    label(plot.mean, center, 63, "#fff", "center", 700);
 
     plot.rows.forEach(function (row, index) {
       var y = start + (index + 0.5) * rowHeight - 2;
       var color = row.fd === "F" ? strength : row.fd === "D" ? weak : muted;
-      var nameX = plot.descriptive ? 16 : 164;
-      var span = row.diff / plot.limit * ((right - left) / 2 - 67);
+      var nameX = plot.descriptive ? 16 : 148;
+      var span = row.diff / plot.limit * ((right - left) / 2 - 60);
       if (!plot.descriptive) {
-        pill(16, y - 16, 138, 32, 16, row.fd === "F" ? "#d1e6df" : row.fd === "D" ? "#efdcd6" : "#f3f6f6");
-        label(badges[row.fd || "expected"], 85, y + 8, color, "center", 700);
+        pill(8, y - 16, 132, 32, 16, row.fd === "F" ? "#d1e6df" : row.fd === "D" ? "#efdcd6" : "#f3f6f6");
+        label(badges[row.fd || "expected"], 74, y + 7, color, "center", 700, 20);
       }
-      var nameWidth = left - nameX - 10;
-      var name = lines(row.name, nameWidth, 700);
-      var scores = row.score ? lines(row.score, nameWidth, 400) : [];
-      name.concat(scores).forEach(function (text, i) {
-        var score = i >= name.length;
-        label(text, nameX, y + 8 + (i - (name.length + scores.length - 1) / 2) * 24,
-          score ? muted : fg, "left", score ? 400 : 700);
-      });
+      var nameWidth = left - nameX - 8;
+      var nameSize = 22;
+      ctx.font = "700 22px Arial, sans-serif";
+      if (ctx.measureText(row.name).width > nameWidth) nameSize = 20;
+      label(row.name, nameX, y + (row.score ? -2 : 8), fg, "left", 700, nameSize, nameWidth);
+      if (row.score) label(row.score, nameX, y + 22, muted, "left", 400, 20);
       pill(left, y - 1, right - left, 2, 1, line);
       pill(center + Math.min(0, span), y - 9, Math.abs(span), 18, 8, row.fd ? color : "#dcdad5");
       label(deltaLabel(row.diff), center + span + (span < 0 ? -7 : 7), y + 8, color, span < 0 ? "right" : "left", 700);
-      var detailWidth = width - right - 30;
-      var detail = lines(row.detail, detailWidth, row.fd ? 700 : 400);
+      var detailWidth = width - right - 20;
+      var detail = lines(reportPlotDetail(row), detailWidth, row.fd ? 700 : 400);
       var rate = row.rate ? lines(row.rate, detailWidth, 400) : [];
       detail.concat(rate).forEach(function (text, i) {
         var emphasis = row.fd && i < detail.length;
-        label(text, width - 16, y + 8 + (i - (detail.length + rate.length - 1) / 2) * 25,
+        label(text, width - 16, y + 8 + (i - (detail.length + rate.length - 1) / 2) * 20,
           emphasis ? fg : muted, "right", emphasis ? 700 : 400);
       });
     });
@@ -2709,6 +2720,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       Array.prototype.forEach.call(ciBtns, function (el) { el.addEventListener("click", save); });
     }
 
+    var reportPNNote = "M = PN capturada directamente";
     var reportTitle = "WISC-IV · Informe de puntuaciones";
     function shown(value) {
       return value === null || value === undefined || value === "" || value === "-" ? "—" : String(value);
@@ -2749,7 +2761,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           return {code:code, label:cell.el.querySelector(".code").textContent,
             name:cell.el.querySelector(".scalar-name").textContent,
             extra:cell.el.hasAttribute("data-supplementary"),
-            raw:raw + (owns(draft.manual, code) && raw !== "—" ? " · PN capturada" : ""),
+            raw:raw, manual:owns(draft.manual, code) && raw !== "—",
             pe:shown(cell.pe.textContent)};
         })};
       })});
@@ -2839,17 +2851,25 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
             group.rows.forEach(function (row) {
               var cell = copyReportComponent(cells[row.code].el);
               var input = cell.querySelector("input");
-              var text = node(cell.querySelector(".field"), "span", row.raw);
+              var text = node(cell.querySelector(".field"), "span", "", "report-pn");
+              node(text, "span", row.raw);
+              if (row.manual) node(text, "span", " M", "report-mark");
               input.parentNode.replaceChild(text, input);
               cell.querySelector(".pe").textContent = row.pe;
               list.appendChild(cell);
             });
           });
+          node(section, "p", reportPNNote, "report-pn-note");
           return;
         }
         if (block.plot) {
           section.className = block.plot.descriptive ? "profile-box" : "swbox";
-          section.appendChild(copyReportComponent(document.getElementById(block.source)));
+          var plot = copyReportComponent(document.getElementById(block.source));
+          Array.prototype.forEach.call(plot.querySelectorAll(".plot-row"), function (element, index) {
+            var status = element.querySelector(".plot-detail strong");
+            if (status) status.textContent = reportPlotDetail(block.plot.rows[index]);
+          });
+          section.appendChild(plot);
           if (block.plot.pending) node(section, "p", block.plot.pending).className = "note";
           if (block.plot.descriptive) node(section, "p", block.context, "report-context");
           return;
@@ -2935,26 +2955,32 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       return String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "")
         .replace(/[&<>"']/g, function (character) { return entities[character]; });
     }
-    function wordParagraph(value, style, runProps) {
+    function wordRun(value, runProps) {
       var text = String(value).split(/\r\n|\r|\n/).map(function (line) {
         return '<w:t xml:space="preserve">' + xmlText(line) + '</w:t>';
       }).join("<w:br/>");
+      return "<w:r>" + (runProps ? "<w:rPr>" + runProps + "</w:rPr>" : "") + text + "</w:r>";
+    }
+    function wordParagraph(value, style, runProps, trailingRuns) {
       return "<w:p>" + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : "") +
-        "<w:r>" + (runProps ? "<w:rPr>" + runProps + "</w:rPr>" : "") + text + "</w:r></w:p>";
+        wordRun(value, runProps) + (trailingRuns || "") + "</w:p>";
     }
     // Letter width minus two 2 cm margins, in twips.
     var wordMargin = 1134, wordWidth = 12240 - 2 * wordMargin;
     var wordMono = '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>';
     function wordColor(color) { return '<w:color w:val="' + color + '"/>'; }
 
+    var wordSmallGray = wordColor(reportColors.muted) + '<w:sz w:val="16"/>';
+
     function wordBorder(side, size) {
       return "<w:" + side + ' w:val="single" w:sz="' + size + '" w:color="' + reportColors.line + '"/>';
     }
 
-    function wordTable(widths, rows, cards) {
+    function wordTable(widths, rows, cards, verticalMargin) {
       var grid = widths.map(function (width) { return '<w:gridCol w:w="' + width + '"/>'; }).join("");
       var margins = ["top","left","bottom","right"].map(function (side) {
-        return "<w:" + side + ' w:w="100" w:type="dxa"/>';
+        var margin = (side === "top" || side === "bottom") && verticalMargin !== undefined ? verticalMargin : 100;
+        return "<w:" + side + ' w:w="' + margin + '" w:type="dxa"/>';
       }).join("");
       return '<w:tbl><w:tblPr><w:tblW w:w="' + wordWidth + '" w:type="dxa"/>' +
         (cards ? "" : "<w:tblBorders>" + wordBorder("bottom", 4) + wordBorder("insideH", 4) + "</w:tblBorders>") +
@@ -3043,12 +3069,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           rows += wordRow(
             wordCell(widths[0], wordParagraph(row.label, "Cell", wordMono + wordColor(reportColors.muted)), middle) +
             wordCell(widths[1], wordParagraph(row.name, "Cell", row.extra ? wordColor(reportColors.muted) : "<w:b/>"), middle) +
-            wordCell(widths[2], wordParagraph(row.raw, "Cell", wordMono), middle) +
+            wordCell(widths[2], wordParagraph(row.raw, "Cell", wordMono, row.manual ? wordRun(" M", wordSmallGray) : ""), middle) +
             wordCell(widths[3], wordParagraph(row.pe, "Scalar", wordColor(color)), middle) +
             wordCell(widths[4], addImage(dotScale(row, color)), middle));
         });
       });
-      return wordTable(widths, rows, false);
+      return wordTable(widths, rows, false, 50);
     }
     function wordImage(block, id) {
       var width = block.width || wordWidth * 635;
@@ -3078,12 +3104,14 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       }
       var body = wordParagraph(reportTitle, "Title") + blocks.map(function (block) {
         var heading = wordParagraph(block.title, "Heading1");
+        // Los anexos empiezan en página nueva para que el título no quede separado de su tabla.
+        if (/^Anexo/.test(block.title)) heading = heading.replace('<w:pStyle w:val="Heading1"/>', '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>');
         var context = block.context ? wordParagraph(block.context, block.plot ? "PlotContext" : "Meta") : "";
         if (block.plot) {
-          var canvas = reportPlotCanvas(block.plot, block.title);
+          var canvas = reportPlotCanvas(block.plot);
           var description = block.plot.rows.length ? block.plot.mean + ". " + block.plot.rows.map(function (row) {
             return row.name + ": " + (block.plot.descriptive ? row.detail : badges[row.fd || "expected"] +
-              ", " + deltaLabel(row.diff) + ", " + row.detail + (row.rate ? ", " + row.rate : ""));
+              ", " + deltaLabel(row.diff) + ", " + reportPlotDetail(row) + (row.rate ? ", " + row.rate : ""));
           }).join(". ") : block.plot.pending;
           var image = addImage({file:block.file, title:block.title, description:description,
             image:canvas.toDataURL("image/png"), ratio:canvas.height / canvas.width});
@@ -3091,7 +3119,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         }
         if (block.image) return heading + addImage(block);
         if (block.type === "cards") return heading + wordCards(block);
-        if (block.type === "scalars") return heading + wordScalars(block, addImage);
+        if (block.type === "scalars") return heading + wordScalars(block, addImage) + wordParagraph(reportPNNote, "Meta", wordSmallGray);
         return heading + context + wordDataTable(block);
       }).join("");
       var files = {};

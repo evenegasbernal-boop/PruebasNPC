@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>WISC-IV · Protocolo y calificación</title>
 <style>
-/* Layout: encabezado con rango de edad, rejilla de 15 pruebas (entrada PN, salida PE), resumen y tabla de referencia plegable. */
+/* Protocolo, resultados y tablas de referencia. */
 :root {
   --bg: #f3f6f6;
   --surface: #ffffff;
@@ -15,6 +15,11 @@
   --warn: #8f5600;
   --warn-soft: #fbeed5;
   --high: #0e6a72;
+  --strength: #2b7463;
+  --strength-soft: #eaf3f0;
+  --weak: #a84d38;
+  --weak-soft: #f8efeb;
+  --neutral-bar: #dcdad5;
   --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -32,6 +37,11 @@
     --warn: #f0b659;
     --warn-soft: #3a2c12;
     --high: #62c6ce;
+    --strength: #6cc4ae;
+    --strength-soft: #203c36;
+    --weak: #f0927c;
+    --weak-soft: #412e2c;
+    --neutral-bar: #3a4a4e;
     color-scheme: dark;
   }
 }
@@ -48,6 +58,11 @@
   --warn: #f0b659;
   --warn-soft: #3a2c12;
   --high: #62c6ce;
+  --strength: #6cc4ae;
+  --strength-soft: #203c36;
+  --weak: #f0927c;
+  --weak-soft: #412e2c;
+  --neutral-bar: #3a4a4e;
   color-scheme: dark;
 }
 
@@ -118,7 +133,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--bg); }
 .tile .tc { font-family: var(--font-data); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--accent); }
 .tile .tn { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
-.tile .tm { font-family: var(--font-data); font-size: 0.72rem; color: var(--muted); }
 .tile .tv { font-family: var(--font-data); font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .tile .tv.empty { color: var(--line); }
 .tile .tk { font-size: 0.74rem; color: var(--muted); }
@@ -141,11 +155,6 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .swhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px; }
 .swhead h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
 .swopts { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; }
-.swbasis { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.swbasis legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-inline: 4px; }
-.swbasis label, .swsig { font-size: 0.88rem; display: flex; align-items: center; gap: 8px; }
-.swbasis input { width: auto; accent-color: var(--accent); }
-.swsig select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 .swwrap { overflow-x: auto; }
 .swdl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .swdl span { font-size: 0.82rem; color: var(--muted); }
@@ -174,21 +183,8 @@ table.sw td.fd.D { color: var(--crit); }
   .idx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-.cell {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-.cell .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .code { font-family: var(--font-data); font-weight: 600; font-size: 1rem; letter-spacing: 0.04em; }
 .cell label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.row { display: flex; align-items: end; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 input {
   font-family: var(--font-data);
@@ -222,8 +218,6 @@ input:focus { border-color: var(--accent); }
 .strip span.on.warn { background: var(--warn); }
 .strip span.on.avg { background: var(--muted); }
 .strip span.on.high { background: var(--high); }
-.cell.crit { border-color: var(--crit); background: color-mix(in srgb, var(--crit-soft) 55%, var(--surface)); }
-.cell.warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 55%, var(--surface)); }
 .pe.crit { color: var(--crit); }
 .pe.warn { color: var(--warn); }
 .pe.high { color: var(--high); }
@@ -245,7 +239,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 
 @media (max-width: 480px) {
   h1 { font-size: 1.35rem; }
-  .grid { grid-template-columns: 1fr; }
 }
 .proto-card { min-width: 0; }
 .proto-card h2, .proto-card h3, .proto-card p { margin: 0; }
@@ -440,6 +433,119 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #report .report-no-wrap { white-space: nowrap; overflow-wrap: normal; }
   #report img { display: block; width: 100%; max-width: 155mm; }
 }
+.results-content { display: grid; gap: 24px; min-width: 0; }
+.results-content > * { min-width: 0; }
+.results-content h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.results-content .total, .results-content .swbox, .results-content .chartbox,
+.results-content details, .scalar-box, .profile-box {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+}
+.results-content .total { grid-template-columns: minmax(160px, 1fr) minmax(0, 4fr); gap: 16px; align-items: stretch; }
+.results-content .total, .results-content .swbox, .results-content .chartbox,
+.scalar-box, .profile-box { padding: 24px; }
+.tmain, .results-content .tile { padding: 16px; border-radius: 14px; border: 1px solid var(--line); gap: 4px; }
+.tmain { background: var(--accent-soft); }
+.results-content .big { font-size: 52px; line-height: 1.05; letter-spacing: -.02em; }
+.results-content .tile { background: var(--surface); }
+.results-content .tv { font-size: 32px; letter-spacing: -.02em; }
+.results-content .tv.empty, .results-content .pe.empty, .results-content .tile.part .tk { color: var(--muted); }
+.results-content .tile .tn { min-height: 2.5em; overflow-wrap: anywhere; }
+.results-content .result-class { font-size: .85rem; }
+.results-content .tmain:has(#tCount:not(:empty)) .big { color: var(--muted); }
+.results-content .ts:empty, .results-content .tci:empty, .results-content .tsub:empty,
+.results-content .tk:empty, .results-content .result-class:empty { display: none; }
+.results-content .seg button[aria-pressed="true"] { color: var(--surface); }
+.results-content button:not(:disabled) { transition: transform 120ms cubic-bezier(.23,1,.32,1); }
+.results-content button:not(:disabled):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .results-content button:not(:disabled) { transition: none; }
+  .results-content button:not(:disabled):active { transform: none; }
+}
+.results-content .grid { display: block; }
+.scalar-group { margin-top: 16px; }
+.scalar-group h3 { margin: 0; padding: 8px 0; color: var(--muted); font-size: .88rem; font-weight: 600; }
+.results-content .cell {
+  display: grid; grid-template-columns: 3.1em minmax(0, 1fr) 66px 48px minmax(90px, 175px);
+  gap: 0 12px; align-items: center; min-width: 0; border: 0; border-top: 1px solid var(--line);
+  border-radius: 0; padding: 8px 0; background: transparent;
+}
+.scalar-name { font-size: .94rem; font-weight: 600; }
+.scalar-group .cell .code { font-size: .86rem; }
+.scalar-group .cell .out { align-items: center; min-width: 0; }
+.scalar-unit, .scalar-group .cell label { font-size: .69rem; color: var(--muted); }
+.scalar-group .cell .field { align-items: flex-start; gap: 2px; }
+.scalar-group .cell input { padding: 4px 6px; font-size: .95rem; }
+.scalar-group .cell .pe { font-size: 25px; min-height: 0; }
+.pe.avg, .scalar-group .cell[data-supplementary] .scalar-name, .scalar-group .cell[data-supplementary] .code { color: var(--muted); }
+.scalar-group .cell .strip { align-items: center; gap: 0; }
+.scalar-group .cell .strip span { width: 4px; height: 4px; border-radius: 50%; justify-self: center; }
+.scalar-group .cell .strip span.on { width: 7px; height: 7px; }
+.scalar-group .cell .msg { grid-column: 2 / -1; }
+.scalar-group .cell .msg:empty { display: none; }
+.result-options { padding: 0; margin: 0; min-width: 0; border: 0; }
+.result-options legend { margin-bottom: 4px; color: var(--muted); font-size: .78rem; }
+.result-segments { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 2px; }
+.result-segments label { position: relative; }
+.result-segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.result-segments span { display: block; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: .86rem; }
+.result-segments input:checked + span { background: var(--accent); color: var(--surface); }
+.result-segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.swbox .swopts { gap: 8px 16px; }
+.swbox .swhead { align-items: center; }
+.swbox .note, .profile-box .note { margin: 0; }
+.swbox .note:empty, #swPlot:empty { display: none; }
+.profile-box { display: grid; gap: 16px; }
+.result-notes { padding: 0 16px 16px; }
+.diverging { --plot-cols: 120px minmax(120px, 1fr) minmax(0, 2.15fr) minmax(145px, 1.15fr); }
+.diverging.descriptive { --plot-cols: minmax(120px, 1fr) minmax(0, 2.15fr) minmax(145px, 1fr); }
+.plot-row, .plot-head { display: grid; grid-template-columns: var(--plot-cols); gap: 12px; padding: 0 12px; }
+.plot-head { margin-bottom: 8px; }
+.plot-guide { grid-column: 3; min-width: 0; position: relative; text-align: center; }
+.descriptive .plot-guide { grid-column: 2; }
+.plot-directions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: .82rem; font-weight: 600; }
+.plot-directions span:first-child { text-align: left; color: var(--weak); }
+.plot-directions span:last-child { text-align: right; color: var(--strength); }
+.plot-mean { position: relative; display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 16px; background: var(--fg); color: var(--surface); font-weight: 600; }
+.plot-guide::before { content: ""; position: absolute; top: 75%; bottom: -8px; left: 50%; border-left: 1px solid var(--muted); }
+.plot-row { min-height: 62px; align-items: center; border-radius: 10px; --plot-ink: var(--muted); --plot-bar: var(--neutral-bar); }
+.plot-row + .plot-row { margin-top: 4px; }
+.plot-row.F { background: var(--strength-soft); --plot-ink: var(--strength); --plot-bar: var(--strength); }
+.plot-row.D { background: var(--weak-soft); --plot-ink: var(--weak); --plot-bar: var(--weak); }
+.plot-badge { display: inline-block; white-space: nowrap; padding: 4px 10px; border-radius: 16px; color: var(--plot-ink); font-weight: 700; background: var(--bg); }
+.F .plot-badge, .D .plot-badge { background: color-mix(in srgb, var(--plot-ink) 16%, transparent); }
+.plot-name, .plot-detail { min-width: 0; padding-block: 6px; }
+.plot-name strong { font-size: 15px; font-weight: 600; }
+.plot-name small, .plot-detail small { display: block; color: var(--muted); font-size: .83rem; }
+.plot-detail { color: var(--muted); text-align: right; font-size: .86rem; }
+.plot-detail strong { color: var(--fg); }
+.plot-track { position: relative; align-self: stretch; display: grid; align-items: center; min-width: 0; padding: 0 46px; }
+.plot-track::before, .plot-track::after { content: ""; position: absolute; pointer-events: none; }
+.plot-track::before { left: 50%; top: -4px; bottom: 0; border-left: 1px solid var(--muted); }
+.plot-track::after { left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--line); border-radius: 1px; }
+.plot-range { height: 20px; position: relative; z-index: 1; }
+.plot-bar { position: absolute; border-radius: 7px; background: var(--plot-bar); height: 16px; top: 2px; }
+.plot-delta { position: absolute; color: var(--plot-ink); font-size: .82rem; font-weight: 700; line-height: 20px; white-space: nowrap; padding-inline: 5px; }
+@media (max-width: 959px) {
+  .results-content .total { grid-template-columns: minmax(145px, 1fr) minmax(0, 2fr); }
+  .results-content .idx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 719px) {
+  .results-content { gap: 16px; }
+  .results-content .total, .results-content .swbox, .results-content .chartbox,
+  .scalar-box, .profile-box { padding: 12px; }
+  .results-content .total { grid-template-columns: minmax(0, 1fr); }
+  .results-content .tile { padding: 12px; }
+  .results-content .tile .tn { min-height: 0; }
+  .results-content .cell { grid-template-columns: 2.5em minmax(0, 1fr) 52px 35px; column-gap: 8px; }
+  .scalar-group .cell .strip { grid-column: 2 / -1; max-width: 180px; width: 100%; margin-block: 4px; }
+  .plot-head, .plot-row { grid-template-columns: auto minmax(0, 1fr); padding-inline: 8px; }
+  .plot-row { gap: 0 8px; padding-block: 4px; }
+  .plot-guide, .descriptive .plot-guide, .plot-track, .plot-detail, .descriptive .plot-name { grid-column: 1 / -1; }
+  .plot-guide::before { display: none; }
+  .plot-track { height: 28px; }
+  .plot-track::before { top: 0; }
+  .plot-detail { text-align: left; }
+}
 </style>
 
 <div class="wrap">
@@ -487,10 +593,11 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     </nav>
     <div id="proto-panel"></div>
   </section>
+  <div class="results-content">
   <header id="results">
     <div>
       <h2>Resultados</h2>
-      <p class="sub">Captura la puntuación natural (PN) de cada prueba y obtén la puntuación escalar (PE) de la tabla normativa.</p>
+      <p class="sub">PN: puntuación natural · PE: puntuación escalar</p>
     </div>
     <div class="agepick">
       <label for="ageSel">Grupo de edad</label>
@@ -561,43 +668,43 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       <span class="tsub" id="tSum">Suma de PE: -</span>
       <span class="tsub pct" id="tPct"></span>
       <span class="tsub" id="tCI"></span>
-      <span class="tsub" id="tCount">0 de 10 pruebas base</span>
+      <strong class="result-class" id="tClass"></strong>
+      <span class="tsub" id="tCount"></span>
     </div>
     <div class="idx" id="idxRow"></div>
   </section>
 
-  <div class="grid" id="grid" tabindex="-1"></div>
+  <section class="scalar-box">
+    <h2>Puntuaciones escalares</h2>
+    <div class="grid" id="grid" tabindex="-1"></div>
+  </section>
 
-  <div class="legend" aria-label="Leyenda de colores">
-    <span><i class="c"></i>PE 1 a 4 (2 DE o más bajo la media)</span>
-    <span><i class="w"></i>PE 5 a 7</span>
-    <span><i class="a"></i>PE 8 a 12</span>
-    <span><i class="h"></i>PE 13 o más</span>
-  </div>
-  <p class="note">La puntuación escalar se obtiene con la tabla del grupo de edad elegido arriba. Las conversiones de suma a compuesto y la tabla B-5 son las mismas para todos los grupos. Los índices compuestos, rangos percentiles e intervalos de confianza vienen de las tablas de conversión que proporcionaste y solo se calculan cuando están capturadas todas las pruebas base del índice. Cada índice y la escala total suman solo las pruebas base: SE, VB y CM en comprensión verbal; DC, CD y MT en razonamiento perceptual; RD y NL en memoria de trabajo; CL y BS en velocidad de procesamiento. IN, PC, FI, AR y RG se calculan pero no entran en las sumas. Los colores siguen la convención de puntuaciones escalares (media 10, desviación estándar 3) y no sustituyen la interpretación clínica. Cuando una PE no tiene PN en la tabla (guion), el valor se omite y la PN cae en la PE contigua. Una PN fuera de la tabla se marca como fuera de rango.</p>
-
-  <p class="note" id="fixNote" hidden></p>
-
-  <details id="refDetails">
-    <summary id="refTitle">Ver tabla de referencia (6:0 a 6:3)</summary>
-    <div class="tablewrap"><table id="ref"></table></div>
-  </details>
-
-  <section class="swbox" aria-label="Determinación de fortalezas y debilidades">
+  <section class="swbox" id="swSection" aria-labelledby="swTitle">
     <div class="swhead">
-      <h2>Determinación de fortalezas y debilidades</h2>
+      <h2 id="swTitle">Fortalezas y debilidades · subpruebas</h2>
       <div class="swopts">
-        <fieldset class="swbasis">
-          <legend>Base para la comparación</legend>
-          <label for="swAll"><input type="radio" name="swBasis" id="swAll" checked> Media general</label>
-          <label for="swVp"><input type="radio" name="swBasis" id="swVp"> Medias de Comprensión verbal y Razonamiento perceptual</label>
+        <fieldset class="result-options">
+          <legend>Base</legend>
+          <div class="result-segments">
+            <label><input type="radio" name="swBasis" id="swAll" checked><span>Media general</span></label>
+            <label><input type="radio" name="swBasis" id="swVp"><span>Media CV y RP</span></label>
+          </div>
         </fieldset>
-        <label class="swsig" for="swSig">Significación
-          <select id="swSig"><option value="0.05" selected>0.05</option><option value="0.15">0.15</option></select>
-        </label>
+        <fieldset class="result-options">
+          <legend>Significación</legend>
+          <div class="result-segments">
+            <label><input type="radio" name="swLevel" value="0.05" checked><span>.05</span></label>
+            <label><input type="radio" name="swLevel" value="0.15"><span>.15</span></label>
+          </div>
+          <select id="swSig" hidden aria-label="Significación"><option value="0.05">.05</option><option value="0.15">.15</option></select>
+        </fieldset>
       </div>
     </div>
-    <div class="swwrap">
+    <div id="swPlot"></div>
+    <p class="note" id="swMsg" aria-live="polite"></p>
+    <details>
+      <summary>Ver tabla B-5</summary>
+      <div class="swwrap">
       <table class="sw">
         <thead><tr>
           <th>Subprueba</th><th>Puntuación escalar de subprueba</th><th>Puntuación escalar media</th>
@@ -606,13 +713,18 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         </tr></thead>
         <tbody id="swBody"></tbody>
       </table>
-    </div>
+      </div>
+    </details>
     <div class="swdl">
       <button type="button" id="swPng" class="primary">Descargar PNG</button>
       <span id="swDlMsg" role="status">Alta resolución: 3600 px de ancho, fondo blanco</span>
     </div>
-    <p class="note" id="swMsg" aria-live="polite"></p>
-    <p class="note">Valores de la tabla B-5. La diferencia se calcula contra la media exacta de las subpruebas de la base elegida. Hay fortaleza (F) si la diferencia es positiva y debilidad (D) si es negativa, siempre que su valor absoluto alcance el valor crítico. La tasa base se muestra solo para diferencias significativas y se asigna con el valor absoluto de la diferencia. Con la base de Comprensión verbal y Razonamiento perceptual, las subpruebas de memoria de trabajo y velocidad de procesamiento (RD, NL, CL y BS) se comparan con la media general, porque las tablas proporcionadas solo incluyen esa comparación para ellas.</p>
+  </section>
+
+  <section class="profile-box" id="indexProfile" aria-labelledby="profileTitle" hidden>
+    <h2 id="profileTitle">Perfil de índices</h2>
+    <div id="indexPlot"></div>
+    <p class="note">Descriptivo. Para comparar pares de índices use los cuadros B-1 a B-4 del manual.</p>
   </section>
 
   <section class="chartbox" aria-label="Gráfica de puntuaciones compuestas">
@@ -629,6 +741,28 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       <span class="msg" id="dlMsg" aria-live="polite">Alta resolución: 3600 × 2800 px</span>
     </div>
   </section>
+  <details id="refDetails">
+    <summary id="refTitle">Ver tabla de referencia (6:0 a 6:3)</summary>
+    <div class="tablewrap"><table id="ref"></table></div>
+  </details>
+
+  <details>
+    <summary>Notas técnicas</summary>
+    <div class="result-notes">
+      <div class="legend" aria-label="Leyenda de colores">
+        <span><i class="c"></i>PE 1 a 4 (2 DE o más bajo la media)</span>
+        <span><i class="w"></i>PE 5 a 7</span>
+        <span><i class="a"></i>PE 8 a 12</span>
+        <span><i class="h"></i>PE 13 o más</span>
+      </div>
+      <p class="note">La puntuación escalar se obtiene con la tabla del grupo de edad elegido arriba. Las conversiones de suma a compuesto y la tabla B-5 son las mismas para todos los grupos. Los índices compuestos, rangos percentiles e intervalos de confianza vienen de las tablas de conversión que proporcionaste y solo se calculan cuando están capturadas todas las pruebas base del índice. Cada índice y la escala total suman solo las pruebas base: SE, VB y CM en comprensión verbal; DC, CD y MT en razonamiento perceptual; RD y NL en memoria de trabajo; CL y BS en velocidad de procesamiento. IN, PC, FI, AR y RG se calculan pero no entran en las sumas. Los colores siguen la convención de puntuaciones escalares (media 10, desviación estándar 3) y no sustituyen la interpretación clínica. Cuando una PE no tiene PN en la tabla (guion), el valor se omite y la PN cae en la PE contigua. Una PN fuera de la tabla se marca como fuera de rango.</p>
+
+      <p class="note" id="fixNote" hidden></p>
+
+        <p class="note">Valores de la tabla B-5. La diferencia se calcula contra la media exacta de las subpruebas de la base elegida. Hay fortaleza (F) si la diferencia es positiva y debilidad (D) si es negativa, siempre que su valor absoluto alcance el valor crítico. La tasa base se muestra solo para diferencias significativas y se asigna con el valor absoluto de la diferencia. Con la base de Comprensión verbal y Razonamiento perceptual, las subpruebas de memoria de trabajo y velocidad de procesamiento (RD, NL, CL y BS) se comparan con la media general, porque las tablas proporcionadas solo incluyen esa comparación para ellas.</p>
+    </div>
+  </details>
+  </div>
 </div>
 
 <dialog id="evaluation-dialog" class="proto-card workspace-dialog" aria-labelledby="evaluation-title">
@@ -1398,15 +1532,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     var strip = "";
     for (var i = 1; i <= 19; i++) strip += "<span data-pe='" + i + "'></span>";
     cell.innerHTML =
-      "<div class='top'><span class='code'>" + c + "</span></div>" +
-      "<div class='row'>" +
-        "<div class='field'><label for='in-" + c + "'>PN</label>" +
-        "<input id='in-" + c + "' type='number' inputmode='numeric' min='0' step='1' autocomplete='off' placeholder='0'></div>" +
-        "<div class='out'><label>PE</label><div class='pe empty' id='pe-" + c + "'>-</div></div>" +
-      "</div>" +
+      "<span class='code'>" + c + "</span><span class='scalar-name'></span>" +
+      "<div class='field'><label for='in-" + c + "'>PN</label>" +
+        "<input id='in-" + c + "' type='number' inputmode='numeric' min='0' step='1' autocomplete='off' aria-describedby='msg-" + c + "'></div>" +
+      "<div class='out'><span class='scalar-unit'>PE</span><div class='pe empty' id='pe-" + c + "'>-</div></div>" +
       "<div class='strip' aria-hidden='true'>" + strip + "</div>" +
       "<div class='msg' id='msg-" + c + "'></div>";
-    grid.appendChild(cell);
     cells[c] = {
       el: cell,
       input: cell.querySelector("input"),
@@ -1461,6 +1592,31 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     { id: "IMT", name: "Memoria de trabajo", core: ["RD", "NL"] },
     { id: "IVP", name: "Velocidad de procesamiento", core: ["CL", "BS"] }
   ];
+  var supplementary = [["IN", "PC"], ["FI"], ["AR"], ["RG"]];
+  var subtestNames = {
+    DC:"Diseño con cubos", SE:"Semejanzas", RD:"Retención de dígitos", CD:"Conceptos con dibujos",
+    CL:"Claves", VB:"Vocabulario", NL:"Sucesión de números y letras", MT:"Matrices",
+    CM:"Comprensión", BS:"Búsqueda de símbolos", IN:"Información", PC:"Palabras en contexto",
+    FI:"Figuras incompletas", AR:"Aritmética", RG:"Registros"
+  };
+  GROUPS.forEach(function (group, index) {
+    var section = document.createElement("section");
+    section.className = "scalar-group";
+    var title = document.createElement("h3");
+    title.textContent = group.id + " · " + group.name;
+    section.appendChild(title);
+    group.core.concat(supplementary[index]).forEach(function (code) {
+      var cell = cells[code].el;
+      var extra = group.core.indexOf(code) === -1;
+      if (extra) cell.setAttribute("data-supplementary", "");
+      cell.querySelector(".scalar-name").textContent = extra ? "(" + subtestNames[code] + ")" : subtestNames[code];
+      cell.querySelector(".code").textContent = extra ? "(" + code + ")" : code;
+      cells[code].input.setAttribute("aria-label", "PN de " + subtestNames[code]);
+      section.appendChild(cell);
+    });
+    grid.appendChild(section);
+  });
+
   var CORE_TOTAL = 10;
   var idxRow = document.getElementById("idxRow");
   GROUPS.forEach(function (g) {
@@ -1469,8 +1625,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     tile.id = "tile-" + g.id;
     tile.innerHTML =
       "<span class='tc'>" + g.id + "</span><span class='tn'>" + g.name + "</span>" +
-      "<span class='tm'>" + g.core.join(" + ") + "</span>" +
-      "<span class='tv empty'>-</span><span class='ts'></span><span class='tci'></span><span class='tk'>0 de " + g.core.length + " pruebas</span>";
+      "<span class='tv empty'>-</span><span class='ts'></span><span class='tci'></span><strong class='result-class'></strong><span class='tk'>0 de " + g.core.length + " pruebas</span>";
     idxRow.appendChild(tile);
   });
   var sums = {};
@@ -1525,11 +1680,10 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     var vp = document.getElementById("swVp").checked;
     var sigIdx = document.getElementById("swSig").value === "0.15" ? 0 : 1;
     document.getElementById("swCritHead").textContent = sigIdx === 0 ? "0.15" : "0.05";
-    var html = "", anyPE = false;
+    var html = "";
     swLast = [];
     SW_ROWS.forEach(function (r) {
       var code = r[0], pe = state[code] ? state[code].pe : null;
-      if (pe !== null) anyPE = true;
       var panel = swPanel(code, vp), grp = SW_GROUPS[panel];
       var sum = 0, n = 0;
       grp.forEach(function (c) { if (state[c]) { sum += state[c].pe; n++; } });
@@ -1548,7 +1702,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         }
       }
       swLast.push({
-        name: r[1], pe: pe,
+        code: code, panel: panel, name: r[1], pe: pe,
         mean: meanOk ? mean.toFixed(panel === "ALL" ? 1 : 2) : "-",
         diff: diff !== null ? (diff > 0 ? "+" : "") + diff.toFixed(2) : "-",
         crit: crit.toFixed(2), fd: fd, br: br
@@ -1563,86 +1717,175 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         "<td>" + br + "</td></tr>";
     });
     document.getElementById("swBody").innerHTML = html;
-    var missing = SW_GROUPS.ALL.filter(function (c) { return !state[c]; });
-    document.getElementById("swMsg").textContent = !anyPE
-      ? "Captura las pruebas base para ver la determinación."
-      : (missing.length ? "Pruebas base sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando est\u00e1n completas las subpruebas de la base elegida." : "");
+    var missing = SW_GROUPS.ALL.filter(function (code) { return !state[code]; });
+    var pending = missing.length ? "Faltan " + missing.join(", ") + (vp ? " para calcular la media general." : " para calcular la media.") : "";
+    var means = {};
+    var rows = swLast.filter(function (row) { return row.diff !== "-"; }).map(function (row) {
+      var status = row.fd ? "Diferencia significativa (" + (sigIdx === 0 ? ".15" : ".05") + ")" : "Dentro de lo esperado";
+      var rate = "";
+      if (row.fd) {
+        var frequency = row.br === "> 25%" ? "Frecuente" : row.br === "≤ 25%" ? "Algo frecuente" : "Poco frecuente";
+        rate = frequency + ": " + row.br.replace(/ /g, "") + " de los niños";
+      }
+      means[row.panel] = row.mean;
+      return {code:row.code, name:row.name, score:row.code + " · PE " + row.pe,
+        mean:row.mean, diff:Number(row.diff), fd:row.fd, detail:status, rate:rate};
+    });
+    var meanLabel = vp ? ["VC", "PR", "ALL"].filter(function (panel) {
+      return means[panel];
+    }).map(function (panel) {
+      return {VC:"CV", PR:"RP", ALL:"General"}[panel] + " " + means[panel];
+    }).join(" / ") : means.ALL;
+    if (vp) rows.forEach(function (row) { row.score += " · Media " + row.mean; });
+    swPlot = makePlot(rows, meanLabel, false);
+    swPlot.pending = pending;
+    renderPlot("swPlot", swPlot);
+    document.getElementById("swMsg").textContent = pending;
+    document.getElementById("swPng").disabled = !rows.length;
+    Array.prototype.forEach.call(sigRadios, function (radio) { radio.checked = radio.value === swSig.value; });
   }
+
+  var SW_TITLE = "Fortalezas y debilidades · subpruebas";
+  var PROFILE_NOTE = "Descriptivo. Para comparar pares de índices use los cuadros B-1 a B-4 del manual.";
+  var PLOT_LOW = "◀ Más bajo que su promedio", PLOT_HIGH = "Más alto que su promedio ▶";
+  var badges = {F:"▲ Fortaleza", D:"▼ Debilidad", expected:"● Esperado"};
+  var swPlot, indexPlot;
+  var swSig = document.getElementById("swSig");
+  var sigRadios = document.querySelectorAll("[name=swLevel]");
   ["swAll", "swVp", "swSig"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", renderSW);
   });
-
-  // Exportacion de la tabla como imagen
-  var SWW = 1800, SWH = 1102;
-  function drawSW(ctx, W, H) {
-    var FB = '"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
-    var FM = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
-    var vp = document.getElementById("swVp").checked;
-    var sigTxt = document.getElementById("swSig").value === "0.15" ? "0.15" : "0.05";
-    var cols = [480, 200, 200, 200, 190, 220, 214];
-    var heads = [["Subprueba"], ["Puntuaci\u00f3n", "escalar de", "subprueba"], ["Puntuaci\u00f3n", "escalar", "media"],
-      ["Diferencia", "de la media"], ["Valor", "cr\u00edtico", "(" + sigTxt + ")"], ["Fortaleza", "o debilidad", "(F o D)"], ["Tasa", "base"]];
-    var X0 = 48, Y0 = 48, TH = 84, HH = 140, RH = 72, TW = 1704;
-    var yRows = Y0 + TH + HH, yEnd = yRows + RH * SW_ROWS.length;
-    ctx.save();
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-    ctx.textBaseline = "alphabetic";
-
-    ctx.fillStyle = "#8a5a5c"; ctx.fillRect(X0, Y0, TW, TH + HH);
-    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 42px " + FB;
-    ctx.fillText("Determinaci\u00f3n de fortalezas y debilidades", X0 + 18, Y0 + 58);
-
-    ctx.textAlign = "center"; ctx.font = "700 26px " + FB;
-    var x = X0;
-    heads.forEach(function (lines, i) {
-      var cx = x + cols[i] / 2;
-      var y = Y0 + TH + HH / 2 - (lines.length - 1) * 16 + 9;
-      lines.forEach(function (ln, k) { ctx.fillText(ln, cx, y + k * 32); });
-      x += cols[i];
+  Array.prototype.forEach.call(sigRadios, function (radio) {
+    radio.addEventListener("change", function () {
+      swSig.value = radio.value;
+      swSig.dispatchEvent(new Event("change", {bubbles:true}));
     });
+  });
 
-    swLast.forEach(function (r, i) {
-      var y = yRows + i * RH;
-      if (r.fd === "F") { ctx.fillStyle = "#dcefef"; ctx.fillRect(X0, y, TW, RH); }
-      if (r.fd === "D") { ctx.fillStyle = "#fbe6e4"; ctx.fillRect(X0, y, TW, RH); }
-      var cx = X0;
-      ctx.fillStyle = "#1c1f22"; ctx.textAlign = "left"; ctx.font = "500 29px " + FB;
-      ctx.fillText(r.name, cx + 18, y + 47);
-      cx += cols[0];
-      var vals = [r.pe === null ? "-" : String(r.pe), r.mean, r.diff, r.crit];
-      ctx.textAlign = "center"; ctx.font = "400 30px " + FM;
-      vals.forEach(function (v, k) {
-        ctx.fillStyle = "#1c1f22";
-        ctx.fillText(v, cx + cols[k + 1] / 2, y + 47);
-        cx += cols[k + 1];
-      });
-      if (r.fd) {
-        ctx.font = "700 40px " + FB;
-        ctx.fillStyle = r.fd === "F" ? "#0e6a72" : "#b3261e";
-        ctx.fillText(r.fd, cx + cols[5] / 2, y + 49);
-      }
-      cx += cols[5];
-      ctx.font = "400 30px " + FM; ctx.fillStyle = "#1c1f22";
-      ctx.fillText(r.br, cx + cols[6] / 2, y + 47);
-    });
-
-    ctx.strokeStyle = "#555a5e"; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (var i = 0; i <= SW_ROWS.length; i++) { ctx.moveTo(X0, yRows + i * RH); ctx.lineTo(X0 + TW, yRows + i * RH); }
-    var vx = X0;
-    for (var k = 0; k <= cols.length; k++) {
-      ctx.moveTo(vx, yRows); ctx.lineTo(vx, yEnd);
-      if (k < cols.length) vx += cols[k];
-    }
-    ctx.stroke();
-    ctx.lineWidth = 2.5; ctx.strokeRect(X0, Y0, TW, yEnd - Y0);
-
-    ctx.textAlign = "left"; ctx.fillStyle = "#4a5054"; ctx.font = "400 26px " + FB;
-    ctx.fillText("Base para la comparaci\u00f3n: " + (vp ? "Medias de Comprensi\u00f3n verbal y Razonamiento perceptual" : "Media general") + ". Significaci\u00f3n " + sigTxt + ".", X0, yEnd + 48);
-    ctx.fillStyle = "#7b8286"; ctx.font = "400 23px " + FB;
-    ctx.fillText("Para fortalezas y debilidades, v\u00e9ase tabla B-5. La tasa base se calcula con la diferencia absoluta.", X0, yEnd + 86);
-    ctx.restore();
+  function makePlot(rows, mean, descriptive) {
+    rows.sort(function (a, b) { return b.diff - a.diff; });
+    var limit = rows.reduce(function (max, row) {
+      return Math.max(max, Math.ceil(Math.abs(row.diff)));
+    }, 4);
+    return {rows:rows, mean:"Su promedio · " + mean, limit:limit, descriptive:descriptive};
   }
+
+  function renderIndexProfile() {
+    var available = GROUPS.every(function (group) { return comp[group.id]; });
+    indexPlot = null;
+    if (available) {
+      var mean = GROUPS.reduce(function (sum, group) { return sum + comp[group.id].v; }, 0) / GROUPS.length;
+      indexPlot = makePlot(GROUPS.map(function (group) {
+        var value = comp[group.id].v;
+        return {code:group.id, name:group.name, diff:value - mean, fd:"",
+          detail:group.id + " · " + value + " · " + clsOf(value).name};
+      }), mean.toFixed(1), true);
+    }
+    document.getElementById("indexProfile").hidden = !available;
+    renderPlot("indexPlot", indexPlot);
+  }
+
+  function deltaLabel(diff) {
+    var magnitude = Math.abs(diff).toFixed(2).replace(/0$/, "");
+    return (diff < 0 ? "−" : diff > 0 ? "+" : "") + magnitude;
+  }
+
+  function renderPlot(id, plot) {
+    var host = document.getElementById(id);
+    if (!plot || !plot.rows.length) {
+      host.innerHTML = "";
+      return;
+    }
+    host.className = "diverging" + (plot.descriptive ? " descriptive" : "");
+    host.innerHTML = "<div class='plot-head'><div class='plot-guide'>" +
+      "<div class='plot-directions'><span>" + PLOT_LOW + "</span><span>" + PLOT_HIGH + "</span></div>" +
+      "<span class='plot-mean'>" + plot.mean + "</span></div></div>" +
+      plot.rows.map(function (row) {
+        var width = Math.abs(row.diff) / plot.limit * 50;
+        var negative = row.diff < 0;
+        var side = negative ? "right" : "left";
+        var position = 50 + width;
+        var status = row.fd || "expected";
+        return "<div class='plot-row " + status + "' data-code='" + row.code + "' data-diff='" + row.diff + "' data-fd='" + row.fd + "'>" +
+          (plot.descriptive ? "" : "<div class='plot-status'><span class='plot-badge'>" + badges[status] + "</span></div>") +
+          "<div class='plot-name'><strong>" + row.name + "</strong>" +
+          (row.score ? "<small>" + row.score + "</small>" : "") + "</div>" +
+          "<div class='plot-track'><div class='plot-range'>" +
+          "<span class='plot-bar' style='width:" + width + "%;" + side + ":50%'></span>" +
+          "<span class='plot-delta' style='" + side + ":" + position + "%'>" + deltaLabel(row.diff) + "</span>" +
+          "</div></div><div class='plot-detail'>" +
+          (row.fd ? "<strong>" + row.detail + "</strong><small>" + row.rate + "</small>" : row.detail) +
+          "</div></div>";
+      }).join("");
+  }
+
+  function plotCanvas(plot, title) {
+    var canvas = document.createElement("canvas");
+    var width = 1200, rowHeight = 60, start = 132, end = start + plot.rows.length * rowHeight;
+    var height = end + 20;
+    canvas.width = width * 3;
+    canvas.height = height * 3;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(3, 3);
+    var fg = "#16262b", muted = "#566a70", line = "#dcdad5";
+    var left = plot.descriptive ? 306 : 408, right = plot.descriptive ? 925 : 903;
+    var center = (left + right) / 2;
+
+    function pill(x, y, w, h, radius, fill) {
+      if (w <= 0) return;
+      rr(ctx, x, y, w, h, Math.min(radius, w / 2));
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    function label(value, x, y, color, font, align, maxWidth) {
+      ctx.fillStyle = color;
+      ctx.font = font + " system-ui, sans-serif";
+      ctx.textAlign = align;
+      ctx.fillText(value, x, y, maxWidth);
+    }
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    label(title, 24, 40, fg, "600 24px", "left", width - 48);
+    if (!plot.rows.length) {
+      label(plot.pending, 24, 83, muted, "16px", "left", width - 48);
+      return canvas;
+    }
+    label(PLOT_LOW, left, 76, "#a84d38", "600 15px", "left", (right - left) / 2 - 4);
+    label(PLOT_HIGH, right, 76, "#2b7463", "600 15px", "right", (right - left) / 2 - 4);
+    ctx.font = "600 16px system-ui, sans-serif";
+    var meanWidth = ctx.measureText(plot.mean).width + 32;
+    plot.rows.forEach(function (row, i) {
+      var y = start + i * rowHeight;
+      if (row.fd) pill(24, y, width - 48, rowHeight - 5, 10, row.fd === "F" ? "#eaf3f0" : "#f8efeb");
+    });
+    ctx.fillStyle = "#899397";
+    ctx.fillRect(center - 0.75, 105, 1.5, end - 105);
+    pill(center - meanWidth / 2, 90, meanWidth, 29, 15, fg);
+    label(plot.mean, center, 110, "#fff", "600 16px", "center", meanWidth - 20);
+
+    plot.rows.forEach(function (row, i) {
+      var y = start + i * rowHeight + 27;
+      var color = row.fd === "F" ? "#2b7463" : row.fd === "D" ? "#a84d38" : muted;
+      var nameX = plot.descriptive ? 36 : 174;
+      var span = row.diff / plot.limit * ((right - left) / 2 - 51);
+      if (!plot.descriptive) {
+        pill(35, y - 14, 124, 28, 14, row.fd === "F" ? "#d1e6df" : row.fd === "D" ? "#efdcd6" : "#f1f2f2");
+        label(badges[row.fd || "expected"], 97, y + 5, color, "700 15px", "center", 115);
+      }
+      label(row.name, nameX, y + (row.score ? -3 : 6), fg, "600 17px", "left", left - nameX - 14);
+      if (row.score) label(row.score, nameX, y + 16, muted, "14px", "left", left - nameX - 14);
+      pill(left, y - 1, right - left, 2, 1, line);
+      pill(center + Math.min(0, span), y - 9, Math.abs(span), 18, 7, row.fd ? color : line);
+      label(deltaLabel(row.diff), center + span + (span < 0 ? -7 : 7), y + 5, color,
+        "700 15px", span < 0 ? "right" : "left", 44);
+      label(row.detail, width - 36, y + (row.rate ? -3 : 5), row.fd ? fg : muted,
+        row.fd ? "600 15px" : "15px", "right", width - right - 49);
+      if (row.rate) label(row.rate, width - 36, y + 16, muted, "14px", "right", width - right - 49);
+    });
+    return canvas;
+  }
+
   function download(blob, name) {
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
@@ -1659,11 +1902,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   }
   document.getElementById("swPng").addEventListener("click", function () {
     var msg = document.getElementById("swDlMsg");
-    var S = 2, c = document.createElement("canvas");
-    c.width = SWW * S; c.height = SWH * S;
-    var ctx = c.getContext("2d");
-    ctx.scale(S, S);
-    drawSW(ctx, SWW, SWH);
+    var c = plotCanvas(swPlot, SW_TITLE);
     c.toBlob(function (blob) {
       if (!blob) { msg.textContent = "No se pudo generar la imagen"; return; }
       offerSW(blob, "fortalezas-y-debilidades.png");
@@ -1685,6 +1924,10 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   function convert(id, s) { return CONV[id] && CONV[id][s]; }
 
   var state = {};
+
+  function missingSubtests(count, total) {
+    return (total - count === 1 ? "Falta " : "Faltan ") + (total - count) + " de " + total + " subpruebas";
+  }
 
   function update() {
     var n = 0, sum = 0;
@@ -1724,7 +1967,6 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var b = band(hit.pe);
       x.pe.className = "pe " + b;
       x.pe.textContent = hit.pe;
-      if (b === "crit" || b === "warn") x.el.classList.add(b);
       x.msg.textContent = "PN " + (hit.lo === hit.hi ? hit.lo : hit.lo + " a " + hit.hi) + " = PE " + hit.pe;
       x.spans[hit.pe - 1].className = "on " + b;
       state[c] = { raw: raw, pe: hit.pe };
@@ -1754,7 +1996,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       tv.className = "tv" + (cv ? "" : " empty");
       tile.querySelector(".ts").textContent = !k ? "" : (cv ? "Suma " + s + " · Percentil " + cv[1] : "Suma parcial " + s);
       tile.querySelector(".tci").textContent = cv ? "IC " + ciLevel + "%: " + cv[ciIdx] : "";
-      tile.querySelector(".tk").textContent = full ? "Completo" : k + " de " + g.core.length + " pruebas" + (k ? " (parcial)" : "");
+      tile.querySelector(".result-class").textContent = cv ? clsOf(cv[0]).name : "";
+      tile.querySelector(".tk").textContent = full ? "" : missingSubtests(k, g.core.length);
       tile.className = "tile" + (full ? " full" : (k ? " part" : ""));
     });
     var fullT = grand.n === CORE_TOTAL;
@@ -1764,9 +2007,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     document.getElementById("tSum").textContent = (fullT ? "Suma de PE: " : "Suma parcial de PE: ") + (grand.n ? grand.sum : "-");
     document.getElementById("tPct").textContent = ct ? "Rango percentil: " + ct[1] : "";
     document.getElementById("tCI").textContent = ct ? "IC " + ciLevel + "%: " + ct[ciIdx] : "";
-    document.getElementById("tCount").textContent = fullT
-      ? "10 de 10 pruebas base (completa)"
-      : grand.n + " de " + CORE_TOTAL + " pruebas base" + (grand.n ? " (parcial)" : "");
+    document.getElementById("tClass").textContent = ct ? clsOf(ct[0]).name : "";
+    document.getElementById("tCount").textContent = fullT ? "" : missingSubtests(grand.n, CORE_TOTAL);
+    renderIndexProfile();
     renderChart();
     renderSW();
   }
@@ -2377,20 +2620,28 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       });
       if (processes.length) table("Puntajes de proceso", ["Puntaje","Valor"], processes);
       if (swLast.some(function (row) { return row.pe !== null; })) {
+        addPlot(SW_TITLE, "sw", swPlot);
         var basis = document.getElementById("swVp").checked ? "Medias de Comprensión verbal y Razonamiento perceptual" : "Media general";
         table("Fortalezas y debilidades", ["Subprueba","PE","Media","Diferencia","Valor crítico","F o D","Tasa base"],
           swLast.map(function (row) { return [row.name, shown(row.pe), shown(row.mean), shown(row.diff), row.crit, shown(row.fd), shown(row.br)]; }),
           [30,70/6,70/6,70/6,70/6,70/6,70/6], "Base: " + basis + " · Significación: " + document.getElementById("swSig").value);
       }
+      if (indexPlot) addPlot("Perfil de índices", "indices", indexPlot, PROFILE_NOTE);
       if (hasChart) {
         var canvas = document.createElement("canvas");
         canvas.width = 1800;
         canvas.height = 1400;
         drawChart(canvas.getContext("2d"), canvas.width, canvas.height);
-        blocks.push({title:"Gráfica de puntuaciones compuestas", image:canvas.toDataURL("image/png")});
+        blocks.push({title:"Gráfica de puntuaciones compuestas", file:"chart", ratio:canvas.height / canvas.width, image:canvas.toDataURL("image/png")});
       }
       if (notes.length) table("Respuestas registradas", ["Subprueba","N.º","Reactivo","Nota","Puntaje"], notes);
       return blocks;
+
+      function addPlot(title, file, plot, context) {
+        var canvas = plotCanvas(plot, title);
+        blocks.push({title:title, file:file, ratio:canvas.height / canvas.width,
+          image:canvas.toDataURL("image/png"), context:context});
+      }
     }
     function keepSubtestName(block, column, value) {
       return block.headers[0] === "Subprueba" && column === 0 &&
@@ -2515,13 +2766,16 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       return '<w:tbl><w:tblPr><w:tblW w:w="' + tableWidth + '" w:type="dxa"/><w:tblBorders>' + borders +
         '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + grid + "</w:tblGrid>" + rows + "</w:tbl>";
     }
-    function wordImage() {
+    function wordImage(block, id) {
+      var height = Math.round(5500000 * block.ratio);
+      var extent = ' cx="5500000" cy="' + height + '"/>';
+      var file = block.file + ".png";
       return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
-        '<wp:extent cx="5500000" cy="4277778"/><wp:docPr id="1" name="Gráfica de puntuaciones"/>' +
+        '<wp:extent' + extent + '<wp:docPr id="' + id + '" name="' + file + '"/>' +
         '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
-        '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="chart.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
-        '<pic:blipFill><a:blip r:embed="rIdChart"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
-        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="5500000" cy="4277778"/></a:xfrm>' +
+        '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="' + file + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="rIdImage' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext' + extent + '</a:xfrm>' +
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
         '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
     }
@@ -2532,12 +2786,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var word = office + "wordprocessingml/2006/main";
       var drawing = office + "drawingml/2006/";
       var mime = "application/vnd.openxmlformats-officedocument.";
-      var image = null;
+      var images = [];
       var body = wordParagraph(reportTitle, "Title") + blocks.map(function (block) {
         var heading = wordParagraph(block.title, "Heading1");
         if (block.image) {
-          image = atob(block.image.split(",")[1]);
-          return heading + wordImage();
+          images.push(block);
+          return heading + (block.context ? wordParagraph(block.context) : "") + wordImage(block, images.length);
         }
         return heading + (block.context ? wordParagraph(block.context) : "") + wordTable(block);
       }).join("");
@@ -2545,7 +2799,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       files["[Content_Types].xml"] = xml + '<Types xmlns="' + office + 'package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
-        (image ? '<Default Extension="png" ContentType="image/png"/>' : "") +
+        (images.length ? '<Default Extension="png" ContentType="image/png"/>' : "") +
         '<Override PartName="/word/document.xml" ContentType="' + mime + 'wordprocessingml.document.main+xml"/>' +
         '<Override PartName="/word/styles.xml" ContentType="' + mime + 'wordprocessingml.styles+xml"/></Types>';
       var rels = xml + '<Relationships xmlns="' + office + 'package/2006/relationships">';
@@ -2554,7 +2808,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       }
       files["_rels/.rels"] = rels + rel("rIdDocument", "officeDocument", "word/document.xml") + "</Relationships>";
       files["word/_rels/document.xml.rels"] = rels + rel("rIdStyles", "styles", "styles.xml") +
-        (image ? rel("rIdChart", "image", "media/chart.png") : "") + "</Relationships>";
+        images.map(function (block, index) {
+          return rel("rIdImage" + (index + 1), "image", "media/" + block.file + ".png");
+        }).join("") + "</Relationships>";
       files["word/document.xml"] = xml + '<w:document xmlns:w="' + word + '" xmlns:r="' + relationships +
         '" xmlns:wp="' + drawing + 'wordprocessingDrawing" xmlns:a="' + drawing + 'main" xmlns:pic="' + drawing + 'picture">' +
         "<w:body>" + body + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>' +
@@ -2570,11 +2826,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         style("Heading1", "heading 1", '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="25"/>') +
         style("Cell", "Celda", '<w:spacing w:before="24" w:after="24"/>', '<w:sz w:val="19"/>') +
         style("TableHead", "Encabezado de tabla", '<w:spacing w:before="24" w:after="24"/>', '<w:b/><w:sz w:val="19"/>') + "</w:styles>";
-      if (image) {
+      images.forEach(function (block) {
+        var image = atob(block.image.split(",")[1]);
         var bytes = new Uint8Array(image.length);
         for (var i = 0; i < image.length; i++) bytes[i] = image.charCodeAt(i);
-        files["word/media/chart.png"] = bytes;
-      }
+        files["word/media/" + block.file + ".png"] = bytes;
+      });
       return new Blob(zipStore(files), {type:mime + "wordprocessingml.document"});
     }
     function connectReportActions() {

@@ -263,6 +263,108 @@ else:
     assert.equal(await mark('#proto-summary').isVisible(), false);
     done(14, 'SE a los 9 años: PN 25 y PE actualizada, M en ambas vistas, persistencia, validación y retorno a PN 9');
 
+    const results = await browser.newPage({viewport:{width:1280, height:900}, locale:'es-MX'});
+    results.on('pageerror', error => errors.push(error.message));
+    results.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await results.emulateMedia({colorScheme:'light'});
+    await results.goto(page.url());
+    await results.selectOption('#ageSel', '11:8-11:11');
+    const profile = results.locator('#indexProfile');
+    assert.equal(await profile.isVisible(), false);
+    for (const [code, raw] of Object.entries({DC:30, SE:20, RD:16, CD:15, CL:50, VB:30, NL:17, MT:20, CM:22, BS:25})) {
+      await results.locator('#in-' + code).fill(String(raw));
+    }
+    const sw = results.locator('#swSection');
+    const checkPlot = async level => {
+      const comparison = await sw.evaluate(section => {
+        const table = Array.from(section.querySelectorAll('#swBody tr'), row => {
+          const [name, , , diff, , status] = Array.from(row.cells, cell => cell.textContent);
+          return {name, diff:Number(diff), status};
+        });
+        const plot = Array.from(section.querySelectorAll('.plot-row'), row => ({
+          name:row.querySelector('.plot-name strong').textContent,
+          diff:Number(row.querySelector('.plot-delta').textContent.replace('−', '-')),
+          status:{'▲ Fortaleza':'F', '▼ Debilidad':'D', '● Esperado':''}[row.querySelector('.plot-badge').textContent],
+          detail:row.querySelector('.plot-detail').textContent
+        }));
+        return {table, plot};
+      });
+      assert.equal(comparison.plot.length, 10);
+      assert.deepEqual(comparison.plot.map(row => row.diff), comparison.plot.map(row => row.diff).sort((a,b) => b-a));
+      for (const {detail, ...row} of comparison.plot) {
+        assert.deepEqual(row, comparison.table.find(tableRow => tableRow.name === row.name));
+        assert.ok(detail.startsWith(row.status ? 'Diferencia significativa (' + level + ')' : 'Dentro de lo esperado'));
+      }
+      return comparison.plot.map(row => row.status);
+    };
+    assert.equal(await sw.locator('.plot-mean').textContent(), 'Su promedio · 9.1');
+    const at05 = await checkPlot('.05');
+    const previousRow = await sw.locator('.plot-row').first().elementHandle();
+    await sw.locator('.result-segments').getByText('.15', {exact:true}).click();
+    assert.equal(await sw.locator('#swCritHead').textContent(), '0.15');
+    assert.equal(await previousRow.evaluate(row => row.isConnected), false);
+    assert.deepEqual(await checkPlot('.15'), at05);
+    assert.equal(await profile.locator('.plot-row').count(), 4);
+    assert.equal(await profile.locator('.plot-badge').count(), 0);
+    assert.doesNotMatch(await profile.textContent(), /significativa|Dentro de lo esperado/);
+    done(15, 'Media 9.1, 10 filas ordenadas y coherentes con B-5 en ambos niveles, 4 índices descriptivos');
+
+    await sw.locator('.result-segments').getByText('.05', {exact:true}).click();
+    await results.locator('#in-DC').fill('60');
+    const strength = sw.locator('.plot-row[data-code=DC]');
+    assert.equal(await strength.locator('.plot-badge').textContent(), '▲ Fortaleza');
+    assert.match(await strength.locator('.plot-detail small').textContent(), /^(Poco frecuente|Algo frecuente|Frecuente): [≤>]\d+% de los niños$/);
+
+    for (const [width, colorScheme, file] of [
+      [1280, 'light', 'sw-1280-light.png'],
+      [1280, 'dark', 'sw-1280-dark.png'],
+      [390, 'light', 'sw-390.png']
+    ]) {
+      await results.setViewportSize({width, height:900});
+      await results.emulateMedia({colorScheme});
+      const sizes = await results.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      assert.equal(sizes[0], sizes[1]);
+      await sw.screenshot({path:path.join(__dirname, file)});
+    }
+    await results.setViewportSize({width:1280, height:900});
+    await results.locator('.results-content').screenshot({path:path.join(__dirname, 'resultados-1280.png')});
+    const swDownloadEvent = results.waitForEvent('download');
+    await sw.locator('#swPng').click();
+    const swDownload = await swDownloadEvent;
+    const fullWordEvent = results.waitForEvent('download');
+    await results.locator('#export-word').click();
+    const fullWord = await fullWordEvent;
+    const imageCheck = spawnSync('python3', ['-c', `
+import pathlib
+import struct
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    sw = archive.read('word/media/sw.png')
+    assert sw == pathlib.Path(sys.argv[3]).read_bytes()
+    assert struct.unpack('>I', sw[16:20])[0] == 3600
+    assert archive.read('word/media/indices.png').startswith(b'\\x89PNG')
+    assert archive.read('word/media/chart.png').startswith(b'\\x89PNG')
+    body = archive.read('word/document.xml').decode()
+    assert body.index('name="sw.png"') < body.index('>Fortalezas y debilidades</w:t>')
+    rels = ET.fromstring(archive.read('word/_rels/document.xml.rels'))
+    targets = {rel.attrib['Id']: rel.attrib['Target'] for rel in rels}
+    root = ET.fromstring(body)
+    embed = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed'
+    assert [targets[el.attrib[embed]] for el in root.iter() if embed in el.attrib] == [
+        'media/sw.png', 'media/indices.png', 'media/chart.png'
+    ]
+    pathlib.Path(sys.argv[2]).write_bytes(sw)
+`, await fullWord.path(), path.join(__dirname, 'sw-docx.png'), await swDownload.path()], {encoding:'utf8'});
+    assert.equal(imageCheck.status, 0, imageCheck.error?.message || imageCheck.stderr);
+    await results.locator('#export-pdf').click();
+    await results.emulateMedia({media:'print'});
+    assert.equal(await results.locator('#report img').count(), 3);
+    await results.locator('#report img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    done(16, 'DC = 60 muestra Fortaleza con tasa base, cinco capturas y los PNG en Word y PDF');
+
     console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);
   } finally {

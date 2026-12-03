@@ -1,6 +1,8 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
@@ -188,7 +190,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert '17 · PN capturada' in [el.text for el in document.findall('.//w:t', ns)]
     for row in document.findall('.//w:tr', ns):
         cells = [''.join(cell.itertext()) for cell in row.findall('./w:tc', ns)]
-        if cells == ['Semejanzas', 'SE', '9', sys.argv[3]]:
+        if cells[:4] == ['SE', 'Semejanzas', '9', sys.argv[3]]:
             break
     else:
         raise AssertionError('No se encontró SE con la PN y PE esperadas')
@@ -211,9 +213,9 @@ else:
     await restored.emulateMedia({media:'print'});
     const report = restored.locator('#report');
     assert.equal(await report.isVisible(), true);
-    assert.match(await report.textContent(), /Ficha del niño.*Conversión de puntuaciones naturales a escalares.*Puntuaciones compuestas/);
+    assert.match(await report.textContent(), /Ficha del niño.*Índices compuestos.*Puntuaciones escalares/s);
     assert.equal(await report.getByRole('cell', {name, exact:true}).count(), 1);
-    assert.equal(await report.getByRole('cell', {name:'17 · PN capturada', exact:true}).count(), 1);
+    assert.equal(await report.locator('.scalar-box').getByText('17 · PN capturada', {exact:true}).count(), 1);
     assert.equal(await restored.locator('#workspace-header').isVisible(), false);
     assert.equal(await restored.locator('#protocol').isVisible(), false);
     assert.equal(await restored.locator('#results').isVisible(), false);
@@ -342,28 +344,133 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 with zipfile.ZipFile(sys.argv[1]) as archive:
+    screen = pathlib.Path(sys.argv[3]).read_bytes()
+    assert struct.unpack('>I', screen[16:20])[0] == 3600
     sw = archive.read('word/media/sw.png')
-    assert sw == pathlib.Path(sys.argv[3]).read_bytes()
-    assert struct.unpack('>I', sw[16:20])[0] == 3600
+    assert sw.startswith(b'\\x89PNG')
     assert archive.read('word/media/indices.png').startswith(b'\\x89PNG')
     assert archive.read('word/media/chart.png').startswith(b'\\x89PNG')
     body = archive.read('word/document.xml').decode()
-    assert body.index('name="sw.png"') < body.index('>Fortalezas y debilidades</w:t>')
+    assert body.index('name="sw.png"') < body.index('>Anexo: Tabla B-5</w:t>')
     rels = ET.fromstring(archive.read('word/_rels/document.xml.rels'))
     targets = {rel.attrib['Id']: rel.attrib['Target'] for rel in rels}
     root = ET.fromstring(body)
     embed = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed'
-    assert [targets[el.attrib[embed]] for el in root.iter() if embed in el.attrib] == [
+    assert [targets[el.attrib[embed]] for el in root.iter() if embed in el.attrib][-3:] == [
         'media/sw.png', 'media/indices.png', 'media/chart.png'
     ]
     pathlib.Path(sys.argv[2]).write_bytes(sw)
 `, await fullWord.path(), path.join(__dirname, 'sw-docx.png'), await swDownload.path()], {encoding:'utf8'});
     assert.equal(imageCheck.status, 0, imageCheck.error?.message || imageCheck.stderr);
     await results.locator('#export-pdf').click();
+    await results.locator('#print-tip').evaluate(dialog => dialog.close());
     await results.emulateMedia({media:'print'});
-    assert.equal(await results.locator('#report img').count(), 3);
-    await results.locator('#report img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
-    done(16, 'DC = 60 muestra Fortaleza con tasa base, cinco capturas y los PNG en Word y PDF');
+    const printed = results.locator('#report');
+    assert.equal(await printed.locator('.swbox .plot-row').count(), 10);
+    assert.equal(await printed.locator('.profile-box .plot-row').count(), 4);
+    assert.equal(await printed.locator('img').count(), 1);
+    await printed.locator('img').evaluate(image => image.decode());
+    done(16, 'DC = 60 muestra Fortaleza con tasa base, cinco capturas y las tres gráficas en ambas exportaciones');
+
+    const docxCheck = spawnSync('python3', ['-c', `
+import struct
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+w = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+wp = '{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}'
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    root = ET.fromstring(archive.read('word/document.xml'))
+    tables = root.findall('.//' + w + 'tbl')
+    assert len(tables) >= 4
+    for table in tables:
+        borders = table.find('./' + w + 'tblPr/' + w + 'tblBorders')
+        if borders is not None:
+            assert {border.tag.removeprefix(w) for border in borders} == {'bottom', 'insideH'}
+            assert all(border.get(w + 'sz') == '4' and border.get(w + 'color') == 'D3DCDE' for border in borders)
+        assert table.find('./' + w + 'tblGrid') is not None
+    cards = tables[1].findall('./' + w + 'tr')
+    assert len(cards) == 1
+    cells = cards[0].findall('./' + w + 'tc')
+    assert len(cells) == 5
+    assert cells[0].find('.//' + w + 't').text == 'CIT'
+    assert cells[0].find('.//' + w + 'shd').get(w + 'fill') == 'DCEFEF'
+    assert all(cell.find('.//' + w + 'shd') is None for cell in cells[1:])
+    titles = ['Ficha del niño', 'Índices compuestos', 'Puntuaciones escalares',
+              'Fortalezas y debilidades · subpruebas', 'Perfil de índices',
+              'Gráfica de puntuaciones compuestas', 'Anexo: Tabla B-5']
+    body_text = [element.text for element in root.iter(w + 't')]
+    assert [title for title in body_text if title in titles] == titles
+    count = 0
+    graphs = set()
+    for inline in root.iter(wp + 'inline'):
+        picture = inline.find(wp + 'docPr')
+        name = picture.get('name')
+        extent = inline.find(wp + 'extent')
+        png = archive.read('word/media/' + name)
+        assert png.startswith(b'\\x89PNG')
+        width, height = struct.unpack('>II', png[16:24])
+        cx, cy = int(extent.get('cx')), int(extent.get('cy'))
+        assert abs(cy - cx * height / width) <= 1
+        if name.startswith('escala-'):
+            assert cx == 1620000
+            count += 1
+        else:
+            assert cx == (12240 - 2 * 1134) * 635
+            assert width == 3000
+            graphs.add(name)
+            if name == 'sw.png':
+                assert 'Fortaleza' in picture.get('descr') and 'Su promedio' in picture.get('descr')
+    assert count >= 10
+    assert graphs == {'sw.png', 'indices.png', 'chart.png'}
+`, await fullWord.path()], {encoding:'utf8'});
+    assert.equal(docxCheck.status, 0, docxCheck.error?.message || docxCheck.stderr);
+
+    await results.emulateMedia({media:'print', colorScheme:'dark'});
+    const requiredTitles = (await printed.locator('section > h2').allTextContents())
+      .filter(title => !['Puntajes de proceso', 'Anexo: Respuestas registradas'].includes(title));
+    assert.deepEqual(requiredTitles, [
+      'Ficha del niño', 'Índices compuestos', 'Puntuaciones escalares',
+      'Fortalezas y debilidades · subpruebas', 'Perfil de índices',
+      'Gráfica de puntuaciones compuestas', 'Anexo: Tabla B-5'
+    ]);
+    assert.equal(await printed.locator('input,select,button').count(), 0);
+    assert.equal(await printed.locator('.total .tmain,.total .tile').count(), 5);
+    assert.equal(await printed.locator('.tmain').evaluate(card => getComputedStyle(card).backgroundColor), 'rgb(220, 239, 239)');
+    assert.equal(await printed.locator('.scalar-box .strip').count(), 15);
+    assert.equal(await printed.locator('.swbox .plot-row[data-code=DC] .plot-badge').textContent(), '▲ Fortaleza');
+    assert.equal(await printed.locator('.swbox .plot-mean').textContent(), 'Su promedio · 9.9');
+
+    const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'wisc-report-'));
+    const run = (command, args) => {
+      const result = spawnSync(command, args, {encoding:'utf8'});
+      assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
+      return result.stdout;
+    };
+    try {
+      const docxPath = path.join(temporary, 'word.docx');
+      const wordPdf = path.join(temporary, 'word.pdf');
+      const pdfPath = path.join(__dirname, 'report.pdf');
+      await fullWord.saveAs(docxPath);
+      run('soffice', ['-env:UserInstallation=' + pathToFileURL(path.join(temporary, 'lo')).href,
+        '--headless', '--convert-to', 'pdf', '--outdir', temporary, docxPath]);
+      const reportPdf = await results.pdf({path:pdfPath, preferCSSPageSize:true, printBackground:true});
+      assert.equal(reportPdf.subarray(0, 5).toString(), '%PDF-');
+      for (const [file, prefix] of [[wordPdf, 'word-p'], [pdfPath, 'pdf-p']]) {
+        const output = path.join(temporary, prefix);
+        run('pdftoppm', ['-r', '80', '-png', file, output]);
+        const pages = fs.readdirSync(temporary).filter(name => name.startsWith(prefix + '-') && name.endsWith('.png'));
+        assert.ok(pages.length > 0);
+        for (const name of pages) {
+          const page = Number(name.slice(prefix.length + 1, -4));
+          fs.copyFileSync(path.join(temporary, name), path.join(__dirname, prefix + page + '.png'));
+        }
+      }
+    } finally {
+      fs.rmSync(temporary, {recursive:true, force:true});
+    }
+    done(17, 'Tarjetas y escalas Word verificadas en XML, Resultados impreso en tema claro y páginas Word/PDF rasterizadas');
 
     console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);

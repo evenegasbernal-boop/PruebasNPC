@@ -716,7 +716,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       </div>
     </div>
     <div class="tmain">
-      <span class="lab">Escala total (CIT)</span>
+      <span class="lab">Escala total (<span id="citCode">CIT</span>)</span>
       <span class="big" id="tTotal">-</span>
       <span class="tsub" id="tSum">Suma de PE: -</span>
       <span class="tsub pct" id="tPct"></span>
@@ -1670,6 +1670,15 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     grid.appendChild(section);
   });
 
+  var INDEX_COLORS = {
+    ICV: "#2F6DB5",
+    IRP: "#7A4FB0",
+    IMT: "#C27A12",
+    IVP: "#C2457A",
+    CIT: "#1F3A44"
+  };
+  document.getElementById("citCode").style.color = INDEX_COLORS.CIT;
+
   var CORE_TOTAL = 10;
   var idxRow = document.getElementById("idxRow");
   GROUPS.forEach(function (g) {
@@ -1679,6 +1688,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     tile.innerHTML =
       "<span class='tc'>" + g.id + "</span><span class='tn'>" + g.name + "</span>" +
       "<span class='tv empty'>-</span><span class='ts'></span><span class='tci'></span><strong class='result-class'></strong><span class='tk'>0 de " + g.core.length + " pruebas</span>";
+    tile.querySelector(".tc").style.color = INDEX_COLORS[g.id];
     idxRow.appendChild(tile);
   });
   var sums = {};
@@ -2215,13 +2225,13 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 
   /*CHART_START*/
   var CLS = [
-    { name: "Muy superior", rng: "≥130", bar: "#4B3F8A", band: "#DCE0EE", lo: 130, hi: 165, min: 130 },
-    { name: "Superior", rng: "120–129", bar: "#3B5FB5", band: "#DDE5F5", lo: 120, hi: 130, min: 120 },
-    { name: "Medio-alto", rng: "110–119", bar: "#2DAE8A", band: "#DCF0E8", lo: 110, hi: 120, min: 110 },
-    { name: "Medio", rng: "90–109", bar: "#7DB77C", band: "#E6F0E6", lo: 90, hi: 110, min: 90 },
-    { name: "Medio-bajo", rng: "80–89", bar: "#EBAE49", band: "#F8F0DA", lo: 80, hi: 90, min: 80 },
-    { name: "Inferior", rng: "70–79", bar: "#E07B2A", band: "#F9E4D3", lo: 70, hi: 80, min: 70 },
-    { name: "Muy bajo", rng: "≤69", bar: "#DC5040", band: "#FBE0DE", lo: 40, hi: 70, min: 0 }
+    { name: "Muy superior", rng: "≥130", band: "#DCE0EE", lo: 130, hi: 165, min: 130 },
+    { name: "Superior", rng: "120–129", band: "#DDE5F5", lo: 120, hi: 130, min: 120 },
+    { name: "Medio-alto", rng: "110–119", band: "#DCF0E8", lo: 110, hi: 120, min: 110 },
+    { name: "Medio", rng: "90–109", band: "#E6F0E6", lo: 90, hi: 110, min: 90 },
+    { name: "Medio-bajo", rng: "80–89", band: "#F8F0DA", lo: 80, hi: 90, min: 80 },
+    { name: "Inferior", rng: "70–79", band: "#F9E4D3", lo: 70, hi: 80, min: 70 },
+    { name: "Muy bajo", rng: "≤69", band: "#FBE0DE", lo: 40, hi: 70, min: 0 }
   ];
   var CH_ITEMS = [
     ["ICV", "Comprensión", "Verbal"],
@@ -2288,7 +2298,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       var label = c.name + " " + c.rng;
       var w = 36 + ctx.measureText(label).width + 34;
       if (lx + w > W - 48) { lx = 48; ly += report ? 48 : 44; }
-      ctx.fillStyle = c.bar; ctx.beginPath(); ctx.arc(lx + 11, ly - 9, 11, 0, Math.PI * 2); ctx.fill();
+      rr(ctx, lx, ly - 20, 22, 22, 4);
+      ctx.fillStyle = c.band; ctx.fill();
+      ctx.strokeStyle = "#c9d1d3"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = "#2b2f33"; ctx.fillText(label, lx + 36, ly);
       lx += w;
     });
@@ -2308,8 +2320,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 
     var sw = (R - L) / CH_ITEMS.length, bw = Math.min(sw * 0.62, 230);
     CH_ITEMS.forEach(function (it, i) {
-      var cx = L + sw * (i + 0.5), d = comp[it[0]];
-      ctx.textAlign = "center"; ctx.fillStyle = "#1c1f22"; ctx.font = font("700", 42, FB);
+      var cx = L + sw * (i + 0.5), d = comp[it[0]], color = INDEX_COLORS[it[0]];
+      ctx.textAlign = "center"; ctx.fillStyle = color; ctx.font = font("700", 42, FB);
       ctx.fillText(it[0], cx, B + 62);
       ctx.fillStyle = report ? "#566a70" : "#8d9297"; ctx.font = font("400", 29, FB);
       ctx.fillText(it[1], cx, B + 104);
@@ -2324,7 +2336,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         return;
       }
       var top = Y(d.v);
-      ctx.fillStyle = clsOf(d.v).bar; rrTop(ctx, cx - bw / 2, top, bw, B - top, 14); ctx.fill();
+      ctx.fillStyle = color; rrTop(ctx, cx - bw / 2, top, bw, B - top, 14); ctx.fill();
       var labTop = top;
       if (showCI && d.ci) {
         var yh = Y(Math.min(d.ci[1], YMAX)), yl = Y(Math.max(d.ci[0], YMIN));

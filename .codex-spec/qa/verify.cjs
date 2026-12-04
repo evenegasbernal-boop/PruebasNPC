@@ -477,6 +477,60 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     }
     done(17, 'Tarjetas y escalas Word verificadas en XML, Resultados impreso en tema claro y páginas Word/PDF rasterizadas');
 
+    await results.emulateMedia({media:'screen', colorScheme:'light'});
+    await results.locator('#chCI').uncheck();
+    const expectedColors = {
+      ICV: [47, 109, 181],
+      IRP: [122, 79, 176],
+      IMT: [194, 122, 18],
+      IVP: [194, 69, 122],
+      CIT: [31, 58, 68]
+    };
+    const readWordChart = spawnSync('python3', ['-c', `
+import base64
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    print(base64.b64encode(archive.read('word/media/chart.png')).decode('ascii'))
+`, await fullWord.path()], {encoding:'utf8'});
+    assert.equal(readWordChart.status, 0, readWordChart.error?.message || readWordChart.stderr);
+    const colors = await results.locator('#chart').evaluate(async (canvas, {codes, png, blue}) => {
+      const ctx = canvas.getContext('2d');
+      const plot = {left:380, right:canvas.width - 48, top:290, bottom:1190, min:40, max:165};
+      const barWidth = (plot.right - plot.left) / codes.length;
+      const bars = codes.map((code, index) => {
+        const score = Number(document.querySelector(code === 'CIT' ? '#tTotal' : '#tile-' + code + ' .tv').textContent);
+        const height = (score - plot.min) / (plot.max - plot.min) * (plot.bottom - plot.top);
+        const x = Math.floor(plot.left + (index + 0.5) * barWidth);
+        const y = Math.floor(plot.bottom - height / 2);
+        return Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+      });
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + png;
+      await image.decode();
+      const wordCanvas = document.createElement('canvas');
+      wordCanvas.width = image.naturalWidth;
+      wordCanvas.height = image.naturalHeight;
+      const wordCtx = wordCanvas.getContext('2d');
+      wordCtx.drawImage(image, 0, 0);
+      const pixels = wordCtx.getImageData(0, 0, wordCanvas.width, wordCanvas.height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (blue.every((channel, offset) => Math.abs(pixels[i + offset] - channel) <= 6)) {
+          return {bars, wordHasBlue:true};
+        }
+      }
+      return {bars, wordHasBlue:false};
+    }, {codes:Object.keys(expectedColors), png:readWordChart.stdout.trim(), blue:expectedColors.ICV});
+    Object.entries(expectedColors).forEach(([code, expected], index) => {
+      const actual = colors.bars[index];
+      assert.ok(expected.every((channel, offset) => Math.abs(actual[offset] - channel) <= 6),
+        `${code}: se esperaba RGB ${expected} y se leyó ${actual}`);
+    });
+    assert.equal(new Set(colors.bars.map(rgb => rgb.join(','))).size, 5);
+    assert.ok(colors.wordHasBlue, 'El PNG de la gráfica en Word debe contener el azul de ICV');
+    done(18, 'Cinco colores distintos en el canvas y azul de ICV en el PNG de Word');
+
     console.log('Errores de consola:', errors.length, ...errors);
     assert.deepEqual(errors, []);
   } finally {

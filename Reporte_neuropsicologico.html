@@ -101,7 +101,7 @@
             <span class="ir">Comenzar <span aria-hidden="true">→</span></span>
           </button>
         </div>
-        <p class="pie">La edad cronológica se calcula sola en años y meses. Puedes cambiar de población en cualquier momento desde la barra superior.</p>
+        <p class="pie">La edad cronológica se calcula sola: en años y meses para menores de 18 años, y en años cumplidos a partir de los 18. Puedes cambiar de población en cualquier momento desde la barra superior.</p>
       </div>
     </div>
   </section>
@@ -185,7 +185,12 @@
       if (meses < 0) return "";
       const anios = Math.floor(meses / 12);
       meses %= 12;
-      return `${anios} ${anios === 1 ? "año" : "años"} ${meses} ${meses === 1 ? "mes" : "meses"}`;
+      const textoAnios = `${anios} ${anios === 1 ? "año" : "años"}`;
+      const textoMeses = `${meses} ${meses === 1 ? "mes" : "meses"}`;
+      // Menores de 18 años: años y meses. Desde los 18: solo años cumplidos.
+      if (anios >= 18) return textoAnios;
+      if (anios === 0) return textoMeses;
+      return `${textoAnios} ${textoMeses}`;
     }
   </script>
 
@@ -4185,7 +4190,7 @@
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre Completo</label><input type="text" class="form-control" name="pacienteNombre" placeholder="Apellido Paterno Apellido Materno, Nombre(s)" value=""></div>
             <div class="col-md-3"><label class="form-label">Fecha de Nacimiento</label><input type="text" class="form-control campo-fecha" name="pacienteFechaNac" placeholder="Selecciona la fecha" value=""></div>
-            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses" value=""></div>
+            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años" value=""></div>
             <div class="col-md-3"><label class="form-label">Género</label>
               <select class="form-select" name="pacienteGenero"><option value="" selected>Sin especificar</option><option value="Femenino">Femenino</option><option value="Masculino">Masculino</option></select></div>
             <div class="col-md-3"><label class="form-label">Estado Civil</label>

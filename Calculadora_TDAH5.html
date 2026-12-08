@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculadora · Escala TDAH-5</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
 <style>
   :root{
     --ink:#1c2a33; --paper:#fbfaf7; --panel:#ffffff; --line:#d8dee2; --line-soft:#e9edf0;
@@ -33,7 +36,7 @@
   .items th.opt{width:78px;font-size:9.5px;line-height:1.2;}
   .items td.opt{padding:0;width:78px;}
   .items td.opt label{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 0;cursor:pointer;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#7a8890;}
-  .items td.opt:hover{background:#f4f6f5;}
+
   .items td.opt.on{background:var(--accent-soft);}
   .items td.opt.on label{color:var(--accent);font-weight:700;}
   .items td.opt.on.hi{background:var(--amber-soft);}
@@ -43,12 +46,8 @@
   .table-wrap{overflow-x:auto;}
   .toolbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
   button{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--accent);background:var(--panel);color:var(--accent);padding:7px 14px;border-radius:3px;cursor:pointer;}
-  button.primary{background:var(--accent);color:#fff;}
-  button.amber{border-color:var(--amber);color:var(--amber);}
-  button.amber.primary{background:var(--amber);color:#fff;}
   button.small{font-size:10px;padding:4px 9px;}
-  button:hover{opacity:.85;}
-  button:disabled{opacity:.5;cursor:wait;}
+
   .save-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#7a8890;margin-right:auto;}
   .save-status b{color:var(--accent);font-weight:600;}
   .note{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#8a969c;font-style:italic;margin-top:6px;}
@@ -60,7 +59,6 @@
   .norm-bar select{font-size:12px;padding:3px 4px;border:1px solid var(--line);border-radius:2px;}
   .norm-bar label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#7a8890;margin-bottom:3px;}
   .norm-info{color:#5b6b73;}
-  .norm-info b{color:var(--ink);}
   .warn{color:var(--danger);font-style:italic;}
   .summary td,.summary th{padding:7px 9px;}
   .summary td.direct{background:var(--accent-soft);font-weight:700;color:var(--accent);font-size:14px;}
@@ -84,9 +82,10 @@
   .chip .v{display:block;font-size:19px;font-weight:700;margin-top:2px;}
   .chip.met{background:var(--danger-soft);color:var(--danger);}
   .chip.met .l{color:var(--danger);}
-  .cfg-grid{display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:10px 16px;align-items:end;margin:12px 0 4px;padding:10px 12px;background:#f4f6f5;border-radius:4px;}
+  .cfg-grid{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px 16px;align-items:end;margin:12px 0 4px;padding:10px 12px;background:#f4f6f5;border-radius:4px;}
   .cfg-grid input,.cfg-grid select{width:100%;border:1px solid var(--line);border-radius:2px;padding:4px 6px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;background:#fff;}
-  .cfg-grid .remember{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;display:flex;gap:5px;align-items:center;white-space:nowrap;}
+  .cfg-grid .remember{grid-column:1/-1;font-size:11px;text-transform:none;letter-spacing:0;color:#5b6b73;display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;}
+  .cfg-grid .remember input{width:auto;margin:0;}
   textarea.analysis{width:100%;min-height:160px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-family:inherit;font-size:13.5px;line-height:1.5;color:var(--ink);background:#fff;resize:vertical;}
   .ai-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .ai-status.err{color:var(--danger);}
@@ -110,6 +109,163 @@
     .cfg-grid{grid-template-columns:1fr;}
     .items th.opt,.items td.opt{width:52px;}
   }
+.flatpickr-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 302px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.arrowTop { transform-origin: top left; }
+.flatpickr-calendar.arrowBottom { transform-origin: bottom left; }
+.flatpickr-calendar.open.fp-puntero {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1) both;
+}
+.flatpickr-calendar.fp-cerrando {
+  display: block;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 99999;
+  animation: fp-cerrar 150ms cubic-bezier(.23,1,.32,1) both;
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fp-cerrar {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96); }
+}
+.flatpickr-calendar select:focus-visible, .fp-pie button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.fecha-aviso { color: var(--danger); font-size: 12px; }
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: var(--accent); fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: var(--accent);
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: var(--accent); font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: var(--accent); color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: var(--accent); }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 120ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open.fp-puntero { animation-name: fp-aparecer; }
+  .flatpickr-calendar.fp-cerrando { animation-name: fp-desaparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-desaparecer { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fp-aparecer { from { opacity: 0; } to { opacity: 1; } }
+[hidden]{display:none!important}
+:where(button,input,select,textarea):focus-visible,.field-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.action{display:inline-flex;align-items:center;gap:.45em;background:var(--action);border-color:var(--action);color:white}
+button.action-delete{color:#ad3024;border-color:#ad3024;background:white}
+button svg{width:1.2em;height:1.2em;flex:none}
+button{transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:default}
+@media (hover:hover) and (pointer:fine){
+  button:not(:disabled):hover{filter:brightness(1.12)}
+  .items td.opt:not(.on):hover{background:#f4f6f5}
+}
+[data-teclado] button,[data-teclado] .flatpickr-day{transition:none!important;transform:none!important}
+#formVersion{max-width:100%}
+.norm-bar>div:first-child{max-width:100%}
+#formVersion.destacado{background:var(--accent-soft)}
+.aviso-caso{padding:8px 12px;margin:8px 0;background:var(--accent-soft);border-radius:6px}
+.aviso-caso button{margin-left:6px}
+#copiasDialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:rgba(255,255,255,.97);backdrop-filter:blur(16px);box-shadow:0 12px 34px #0003;padding:20px}
+#copiasDialog::backdrop{background:#1c2a3355}
+#copiasDialog[open].puntero{animation:fp-abrir 200ms cubic-bezier(.23,1,.32,1) both}
+#copiasDialog td:last-child button{margin:2px}
+#zonaSoltar{position:fixed;inset:16px;border:3px dashed var(--accent);background:#fffffff2;color:var(--ink);border-radius:14px;display:grid;place-items:center;z-index:100000;pointer-events:none;font-size:20px}
+.no-aplicada .formulario-contenido{opacity:.55}
+.filtros-aplicacion{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.analisis-impreso{display:none}
+@media (prefers-reduced-motion:reduce){
+  button{transition:none}
+  button:active{transform:none}
+  #copiasDialog[open].puntero{animation-name:fp-aparecer}
+}
+@media print{
+  .flatpickr-calendar,.no-aplicada{display:none!important}
+  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  .analisis-impreso:not(:empty){display:block;white-space:pre-wrap}
+  #analisis{display:none}
+}
 </style>
 </head>
 <body>
@@ -119,15 +275,30 @@
   <div class="subtitle">DuPaul, Power, Anastopoulos y Reid (2016) · Versiones hogar y escuela · Síntomas, deterioro y puntos de corte clínicos</div>
 
   <div class="toolbar">
-    <span class="save-status" id="saveStatus">Autoguardado activo</span>
-    <button onclick="downloadProgress()">Descargar avance (.json)</button>
-    <button onclick="document.getElementById('loadFile').click()">Cargar avance</button>
-    <input type="file" id="loadFile" accept=".json,application/json" style="display:none" data-nosave onchange="loadProgressFile(this)">
-    <button onclick="downloadTablesCsv()">Descargar tablas (.csv)</button>
-    <button onclick="exportDocx()" id="btnDocx">Exportar a Word / Docs (.docx)</button>
-    <button onclick="window.print()">Imprimir</button>
-    <button class="primary" onclick="clearAll()">Limpiar todo</button>
+    <span class="save-status" id="saveStatus" role="status">Autoguardado activo</span>
+    <button id="btnGuardar">Guardar</button>
+    <button id="btnCopias">Copias de seguridad</button>
+    <button id="btnDescargar">Descargar avance (.json)</button>
+    <button id="btnCargar">Cargar avance o ficha</button>
+    <input type="file" id="loadFile" accept=".json,application/json" hidden data-nosave>
+    <button id="btnCsv">Descargar tablas (.csv)</button>
+    <button id="btnDocx">Exportar a Word</button>
+    <button id="btnPrint">Imprimir</button>
+    <button id="btnLimpiar">Limpiar todo</button>
   </div>
+
+  <div id="caseStatus" class="no-print" role="status"></div>
+  <div id="fechaEstado" class="no-print" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+  <div id="avisoRecuperado" class="aviso-caso no-print" hidden><span role="status"></span><button id="btnDescartar">Descartar</button></div>
+  <div id="avisoFicha" class="aviso-caso no-print" hidden><span role="status"></span><button id="btnUsarFicha">Usar datos</button><button id="btnIgnorarFicha">Ignorar</button><button id="btnDeshacerFicha" hidden>Deshacer</button></div>
+  <div id="zonaSoltar" class="no-print" hidden>Suelta la ficha o el avance aquí</div>
+  <dialog id="copiasDialog" class="no-print" aria-labelledby="copiasTitulo">
+    <h2 id="copiasTitulo">Copias de seguridad</h2>
+    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody id="copiasLista"></tbody></table></div>
+    <p id="copiasEstado" role="status"></p>
+    <input type="file" id="loadPackage" accept=".json,application/json" hidden data-nosave>
+    <div class="btn-row"><button id="btnTodas">Descargar todas</button><button id="btnImportarCopias">Importar paquete</button><button id="btnCerrarCopias">Cerrar</button></div>
+  </dialog>
 
   <section>
     <h2>Datos del paciente</h2>
@@ -137,21 +308,22 @@
       <div><label>Expediente</label><input class="field-input" type="text" id="p-expediente"></div>
       <div><label>Examinador(a)</label><input class="field-input" type="text" id="p-examinador"></div>
       <div><label>Sexo</label><select id="p-sexo"><option value=""></option><option value="m">Niño (masculino)</option><option value="f">Niña (femenino)</option></select></div>
-      <div><label>Edad (años)</label><input class="field-input" type="number" min="5" max="17" id="p-edad"></div>
+      <div><label for="p-edad">Edad (años)</label><input class="field-input" type="number" min="5" max="17" id="p-edad"></div>
       <div><label>Grado escolar</label><input class="field-input" type="text" id="p-grado"></div>
-      <div><label>Fecha de aplicación</label><input class="field-input" type="date" id="p-fecha"></div>
+      <div><label for="p-nac">Fecha de nacimiento</label><input class="field-input" type="date" id="p-nac"><div id="p-nac-aviso" class="fecha-aviso no-print" role="status"></div></div>
+      <div><label for="p-fecha">Fecha de aplicación</label><input class="field-input" type="date" id="p-fecha"><div id="p-fecha-aviso" class="fecha-aviso no-print" role="status"></div></div>
       <div><label>País de origen</label><input class="field-input" type="text" id="p-pais"></div>
     </div>
     <div class="norm-bar">
       <div>
-        <label>Versión de los formularios</label>
+        <label for="formVersion">Versión de los formularios</label>
         <select id="formVersion">
           <option value="auto" selected>Automática según edad</option>
           <option value="child">Niños (5–10 años)</option>
           <option value="adol">Adolescentes (11–17 años)</option>
         </select>
       </div>
-      <div class="norm-info" id="normInfo"></div>
+      <div class="norm-info" id="normInfo" role="status"></div>
     </div>
   </section>
 
@@ -173,21 +345,23 @@
       <label style="display:flex;gap:5px;align-items:center;text-transform:none;font-size:12px;color:#3a4a52;letter-spacing:0"><input type="checkbox" id="pasteData" data-nosave checked> Llenar también nombre, grado, informante y fecha</label>
       <label style="display:flex;gap:5px;align-items:center;text-transform:none;font-size:12px;color:#3a4a52;letter-spacing:0"><input type="checkbox" id="pasteMerge" data-nosave checked> Si ya hay respuestas (otra maestra), combinar y dejar la calificación más alta</label>
       <div style="margin-left:auto" class="btn-row">
-        <button class="small" onclick="pasteFromClipboard()">Pegar del portapapeles</button>
-        <button class="small primary" onclick="applyPastedRow()">Colocar respuestas</button>
+        <button class="small" id="btnPegar">Pegar del portapapeles</button>
+        <button class="small" id="btnColocar">Colocar respuestas</button>
       </div>
     </div>
     <div class="imp-preview" id="pastePreview"></div>
   </section>
 
+  <div class="filtros-aplicacion no-print"><label><input type="checkbox" id="todos-aplicados" aria-label="Ambos formularios aplicados" data-nosave checked> Ambos formularios aplicados</label></div>
   <div id="informants"></div>
+  <p id="noAplicadas" class="note" hidden></p>
 
   <section>
     <h2>Resumen de puntuaciones de síntomas</h2>
     <div class="table-wrap"><table class="summary" id="sumTable"></table></div>
     <div class="note">Percentiles según las hojas de valoración de síntomas por sexo y edad (5–7, 8–10, 11–13, 14–17). Si la puntuación cae entre dos filas se toma el percentil inferior; si coincide con varias filas, el más alto. Clasificación orientativa: rango típico &lt;P80 · elevado (en riesgo) P80–P92 · clínicamente significativo ≥P93. Síntomas presentes = ítems calificados 2 (a menudo) o 3 (muy a menudo).</div>
     <canvas class="chart" id="symCanvas" width="900" height="420"></canvas>
-    <div class="btn-row no-print"><button class="small" onclick="exportChart('sym')">Descargar gráfica (.png)</button></div>
+    <div class="btn-row no-print"><button class="small" id="btnSym">Descargar gráfica (.png)</button></div>
   </section>
 
   <section>
@@ -195,7 +369,7 @@
     <div class="table-wrap"><table class="summary" id="impTable"></table></div>
     <div class="note">Cada dominio se califica de 0 (ningún problema) a 3 (problema grave), una vez para los síntomas de inatención y otra para los de hiperactividad-impulsividad. Una calificación de 2 o 3 indica deterioro clínicamente relevante. El manual ofrece una sola hoja de deterioro por sexo y contexto; se aplica a ambas calificaciones.</div>
     <canvas class="chart" id="impCanvas" width="900" height="400"></canvas>
-    <div class="btn-row no-print"><button class="small" onclick="exportChart('imp')">Descargar gráfica (.png)</button></div>
+    <div class="btn-row no-print"><button class="small" id="btnImp">Descargar gráfica (.png)</button></div>
   </section>
 
   <section>
@@ -231,12 +405,13 @@
       </div>
       <label class="remember"><input type="checkbox" id="aiRemember" data-nosave> Recordar clave en este navegador</label>
     </div>
-    <div class="note no-print">La clave se usa solo desde su navegador y nunca se guarda en el archivo de avance ni en el .docx. A la IA se envían edad, sexo, grado, puntuaciones, percentiles, deterioro y resultados de los puntos de corte; no se envían nombre, apellidos ni expediente.</div>
+    <div class="note no-print">La clave se usa solo desde su navegador y nunca se guarda en el archivo de avance, en las copias de seguridad ni en el .docx. A la IA se envían edad, sexo, grado, puntuaciones, percentiles, deterioro y resultados de los puntos de corte; no se envían nombre, apellidos ni expediente.</div>
     <div class="btn-row no-print" style="margin-top:10px;">
-      <button class="amber primary" id="btnAI" onclick="analyzeWithAI()">Analizar con Gemini</button>
+      <button id="btnAI"><span>Analizar con Gemini</span></button>
     </div>
     <div class="ai-status no-print" id="aiStatus"></div>
     <textarea class="analysis" id="analisis" placeholder="Interpretación de los resultados. Puede escribirla o generarla con la IA y editarla; se guarda con el avance y se incluye en el .docx."></textarea>
+    <div id="analisisImpreso" class="analisis-impreso"></div>
   </section>
 
 </div>
@@ -374,6 +549,260 @@ function radioVal(name){
   const el = document.querySelector(`input[type=radio][name="${name}"]:checked`);
   return el ? parseInt(el.value, 10) : null;
 }
+function nombreArchivo(paciente, prueba, documento, fecha, ext) {
+  const limpiar = valor => valor.normalize("NFD").replace(/\p{M}/gu, "").trim()
+    .replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  const nombre = limpiar(paciente || "").slice(0, 60).replace(/_$/, "") || "Sin_nombre";
+  return `${nombre}_${limpiar(prueba)}_${limpiar(documento)}_${fecha}.${ext}`;
+}
+
+function fechaLocal(fecha = new Date()) {
+  return String(fecha.getFullYear()).padStart(4, "0") + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    String(fecha.getDate()).padStart(2, "0");
+}
+const mesesFecha = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+
+function leerFecha(texto) {
+  const limpio = texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) return validDate(limpio) ? limpio : null;
+  const corta = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpio);
+  const larga = /^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/.exec(limpio);
+  if (!corta && !larga) return null;
+  const [, dia, mes, anio] = corta || larga;
+  const numeroMes = corta ? mes : String(mesesFecha.indexOf(mes) + 1);
+  const iso = anio + "-" + numeroMes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+  return validDate(iso) ? iso : null;
+}
+
+function avisarFecha(campo, aviso = "") {
+  const visible = campo._flatpickr?.altInput || campo;
+  if (aviso) visible.setAttribute("aria-invalid", "true");
+  else visible.removeAttribute("aria-invalid");
+  document.getElementById(campo.id + "-aviso").textContent = aviso;
+}
+
+function prepararCalendario(campo, fp, usaPuntero) {
+  const visible = fp.altInput;
+  const calendario = fp.calendarContainer;
+  visible.id = campo.id + "-visible";
+  campo.previousElementSibling.htmlFor = visible.id;
+  visible.setAttribute("data-nosave", "");
+  visible.setAttribute("aria-describedby", campo.id + "-aviso");
+  visible.autocomplete = "off";
+  calendario.classList.add("no-print");
+
+  const anioNativo = fp.yearElements[0].parentNode;
+  const anio = document.createElement("select");
+  anio.className = "flatpickr-monthDropdown-months selector-anio";
+  anio.setAttribute("aria-label", "Año");
+  for (let y = new Date().getFullYear() + 1; y >= 1920; y--) anio.add(new Option(y, y));
+  anioNativo.hidden = true;
+  anioNativo.after(anio);
+  anio.addEventListener("change", () => fp.changeYear(Number(anio.value)));
+
+  function sincronizar() {
+    if (!Array.from(anio.options).some(opcion => Number(opcion.value) === fp.currentYear)) {
+      anio.add(new Option(fp.currentYear, fp.currentYear));
+    }
+    anio.value = String(fp.currentYear);
+    calendario.querySelector("select:not(.selector-anio)")?.setAttribute("aria-label", "Mes");
+  }
+  for (const evento of ["onOpen", "onChange", "onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(sincronizar);
+  }
+  sincronizar();
+
+  let cierre;
+  let porTeclado = false;
+  const cerrar = fp.close.bind(fp);
+  fp.close = () => {
+    const animar = fp.isOpen && !porTeclado && usaPuntero();
+    if (animar) {
+      calendario.classList.remove("fp-puntero");
+      calendario.classList.add("fp-cerrando");
+      calendario.inert = true;
+      cierre = setTimeout(() => calendario.classList.remove("fp-cerrando"), 150);
+    }
+    cerrar();
+  };
+  fp.config.onOpen.push(() => {
+    clearTimeout(cierre);
+    calendario.inert = false;
+    calendario.classList.remove("fp-cerrando");
+    porTeclado = !usaPuntero();
+    calendario.classList.toggle("fp-puntero", !porTeclado);
+    requestAnimationFrame(() => {
+      if (!fp.isOpen) return;
+      const campoRect = visible.getBoundingClientRect(), calRect = calendario.getBoundingClientRect();
+      const x = Math.max(0, Math.min(calendario.offsetWidth, campoRect.left - calRect.left));
+      calendario.style.transformOrigin = x + 'px ' + (calendario.classList.contains('arrowBottom') ? 'bottom' : 'top');
+    });
+  });
+  for (const evento of ["onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(() => calendario.classList.remove("fp-puntero"));
+  }
+
+  const setDate = fp.setDate.bind(fp);
+  function confirmarFecha() {
+    const texto = visible.value;
+    const mostrada = fp.selectedDates.length ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : "";
+    if (texto === mostrada) {
+      avisarFecha(campo);
+      return;
+    }
+    if (!texto.trim()) {
+      fp.clear(true);
+      return;
+    }
+    const iso = leerFecha(texto);
+    if (!iso || (campo.id === "p-nac" && iso > fechaLocal())) {
+      avisarFecha(campo, iso ? "La fecha de nacimiento no puede ser futura." :
+        "Escribe una fecha válida, por ejemplo 14/03/2019.");
+      return;
+    }
+    setDate(iso, true, "Y-m-d");
+  }
+
+  // Flatpickr también intenta confirmar el texto al pulsar fuera del calendario.
+  fp.setDate = (valor, cambio, formato) => {
+    if (formato === fp.config.altFormat && valor === visible.value) confirmarFecha();
+    else setDate(valor, cambio, formato);
+  };
+  visible.addEventListener("blur", evento => {
+    evento.stopImmediatePropagation();
+    if (!calendario.contains(evento.relatedTarget)) confirmarFecha();
+  }, true);
+  function teclado(evento) {
+    porTeclado = true;
+    calendario.classList.remove("fp-puntero");
+    if (evento.key === "Escape" && fp.isOpen) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      visible.focus();
+      fp.close();
+    } else if (evento.key === "Enter" && evento.target === visible && !evento.isComposing) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      confirmarFecha();
+      if (fp.isOpen) fp.close();
+    } else if (evento.key === "ArrowDown" && evento.target === visible) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      if (!fp.isOpen) fp.open();
+      const dia = calendario.querySelector(".flatpickr-day.selected, .flatpickr-day.today:not(.flatpickr-disabled)") ||
+        calendario.querySelector(".flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay)");
+      dia?.focus();
+    } else if (evento.target.matches("select, .fp-pie button")) {
+      evento.stopImmediatePropagation();
+    }
+  }
+  visible.addEventListener("keydown", teclado, true);
+  calendario.addEventListener("keydown", teclado, true);
+  for (const elemento of [visible, calendario]) {
+    elemento.addEventListener("pointerdown", () => { porTeclado = false; });
+  }
+
+  const pie = document.createElement("div");
+  pie.className = "fp-pie";
+  pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+  pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); visible.focus(); fp.close(); };
+  pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); visible.focus(); fp.close(); };
+  calendario.appendChild(pie);
+}
+
+function iniciarFechas() {
+  let puntero = false;
+  document.addEventListener("pointerdown", () => { puntero = true; }, true);
+  document.addEventListener("keydown", () => { puntero = false; }, true);
+  for (const id of ["p-nac", "p-fecha", "home-fecha", "school-fecha"]) {
+    const campo = document.getElementById(id);
+    const nacimiento = id === "p-nac";
+    if (!window.flatpickr?.l10ns?.es) {
+      campo.setAttribute("aria-describedby", id + "-aviso");
+      if (nacimiento) {
+        campo.max = fechaLocal();
+        campo.addEventListener("change", () => {
+          if (campo.value > fechaLocal()) {
+            campo.value = "";
+            avisarFecha(campo, "La fecha de nacimiento no puede ser futura.");
+          } else avisarFecha(campo);
+        });
+      }
+      continue;
+    }
+    flatpickr(campo, {
+      locale:{...flatpickr.l10ns.es, firstDayOfWeek:1, monthAriaLabel:"Mes"},
+      monthSelectorType:"dropdown", disableMobile:true, allowInput:true, animate:false,
+      dateFormat:"Y-m-d", altInput:true, altInputClass:"field-input", altFormat:"fecha-larga",
+      formatDate:(fecha, formato) => formato === "fecha-larga"
+        ? fecha.getDate() + " de " + mesesFecha[fecha.getMonth()] + " de " + String(fecha.getFullYear()).padStart(4, "0")
+        : formato === "Y-m-d" ? fechaLocal(fecha) : flatpickr.formatDate(fecha, formato),
+      parseDate:(valor, formato) => {
+        if (formato !== "Y-m-d" && formato !== "fecha-larga") return flatpickr.parseDate(valor, formato);
+        const iso = leerFecha(valor);
+        return iso ? new Date(iso + "T00:00:00") : undefined;
+      },
+      maxDate:nacimiento ? "today" : undefined,
+      onReady:(_sel, _str, fp) => prepararCalendario(campo, fp, () => puntero),
+      onChange:(_sel, _str, fp) => {
+        avisarFecha(campo);
+        $('fechaEstado').textContent = fp.altInput.value
+          ? campo.previousElementSibling.textContent + ': ' + fp.altInput.value : 'Fecha borrada';
+      }
+    });
+  }
+}
+
+function guardarValor(campo, valor) {
+  if (!campo) return;
+  if (campo._flatpickr) {
+    if (valor) campo._flatpickr.setDate(valor, false);
+    else campo._flatpickr.clear(false);
+    avisarFecha(campo);
+  } else campo.value = valor;
+}
+
+
+function validDate(iso){
+  if(typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = new Date(iso + 'T00:00:00');
+  return !isNaN(d) && fechaLocal(d) === iso;
+}
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+
+let edadExacta = null, fechasEdad = '', ageMode = 'auto', versionAuto = '';
+const versionLabel = v => v === 'adol' ? 'Adolescentes 11–17' : 'Niños 5–10';
+function edadTexto(){
+  if(!edadExacta) return val('p-edad') ? val('p-edad') + ' años' : '';
+  const {anios, meses, dias} = edadExacta;
+  return `${anios} ${anios===1?'año':'años'} ${meses} ${meses===1?'mes':'meses'} ${dias} ${dias===1?'día':'días'}`;
+}
+function actualizarEdad(restaurarModo = false){
+  const nacimiento = val('p-nac'), aplicacion = val('p-fecha');
+  const firma = nacimiento + '|' + aplicacion;
+  const cambio = firma !== fechasEdad;
+  fechasEdad = firma;
+  const campo = $('p-edad');
+  const calculada = !!(nacimiento && aplicacion);
+  edadExacta = calculada ? edadCronologica(new Date(nacimiento+'T00:00:00'), new Date(aplicacion+'T00:00:00')) : null;
+  if(calculada) campo.value = edadExacta ? edadExacta.anios : '';
+  campo.readOnly = calculada;
+  if(cambio && !restaurarModo){
+    ageMode = 'auto';
+    $('formVersion').value = 'auto';
+  }
+  if(ageIdx() !== null || !versionAuto) versionAuto = Number(val('p-edad')) >= 11 ? 'adol' : 'child';
+  return cambio;
+}
 function ageIdx(){
   const a = parseFloat(val('p-edad'));
   if(isNaN(a)) return null;
@@ -386,8 +815,7 @@ function ageIdx(){
 function formVersion(){
   const v = val('formVersion');
   if(v === 'child' || v === 'adol') return v;
-  const a = parseFloat(val('p-edad'));
-  return (!isNaN(a) && a >= 11) ? 'adol' : 'child';
+  return versionAuto || 'child';
 }
 function sexKey(){ const s = val('p-sexo'); return s === 'm' || s === 'f' ? s : null; }
 function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -427,10 +855,12 @@ function buildInformants(){
          <div><label>Materia o grupo</label><input class="field-input" type="text" id="${set}-grupo"></div>`;
     h += `<section id="sec-${set}">
       <h2><span>${SET_TITLE[set]}</span><span class="prog" id="${set}-prog"></span></h2>
+      <div class="no-print"><label><input type="checkbox" id="${set}-aplicado" checked aria-label="Formulario de ${set==='home'?'Hogar':'Escuela'} aplicado"> Aplicada</label> <span id="${set}-noAplicado" hidden>No aplicada</span></div>
+      <div class="formulario-contenido">
       <div class="inf-grid">${who}
-        <div><label>Fecha de llenado</label><input class="field-input" type="date" id="${set}-fecha"></div>
+        <div><label for="${set}-fecha">Fecha de llenado</label><input class="field-input" type="date" id="${set}-fecha"><div id="${set}-fecha-aviso" class="fecha-aviso no-print" role="status"></div></div>
         <div style="grid-column:1/-1"><label>Escuela / observaciones del informante</label><input class="field-input" type="text" id="${set}-obs"></div>
-        <div class="no-print" style="align-self:end;text-align:right"><button class="small" onclick="clearSet('${set}')">Borrar respuestas</button></div>
+        <div class="no-print" style="align-self:end;text-align:right"><button class="small" id="${set}-borrar">Borrar respuestas</button></div>
       </div>
       <div class="note">${set==='home'
         ? 'Seleccione la respuesta que describe mejor el comportamiento de su hijo/a en los últimos 6 meses.'
@@ -439,6 +869,7 @@ function buildInformants(){
       <h3>Deterioro asociado a los síntomas de inatención</h3>${impTable(set,'IA')}
       <h3>Hiperactividad-impulsividad · ítems 10–18</h3>${itemTable(set,'HI',10)}
       <h3>Deterioro asociado a los síntomas de hiperactividad-impulsividad</h3>${impTable(set,'HI')}
+      </div>
     </section>`;
   });
   $('informants').innerHTML = h;
@@ -494,14 +925,15 @@ function computeAll(){
   const res = {};
   SETS.forEach(set=>{
     const r = {set, applied:false};
+    const aplicada = $(set+'-aplicado').checked;
     ['IA','HI'].forEach(sc=>{
-      const items = Array.from({length:9}, (_,i)=> radioVal(`${set}-${sc}-${i}`));
+      const items = Array.from({length:9}, (_,i)=> aplicada ? radioVal(`${set}-${sc}-${i}`) : null);
       const n = items.filter(v=>v!==null).length;
       const sum = items.reduce((a,v)=>a+(v||0),0);
       const cnt = items.filter(v=>v!==null && v>=2).length;
       const complete = n === 9;
       const pct = complete ? symPct(set, sc, sum) : null;
-      const imp = Array.from({length:6}, (_,d)=> radioVal(`${set}-imp${sc}-${d}`));
+      const imp = Array.from({length:6}, (_,d)=> aplicada ? radioVal(`${set}-imp${sc}-${d}`) : null);
       r[sc] = {items, n, sum, cnt, complete, pct, cls: symClass(pct ? pct.p : null), imp,
                impPct: imp.map((v,d)=> impPct(set, d, v))};
       if(n > 0 || imp.some(v=>v!==null)) r.applied = true;
@@ -579,6 +1011,9 @@ function dsmCounts(){
 function clsChip(c){ return `<span class="cls cls-${c.k}">${c.t}</span>`; }
 let lastRules = [], lastDsm = null;
 function recalcAll(){
+  actualizarEdad();
+  actualizarAplicacion();
+  $('analisisImpreso').textContent = val('analisis');
   updateItemTexts();
   computeAll();
   // radios marcados y faltantes
@@ -611,21 +1046,70 @@ function recalcAll(){
   renderDsm();
   drawCharts();
 }
+function avisoNormativo(){
+  const a = ageIdx();
+  if(val('p-nac') && val('p-fecha') && !edadExacta) return 'La fecha de evaluación es anterior al nacimiento';
+  if(val('p-edad') && a === null) return `Edad fuera de rango · ${edadTexto()}. Rango válido: 5 años 0 meses 0 días a 17 años 11 meses 30 días.`;
+  const avisos = [];
+  if(!sexKey()) avisos.push('Indique el sexo para obtener percentiles.');
+  if(a === null) avisos.push('Indique la edad para obtener percentiles.');
+  if(a !== null && ageMode === 'manual' && $('formVersion').value !== versionAuto)
+    avisos.push('La versión manual no coincide con la edad. Corresponde ' + versionLabel(versionAuto) + '.');
+  return avisos.join(' ');
+}
+function etiquetaNormativa(modo, version){
+  const a = ageIdx();
+  return [modo, edadTexto(), versionLabel(version), a === null ? 'sin normas' : 'normas ' + AGE_BANDS[a]].filter(Boolean).join(' · ');
+}
+function normasReporte(){
+  const s = sexKey(), a = ageIdx();
+  return etiquetaNormativa(ageMode === 'manual' ? 'Manual' : 'Automático', formVersion()) +
+    (s && a !== null ? ' · ' + (s === 'm' ? 'sexo masculino' : 'sexo femenino') : ' · percentiles no disponibles') +
+    (ageMode === 'manual' ? ' · banda normativa automática' : '');
+}
+let resalteNorma;
 function updateNormInfo(){
-  const s = sexKey(), a = ageIdx(), age = parseFloat(val('p-edad'));
-  const parts = [];
-  parts.push(`Formularios: <b>${formVersion()==='adol'?'Adolescentes':'Niños'}</b>`);
-  if(s && a !== null) parts.push(`Normas: <b>${s==='m'?'niños':'niñas'} de ${AGE_BANDS[a]} años</b>`);
-  let warn = '';
-  if(!s) warn = 'Indique el sexo para obtener percentiles.';
-  else if(isNaN(age)) warn = 'Indique la edad para obtener percentiles.';
-  else if(a === null) warn = 'Las normas cubren de 5 a 17 años.';
-  $('normInfo').innerHTML = parts.join(' · ') + (warn ? ` · <span class="warn">${warn}</span>` : '');
+  const selector = $('formVersion');
+  const auto = edadTexto() ? etiquetaNormativa('Automático', versionAuto) : 'Automática según edad';
+  const manual = ageMode === 'manual' ? etiquetaNormativa('Manual', formVersion()) : '';
+  const labels = [auto, selector.value === 'child' ? manual : 'Niños (5–10 años)', selector.value === 'adol' ? manual : 'Adolescentes (11–17 años)'];
+  const cambiaron = labels.some((label, i) => selector.options[i].textContent !== label);
+  labels.forEach((label, i) => { selector.options[i].textContent = label; });
+  if(cambiaron){
+    selector.classList.add('destacado');
+    clearTimeout(resalteNorma);
+    resalteNorma = setTimeout(() => selector.classList.remove('destacado'), 650);
+  }
+  const info = $('normInfo');
+  const aviso = avisoNormativo();
+  const contenido = escapeHtml(normasReporte()) + (aviso ? '<br><span class="warn">' + escapeHtml(aviso) + '</span>' : '');
+  if(info.innerHTML !== contenido) info.innerHTML = contenido;
+}
+function conjuntosAplicados(){ return SETS.filter(set => $(set+'-aplicado').checked); }
+function notaNoAplicadas(){
+  const omitidos = SETS.filter(set => !$(set+'-aplicado').checked);
+  return omitidos.length ? 'Pruebas no aplicadas: ' + omitidos.map(set => set === 'home' ? 'Hogar' : 'Escuela').join(', ') + '.' : '';
+}
+function actualizarAplicacion(){
+  const sets = conjuntosAplicados(), general = $('todos-aplicados');
+  general.checked = sets.length === SETS.length;
+  general.indeterminate = sets.length > 0 && !general.checked;
+  SETS.forEach(set => {
+    const activa = sets.includes(set);
+    const sec = $('sec-'+set);
+    sec.classList.toggle('no-aplicada', !activa);
+    sec.querySelector('.formulario-contenido').inert = !activa;
+    $(set+'-noAplicado').hidden = activa;
+  });
+  $('noAplicadas').textContent = notaNoAplicadas();
+  $('noAplicadas').hidden = !$('noAplicadas').textContent;
+  ['sumTable','impTable','dsmChips'].forEach(id => $(id).closest('section').hidden = !sets.length);
+  $('rules').closest('section').hidden = sets.length !== SETS.length;
 }
 function pctCell(x){ return x ? x.label : '—'; }
 function renderSummary(){
   let h = `<thead><tr><th>Informante</th><th>Escala</th><th>Respondidos</th><th>Puntuación directa</th><th>Percentil</th><th>Clasificación</th><th>Síntomas presentes</th></tr></thead><tbody>`;
-  SETS.forEach((set,si)=>{
+  conjuntosAplicados().forEach((set,si)=>{
     ['IA','HI','TOT'].forEach((sc,k)=>{
       const x = R[set][sc];
       const nMax = sc === 'TOT' ? 18 : 9;
@@ -639,11 +1123,11 @@ function renderSummary(){
 }
 function renderImpairment(){
   let h = `<thead><tr><th rowspan="2" style="text-align:left">Dominio</th>`;
-  SETS.forEach(set=> h += `<th colspan="2">${SET_LABEL[set]} · IA</th><th colspan="2">${SET_LABEL[set]} · HI</th>`);
-  h += '</tr><tr>' + '<th>Punt.</th><th>Percentil</th>'.repeat(4) + '</tr></thead><tbody>';
+  conjuntosAplicados().forEach(set=> h += `<th colspan="2">${SET_LABEL[set]} · IA</th><th colspan="2">${SET_LABEL[set]} · HI</th>`);
+  h += '</tr><tr>' + '<th>Punt.</th><th>Percentil</th>'.repeat(2*conjuntosAplicados().length) + '</tr></thead><tbody>';
   for(let d=0;d<6;d++){
     h += `<tr><td class="txt">${DOMAINS.home[d] === DOMAINS.school[d] ? DOMAINS.home[d] : DOMAINS.home[d] + ' / ' + DOMAINS.school[d].replace('Relaciones','relaciones')}</td>`;
-    SETS.forEach(set=>['IA','HI'].forEach(sc=>{
+    conjuntosAplicados().forEach(set=>['IA','HI'].forEach(sc=>{
       const v = R[set][sc].imp[d];
       h += `<td>${v===null?'—':clsChip({k:impClass(v).k, t: v + ' · ' + impClass(v).t})}</td><td class="pct">${pctCell(R[set][sc].impPct[d])}</td>`;
     }));
@@ -670,14 +1154,16 @@ function renderRules(){
 function renderDsm(){
   const d = lastDsm;
   const chip = (l, v, met) => `<div class="chip${met?' met':''}"><span class="l">${l}</span><span class="v">${v}</span></div>`;
-  $('dsmChips').innerHTML =
-    chip('Inatención · padres', d.IA.home + '/9', d.IA.home >= d.thr) +
-    chip('Inatención · maestros', d.IA.school + '/9', d.IA.school >= d.thr) +
-    chip('Inatención · en algún contexto', d.IA.either + '/9', d.IA.either >= d.thr) +
-    chip('Hiperactividad-imp. · padres', d.HI.home + '/9', d.HI.home >= d.thr) +
-    chip('Hiperactividad-imp. · maestros', d.HI.school + '/9', d.HI.school >= d.thr) +
-    chip('Hiperactividad-imp. · en algún contexto', d.HI.either + '/9', d.HI.either >= d.thr);
-  $('dsmNote').textContent = `Umbral DSM-5 para la edad: ${d.thr} o más síntomas por dimensión (5 a partir de los 17 años). Se cuenta un síntoma cuando el ítem se calificó 2 o 3. Síntomas presentes en ambos contextos: inatención ${d.IA.both}/9, hiperactividad-impulsividad ${d.HI.both}/9. El conteo es orientativo: el diagnóstico exige además inicio antes de los 12 años, presencia en dos o más contextos, deterioro y descartar otras causas.`;
+  const sets = conjuntosAplicados(), contextos = {home:'padres',school:'maestros'};
+  const dimensiones = [['IA','Inatención'],['HI','Hiperactividad-imp.']];
+  $('dsmChips').innerHTML = dimensiones.map(([sc,label])=>{
+    const porContexto = sets.map(set=>chip(label + ' · ' + contextos[set], d[sc][set] + '/9', d[sc][set] >= d.thr));
+    if(sets.length === SETS.length) porContexto.push(chip(label + ' · en algún contexto', d[sc].either + '/9', d[sc].either >= d.thr));
+    return porContexto.join('');
+  }).join('');
+  const ambos = sets.length === SETS.length
+    ? ` Síntomas presentes en ambos contextos: inatención ${d.IA.both}/9, hiperactividad-impulsividad ${d.HI.both}/9.` : '';
+  $('dsmNote').textContent = `Umbral DSM-5 para la edad: ${d.thr} o más síntomas por dimensión (5 a partir de los 17 años). Se cuenta un síntoma cuando el ítem se calificó 2 o 3.${ambos} El conteo es orientativo: el diagnóstico exige además inicio antes de los 12 años, presencia en dos o más contextos, deterioro y descartar otras causas.`;
 }
 
 /* ================== GRÁFICAS ================== */
@@ -700,12 +1186,13 @@ function renderSymChart(ctx, W, H){
     ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, y(p)); ctx.lineTo(L+pw, y(p)); ctx.stroke(); ctx.restore();
     ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.font = '600 11px Helvetica, Arial, sans-serif'; ctx.fillText(t, L+pw+8, y(p)+dy+4);
   });
+  const sets = conjuntosAplicados();
   const groups = ['IA','HI','TOT'], gw = pw/3, bw = Math.min(70, gw/3.2);
   groups.forEach((sc,gi)=>{
     const cx = L + gw*gi + gw/2;
-    SETS.forEach((set,si)=>{
+    sets.forEach((set,si)=>{
       const x = R[set][sc];
-      const bx = cx + (si === 0 ? -bw-6 : 6);
+      const bx = cx + (sets.length === 1 ? -bw/2 : si === 0 ? -bw-6 : 6);
       if(x.pct){
         ctx.fillStyle = COL[set];
         roundRect(ctx, bx, y(Math.min(x.pct.p,100)), bw, ph - (y(Math.min(x.pct.p,100)) - T), 3);
@@ -721,7 +1208,7 @@ function renderSymChart(ctx, W, H){
   });
   // leyenda
   let lx = L; const ly = H - 18;
-  SETS.forEach(set=>{ ctx.fillStyle = COL[set]; ctx.fillRect(lx, ly-9, 12, 12); ctx.fillStyle = COL.ink; ctx.textAlign = 'left'; ctx.font = '12px Helvetica, Arial, sans-serif'; ctx.fillText(SET_LABEL[set], lx + 18, ly + 1); lx += 180; });
+  sets.forEach(set=>{ ctx.fillStyle = COL[set]; ctx.fillRect(lx, ly-9, 12, 12); ctx.fillStyle = COL.ink; ctx.textAlign = 'left'; ctx.font = '12px Helvetica, Arial, sans-serif'; ctx.fillText(SET_LABEL[set], lx + 18, ly + 1); lx += 180; });
 }
 function renderImpChart(ctx, W, H){
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
@@ -734,10 +1221,10 @@ function renderImpChart(ctx, W, H){
   [0,1,2,3].forEach(v=>{ ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(L+pw, y(v)); ctx.stroke(); ctx.fillStyle = COL.gray; ctx.textAlign = 'right'; ctx.fillText(String(v), L-8, y(v)+4); });
   ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle = COL.danger; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, y(2)); ctx.lineTo(L+pw, y(2)); ctx.stroke(); ctx.restore();
   ctx.fillStyle = COL.danger; ctx.textAlign = 'right'; ctx.font = '600 10.5px Helvetica, Arial, sans-serif'; ctx.fillText('deterioro significativo', L+pw-4, y(2)-5);
-  const series = [['home','IA',COL.home],['home','HI',COL.homeL],['school','IA',COL.school],['school','HI',COL.schoolL]];
+  const series = [['home','IA',COL.home],['home','HI',COL.homeL],['school','IA',COL.school],['school','HI',COL.schoolL]].filter(([set])=>$(set+'-aplicado').checked);
   const gw = pw/6, bw = Math.min(22, (gw-16)/4);
   for(let d=0;d<6;d++){
-    const x0 = L + gw*d + (gw - bw*4 - 6)/2;
+    const x0 = L + gw*d + (gw - series.length*(bw+2) + 2)/2;
     series.forEach(([set,sc,c],k)=>{
       const v = R[set][sc].imp[d];
       const bx = x0 + k*(bw+2);
@@ -774,7 +1261,7 @@ function downloadDataUrl(url, name){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function exportChart(kind){
-  downloadDataUrl(chartToCanvas(kind, 3).toDataURL('image/png'), baseFileName() + (kind === 'sym' ? '_perfil_sintomas' : '_perfil_deterioro') + '.png');
+  downloadDataUrl(chartToCanvas(kind, 3).toDataURL('image/png'), archivoCaso(kind === 'sym' ? 'Grafica_sintomas' : 'Grafica_deterioro','png'));
 }
 
 /* ================== GUARDADO ================== */
@@ -790,68 +1277,360 @@ function collectState(){
     else if(el.type === 'checkbox') fields[el.id] = el.checked;
     else if(el.id) fields[el.id] = el.value;
   });
-  return {app: APP_ID, version: 1, savedAt: new Date().toISOString(), fields};
+  return fields;
 }
+function validarAvance(state){
+  if(state?.app !== APP_ID) return null;
+  const nuevo = state.tipo === 'avance' && state.version === 2;
+  const origen = nuevo ? state.datos : state.version === 1 && !state.tipo ? state : null;
+  const datos = origen?.fields;
+  if(!datos || typeof datos !== 'object' || Array.isArray(datos)) return null;
+  const fields = {};
+  for(const el of saveableControls()){
+    const clave = el.type === 'radio' ? 'radio:' + el.name : el.id;
+    if(!clave || !Object.hasOwn(datos, clave)) continue;
+    const valor = datos[clave];
+    if(el.type === 'radio'){
+      if(valor === el.value) fields[clave] = valor;
+    }else if(el.type === 'checkbox'){
+      if(typeof valor !== 'boolean') return null;
+      fields[clave] = valor;
+    }else{
+      if(typeof valor !== 'string') return null;
+      if(fechasCaso.includes(clave) && valor && (!validDate(valor) || (clave === 'p-nac' && valor > fechaLocal()))) return null;
+      if(el.tagName === 'SELECT' && ![...el.options].some(o => o.value === valor)) return null;
+      fields[clave] = valor;
+    }
+  }
+  if(!Object.keys(fields).length) return null;
+  const version = fields.formVersion;
+  const modo = version === 'child' || version === 'adol' ? 'manual' : 'auto';
+  if(nuevo && origen.ageMode !== modo) return null;
+  return {fields, ageMode:modo, versionAuto:['child','adol'].includes(origen.versionAuto) ? origen.versionAuto : '',
+    guardado:nuevo ? state.guardado : state.savedAt};
+}
+const fechasCaso = ['p-nac','p-fecha','home-fecha','school-fecha'];
 function applyState(state){
-  if(!state || !state.fields) return false;
+  resetControls();
   const f = state.fields;
   saveableControls().forEach(el=>{
-    if(el.type === 'radio'){ el.checked = f['radio:' + el.name] === el.value; }
-    else if(el.id && el.id in f){ if(el.type === 'checkbox') el.checked = !!f[el.id]; else el.value = f[el.id]; }
+    if(el.type === 'radio') el.checked = f['radio:' + el.name] === el.value;
+    else if(el.id && Object.hasOwn(f,el.id)){
+      if(el.type === 'checkbox') el.checked = f[el.id];
+      else guardarValor(el, f[el.id]);
+    }
   });
-  return true;
+  ageMode = state.ageMode;
+  versionAuto = state.versionAuto || '';
+  actualizarEdad(true);
+  $('formVersion').dispatchEvent(new Event('change', {bubbles:true}));
 }
 function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 function storageDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-let saveTimer = null;
+function patientName(){ return [val('p-nombre'), val('p-apellidos')].map(s=>s.trim()).filter(Boolean).join(' '); }
+function archivoCaso(documento, ext, fecha = val('p-fecha') || fechaLocal()){
+  return nombreArchivo(patientName(), 'TDAH-5', documento, fecha, ext);
+}
+function crearAvance(){
+  return {app:APP_ID, tipo:'avance', version:2, guardado:new Date().toISOString(),
+    datos:{fields:collectState(), ageMode, versionAuto, bandaNormativa:ageIdx()}};
+}
+function descargarJson(datos, nombre){
+  const url = URL.createObjectURL(new Blob([JSON.stringify(datos,null,2)], {type:'application/json'}));
+  downloadDataUrl(url,nombre);
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function downloadProgress(){ descargarJson(crearAvance(), archivoCaso('Avance','json')); }
+function caseStatus(mensaje){ $('caseStatus').textContent = mensaje; }
+function fechaHora(iso){
+  const d = new Date(iso);
+  return !iso || isNaN(d) ? 'fecha desconocida' : d.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});
+}
+let saveTimer, ultimaFirma, firmaCopia;
+function firmaCaso(){ return JSON.stringify(crearAvance().datos); }
+function guardarLocal(forzar = false){
+  clearTimeout(saveTimer);
+  const avance = crearAvance(), firma = JSON.stringify(avance.datos);
+  if(!forzar && firma === ultimaFirma) return true;
+  if(!storageSet(STORAGE_KEY,JSON.stringify(avance))){
+    $('saveStatus').textContent = 'No se pudo autoguardar. Puede descargar el avance.';
+    return false;
+  }
+  ultimaFirma = firma;
+  const hora = new Date(avance.guardado).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  $('saveStatus').textContent = 'Guardado automáticamente · ' + hora;
+  return true;
+}
 function scheduleSave(){
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{
-    saveTimer = null;
-    const ok = storageSet(STORAGE_KEY, JSON.stringify(collectState()));
-    const t = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    $('saveStatus').innerHTML = ok ? `Autoguardado · <b>${t}</b>` : '<span style="color:#a5473a">No se pudo autoguardar en este navegador; use "Descargar avance".</span>';
-  }, 400);
-}
-function fileSafe(s){ return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,''); }
-function patientName(){ return [val('p-nombre'), val('p-apellidos')].map(s=>s.trim()).filter(Boolean).join(' '); }
-function baseFileName(){
-  const name = fileSafe(patientName());
-  const d = val('p-fecha') || new Date().toISOString().slice(0,10);
-  return 'TDAH-5_' + (name || 'sin_nombre') + '_' + d;
-}
-function downloadProgress(){
-  const blob = new Blob([JSON.stringify(collectState(), null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  downloadDataUrl(url, baseFileName() + '.json');
-  setTimeout(()=>URL.revokeObjectURL(url), 2000);
-}
-function loadProgressFile(input){
-  const file = input.files && input.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ()=>{
-    try{
-      const state = JSON.parse(reader.result);
-      if(state.app !== APP_ID) throw new Error('el archivo no es un avance de esta calculadora.');
-      resetControls(); applyState(state); onAnyChange();
-      alert('Avance cargado (guardado el ' + new Date(state.savedAt).toLocaleString('es-MX') + ').');
-    }catch(e){ alert('No se pudo cargar el avance: ' + e.message); }
-    input.value = '';
-  };
-  reader.readAsText(file);
+  saveTimer = setTimeout(guardarLocal,800);
 }
 function resetControls(){
   saveableControls().forEach(el=>{
-    if(el.type === 'radio' || el.type === 'checkbox') el.checked = false;
-    else if(el.tagName === 'SELECT'){ const def = [...el.options].find(o=>o.defaultSelected); el.value = def ? def.value : ''; }
-    else el.value = '';
+    if(el.type === 'radio') el.checked = false;
+    else if(el.type === 'checkbox') el.checked = el.defaultChecked;
+    else if(el.tagName === 'SELECT') el.selectedIndex = [...el.options].findIndex(o=>o.defaultSelected || o.value === '');
+    else guardarValor(el, '');
   });
 }
+function hayDatos(){
+  return Object.entries(collectState()).some(([id, valor]) => id.endsWith('-aplicado') ? !valor :
+    id === 'formVersion' ? valor !== 'auto' : id === 'p-fecha' ? valor && valor !== fechaLocal() : !!valor);
+}
+function limpiarCaso(){
+  clearTimeout(saveTimer);
+  storageDel(STORAGE_KEY);
+  resetControls();
+  ageMode = 'auto';
+  versionAuto = '';
+  recalcAll();
+  ultimaFirma = firmaCopia = firmaCaso();
+  $('avisoRecuperado').hidden = true;
+  fichaAnterior = null;
+  mostrarFicha();
+  $('saveStatus').textContent = 'Autoguardado activo';
+  setAIStatus('');
+}
+const STORE_COPIAS = 'tdah5_copias';
+const tiposCopia = ['Automática','Manual','Antes de limpiar','Antes de cargar','Antes de ficha','Antes de restaurar'];
+let conexionCopias;
+function abrirCopias(){
+  if(!conexionCopias){
+    conexionCopias = new Promise((resolve,reject)=>{
+      const req = indexedDB.open(STORE_COPIAS,1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE_COPIAS,{keyPath:'id',autoIncrement:true});
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }).catch(error => { conexionCopias = null; throw error; });
+  }
+  return conexionCopias;
+}
+async function transaccionCopias(modo, operar){
+  const db = await abrirCopias();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE_COPIAS,modo);
+    const resultado = operar(tx.objectStore(STORE_COPIAS));
+    tx.oncomplete = () => resolve(resultado?.result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+function grabarCopias(copias){
+  return transaccionCopias('readwrite', store => {
+    copias.forEach(copia => store.add(copia));
+    const req = store.getAll();
+    req.onsuccess = () => {
+      const automaticas = req.result.filter(c=>c.tipo !== 'Manual').sort((a,b)=>b.fecha.localeCompare(a.fecha) || b.id-a.id);
+      automaticas.slice(30).forEach(c=>store.delete(c.id));
+    };
+  });
+}
+async function crearCopia(tipo){
+  const avance = crearAvance();
+  const firma = JSON.stringify(avance.datos);
+  await grabarCopias([{tipo, fecha:avance.guardado, paciente:patientName(), avance}]);
+  firmaCopia = firma;
+}
+function informarError(error){
+  const mensaje = error?.message || 'No se pudo acceder a las copias de seguridad.';
+  caseStatus(mensaje);
+  $('copiasEstado').textContent = mensaje;
+}
+async function respaldarAntes(tipo){
+  if(hayDatos()) await crearCopia(tipo);
+}
+let casoOcupado = false;
+async function cambiarCaso(operacion){
+  if(casoOcupado) return;
+  casoOcupado = true;
+  try{ await operacion(); }catch(error){ informarError(error); }
+  finally{ casoOcupado = false; }
+}
 function clearAll(){
-  if(!confirm('¿Borrar todos los datos capturados? Se eliminará también el autoguardado. (Descargue antes el avance si quiere conservarlo.)')) return;
-  storageDel(STORAGE_KEY); resetControls(); setAIStatus(''); onAnyChange();
+  return cambiarCaso(async()=>{
+    if(hayDatos() && !confirm('¿Borrar todos los datos capturados? Se creará una copia de seguridad.')) return;
+    await respaldarAntes('Antes de limpiar');
+    limpiarCaso();
+    caseStatus('Caso limpio.');
+  });
+}
+async function guardarManual(){
+  guardarLocal(true);
+  try{
+    await crearCopia('Manual');
+    caseStatus('Copia manual guardada.');
+    if($('copiasDialog').open) await listarCopias();
+  }catch(error){ informarError(error); }
+}
+function fechaCopia(iso){
+  const d = new Date(iso);
+  return fechaLocal(d) + '_' + [d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join('-');
+}
+const TIPO_PAQUETE = 'tdah5:copias';
+const leerCopias = () => transaccionCopias('readonly', store => store.getAll());
+async function listarCopias(){
+  const copias = (await leerCopias()).sort((a,b)=>b.fecha.localeCompare(a.fecha) || b.id-a.id);
+  const lista = $('copiasLista');
+  lista.replaceChildren();
+  $('copiasEstado').textContent = copias.length ? `${copias.length} copias disponibles` : 'Todavía no hay copias.';
+  $('btnTodas').disabled = !copias.length;
+  for(const c of copias){
+    const fila = lista.insertRow();
+    [fechaHora(c.fecha),c.paciente || 'Sin nombre',c.tipo,(new Blob([JSON.stringify(c.avance)]).size/1024).toFixed(1)+' KB']
+      .forEach(texto=>{ fila.insertCell().textContent = texto; });
+    const acciones = fila.insertCell();
+    const agregar = (texto,color,icono,accion) => {
+      const btn = document.createElement('button');
+      btn.classList.add('small');
+      btn.textContent = texto;
+      acciones.appendChild(btn);
+      prepararBoton(btn,color,icono,accion);
+    };
+    agregar('Restaurar','#1b639f','subir',()=>cambiarCaso(async()=>{
+      if(!confirm('¿Restaurar esta copia?')) return;
+      await cargarAvance(c.avance,'Antes de restaurar');
+      $('copiasDialog').close();
+    }));
+    agregar('Descargar','#0f766e','bajar',()=>descargarJson(c.avance,nombreArchivo(c.paciente,'TDAH-5','Copia_de_seguridad',fechaCopia(c.fecha),'json')));
+    agregar('Eliminar','','papelera',async()=>{
+      if(!confirm('¿Eliminar esta copia de seguridad?')) return;
+      try{ await transaccionCopias('readwrite',store=>store.delete(c.id)); await listarCopias(); }
+      catch(error){ informarError(error); }
+    });
+  }
+}
+async function cargarAvance(obj, tipo = 'Antes de cargar'){
+  const avance = validarAvance(obj);
+  if(!avance) throw new Error('El archivo no contiene un avance válido de esta calculadora.');
+  await respaldarAntes(tipo);
+  applyState(avance);
+  fichaAnterior = null;
+  mostrarFicha();
+  $('avisoRecuperado').hidden = true;
+  guardarLocal();
+  caseStatus('Avance cargado · ' + fechaHora(avance.guardado));
+}
+async function importarCopias(obj){
+  if(obj.app !== APP_ID || obj.version !== 1 || !Array.isArray(obj.copias) || !obj.copias.length)
+    throw new Error('El paquete de copias no es válido.');
+  const copias = obj.copias.map(c=>{
+    const datos = validarAvance(c?.avance);
+    if(!datos || !tiposCopia.includes(c.tipo) || typeof c.fecha !== 'string' || isNaN(new Date(c.fecha)))
+      throw new Error('El paquete contiene una copia inválida.');
+    return {tipo:c.tipo, fecha:new Date(c.fecha).toISOString(),
+      paciente:[datos.fields['p-nombre'],datos.fields['p-apellidos']].filter(Boolean).join(' '),
+      avance:{app:APP_ID,tipo:'avance',version:2,guardado:datos.guardado,
+        datos:{fields:datos.fields,ageMode:datos.ageMode,versionAuto:datos.versionAuto}}};
+  });
+  const existentes = new Set((await leerCopias()).map(c=>c.tipo+'|'+c.fecha));
+  const nuevas = copias.filter(c=>{
+    const clave = c.tipo+'|'+c.fecha;
+    if(existentes.has(clave)) return false;
+    existentes.add(clave);
+    return true;
+  });
+  if(nuevas.length) await grabarCopias(nuevas);
+  if($('copiasDialog').open) await listarCopias();
+  caseStatus(`${nuevas.length} copias importadas.`);
+}
+function cargarArchivo(file, soloCopias = false){
+  if(!file) return;
+  return cambiarCaso(async()=>{
+    let obj;
+    try{ obj = JSON.parse((await file.text()).replace(/^\uFEFF/,'')); }
+    catch{ throw new Error('El archivo no contiene JSON válido.'); }
+    if(obj?.tipo === TIPO_PAQUETE) await importarCopias(obj);
+    else if(soloCopias) throw new Error('Seleccione un paquete de copias.');
+    else if(obj?.formato === 'np-ficha-paciente') await aplicarFicha(obj);
+    else await cargarAvance(obj);
+  });
+}
+
+/* ================== FICHA DEL REPORTE ================== */
+const FICHA_REPORTE = 'np_ficha_paciente', FICHA_APLICADA = 'tdah5_ficha_aplicada';
+let fichaPendiente, fichaAnterior, actualizandoFicha = false;
+function fichaValida(f){
+  return f?.formato === 'np-ficha-paciente' && f.version === 1 && f.paciente &&
+    typeof f.paciente === 'object' && !Array.isArray(f.paciente);
+}
+function firmaFicha(f){ return JSON.stringify([f.exportado,f.paciente]); }
+function mostrarFicha(){
+  const f = fichaPendiente;
+  $('avisoFicha').hidden = !f && !fichaAnterior;
+  $('btnUsarFicha').hidden = $('btnIgnorarFicha').hidden = !f;
+  $('btnDeshacerFicha').hidden = !fichaAnterior;
+  const fecha = f?.paciente.fechaEvaluacion;
+  $('avisoFicha').querySelector('span').textContent = f
+    ? `Hay datos de ${typeof f.paciente.nombre === 'string' && f.paciente.nombre.trim() || 'un paciente'}${validDate(fecha)?' ('+fecha.split('-').reverse().join('/')+')':''} enviados desde el reporte.`
+    : fichaAnterior ? 'Se aplicó la ficha del reporte.' : '';
+}
+function camposFicha(f){
+  const p = f.paciente, campos = {};
+  const mapa = {nombre:'p-nombre',sexo:'p-sexo',fechaNacimiento:'p-nac',fechaEvaluacion:'p-fecha',escolaridad:'p-grado',evaluador:'p-examinador'};
+  for(const [clave,id] of Object.entries(mapa)){
+    if(typeof p[clave] !== 'string') continue;
+    const valor = p[clave].trim();
+    if(fechasCaso.includes(id) && valor && (!validDate(valor) || (id==='p-nac' && valor>fechaLocal()))) continue;
+    if(id==='p-sexo'){
+      const sexo = {Femenino:'f',Masculino:'m','':''};
+      if(!Object.hasOwn(sexo,valor)) continue;
+      campos[id] = sexo[valor];
+    }else campos[id] = valor;
+  }
+  if(Object.hasOwn(campos,'p-nombre')) campos['p-apellidos'] = '';
+  if(!campos['p-nac'] && !val('p-nac') && typeof p.edad === 'string' && /^\d{1,3}$/.test(p.edad.trim()))
+    campos['p-edad'] = p.edad.trim();
+  return campos;
+}
+function editarFicha(campos, modo = null){
+  Object.entries(campos).forEach(([id,valor])=>guardarValor($(id),valor));
+  if(modo){
+    $('formVersion').value = modo.version;
+    ageMode = modo.ageMode;
+    versionAuto = modo.versionAuto;
+  }
+  actualizarEdad(!!modo);
+  actualizandoFicha = true;
+  try{
+    Object.keys(campos).forEach(id=>{
+      $(id).dispatchEvent(new Event('input',{bubbles:true}));
+      $(id).dispatchEvent(new Event('change',{bubbles:true}));
+    });
+  }finally{ actualizandoFicha = false; }
+  $('formVersion').dispatchEvent(new Event('change',{bubbles:true}));
+  guardarLocal();
+}
+async function aplicarFicha(f){
+  if(!fichaValida(f)) throw new Error('La ficha de paciente no es válida.');
+  const campos = camposFicha(f);
+  if(!Object.keys(campos).length) throw new Error('La ficha no contiene datos compatibles.');
+  const anterior = patientName(), nuevo = campos['p-nombre'] || 'la ficha';
+  const otro = anterior && Object.hasOwn(campos,'p-nombre') && anterior !== campos['p-nombre'];
+  if(otro && !confirm(`¿Reemplazar los datos de ${anterior} por los de ${nuevo}? Las puntuaciones se conservan.`)) return;
+  const cambios = Object.entries(campos).filter(([id,valor])=>val(id)!==valor);
+  if(cambios.length && hayDatos()) await crearCopia('Antes de ficha');
+  const version = val('formVersion');
+  const previo = Object.fromEntries(cambios.map(([id])=>[id,val(id)]));
+  if(cambios.some(([id])=>id === 'p-fecha' || id === 'p-nac')) previo['p-edad'] = val('p-edad');
+  const modo = {version, ageMode, versionAuto};
+  editarFicha(Object.fromEntries(cambios));
+  fichaAnterior = cambios.length ? {previo, aplicado:Object.fromEntries(Object.keys(previo).map(id=>[id,val(id)])),
+    modo, versionAplicada:val('formVersion'), fechas:fechasEdad} : null;
+  storageSet(FICHA_APLICADA,firmaFicha(f));
+  if(fichaPendiente && firmaFicha(fichaPendiente) === firmaFicha(f)) fichaPendiente = null;
+  mostrarFicha();
+  caseStatus('Ficha de paciente aplicada.');
+}
+function revisarFicha(){
+  let f;
+  try{ f = JSON.parse(storageGet(FICHA_REPORTE)); }catch{ return; }
+  if(!fichaValida(f) || firmaFicha(f) === storageGet(FICHA_APLICADA)){
+    fichaPendiente = null;
+    mostrarFicha();
+    return;
+  }
+  if(!hayDatos()) cambiarCaso(()=>aplicarFicha(f));
+  else { fichaPendiente = f; mostrarFicha(); }
 }
 function clearSet(set){
   if(!confirm('¿Borrar las respuestas de la ' + (set==='home'?'versión para el hogar':'versión para la escuela') + '?')) return;
@@ -865,29 +1644,32 @@ function downloadTablesCsv(){
   const rows = [];
   const q = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g,'""') + '"';
   rows.push(['Escala de Evaluación del TDAH-5']);
-  rows.push(['Paciente', patientName()], ['Expediente', val('p-expediente')], ['Sexo', val('p-sexo')==='m'?'Masculino':val('p-sexo')==='f'?'Femenino':''], ['Edad', val('p-edad')], ['Grado', val('p-grado')], ['Fecha', val('p-fecha')], ['Examinador(a)', val('p-examinador')], []);
+  rows.push(['Paciente', patientName()], ['Expediente', val('p-expediente')], ['Sexo', val('p-sexo')==='m'?'Masculino':val('p-sexo')==='f'?'Femenino':''], ['Fecha de nacimiento', val('p-nac')], ['Edad', edadTexto()], ['Normas y modo', normasReporte()], ['Aviso normativo', avisoNormativo()], ['Grado', val('p-grado')], ['Fecha', val('p-fecha')], ['Examinador(a)', val('p-examinador')], []);
   rows.push(['RESUMEN DE SÍNTOMAS']);
   rows.push(['Informante','Escala','Respondidos','Puntuación directa','Percentil','Clasificación','Síntomas presentes']);
-  SETS.forEach(set=>['IA','HI','TOT'].forEach(sc=>{
+  conjuntosAplicados().forEach(set=>['IA','HI','TOT'].forEach(sc=>{
     const x = R[set][sc];
     rows.push([SET_LABEL[set], SC_LABEL[sc], x.n, x.sum, x.pct ? x.pct.label : '', x.complete ? x.cls.t : (x.n ? 'Incompleto' : 'Sin aplicar'), x.cnt]);
   }));
   rows.push([], ['DETERIORO FUNCIONAL']);
   rows.push(['Informante','Síntomas','Dominio','Ítem','Puntuación','Nivel','Percentil']);
   const v = formVersion();
-  SETS.forEach(set=>['IA','HI'].forEach(sc=>{
+  conjuntosAplicados().forEach(set=>['IA','HI'].forEach(sc=>{
     for(let d=0;d<6;d++){ const s = R[set][sc].imp[d]; rows.push([SET_LABEL[set], SC_LABEL[sc], DOMAINS[set][d], FORMS[set][v].IMP[d], s, s===null?'':IMP_RESP[s], R[set][sc].impPct[d] ? R[set][sc].impPct[d].label : '']); }
   }));
-  rows.push([], ['PUNTOS DE CORTE (TABLA 5-5)']);
-  lastRules.forEach(r=> rows.push([r.rule.name, ruleVerdict(r).t]));
+  if(conjuntosAplicados().length === SETS.length){
+    rows.push([], ['PUNTOS DE CORTE (TABLA 5-5)']);
+    lastRules.forEach(r=> rows.push([r.rule.name, ruleVerdict(r).t]));
+  }
   rows.push([], ['RESPUESTAS POR ÍTEM']);
   rows.push(['Informante','Escala','Núm.','Ítem','Respuesta','Descripción']);
-  SETS.forEach(set=>['IA','HI'].forEach(sc=>{
+  conjuntosAplicados().forEach(set=>['IA','HI'].forEach(sc=>{
     FORMS[set][v][sc].forEach((t,i)=>{ const s = R[set][sc].items[i]; rows.push([SET_LABEL[set], SC_LABEL[sc], (sc==='IA'?1:10)+i, t, s, s===null?'':RESP[set][s]]); });
   }));
+  if(notaNoAplicadas()) rows.push([], [notaNoAplicadas()]);
   const csv = '﻿' + rows.map(r=> r.map(q).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-  downloadDataUrl(url, baseFileName() + '_tablas.csv');
+  downloadDataUrl(url, archivoCaso('Tablas','csv'));
   setTimeout(()=>URL.revokeObjectURL(url), 2000);
 }
 
@@ -912,7 +1694,7 @@ function applyProviderUI(){
   $('aiRemember').checked = !!storageGet(provKey(curProv));
   $('aiModel').value = aiMem[curProv].model || storageGet(provModel(curProv)) || cfg.defaultModel;
   $('aiModels').innerHTML = cfg.models.map(m=>`<option value="${m}">`).join('');
-  $('btnAI').textContent = 'Analizar con ' + cfg.name;
+  $('btnAI').querySelector('span').textContent = 'Analizar con ' + cfg.name;
 }
 function switchProvider(){
   const p = $('aiProvider').value;
@@ -1044,14 +1826,12 @@ async function analyzeWithAI(){
 }
 
 /* ================== EXPORTACIÓN A WORD / GOOGLE DOCS ================== */
-const C = {ink:'1C2A33', accent:'3D6B70', accentSoft:'E4EEEE', amber:'A9752C', amberSoft:'F6ECDC', line:'D8DEE2', lineSoft:'E9EDF0', gray:'5B6B73', light:'7A8890', totals:'F4F6F5', danger:'A5473A', dangerSoft:'F6E6E3', media:'EEF0EE'};
-const CLS_FILL = {ok:[C.media,C.gray], risk:[C.amberSoft,C.amber], clin:[C.dangerSoft,C.danger], na:[C.totals,'9AA4A9']};
 const SERIF = 'Palatino Linotype', SANS = 'Arial';
 function dataUrlToBytes(url){ const bin = atob(url.split(',')[1]); const out = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i); return out; }
 function loadScript(src){ return new Promise((res, rej)=>{ const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); }); }
 async function ensureDocxLib(){
   if(window.docx) return;
-  for(const src of ['https://unpkg.com/docx@8.5.0/build/index.umd.js','https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js']){
+  for(const src of ['https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js','https://unpkg.com/docx@9.7.1/dist/index.iife.js','https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js','https://unpkg.com/docx@8.5.0/build/index.umd.js']){
     try{ await loadScript(src); if(window.docx) return; }catch(e){}
   }
   throw new Error('No se pudo cargar la librería para generar .docx. Revise su conexión a internet e intente de nuevo.');
@@ -1061,163 +1841,142 @@ async function exportDocx(){
   try{
     await ensureDocxLib();
     recalcAll();
-    const D = window.docx;
-    const T = (text, o={}) => new D.TextRun({text: String(text), font: o.font || SERIF, size: Math.round((o.size || 10)*2), bold: !!o.bold, italics: !!o.italic, color: o.color || C.ink, allCaps: !!o.caps, characterSpacing: o.spacing});
-    const P = (runs, o={}) => new D.Paragraph({children: Array.isArray(runs) ? runs : [runs],
-      alignment: o.align === 'right' ? D.AlignmentType.RIGHT : o.align === 'center' ? D.AlignmentType.CENTER : o.align === 'justify' ? D.AlignmentType.JUSTIFIED : D.AlignmentType.LEFT,
-      spacing: {before: o.before || 0, after: o.after === undefined ? 0 : o.after, line: o.line}, border: o.border, keepNext: o.keepNext});
-    const bSoft = {style: D.BorderStyle.SINGLE, size: 4, color: C.lineSoft};
-    const bNone = {style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF'};
-    const cellBorders = {top:bSoft, bottom:bSoft, left:bSoft, right:bSoft};
-    const noBorders = {top:bNone, bottom:bNone, left:bNone, right:bNone};
-    const Cell = (content, o={}) => new D.TableCell({
-      children: Array.isArray(content) && content[0] instanceof D.Paragraph ? content : [P(Array.isArray(content) ? content : [T(content === null || content === undefined ? '' : content, o)], {align: o.align || 'center'})],
-      shading: o.fill ? {fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto'} : undefined,
-      borders: o.noBorder ? noBorders : cellBorders, margins: {top: o.pad || 50, bottom: o.pad || 50, left: 90, right: 90},
-      verticalAlign: D.VerticalAlign.CENTER, width: o.dxa ? {size: o.dxa, type: D.WidthType.DXA} : (o.width ? {size: o.width, type: D.WidthType.PERCENTAGE} : undefined),
-      columnSpan: o.span, rowSpan: o.rowSpan
+    const D = window.docx, ancho = 9360;
+    const estilo = getComputedStyle(document.documentElement);
+    const color = nombre => estilo.getPropertyValue('--'+nombre).trim().slice(1).toUpperCase();
+    const hex = rgb => {
+      const canales = rgb.match(/\d+/g);
+      return canales ? canales.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('').toUpperCase() : color('ink');
+    };
+    const T = (texto, o={}) => new D.TextRun({text:String(texto),font:o.font || SERIF,
+      size:Math.round((o.size || 9)*2),bold:o.bold,italics:o.italic,color:o.color || color('ink'),allCaps:o.caps,break:o.break});
+    const P = (contenido, o={}) => new D.Paragraph({children:Array.isArray(contenido)?contenido:String(contenido).split('\n').map((linea,i)=>T(linea,{...o,break:i ? 1 : undefined})),
+      alignment:o.align || 'left',spacing:{before:o.before || 0,after:o.after || 0},
+      border:o.border,keepNext:o.keepNext,pageBreakBefore:o.pageBreak});
+    const borde = (tono,size=4) => ({style:D.BorderStyle.SINGLE,size,color:tono});
+    const celda = (texto, o={}) => new D.TableCell({
+      children:Array.isArray(texto)?texto:[P(texto,o)],
+      shading:o.fill?{fill:o.fill,type:D.ShadingType.CLEAR}:undefined,
+      margins:{top:52,bottom:52,left:65,right:65},verticalAlign:D.VerticalAlign.CENTER,
+      width:{size:o.width,type:D.WidthType.DXA},columnSpan:o.colSpan,rowSpan:o.rowSpan,
+      borders:o.borders
     });
-    const TH = (t, o={}) => Cell(t, Object.assign({fill: C.accentSoft, font: SANS, size: 7.5, caps: true, bold: true, color: C.accent}, o));
-    const Table = (rows, o={}) => new D.Table({rows, width: o.cols ? {size: o.cols.reduce((a,b)=>a+b,0), type: D.WidthType.DXA} : {size: 100, type: D.WidthType.PERCENTAGE}, columnWidths: o.cols, layout: o.cols ? D.TableLayoutType.FIXED : undefined, borders: o.noBorder ? Object.assign({insideHorizontal:bNone, insideVertical:bNone}, noBorders) : undefined});
-    const Row = (cells, header) => new D.TableRow({children: cells, cantSplit: true, tableHeader: !!header});
-    const H2 = t => P([T(t, {font: SANS, size: 9.5, caps: true, bold: true, color: C.accent, spacing: 16})], {before: 280, after: 120, keepNext: true, border: {bottom: {style: D.BorderStyle.SINGLE, size: 6, color: C.line, space: 4}}});
-    const H3 = t => P([T(t, {font: SANS, size: 8, caps: true, bold: true, color: C.gray, spacing: 10})], {before: 160, after: 60, keepNext: true});
-    const Note = t => P([T(t, {font: SANS, size: 7.5, italic: true, color: '8A969C'})], {before: 60, after: 60});
-    const ClsCell = (c, o={}) => Cell(c.t, Object.assign({fill: CLS_FILL[c.k][0], color: CLS_FILL[c.k][1], font: SANS, size: 7, caps: true, bold: true}, o));
-    const body = [];
-    const v = formVersion();
-
-    body.push(P([T('Escala de Evaluación del TDAH-5 para niños y adolescentes', {size: 16, bold: true})], {after: 40}));
-    body.push(P([T('DuPaul, Power, Anastopoulos y Reid (2016) · Versiones hogar y escuela', {font: SANS, size: 8, caps: true, color: C.gray, spacing: 14})], {after: 160}));
-
-    body.push(H2('Datos del paciente'));
-    const sexo = val('p-sexo')==='m' ? 'Masculino' : val('p-sexo')==='f' ? 'Femenino' : '';
-    const pf = [['Nombre', val('p-nombre')],['Apellidos', val('p-apellidos')],['Expediente', val('p-expediente')],['Examinador(a)', val('p-examinador')],
-                ['Sexo', sexo],['Edad', val('p-edad') ? val('p-edad') + ' años' : ''],['Grado escolar', val('p-grado')],['Fecha de aplicación', val('p-fecha')]];
-    const pRows = [];
-    for(let r=0;r<2;r++) pRows.push(Row(pf.slice(r*4, r*4+4).map(([l,x])=> Cell([
-      P([T(l, {font: SANS, size: 7, caps: true, color: C.light})]),
-      P([T(x, {size: 10.5})], {border: {bottom: {style: D.BorderStyle.SINGLE, size: 4, color: C.line, space: 1}}})
-    ], {noBorder: true, width: 25, pad: 70}))));
-    body.push(Table(pRows, {noBorder: true}));
-    const a = ageIdx(), s = sexKey();
-    const inf = [];
-    if(R.home.applied) inf.push('Hogar: ' + ([val('home-por'), val('home-informante')].filter(Boolean).join(', ') || 'padres') + (val('home-fecha') ? ' (' + val('home-fecha') + ')' : '') + (val('home-obs') ? '. Observaciones: ' + val('home-obs') : ''));
-    if(R.school.applied) inf.push('Escuela: ' + (val('school-informante') || 'maestro(a)') + (val('school-informante').includes(' / ') ? ' (calificación más alta por reactivo)' : '') + (val('school-obs') ? '. Observaciones: ' + val('school-obs') : '') + (val('school-grupo') ? ', ' + val('school-grupo') : '') + (val('school-fecha') ? ' (' + val('school-fecha') + ')' : ''));
-    body.push(P([T('Normas: ', {font: SANS, size: 8.5, color: C.light}), T(s && a !== null ? `${s==='m'?'niños':'niñas'} de ${AGE_BANDS[a]} años` : 'no disponibles (faltan sexo o edad válidos)', {font: SANS, size: 8.5, bold: true}),
-                 T('   Formularios: ', {font: SANS, size: 8.5, color: C.light}), T(v==='adol'?'adolescentes':'niños', {font: SANS, size: 8.5, bold: true})], {before: 120}));
-    if(inf.length) body.push(P([T('Informantes: ', {font: SANS, size: 8.5, color: C.light}), T(inf.join(' · '), {font: SANS, size: 8.5, bold: true})], {before: 40}));
-
-    /* Resumen de síntomas */
-    body.push(H2('Resumen de puntuaciones de síntomas'));
-    const SC = [1900, 2600, 1100, 1150, 1100, 2390];
-    const sRows = [Row([TH('Informante', {dxa: SC[0]}), TH('Escala', {dxa: SC[1], align: 'left'}), TH('Punt. directa', {dxa: SC[2]}), TH('Percentil', {dxa: SC[3]}), TH('Síntomas 2–3', {dxa: SC[4]}), TH('Clasificación', {dxa: SC[5]})], true)];
-    SETS.forEach(set=>['IA','HI','TOT'].forEach((sc,k)=>{
-      const x = R[set][sc];
-      const cls = x.complete ? x.cls : (x.n ? {k:'na', t:'Incompleto'} : {k:'na', t:'Sin aplicar'});
-      sRows.push(Row([
-        k===0 ? Cell(SET_LABEL[set], {font: SANS, size: 7.5, caps: true, color: C.gray, rowSpan: 3}) : null,
-        Cell(SC_LABEL[sc], {align: 'left', size: 10}),
-        Cell(x.sum, {fill: C.accentSoft, bold: true, color: C.accent, size: 11}),
-        Cell(x.pct ? x.pct.label : '—', {font: SANS, size: 9, bold: true}),
-        Cell(x.cnt + '/' + (sc==='TOT'?18:9), {font: SANS, size: 9}),
-        ClsCell(cls)
-      ].filter(Boolean)));
-    }));
-    body.push(Table(sRows, {cols: SC}));
-    body.push(Note('Percentiles según las hojas de valoración de síntomas por sexo y edad. Clasificación orientativa: rango típico <P80 · elevado (en riesgo) P80–P92 · clínicamente significativo ≥P93. Síntomas presentes = ítems calificados 2 o 3.'));
-    const W = 620;
-    body.push(P([new D.ImageRun({data: dataUrlToBytes(chartToCanvas('sym', 3).toDataURL('image/png')), transformation: {width: W, height: Math.round(W*420/900)}})], {align: 'center', before: 120, after: 60}));
-
-    /* Deterioro */
-    body.push(H2('Deterioro funcional'));
-    const DC = [2440, 975, 975, 975, 975, 975, 975, 975, 975];
-    const dRows = [Row([TH('Dominio', {dxa: DC[0], align: 'left'}), ...SETS.flatMap(set=>['IA','HI'].map(sc=> TH(`${set==='home'?'Padres':'Maestros'} · ${sc}`, {span: 2, size: 7})))], true),
-                   Row([TH('', {dxa: DC[0]}), ...Array.from({length:4}, ()=>[TH('Punt.', {size: 6.5}), TH('Pc', {size: 6.5})]).flat()], true)];
-    for(let d=0; d<6; d++){
-      const cells = [Cell(DOMAINS.home[d] === DOMAINS.school[d] ? DOMAINS.home[d] : DOMAINS.home[d] + ' / relaciones con el maestro', {align: 'left', size: 9.5})];
-      SETS.forEach(set=>['IA','HI'].forEach(sc=>{
-        const sv = R[set][sc].imp[d];
-        cells.push(sv === null ? Cell('—', {font: SANS, size: 9}) : ClsCell({k: impClass(sv).k, t: String(sv)}, {size: 9}));
-        cells.push(Cell(R[set][sc].impPct[d] ? R[set][sc].impPct[d].label : '—', {font: SANS, size: 8}));
-      }));
-      dRows.push(Row(cells));
-    }
-    body.push(Table(dRows, {cols: DC}));
-    body.push(Note('0 = ningún problema · 1 = problema menor · 2 = problema moderado · 3 = problema grave. Una calificación de 2 o 3 indica deterioro clínicamente relevante. IA = asociado a síntomas de inatención; HI = asociado a hiperactividad-impulsividad.'));
-    body.push(P([new D.ImageRun({data: dataUrlToBytes(chartToCanvas('imp', 3).toDataURL('image/png')), transformation: {width: W, height: Math.round(W*400/900)}})], {align: 'center', before: 120, after: 60}));
-
-    /* Tabla 5-5 */
-    body.push(H2('Puntos de corte para diagnosticar y descartar TDAH (Tabla 5-5)'));
-    const RC = [3700, 4140, 2400];
-    const rRows = [Row([TH('Regla', {dxa: RC[0], align: 'left'}), TH('Condiciones (obtenido)', {dxa: RC[1], align: 'left'}), TH('Resultado', {dxa: RC[2]})], true)];
-    const mk = e => e.ok === null ? '○' : e.ok ? '✓' : '✗';
-    lastRules.forEach(r=>{
-      const paras = r.rule.conds.map((c,i)=> P([T(mk(r.main.ev[i]) + ' ', {font: 'Segoe UI Symbol', size: 9, color: r.main.ev[i].ok ? C.accent : C.danger}), T(`${condText(c)} (${r.main.ev[i].got})`, {font: SANS, size: 8})]));
-      if(r.rule.alt){
-        paras.push(P([T('Alternativa:', {font: SANS, size: 7.5, italic: true, color: C.light})], {before: 40}));
-        r.rule.alt.forEach((c,i)=> paras.push(P([T(mk(r.alt.ev[i]) + ' ', {font: 'Segoe UI Symbol', size: 9, color: r.alt.ev[i].ok ? C.accent : C.danger}), T(`${condText(c)} (${r.alt.ev[i].got})`, {font: SANS, size: 8})])));
-      }
-      rRows.push(Row([Cell(r.rule.name, {align: 'left', size: 9.5}), Cell(paras), ClsCell(ruleVerdict(r))]));
-    });
-    body.push(Table(rRows, {cols: RC}));
-    body.push(Note('Estudio basado en la clínica; requiere ambos informantes. "Percentil 923" de la tabla original se tomó como P93. La fila "Detección de TDAH/I" usa cortes "menor que" y funciona como regla para descartar.'));
-
-    /* DSM-5 */
-    body.push(H2('Conteo de síntomas DSM-5'));
-    const dd = lastDsm;
-    const DSC = [3640, 1650, 1650, 1650, 1650];
-    body.push(Table([
-      Row([TH('Dimensión', {dxa: DSC[0], align: 'left'}), TH('Padres'), TH('Maestros'), TH('En algún contexto'), TH('En ambos')], true),
-      ...['IA','HI'].map(sc=> Row([Cell(SC_LABEL[sc], {align: 'left', size: 10}), ...['home','school','either','both'].map(k=> Cell(dd[sc][k] + '/9', {font: SANS, size: 9.5, bold: dd[sc][k] >= dd.thr, color: dd[sc][k] >= dd.thr ? C.danger : C.ink, fill: dd[sc][k] >= dd.thr ? C.dangerSoft : undefined}))]))
-    ], {cols: DSC}));
-    body.push(Note(`Umbral DSM-5 para la edad: ${dd.thr} o más síntomas por dimensión. El conteo es orientativo y no sustituye el juicio clínico.`));
-
-    /* Interpretación */
-    const an = cleanReportText(val('analisis'));
-    if(an){
-      body.push(H2('Interpretación clínica'));
-      an.split(/\n+/).forEach(par=> body.push(P([T(par, {size: 10.5})], {after: 100, line: 300, align: 'justify'})));
-    }
-
-    /* Respuestas */
-    SETS.forEach(set=>{
-      if(!R[set].applied) return;
-      body.push(H2('Respuestas · ' + SET_TITLE[set].toLowerCase().replace(/^./, c=>c.toUpperCase())));
-      ['IA','HI'].forEach(sc=>{
-        body.push(H3(SC_LABEL[sc]));
-        const IC = [520, 6720, 3000];
-        const rows = [Row([TH('#', {dxa: IC[0]}), TH('Ítem', {dxa: IC[1], align: 'left'}), TH('Respuesta', {dxa: IC[2]})], true)];
-        FORMS[set][v][sc].forEach((t,i)=>{
-          const x = R[set][sc].items[i];
-          rows.push(Row([Cell((sc==='IA'?1:10)+i, {font: SANS, size: 8, color: C.light}), Cell(t, {align: 'left', size: 9}),
-            x === null ? Cell('sin respuesta', {font: SANS, size: 8, italic: true, color: C.danger}) : Cell(`${x} · ${RESP[set][x]}`, {font: SANS, size: 8.5, bold: x >= 2, fill: x >= 2 ? C.amberSoft : undefined, color: x >= 2 ? C.amber : C.ink})]));
+    const fila = (children, tableHeader=false) => new D.TableRow({children,tableHeader,cantSplit:true});
+    const tabla = (rows, columnWidths, sinBorde=false) => {
+      const linea = sinBorde ? {style:D.BorderStyle.NONE} : borde(color('line-soft'));
+      return new D.Table({rows,columnWidths,layout:D.TableLayoutType.FIXED,
+        width:{size:ancho,type:D.WidthType.DXA},borders:{top:linea,bottom:linea,left:linea,right:linea,
+          insideHorizontal:linea,insideVertical:linea}});
+    };
+    const titulo = (texto, pageBreak=false) => P(texto,{font:SANS,size:9.5,bold:true,caps:true,
+      color:color('accent'),before:220,after:100,keepNext:true,pageBreak,
+      border:{bottom:{...borde(color('line'),6),space:4}}});
+    const subtitulo = texto => P(texto,{font:SANS,size:8,bold:true,caps:true,color:'5B6B73',before:140,after:50,keepNext:true});
+    const nota = texto => P(texto,{font:SANS,size:7.5,italic:true,color:'5B6B73',before:70,after:70});
+    const texto = (el, selector) => el.querySelector(selector).textContent.trim();
+    const tablaVisible = (el, anchos) => {
+      const pendientes = anchos.map(()=>0);
+      const filas = Array.from(el.rows, tr=>{
+        let col = 0;
+        const celdas = Array.from(tr.cells, td=>{
+          while(pendientes[col]) col++;
+          const estiloCelda = getComputedStyle(td);
+          const fuente = td.querySelector('.cls,label') || td;
+          const estiloTexto = getComputedStyle(fuente);
+          const radio = td.querySelector('input[type=radio]');
+          const contenido = radio ? (radio.checked ? '● ' : '○ ') + radio.value : td.innerText.trim();
+          const anchoCelda = anchos.slice(col,col+td.colSpan).reduce((sum,n)=>sum+n,0);
+          const caps = estiloTexto.textTransform === 'uppercase';
+          const fondo = [estiloTexto.backgroundColor,estiloCelda.backgroundColor].find(c=>c !== 'rgba(0, 0, 0, 0)');
+          pendientes.fill(td.rowSpan,col,col+td.colSpan);
+          col += td.colSpan;
+          return celda(contenido,{width:anchoCelda,colSpan:td.colSpan,rowSpan:td.rowSpan,
+            align:estiloCelda.textAlign,size:td.matches('th,.opt')||fuente.matches('.cls')?7.5:9,
+            font:td.matches('th,.opt,.rowlabel,.pct')||fuente.matches('.cls')?SANS:SERIF,
+            color:hex(estiloTexto.color),fill:fondo?hex(fondo):undefined,caps,bold:Number(estiloTexto.fontWeight)>=600});
         });
-        rows.push(Row([Cell('', {fill: C.totals}), Cell('Puntuación directa', {fill: C.totals, font: SANS, size: 7.5, caps: true, color: C.gray, align: 'right'}), Cell(R[set][sc].sum, {fill: C.totals, bold: true})]));
-        body.push(Table(rows, {cols: IC}));
-        body.push(P([T('Deterioro asociado', {font: SANS, size: 7.5, caps: true, bold: true, color: C.gray})], {before: 100, after: 40, keepNext: true}));
-        const imRows = [Row([TH('#', {dxa: IC[0]}), TH('Dominio', {dxa: IC[1], align: 'left'}), TH('Respuesta', {dxa: IC[2]})], true)];
-        FORMS[set][v].IMP.forEach((t,d)=>{
-          const x = R[set][sc].imp[d];
-          imRows.push(Row([Cell(d+1, {font: SANS, size: 8, color: C.light}), Cell(t, {align: 'left', size: 9}),
-            x === null ? Cell('sin respuesta', {font: SANS, size: 8, italic: true, color: C.danger}) : ClsCell({k: impClass(x).k, t: `${x} · ${IMP_RESP[x]}`}, {caps: false, size: 8})]));
-        });
-        body.push(Table(imRows, {cols: IC}));
+        pendientes.forEach((n,i)=>{ pendientes[i] = Math.max(0,n-1); });
+        return fila(celdas,tr.parentElement.tagName==='THEAD');
       });
-    });
-
+      return tabla(filas,anchos);
+    };
+    const body = [
+      P(texto(document,'h1'),{size:16,bold:true,after:40}),
+      P(texto(document,'.subtitle'),{font:SANS,size:8,caps:true,color:'5B6B73',after:160}),
+      titulo('Datos del paciente')
+    ];
+    function datosGrid(grid){
+      const campos = Array.from(grid.querySelectorAll('label')).filter(label=>label.parentElement.querySelector('.field-input,select'));
+      const cols = [2340,2340,2340,2340], filas = [];
+      for(let i=0;i<campos.length;i+=4){
+        const celdas = campos.slice(i,i+4).map(label=>{
+          const input = label.control || label.parentElement.querySelector('.field-input,select');
+          const valor = input.id === 'p-edad' ? edadTexto() : input.selectedOptions ? input.selectedOptions[0]?.textContent || '' : input.value;
+          return celda([subtitulo(label.textContent),P(valor)],{width:cols[0],align:'left'});
+        });
+        while(celdas.length<4) celdas.push(celda('',{width:cols[0]}));
+        filas.push(fila(celdas));
+      }
+      return tabla(filas,cols,true);
+    }
+    body.push(datosGrid(document.querySelector('.patient-grid')),P('Baremo: '+normasReporte(),{font:SANS,before:80}));
+    if(avisoNormativo()) body.push(nota(avisoNormativo()));
+    for(const set of conjuntosAplicados()){
+      const sec = $('sec-'+set);
+      body.push(titulo(SET_TITLE[set]),datosGrid(sec.querySelector('.inf-grid')),nota(texto(sec,'.note')));
+      sec.querySelectorAll('.formulario-contenido > :is(h3,.table-wrap,.subtotal-line)').forEach(el=>{
+        if(el.tagName === 'H3') body.push(subtitulo(el.textContent));
+        else if(el.classList.contains('subtotal-line')) body.push(nota([...el.children].map(span=>span.textContent).join(' · ')));
+        else body.push(tablaVisible(el.querySelector('table'),[460,5460,860,860,860,860]));
+      });
+    }
+    if(notaNoAplicadas()) body.push(nota(notaNoAplicadas()));
+    const cantidad = conjuntosAplicados().length;
+    if(cantidad){
+      const resumen = $('sumTable').closest('section'), deterioro = $('impTable').closest('section');
+      const agregarPerfil = (sec, id, cols, kind, nombre, alto, nuevaPagina) => {
+        body.push(titulo(texto(sec,'h2'),nuevaPagina),tablaVisible($(id),cols),nota(texto(sec,'.note')),
+          P([new D.ImageRun({type:'png',data:dataUrlToBytes(chartToCanvas(kind,3).toDataURL('image/png')),
+            transformation:{width:624,height:Math.round(624*alto/900)},altText:{title:nombre,description:nombre,name:nombre}})],
+            {align:'center',before:120,after:60}));
+      };
+      agregarPerfil(resumen,'sumTable',[1150,1450,910,900,900,3100,950],'sym','Perfil de percentiles de síntomas',420,true);
+      agregarPerfil(deterioro,'impTable',[2160,...Array(4*cantidad).fill(1800/cantidad)],
+        'imp','Perfil de deterioro funcional',400,true);
+    }
+    if(cantidad === SETS.length){
+      body.push(titulo(texto($('rules').closest('section'),'h2'),true));
+      $('rules').querySelectorAll('.rule').forEach(regla=>{
+        body.push(subtitulo(texto(regla,'.rule-head')));
+        regla.querySelectorAll('li,.note').forEach(li=>body.push(P(li.textContent.trim(),{font:SANS,after:40})));
+      });
+      body.push(nota(texto($('rules').closest('section'),'.note')));
+    }
+    if(cantidad){
+      body.push(titulo('Conteo de síntomas DSM-5',cantidad !== SETS.length));
+      const chips = Array.from($('dsmChips').children), mitad = chips.length/2, cols = Array(mitad).fill(ancho/mitad);
+      body.push(tabla([chips.slice(0,mitad),chips.slice(mitad)].map(grupo=>fila(grupo.map(chip=>
+        celda([P(texto(chip,'.l'),{font:SANS,size:7.5,caps:true,color:'5B6B73'}),
+               P(texto(chip,'.v'),{font:SANS,size:14,bold:true,color:chip.classList.contains('met')?color('danger'):color('ink')})],
+          {width:cols[0],fill:hex(getComputedStyle(chip).backgroundColor)})))),cols));
+      body.push(nota($('dsmNote').textContent));
+    }
+    if(val('analisis').trim()){
+      body.push(titulo('Interpretación clínica'));
+      val('analisis').trim().split(/\r?\n/).forEach(par=>body.push(P(par,{after:90})));
+    }
     const doc = new D.Document({
-      creator: val('p-examinador') || 'Neuropsicología', title: 'Escala TDAH-5 ' + patientName(),
-      styles: {default: {document: {run: {font: SERIF, size: 20, color: C.ink}}}},
-      sections: [{properties: {page: {size: {width: 12240, height: 15840}, margin: {top: 1000, right: 1000, bottom: 1000, left: 1000}}}, children: body}]
+      creator:val('p-examinador') || 'Neuropsicología',title:'Escala TDAH-5 '+patientName(),
+      styles:{default:{document:{run:{font:SERIF,size:18,color:color('ink')}}}},
+      sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:body}]
     });
     const blob = await D.Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
-    downloadDataUrl(url, baseFileName() + '.docx');
+    downloadDataUrl(url, archivoCaso('Informe','docx'));
     setTimeout(()=>URL.revokeObjectURL(url), 4000);
   }catch(e){
     console.error(e);
-    alert('No se pudo generar el .docx: ' + e.message);
+    caseStatus('No se pudo generar el .docx: ' + e.message);
   }finally{ btn.disabled = false; }
 }
 
@@ -1227,17 +1986,27 @@ function handleNoSave(t){
   if(t.id === 'aiProvider') switchProvider();
   else if(t.id === 'aiModel' || t.id === 'aiRemember' || t.id === 'aiKey') rememberAI();
 }
-document.addEventListener('input', ev=>{
+function cambioControl(ev){
   const t = ev.target;
-  if(t.hasAttribute && t.hasAttribute('data-nosave')){ handleNoSave(t); return; }
-  if(t.type === 'radio') return; // lo maneja 'change'
+  if(actualizandoFicha || !t.matches('.wrap input, .wrap textarea, .wrap select')) return;
+  if(t.id === 'todos-aplicados'){
+    if(ev.type === 'change'){
+      SETS.forEach(set=>{ $(set+'-aplicado').checked = t.checked; });
+      onAnyChange();
+    }
+    return;
+  }
+  if(t.hasAttribute('data-nosave')){ handleNoSave(t); return; }
+  if((t.type === 'radio' || t.type === 'checkbox' || t.tagName === 'SELECT' || fechasCaso.includes(t.id)) && ev.type === 'input') return;
+  if(t.id === 'formVersion') ageMode = t.value === 'auto' ? 'auto' : 'manual';
+  if((t.id === 'p-nac' || t.id === 'p-fecha') && actualizarEdad()){
+    $('formVersion').dispatchEvent(new Event('change',{bubbles:true}));
+    return;
+  }
   onAnyChange();
-});
-document.addEventListener('change', ev=>{
-  const t = ev.target;
-  if(t.hasAttribute && t.hasAttribute('data-nosave')){ if(t.id !== 'loadFile') handleNoSave(t); return; }
-  onAnyChange();
-});
+}
+document.addEventListener('input', cambioControl);
+document.addEventListener('change', cambioControl);
 // Captura rápida: con el foco en un ítem, teclear 0-3 responde y avanza al siguiente
 document.addEventListener('keydown', ev=>{
   const t = ev.target;
@@ -1251,7 +2020,6 @@ document.addEventListener('keydown', ev=>{
   if(next){ const nx = next.querySelector('input:checked') || next.querySelector('input'); nx.focus(); }
 });
 
-window.addEventListener('pagehide', ()=>{ if(saveTimer){ clearTimeout(saveTimer); storageSet(STORAGE_KEY, JSON.stringify(collectState())); } });
 
 /* ================== IMPORTAR FILA DE GOOGLE FORMS / SHEETS ================== */
 function parseTsv(text){
@@ -1377,7 +2145,7 @@ function applyPastedRow(){
   if(pastedName && curName && !sameStudent(pastedName, curName) &&
      !confirm(`Atención: el alumno de la fila pegada ("${pastedName}") no coincide con el paciente capturado ("${curName}"). ¿Continuar de todos modos?`)) return;
   let merge = false;
-  if(R[set].applied){
+  if(document.querySelector(`#sec-${set} input[type=radio]:checked`)){
     const prev = val(`${set}-informante`) || 'sin nombre';
     if($('pasteMerge').checked && confirm(`La versión para ${setName} ya tiene respuestas (informante: ${prev}).\n\nAceptar = COMBINAR con ellas (otra maestra del mismo alumno; en cada reactivo queda la calificación más alta).\nCancelar = no combinar.`)) merge = true;
     else if(!confirm(`¿REEMPLAZAR las respuestas que ya había en la versión para ${setName} por las de la fila pegada?`)) return;
@@ -1397,7 +2165,7 @@ function applyPastedRow(){
   if($('pasteData').checked){
     const parts = p.rows.map(r => infoParts(r.info));
     const fechas = parts.map(x => x.fecha).filter(Boolean).sort();
-    if(fechas.length) $(`${set}-fecha`).value = fechas[fechas.length - 1];
+    if(fechas.length) guardarValor($(`${set}-fecha`), fechas[fechas.length - 1]);
     const nombre = parts.map(x => x.nombre).find(Boolean), grado = parts.map(x => x.grado).find(Boolean);
     if(nombre && !val('p-nombre') && !val('p-apellidos')) $('p-nombre').value = nombre;
     if(grado && !val('p-grado')) $('p-grado').value = grado;
@@ -1420,15 +2188,158 @@ async function pasteFromClipboard(){
 }
 ['pasteRow','pasteSet','pasteOrder','pasteMerge'].forEach(id => ['input','change'].forEach(ev => document.addEventListener(ev, e => { if(e.target.id === id) previewPaste(); })));
 
+const iconos = {
+  guardar:'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7',
+  reloj:'M3 12a9 9 0 1 0 3-7 M3 4v5h5 M12 7v5l3 2',
+  bajar:'M12 3v12m-4-4 4 4 4-4 M4 16v4h16v-4',
+  subir:'M12 16V4m-4 4 4-4 4 4 M4 16v4h16v-4',
+  papelera:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  documento:'M5 3h9l5 5v13H5z M14 3v5h5 M8 12h8m-8 4h8',
+  imprimir:'M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z M17 11h1',
+  imagen:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 5 M15 8h2',
+  cerrar:'M5 5l14 14M19 5 5 19'
+};
+function prepararBoton(btn,color,icono,accion){
+  btn.classList.add(color ? 'action' : 'action-delete');
+  if(color) btn.style.setProperty('--action',color);
+  btn.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${iconos[icono]}"/></svg>`);
+  btn.addEventListener('click',accion);
+}
+let tituloImpresion;
+function prepararImpresion(){
+  recalcAll();
+  if(tituloImpresion === undefined) tituloImpresion = document.title;
+  document.title = archivoCaso('Informe','pdf').slice(0,-4);
+}
+window.addEventListener('beforeprint',prepararImpresion);
+window.addEventListener('afterprint',()=>{
+  if(tituloImpresion !== undefined) document.title = tituloImpresion;
+  tituloImpresion = undefined;
+});
+const dialogoCopias = $('copiasDialog');
+function elegirArchivo(paquete = false){ $(paquete ? 'loadPackage' : 'loadFile').click(); }
+[
+  ['btnGuardar','#2f7d32','guardar',guardarManual],
+  ['btnCopias','#3f51b5','reloj',async ev=>{
+    dialogoCopias.classList.toggle('puntero',ev.detail > 0);
+    dialogoCopias.showModal();
+    try{ await listarCopias(); }catch(error){ informarError(error); }
+  }],
+  ['btnDescargar','#0f766e','bajar',downloadProgress],
+  ['btnCargar','#1b639f','subir',()=>elegirArchivo()],
+  ['btnCsv','#87551b','documento',downloadTablesCsv],
+  ['btnDocx','#8a2f6b','documento',exportDocx],
+  ['btnPrint','#4a5568','imprimir',()=>{ prepararImpresion(); window.print(); }],
+  ['btnLimpiar','#ad3024','papelera',clearAll],
+  ['btnSym','#6151c2','imagen',()=>exportChart('sym')],
+  ['btnPegar','#455a74','documento',pasteFromClipboard],
+  ['btnColocar','#356655','subir',applyPastedRow],
+  ['btnAI','#8a4b24','documento',analyzeWithAI],
+  ['btnImp','#634579','imagen',()=>exportChart('imp')],
+  ['btnDescartar','','papelera',clearAll],
+  ['btnUsarFicha','#2f7d32','subir',()=>{ if(fichaPendiente) cambiarCaso(()=>aplicarFicha(fichaPendiente)); }],
+  ['btnIgnorarFicha','#4a5568','cerrar',()=>{
+    if(fichaPendiente) storageSet(FICHA_APLICADA,firmaFicha(fichaPendiente));
+    fichaPendiente = null;
+    mostrarFicha();
+  }],
+  ['btnDeshacerFicha','#3f51b5','reloj',()=>{
+    const {previo,aplicado,modo,versionAplicada,fechas} = fichaAnterior;
+    const cambios = Object.fromEntries(Object.entries(previo).filter(([id])=>val(id)===aplicado[id]));
+    editarFicha(cambios, fechasEdad === fechas && val('formVersion') === versionAplicada ? modo : null);
+    fichaAnterior = null;
+    mostrarFicha();
+    caseStatus('Se deshizo la importación de la ficha.');
+  }],
+  ['btnTodas','#0f766e','bajar',async()=>{
+    try{
+      const copias = (await leerCopias()).map(({id,...copia})=>copia);
+      descargarJson({app:APP_ID,tipo:TIPO_PAQUETE,version:1,copias},archivoCaso('Copias','json',fechaCopia(new Date().toISOString())));
+    }catch(error){ informarError(error); }
+  }],
+  ['btnImportarCopias','#1b639f','subir',()=>elegirArchivo(true)],
+  ['btnCerrarCopias','#4a5568','cerrar',()=>dialogoCopias.close()]
+].forEach(([id,...args])=>prepararBoton($(id),...args));
+
+['loadFile','loadPackage'].forEach(id=>$(id).addEventListener('change',ev=>{
+  cargarArchivo(ev.target.files[0],id === 'loadPackage');
+  ev.target.value = '';
+}));
+let clicFondo = false;
+dialogoCopias.addEventListener('pointerdown',ev=>{ clicFondo = ev.target === dialogoCopias; });
+dialogoCopias.addEventListener('click',ev=>{
+  if(!clicFondo || ev.target !== dialogoCopias) return;
+  const r = dialogoCopias.getBoundingClientRect();
+  if(ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) dialogoCopias.close();
+});
+document.addEventListener('keydown',ev=>{
+  document.documentElement.setAttribute('data-teclado','');
+  if((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 's'){
+    ev.preventDefault();
+    if(!ev.repeat) guardarManual();
+  }
+},true);
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-teclado'),true);
+document.addEventListener('paste',ev=>{
+  if(ev.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+  let ficha;
+  try{ ficha = JSON.parse(ev.clipboardData.getData('text/plain')); }catch{ return; }
+  if(!fichaValida(ficha)) return;
+  ev.preventDefault();
+  cambiarCaso(()=>aplicarFicha(ficha));
+});
+let entradasArrastre = 0;
+document.addEventListener('dragenter',ev=>{
+  if(!ev.dataTransfer.types.includes('Files')) return;
+  ev.preventDefault();
+  entradasArrastre++;
+  $('zonaSoltar').hidden = false;
+});
+document.addEventListener('dragover',ev=>{
+  if(!ev.dataTransfer.types.includes('Files')) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('dragleave',()=>{
+  entradasArrastre = Math.max(0,entradasArrastre-1);
+  if(!entradasArrastre) $('zonaSoltar').hidden = true;
+});
+document.addEventListener('drop',ev=>{
+  entradasArrastre = 0;
+  $('zonaSoltar').hidden = true;
+  if(!ev.dataTransfer.files.length) return;
+  ev.preventDefault();
+  cargarArchivo(ev.dataTransfer.files[0]);
+});
+window.addEventListener('pagehide',()=>guardarLocal());
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) guardarLocal(); });
+window.addEventListener('focus',revisarFicha);
+window.addEventListener('storage',ev=>{ if(ev.key === FICHA_REPORTE || ev.key === null) revisarFicha(); });
+setInterval(async()=>{
+  if(casoOcupado || firmaCaso() === firmaCopia) return;
+  try{ await crearCopia('Automática'); if(dialogoCopias.open) await listarCopias(); }
+  catch(error){ informarError(error); }
+},300000);
+
 buildInformants();
+iniciarFechas();
+SETS.forEach(set=>prepararBoton($(set+'-borrar'),'','papelera',()=>clearSet(set)));
 restoreAI();
 (function restore(){
-  const raw = storageGet(STORAGE_KEY);
-  if(!raw) return;
-  try{ const st = JSON.parse(raw); if(applyState(st)) $('saveStatus').innerHTML = 'Avance restaurado · <b>' + new Date(st.savedAt).toLocaleString('es-MX') + '</b>'; }catch(e){}
+  let estado;
+  try{ estado = validarAvance(JSON.parse(storageGet(STORAGE_KEY))); }catch{}
+  if(estado){
+    applyState(estado);
+    $('avisoRecuperado').querySelector('span').textContent = 'Se recuperó el avance guardado el ' + fechaHora(estado.guardado);
+    $('avisoRecuperado').hidden = false;
+  }else{
+    guardarValor($('p-fecha'),fechaLocal());
+    recalcAll();
+  }
+  clearTimeout(saveTimer);
+  ultimaFirma = firmaCopia = firmaCaso();
 })();
-if(!val('p-fecha')) $('p-fecha').value = new Date().toISOString().slice(0,10);
-recalcAll();
+revisarFicha();
 </script>
 </body>
 </html>

@@ -47,6 +47,22 @@ button{font:500 13px var(--body);border:1px solid transparent;border-radius:6px;
 .bar-status:empty{display:none}
 #avisoAvance{margin-bottom:12px;padding:8px 12px;background:var(--brand-soft);border-radius:6px}
 #avisoAvance button{margin-left:8px;background:#fff;color:var(--brand);border-color:var(--brand)}
+#avisoFicha{margin-bottom:12px;padding:8px 12px;border-radius:8px;background:var(--brand-soft);color:var(--brand)}
+#avisoFicha button{margin:4px 0 4px 8px;border-color:var(--brand)}
+#btnUsarFicha{background:var(--brand);color:#fff}
+#btnIgnorarFicha{background:transparent;color:var(--brand)}
+#zonaSoltar{
+  position:fixed;inset:12px;z-index:1100;display:grid;place-items:center;
+  pointer-events:none;opacity:0;border:2px dashed var(--brand);border-radius:8px;
+  background:color-mix(in srgb,var(--brand-soft) 90%,transparent);color:var(--brand);
+  font-weight:600;transition:opacity 150ms ease-out;
+}
+#zonaSoltar.visible{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  #avisoFicha:not([hidden]){animation:ficha-aparecer 200ms cubic-bezier(.23,1,.32,1)}
+  @keyframes ficha-aparecer{from{opacity:0;transform:translateY(-4px)}}
+}
+@media (prefers-reduced-motion:reduce){#zonaSoltar{transition:none}}
 #d_baremo{min-width:0;width:100%}
 @media (prefers-reduced-motion:no-preference){
   .baremo-flash{animation:baremo-flash 600ms ease}
@@ -233,7 +249,7 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   <h1>Calculadora ENI-2 <small id="hdrAge">5 a 16 años · baremo según edad</small></h1>
   <button class="b-ejemplo" id="btnEjemplo" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg><span>Cargar ejemplo</span></button>
   <button class="b-limpiar" id="btnLimpiar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg><span>Limpiar caso</span></button>
-  <button class="b-cargar" id="btnCargar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Cargar avance</span></button>
+  <button class="b-cargar" id="btnCargar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Cargar avance o ficha</span></button>
   <button class="b-descargar" id="btnDescargar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Descargar avance</span></button>
   <button class="b-print" id="btnPrint" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4M7 17H4V8h16v9h-3M7 14h10v6H7zM7 11h1"/></svg><span>Imprimir</span></button>
   <button class="b-pdf" id="btnPdf" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><span>Guardar en PDF</span></button>
@@ -242,7 +258,14 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   <span class="bar-status" id="mensajeAvance" role="status"></span>
 </div>
 
+<div id="zonaSoltar" class="noprint" aria-hidden="true">Suelta la ficha o el avance aquí</div>
+
 <main>
+  <div id="avisoFicha" class="noprint" role="status" hidden>
+    <span id="textoFicha"></span>
+    <button id="btnUsarFicha" type="button">Usar datos</button>
+    <button id="btnIgnorarFicha" type="button">Ignorar</button>
+  </div>
   <div id="avisoAvance" class="noprint" hidden><span id="fechaAvance"></span><button id="btnDescartar" type="button">Descartar</button></div>
   <section class="card noprint">
     <h2 style="font-size:18px;margin-bottom:12px">Datos del evaluado</h2>
@@ -988,6 +1011,172 @@ function limpiarCaso(){
     mensajeAvance.textContent='No se pudo borrar el avance guardado.';
   }
 }
+  /*
+   * Ficha de paciente v1 (JSON). La última ficha se guarda en localStorage: np_ficha_paciente.
+   * formato: "np-ficha-paciente"; version: 1; exportado: fecha y hora ISO;
+   * origen: "Reporte neuropsicológico · Infantil|Adolescentes|Adulto mayor" (una población).
+   * paciente contiene cadenas: nombre, sexo (Femenino/Masculino), fechaNacimiento y
+   * fechaEvaluacion (YYYY-MM-DD), edad (X años Y meses Z días), escolaridad, escuela,
+   * lateralidad (Diestra/Zurda/Ambidiestra), evaluador y motivo. Los datos vacíos se envían como "".
+   */
+const CLAVE_FICHA_PACIENTE='np_ficha_paciente';
+const CLAVE_FICHA_APLICADA='eni2_ficha_aplicada';
+const CAMPOS_FICHA={
+  nombre:'d_nombre', sexo:'d_sexo', fechaNacimiento:'d_fnac', fechaEvaluacion:'d_feval',
+  escolaridad:'d_esc', escuela:'d_escuela', lateralidad:'d_lat', evaluador:'d_eval', motivo:'d_motivo'
+};
+const avisoFicha=document.getElementById('avisoFicha');
+const textoFicha=document.getElementById('textoFicha');
+const zonaSoltar=document.getElementById('zonaSoltar');
+let ultimaFichaAtendida=0;
+let fichaMostrada=0;
+
+function esFicha(ficha){
+  return ficha?.formato==='np-ficha-paciente'&&ficha.version===1&&
+    ficha.paciente&&typeof ficha.paciente==='object'&&!Array.isArray(ficha.paciente);
+}
+function fechaDeFicha(valor){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const fecha=new Date(valor);
+  return Number.isFinite(fecha.getTime())&&fecha.toISOString().slice(0,10)===valor;
+}
+function marcaFicha(valor){
+  const fecha=typeof valor==='string'?Date.parse(valor):NaN;
+  return Number.isFinite(fecha)?fecha:0;
+}
+function atenderFicha(ficha){
+  ultimaFichaAtendida=Math.max(ultimaFichaAtendida,marcaFicha(ficha.exportado));
+  try{
+    const anterior=marcaFicha(localStorage.getItem(CLAVE_FICHA_APLICADA));
+    if(ultimaFichaAtendida>anterior) localStorage.setItem(CLAVE_FICHA_APLICADA,new Date(ultimaFichaAtendida).toISOString());
+  }catch{
+    // La marca sigue disponible durante esta sesión.
+  }
+  if(fichaMostrada<=ultimaFichaAtendida) avisoFicha.hidden=true;
+}
+function aplicarFicha(ficha,automatica=false){
+  if(!esFicha(ficha)) return false;
+  const cambios=[];
+  for(const [clave,id] of Object.entries(CAMPOS_FICHA)){
+    let valor=ficha.paciente[clave];
+    if(typeof valor!=='string') continue;
+    if((id==='d_fnac'||id==='d_feval')&&!fechaDeFicha(valor)) continue;
+    if(id==='d_sexo'){
+      if(valor==='Femenino') valor='F';
+      else if(valor==='Masculino') valor='M';
+      else if(valor!=='') continue;
+    }
+    const campo=document.getElementById(id);
+    cambios.push({campo,valor,anterior:campo.value});
+  }
+  if(!cambios.length) return false;
+
+  const nombreActual=document.getElementById('d_nombre').value.trim();
+  const nombreNuevo=typeof ficha.paciente.nombre==='string'?ficha.paciente.nombre.trim():'';
+  const identidadDistinta=cambios.some(({campo,valor,anterior})=>
+    (campo.id==='d_nombre'||campo.id==='d_fnac')&&anterior.trim()&&anterior.trim()!==valor.trim());
+  if(identidadDistinta&&!confirm(`¿Reemplazar los datos de ${nombreActual||'la persona evaluada'} por los de ${nombreNuevo||'la ficha'}? Las puntuaciones se conservan.`)) return false;
+
+  for(const cambio of cambios){
+    guardarValor(cambio.campo,cambio.valor);
+    cambio.valor=cambio.campo.value;
+  }
+  atenderFicha(ficha);
+  refresh();
+  programarGuardado();
+  mensajeAvance.textContent=`Datos de ${nombreNuevo||'la ficha'} cargados desde el reporte`;
+  if(automatica){
+    const deshacer=document.createElement('button');
+    deshacer.type='button';
+    deshacer.textContent='Deshacer';
+    deshacer.onclick=()=>{
+      for(const {campo,valor,anterior} of cambios){
+        if(campo.value===valor) guardarValor(campo,anterior);
+      }
+      refresh();
+      programarGuardado();
+      mensajeAvance.textContent='Importación de la ficha deshecha.';
+    };
+    mensajeAvance.append(' ',deshacer);
+  }
+  return true;
+}
+function revisarFicha(){
+  let ficha;
+  try{
+    ficha=JSON.parse(localStorage.getItem(CLAVE_FICHA_PACIENTE));
+    ultimaFichaAtendida=Math.max(ultimaFichaAtendida,marcaFicha(localStorage.getItem(CLAVE_FICHA_APLICADA)));
+  }catch{
+    avisoFicha.hidden=true;
+    return;
+  }
+  if(!esFicha(ficha)||marcaFicha(ficha.exportado)<=ultimaFichaAtendida){
+    avisoFicha.hidden=true;
+    return;
+  }
+  const camposIdentificacion=Array.from(camposCaso()).filter(campo=>campo.id.startsWith('d_'));
+  const vacio=camposIdentificacion.every(campo=>!campo.value||(campo.id==='d_baremo'&&campo.value==='auto'));
+  if(vacio&&aplicarFicha(ficha,true)) return;
+
+  const {nombre,fechaNacimiento}=ficha.paciente;
+  const nombreVisible=typeof nombre==='string'&&nombre.trim()?nombre.trim():'la persona evaluada';
+  const fechaVisible=typeof fechaNacimiento==='string'&&fechaDeFicha(fechaNacimiento)
+    ?fechaNacimiento.split('-').reverse().join('/'):'fecha de nacimiento sin indicar';
+  textoFicha.textContent=`Hay datos de ${nombreVisible} (${fechaVisible}) enviados desde el reporte.`;
+  document.getElementById('btnUsarFicha').onclick=()=>aplicarFicha(ficha);
+  document.getElementById('btnIgnorarFicha').onclick=()=>atenderFicha(ficha);
+  fichaMostrada=marcaFicha(ficha.exportado);
+  avisoFicha.hidden=false;
+}
+
+document.addEventListener('paste',evento=>{
+  if(evento.target.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
+  let ficha;
+  try{
+    ficha=JSON.parse(evento.clipboardData?.getData('text/plain'));
+  }catch{
+    return;
+  }
+  if(esFicha(ficha)){
+    evento.preventDefault();
+    aplicarFicha(ficha);
+  }
+});
+
+let entradasArrastre=0;
+function arrastraArchivos(evento){
+  return evento.dataTransfer?.types.includes('Files');
+}
+window.addEventListener('dragenter',evento=>{
+  if(!arrastraArchivos(evento)) return;
+  evento.preventDefault();
+  entradasArrastre++;
+  zonaSoltar.classList.add('visible');
+});
+window.addEventListener('dragover',evento=>{
+  if(!arrastraArchivos(evento)) return;
+  evento.preventDefault();
+  evento.dataTransfer.dropEffect='copy';
+});
+window.addEventListener('dragleave',evento=>{
+  if(!entradasArrastre) return;
+  entradasArrastre--;
+  if(!entradasArrastre) zonaSoltar.classList.remove('visible');
+});
+window.addEventListener('drop',evento=>{
+  entradasArrastre=0;
+  zonaSoltar.classList.remove('visible');
+  if(!arrastraArchivos(evento)) return;
+  evento.preventDefault();
+  const archivo=Array.from(evento.dataTransfer.files).find(archivo=>/\.json$/i.test(archivo.name));
+  if(archivo) cargarArchivo(archivo);
+  else mensajeAvance.textContent='Suelta un archivo .json con una ficha de paciente o un avance de ENI-2.';
+});
+window.addEventListener('focus',revisarFicha);
+window.addEventListener('storage',evento=>{
+  if(evento.key===CLAVE_FICHA_PACIENTE||evento.key===CLAVE_FICHA_APLICADA||evento.key===null) revisarFicha();
+});
+
 document.getElementById('btnLimpiar').onclick=()=>{
   if(!hayDatos(crearAvance().datos)||confirm('¿Limpiar el caso y borrar el avance guardado?')) limpiarCaso();
 };
@@ -997,17 +1186,25 @@ archivoAvance.onchange=async()=>{
   const archivo=archivoAvance.files[0];
   if(!archivo) return;
   archivoAvance.value='';
+  cargarArchivo(archivo);
+};
+async function cargarArchivo(archivo){
   try{
     const avance=JSON.parse(await archivo.text());
+    if(avance?.formato==='np-ficha-paciente'){
+      if(!esFicha(avance)) throw new Error('Ficha inválida');
+      aplicarFicha(avance);
+      return;
+    }
     validarAvance(avance);
     aplicarDatos(avance.datos);
     avisoAvance.hidden=true;
     guardarAvance();
     mensajeAvance.textContent='Avance cargado.';
   }catch{
-    mensajeAvance.textContent='No se pudo cargar el archivo. Selecciona un avance válido de ENI-2.';
+    mensajeAvance.textContent='No se pudo cargar el archivo. Selecciona una ficha de paciente o un avance válido de ENI-2.';
   }
-};
+}
 document.getElementById('btnDescargar').onclick=()=>{
   const archivo=new Blob([JSON.stringify(crearAvance(),null,2)],{type:'application/json'});
   const url=URL.createObjectURL(archivo),enlace=document.createElement('a');
@@ -1021,6 +1218,7 @@ buildForms();
 iniciarFechas();
 refresh();
 recuperarAvance();
+revisarFicha();
 </script>
 </body>
 </html>

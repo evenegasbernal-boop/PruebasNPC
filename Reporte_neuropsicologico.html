@@ -357,6 +357,7 @@
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="nuevoReporte()">🗒️ Nuevo</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="guardarProgreso()">💾 Guardar avance (JSON)</button>
+        <button type="button" class="btn btn-outline-success btn-sm" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('importFile').click()">📂 Cargar avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
@@ -1274,6 +1275,70 @@
   // ================================================================
   //  UTILIDADES
   // ================================================================
+  /*
+   * Ficha de paciente v1 (JSON). La última ficha se guarda en localStorage: np_ficha_paciente.
+   * formato: "np-ficha-paciente"; version: 1; exportado: fecha y hora ISO;
+   * origen: "Reporte neuropsicológico · Infantil|Adolescentes|Adulto mayor" (una población).
+   * paciente contiene cadenas: nombre, sexo (Femenino/Masculino), fechaNacimiento y
+   * fechaEvaluacion (YYYY-MM-DD), edad (X años Y meses Z días), escolaridad, escuela,
+   * lateralidad (Diestra/Zurda/Ambidiestra), evaluador y motivo. Los datos vacíos se envían como "".
+   */
+  const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  function enviarFichaPaciente() {
+    const campos = document.getElementById("reporteForm").elements;
+    const valor = nombre => campos.namedItem(nombre)?.value.trim() || "";
+    const fechaISO = fecha => fecha && Number.isFinite(fecha.getTime())
+      ? [String(fecha.getFullYear()).padStart(4, "0"), ...[fecha.getMonth() + 1, fecha.getDate()].map(n => String(n).padStart(2, "0"))].join("-")
+      : "";
+    const poblaciones = { infantil: "Infantil", adolescente: "Adolescentes", adulto_mayor: "Adulto mayor" };
+    const ahora = new Date();
+    const paciente = {
+      nombre: valor("pacienteNombre"),
+      sexo: valor("pacienteGenero"),
+      fechaNacimiento: fechaISO(leerFechaLarga(valor("pacienteFechaNac"))),
+      fechaEvaluacion: fechaISO(leerFechaLarga(valor("fechaEvaluacion"))),
+      edad: valor("pacienteEdad"),
+      escolaridad: valor("escolaridadActual"),
+      escuela: [valor("escuelaTipo"), valor("escuelaTurno")].filter(Boolean).join(" · "),
+      lateralidad: valor("pacienteLateralidad"),
+      evaluador: [valor("evaluadorTitulo"), valor("evaluadorNombre")].filter(Boolean).join(" "),
+      motivo: valor("motivoConsulta")
+    };
+    const json = JSON.stringify({
+      formato: "np-ficha-paciente",
+      version: 1,
+      exportado: ahora.toISOString(),
+      origen: `Reporte neuropsicológico · ${poblaciones[POBLACION]}`,
+      paciente
+    });
+
+    const avisos = [];
+    if (!paciente.nombre || !paciente.fechaNacimiento) avisos.push("Faltan nombre o fecha de nacimiento.");
+    let compartida = false;
+    try {
+      localStorage.setItem(CLAVE_FICHA_PACIENTE, json);
+      compartida = true;
+    } catch {
+      avisos.push("No se pudo compartir la ficha mediante el almacenamiento del navegador.");
+    }
+    let copia;
+    try {
+      copia = navigator.clipboard?.writeText(json).then(() => true, () => false);
+    } catch {
+      // La descarga sigue disponible si el navegador bloquea el portapapeles.
+    }
+    descargarArchivo(json, `ficha_${nombreSeguro(paciente.nombre)}_${paciente.fechaEvaluacion || fechaISO(ahora)}.json`, "application/json");
+    const informar = msg => {
+      if (typeof avisar === "function") avisar([msg, ...avisos].join(" "), avisos.length ? "warning" : "success");
+    };
+    const disponibilidad = compartida ? " Disponible para las calculadoras en este navegador." : "";
+    informar("Ficha descargada." + disponibilidad);
+    copia?.then(copiada => {
+      if (copiada) informar("Ficha descargada y copiada." + disponibilidad);
+    });
+  }
+
   function descargarArchivo(contenido, nombreArchivo, mimeType) {
     const blob = contenido instanceof Blob ? contenido : new Blob([contenido], { type: mimeType });
     const link = document.createElement("a");
@@ -3109,6 +3174,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .acc-guardar   { --c: #2563EB; }  /* Guardar en el navegador: azul */
     .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
     .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
+    .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
     .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
     .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
     .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
@@ -3256,6 +3322,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
         <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
         <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
         <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
@@ -4448,6 +4515,62 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // ================================================================
   //  UTILIDADES
   // ================================================================
+  const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  function enviarFichaPaciente() {
+    const campos = document.getElementById("reporteForm").elements;
+    const valor = nombre => campos.namedItem(nombre)?.value.trim() || "";
+    const fechaISO = fecha => fecha && Number.isFinite(fecha.getTime())
+      ? [String(fecha.getFullYear()).padStart(4, "0"), ...[fecha.getMonth() + 1, fecha.getDate()].map(n => String(n).padStart(2, "0"))].join("-")
+      : "";
+    const poblaciones = { infantil: "Infantil", adolescente: "Adolescentes", adulto_mayor: "Adulto mayor" };
+    const ahora = new Date();
+    const paciente = {
+      nombre: valor("pacienteNombre"),
+      sexo: valor("pacienteGenero"),
+      fechaNacimiento: fechaISO(leerFechaLarga(valor("pacienteFechaNac"))),
+      fechaEvaluacion: fechaISO(leerFechaLarga(valor("fechaEvaluacion"))),
+      edad: valor("pacienteEdad"),
+      escolaridad: valor("escolaridadActual"),
+      escuela: [valor("escuelaTipo"), valor("escuelaTurno")].filter(Boolean).join(" · "),
+      lateralidad: valor("pacienteLateralidad"),
+      evaluador: [valor("evaluadorTitulo"), valor("evaluadorNombre")].filter(Boolean).join(" "),
+      motivo: valor("motivoConsulta")
+    };
+    const json = JSON.stringify({
+      formato: "np-ficha-paciente",
+      version: 1,
+      exportado: ahora.toISOString(),
+      origen: `Reporte neuropsicológico · ${poblaciones[POBLACION]}`,
+      paciente
+    });
+
+    const avisos = [];
+    if (!paciente.nombre || !paciente.fechaNacimiento) avisos.push("Faltan nombre o fecha de nacimiento.");
+    let compartida = false;
+    try {
+      localStorage.setItem(CLAVE_FICHA_PACIENTE, json);
+      compartida = true;
+    } catch {
+      avisos.push("No se pudo compartir la ficha mediante el almacenamiento del navegador.");
+    }
+    let copia;
+    try {
+      copia = navigator.clipboard?.writeText(json).then(() => true, () => false);
+    } catch {
+      // La descarga sigue disponible si el navegador bloquea el portapapeles.
+    }
+    descargarArchivo(json, `ficha_${nombreSeguro(paciente.nombre)}_${paciente.fechaEvaluacion || fechaISO(ahora)}.json`, "application/json");
+    const informar = msg => {
+      if (typeof avisar === "function") avisar([msg, ...avisos].join(" "), avisos.length ? "warning" : "success");
+    };
+    const disponibilidad = compartida ? " Disponible para las calculadoras en este navegador." : "";
+    informar("Ficha descargada." + disponibilidad);
+    copia?.then(copiada => {
+      if (copiada) informar("Ficha descargada y copiada." + disponibilidad);
+    });
+  }
+
   function descargarArchivo(contenido, nombreArchivo, mimeType) {
     const blob = contenido instanceof Blob ? contenido : new Blob([contenido], { type: mimeType });
     const link = document.createElement("a");
@@ -6417,6 +6540,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline-danger btn-sm" onclick="nuevoPaciente()" title="Borra todos los datos del paciente actual para empezar uno nuevo">🆕 Nuevo paciente</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="guardarProgreso()">💾 Guardar avance (JSON)</button>
+        <button type="button" class="btn btn-outline-success btn-sm" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('importFile').click()">📂 Cargar avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resumenNeurologia">🧠 Resumen para neurología</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
@@ -7384,6 +7508,62 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // ================================================================
   //  UTILIDADES
   // ================================================================
+  const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  function enviarFichaPaciente() {
+    const campos = document.getElementById("reporteForm").elements;
+    const valor = nombre => campos.namedItem(nombre)?.value.trim() || "";
+    const fechaISO = fecha => fecha && Number.isFinite(fecha.getTime())
+      ? [String(fecha.getFullYear()).padStart(4, "0"), ...[fecha.getMonth() + 1, fecha.getDate()].map(n => String(n).padStart(2, "0"))].join("-")
+      : "";
+    const poblaciones = { infantil: "Infantil", adolescente: "Adolescentes", adulto_mayor: "Adulto mayor" };
+    const ahora = new Date();
+    const paciente = {
+      nombre: valor("pacienteNombre"),
+      sexo: valor("pacienteGenero"),
+      fechaNacimiento: fechaISO(leerFechaLarga(valor("pacienteFechaNac"))),
+      fechaEvaluacion: fechaISO(leerFechaLarga(valor("fechaEvaluacion"))),
+      edad: valor("pacienteEdad"),
+      escolaridad: [valor("escolaridadNivel"), valor("escolaridadAnios") && `${valor("escolaridadAnios")} años`].filter(Boolean).join(", "),
+      escuela: "",
+      lateralidad: valor("pacienteLateralidad"),
+      evaluador: [valor("evaluadorTitulo"), valor("evaluadorNombre")].filter(Boolean).join(" "),
+      motivo: valor("motivoConsulta")
+    };
+    const json = JSON.stringify({
+      formato: "np-ficha-paciente",
+      version: 1,
+      exportado: ahora.toISOString(),
+      origen: `Reporte neuropsicológico · ${poblaciones[POBLACION]}`,
+      paciente
+    });
+
+    const avisos = [];
+    if (!paciente.nombre || !paciente.fechaNacimiento) avisos.push("Faltan nombre o fecha de nacimiento.");
+    let compartida = false;
+    try {
+      localStorage.setItem(CLAVE_FICHA_PACIENTE, json);
+      compartida = true;
+    } catch {
+      avisos.push("No se pudo compartir la ficha mediante el almacenamiento del navegador.");
+    }
+    let copia;
+    try {
+      copia = navigator.clipboard?.writeText(json).then(() => true, () => false);
+    } catch {
+      // La descarga sigue disponible si el navegador bloquea el portapapeles.
+    }
+    descargarArchivo(json, `ficha_${nombreSeguro(paciente.nombre)}_${paciente.fechaEvaluacion || fechaISO(ahora)}.json`, "application/json");
+    const informar = msg => {
+      if (typeof avisar === "function") avisar([msg, ...avisos].join(" "), avisos.length ? "warning" : "success");
+    };
+    const disponibilidad = compartida ? " Disponible para las calculadoras en este navegador." : "";
+    informar("Ficha descargada." + disponibilidad);
+    copia?.then(copiada => {
+      if (copiada) informar("Ficha descargada y copiada." + disponibilidad);
+    });
+  }
+
   function descargarArchivo(contenido, nombreArchivo, mimeType) {
     const blob = contenido instanceof Blob ? contenido : new Blob([contenido], { type: mimeType });
     const link = document.createElement("a");

@@ -826,7 +826,7 @@ window.addEventListener('afterprint',()=>{
 function elegirArchivo(paquete = false){ $(paquete ? 'loadPackage' : 'loadFile').click(); }
 
 const FORMS = {
-  auto:{label:'Autoinforme', count:66, texts:AUTO_ITEMS, color:'#3d6b70',
+  auto:{label:'Autoinforme', count:25, texts:AUTO_ITEMS, color:'#3d6b70',
     options:['No es verdad (nunca, rara vez)','Algo cierto (en ocasiones)','Bastante cierto (a menudo)','Muy cierto (muy frecuente)']},
   obs:{label:'Observador', count:30, texts:OBS_ITEMS, color:'#6151c2',
     options:['En absoluto, nunca','Solo un poco, de vez en cuando','Bastante, a menudo','Mucho, muy a menudo']}
@@ -850,7 +850,7 @@ function defaultConfig(){
     scales:SCALE_NAMES.map((name,i)=>({id:'ABCDEF'[i],name,items:'',sum:i===5})),
     bands:[[18,29],[30,39],[40,49],[50,null]].map(([min,max],i)=>({id:'b'+i,min,max})),
     tables:{},
-    extra:id==='auto' ? Array(41).fill('') : []
+    extra:[]
   }))};
 }
 
@@ -920,9 +920,7 @@ function validarConfig(source){
       if(error) fail(s.name+' · '+ageBandLabel(b)+' · '+sex+' · '+error);
       if(rows.length) tables[key] = text;
     }
-    if(!Array.isArray(f.extra) || f.extra.length!==clean.forms[id].extra.length || f.extra.some(t=>typeof t!=='string'))
-      fail('los textos de reactivos adicionales no son válidos.');
-    clean.forms[id] = {scales,bands,tables,extra:f.extra.map(t=>t.trim())};
+    clean.forms[id] = {scales,bands,tables,extra:[]};
   }
   return clean;
 }
@@ -986,7 +984,6 @@ function renderConfig(){
     <h3>Tablas de conversión de bruto a T</h3>
     <div class="table-wrap matrix" id="matrix"></div>
     <div id="tableEdit"></div>
-    ${id==='auto'?`<details><summary>Textos de los reactivos 26–66</summary><div id="itemEditor">${f.extra.map((t,i)=>input('extra',i,t,'Reactivo '+(i+26))).join('')}</div></details>`:''}
   `;
   renderKeyValidation();
   renderMatrix();
@@ -1098,7 +1095,7 @@ function buildForms(){
       <div class="row-actions"><label><input type="checkbox" id="applied-${id}" aria-label="${label} aplicada" checked> Aplicada</label>
       <span id="inactive-${id}" class="warn" hidden>No aplicada</span><span id="progress-${id}" role="status"></span></div>
       ${id==='obs'?'<div class="patient-grid"><div><label for="observadorNombre">Nombre del observador</label><input id="observadorNombre" class="field-input"></div><div><label for="observadorRelacion">Relación con el paciente</label><input id="observadorRelacion" class="field-input"></div></div>':
-        '<p class="note">Los reactivos 26–66 no estaban en el formulario fuente. Puede completar sus textos en Clave y normas.</p>'}
+''}
       <p class="legend">${options.map((label,n)=>`<span><b>${n}</b> · ${esc(label)}</span>`).join('')}</p>
       <div class="table-wrap"><table class="items" aria-label="Reactivos · ${label}"><thead><tr><th scope="col">Reactivo</th>
       ${options.map((option,n)=>`<th scope="col" class="opt" aria-label="${esc(option)}">${n}</th>`).join('')}</tr></thead><tbody>
@@ -1116,7 +1113,7 @@ function refreshItemTexts(){
   for(const id of FORM_IDS){
     const f=FORMS[id];
     for(let i=0;i<f.count;i++){
-      const source=f.texts[i] || config.forms[id].extra[i-25];
+      const source=f.texts[i];
       $('prompt-'+id+'-'+i).innerHTML=source ? '<span class="item-number">'+(i+1)+'</span>'+esc(source) : 'Reactivo '+(i+1);
     }
   }

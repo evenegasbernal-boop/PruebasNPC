@@ -21857,6 +21857,9 @@ var __async = (__this, __arguments, generator) => {
 }({});
 
 window.docx=window.docx||docx;</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
 <style>
 /* Layout: una sola columna de trabajo; datos → ejecuciones → calificación → baremo → exportación */
 :root{
@@ -21886,7 +21889,7 @@ h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balan
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .status{font-size:12px;color:var(--muted);font-family:var(--font-mono)}
 button,.btn{font:inherit;font-size:13px;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);border-radius:6px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.2}
-button:hover,.btn:hover{border-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){button:hover,.btn:hover{border-color:var(--accent)}}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
 button.ghost{background:transparent}
@@ -21945,6 +21948,7 @@ tfoot td.l{text-align:left;font-family:var(--font-ui)}
 table.bar{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
 table.bar th,table.bar td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
 table.bar th{font-size:12px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+table.bar.sin-grupo :is(th,td):nth-child(n+3){display:none}
 table.bar td.v{font-family:var(--font-mono)}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);align-items:center}
 .exp-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
@@ -21954,10 +21958,10 @@ table.bar td.v{font-family:var(--font-mono)}
 .xblock{display:flex;flex-direction:column;gap:8px;min-width:560px}
 .xbar{display:flex;justify-content:flex-end;gap:8px}
 .xbar button{background:#fff;color:#1f3864;border-color:#b9c1cf}
-.xtitle{font-weight:bold;font-size:14.5px}
-.xcap{font-style:italic;font-size:11.5px;color:#333}
-table.xt{border-collapse:collapse;width:100%;font-size:13px;color:#000;table-layout:fixed}
-table.xt td{border:1px solid #bfbfbf;padding:5px 7px;vertical-align:middle;overflow-wrap:anywhere}
+.xtitle{font-weight:bold;font-size:11pt}
+.xcap{font-style:italic;font-size:7.5pt;color:#333}
+table.xt{border-collapse:collapse;width:100%;font-size:9pt;color:#000;table-layout:fixed}
+table.xt td{border:1px solid #bfbfbf;padding:3px 5px;vertical-align:middle;overflow-wrap:anywhere}
 table.xt td img{width:100%;display:block}
 table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:calc(100% - 32px)}
@@ -21975,6 +21979,181 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
 .chartbox img{width:100%;display:block}
 @media (max-width:860px){.conds{grid-template-columns:1fr}.notes-grid{grid-template-columns:1fr}.grid-form .wide{grid-column:auto}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.flatpickr-calendar {
+  color-scheme:light;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 300px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.arrowTop { transform-origin: top left; }
+.flatpickr-calendar.arrowBottom { transform-origin: bottom left; }
+.flatpickr-calendar.open.fp-puntero {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1) both;
+}
+.flatpickr-calendar.fp-cerrando {
+  display: block;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 99999;
+  animation: fp-cerrar 150ms cubic-bezier(.23,1,.32,1) both;
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fp-cerrar {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96); }
+}
+.flatpickr-calendar select:focus-visible, .fp-pie button:focus-visible {
+  outline: 2px solid #1b639f; outline-offset: 2px;
+}
+.grid-form input[aria-invalid="true"] { border-color: #ad3024; }
+.grid-form input#p_age[readonly] { background: #eef1f6; color: #4a5568; cursor: default; }
+.campo-fecha{font-variant-numeric:tabular-nums}
+.fecha-aviso { color: #ad3024; font-size: .85rem; }
+.fecha-aviso:empty { margin: 0; }
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: #1b639f; fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: #1b639f;
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: #1b639f; font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: #1b639f; color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid #1b639f; outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: #1b639f; }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 120ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open.fp-puntero { animation-name: fp-aparecer; }
+  .flatpickr-calendar.fp-cerrando { animation-name: fp-desaparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-desaparecer { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fp-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.solo-lectura{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden], .flatpickr-current-month .numInputWrapper[hidden] {display:none!important}
+#btnSave{--action:#2f7d32}
+#btnCopias,#copiasTodas{--action:#3f51b5}
+#btnJson,[data-copia-descargar]{--action:#0f766e}
+#btnCargar,[data-copia-restaurar],#fichaUsar{--action:#1b639f}
+#btnNew,#newYes,#btnClearEx,[data-copia-eliminar]{--action:#ad3024}
+#btnDocx{--action:#8a2f6b}
+#btnPrint{--action:#4a5568}
+.cond.no-aplicada{opacity:.65}
+button[data-png]{--action:#6151c2}
+button.accion,button[data-png],#btnClearEx{background:var(--action);border-color:var(--action);color:#fff;display:inline-flex;align-items:center;gap:6px;transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+button.accion:active,button[data-png]:active,#btnClearEx:active{transform:scale(.97)}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1b639f;outline-offset:2px}
+.accion svg,[data-png] svg,#btnClearEx svg{width:16px;height:16px;flex:none}
+@media (hover:hover) and (pointer:fine){
+  button.accion:hover:not(:disabled),button[data-png]:hover:not(:disabled),#btnClearEx:hover{filter:brightness(1.1);background:var(--action)}
+}
+#p_group.resalte{background:var(--med-bg)}
+.band{white-space:nowrap}
+#zonaJson{position:fixed;inset:12px;z-index:30;pointer-events:none;display:grid;place-items:center;background:var(--surface);border:3px dashed #1b639f;border-radius:14px;font-weight:700}
+#dialogoCopias{width:min(760px,calc(100% - 24px));max-height:85vh;padding:0;border:1px solid var(--line);border-radius:14px;color:var(--fg);background:var(--surface);box-shadow:0 16px 55px #0004}
+#dialogoCopias::backdrop{background:#0006}
+#dialogoCopias.puntero[open]{animation:fp-abrir 200ms cubic-bezier(.23,1,.32,1) both}
+.copias-contenido{padding:18px;display:grid;gap:12px}
+.copias-tabla{overflow:auto}
+.copias-tabla td,.copias-tabla th{padding:6px;text-align:left}
+.copias-tabla button{margin:2px}
+#paperPaciente{color:#404040;font-size:9pt}
+@media(prefers-reduced-motion:reduce){
+  #dialogoCopias.puntero[open]{animation-name:fp-aparecer}
+  button.accion,button[data-png],#btnClearEx{transition:none;transform:none!important}
+}
+@page{size:letter portrait;margin:1in}
+@media print{
+  body{background:#fff}
+  .wrap{display:block;max-width:none;padding:0}
+  .wrap > :not(#reporte),#toast,.flatpickr-calendar,#reporte .exp-head,#reporte .xbar{display:none!important}
+  #reporte,#paper{display:block;border:0;padding:0;overflow:visible}
+  .xblock{min-width:0;margin-top:14px}
+  .xblock[data-reporte="grafica"]{break-before:page;break-after:page}
+  .xblock[data-reporte="grafica"] td{padding:0;border:0}
+  .xtitle{break-after:avoid}
+  table.xt tr{break-inside:avoid}
+  table.xt thead{display:table-header-group}
+  #paper{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
 </style>
 
 <div class="wrap">
@@ -21984,13 +22163,37 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
       <div class="sub">Calificación por unidad (2 · 1 · ½ · 0) y baremo ENBA-Neuronorma por grupo de edad</div>
     </div>
     <div class="actions">
-      <span class="status" id="status">Sin cambios</span>
-      <button class="primary" id="btnSave" type="button">Guardar</button>
-      <button id="btnJson" type="button">Exportar JSON</button>
-      <label class="btn" for="fileJson">Cargar JSON<input type="file" id="fileJson" accept="application/json,.json" hidden></label>
-      <span id="newWrap"><button class="ghost" id="btnNew" type="button">Nuevo caso</button></span>
+      <span class="status" id="status" role="status" aria-live="polite">Sin cambios</span>
+      <button class="accion" id="btnSave" type="button">Guardar</button>
+      <button class="accion" id="btnCopias" type="button">Copias de seguridad</button>
+      <button class="accion" id="btnJson" type="button">Descargar avance</button>
+      <button class="accion" id="btnCargar" type="button">Cargar avance o ficha</button>
+      <input type="file" id="fileJson" accept="application/json,.json" hidden>
+      <span id="newWrap"><button class="accion" id="btnNew" type="button">Nuevo caso</button></span>
     </div>
   </header>
+
+  <div class="banner" id="avisoRecuperado" hidden>
+    <span id="textoRecuperado" role="status"></span><button id="descartarRecuperado" type="button">Descartar</button>
+  </div>
+  <div class="banner" id="fichaBanner" hidden>
+    <span id="fichaMensaje" role="status"></span>
+    <button id="fichaUsar" class="accion" type="button">Usar datos</button>
+    <button id="fichaIgnorar" type="button">Ignorar</button>
+    <button id="fichaDeshacer" type="button" hidden>Deshacer</button>
+  </div>
+  <div class="warn" id="avisoArchivo" role="status" hidden></div>
+  <div id="zonaJson" hidden>Suelta la ficha o el avance aquí</div>
+  <dialog id="dialogoCopias" aria-labelledby="copiasTitulo">
+    <div class="copias-contenido">
+      <div class="sh"><h2 id="copiasTitulo">Copias de seguridad</h2><button id="copiasCerrar" type="button">Cerrar</button></div>
+      <div id="copiasEstado" role="status"></div>
+      <div class="copias-tabla">
+        <table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody id="copiasFilas"></tbody></table>
+      </div>
+      <div><button id="copiasTodas" class="accion" type="button">Descargar todas</button></div>
+    </div>
+  </dialog>
 
   <div class="banner" id="exBanner" hidden>
     <span>Estás viendo un <b>caso de ejemplo</b> con puntuaciones ficticias, para que veas cómo funciona. Tus datos se guardan solos en este navegador.</span>
@@ -22002,17 +22205,22 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
     <div class="grid-form">
       <label class="f wide">Nombre<input id="p_name" autocomplete="off"></label>
       <label class="f">Expediente<input id="p_exp" autocomplete="off"></label>
-      <label class="f">Edad (años)<input id="p_age" type="number" min="18" max="100" inputmode="numeric"></label>
+      <label class="f"><span id="p_birth-etiqueta">Fecha de nacimiento</span><input id="p_birth" type="date" aria-describedby="p_birth-aviso"><span class="fecha-aviso" id="p_birth-aviso" role="status"></span></label>
+      <label class="f"><span id="p_date-etiqueta">Fecha de aplicación</span><input id="p_date" type="date" aria-describedby="p_date-aviso"><span class="fecha-aviso" id="p_date-aviso" role="status"></span></label>
+      <label class="f">Edad (años)<input id="p_age" type="number" min="0" inputmode="numeric"></label>
       <label class="f">Escolaridad (años)<input id="p_esc" type="number" min="0" max="30" inputmode="numeric"></label>
-      <label class="f">Fecha de aplicación<input id="p_date" type="date"></label>
-      <label class="f">Grupo normativo<select id="p_group"></select></label>
+      <label class="f wide">Grupo normativo<select id="p_group"></select></label>
       <label class="f wide">Tipo de copia (Osterrieth)<select id="p_tipo"></select></label>
     </div>
+    <span id="fechaAnuncio" class="solo-lectura" role="status"></span>
+    <div class="hint" id="edadExacta" role="status"></div>
+    <div class="warn" id="edadAviso" role="status" hidden></div>
     <div class="warn" id="escWarn" hidden></div>
   </section>
 
   <section class="card">
     <div class="sh"><h2>Ejecuciones</h2><span class="hint">Arrastra o toca para subir la foto de cada condición. Tiempo en mm:ss o en segundos.</span></div>
+    <label class="chk"><input type="checkbox" id="aplicadasTodas" checked> Todas las condiciones aplicadas</label>
     <div class="conds" id="conds"></div>
   </section>
 
@@ -22066,19 +22274,20 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
   <section class="card">
     <div class="sh"><h2>Baremación ENBA</h2><span class="hint" id="barNote"></span></div>
     <div class="tbl-wrap">
-      <table class="bar"><thead><tr><th>Variable</th><th>Valor</th><th>Percentil</th><th>Clasificación</th></tr></thead><tbody id="barBody"></tbody></table>
+      <table class="bar" id="barTabla"><thead><tr><th>Variable</th><th>Valor</th><th>Percentil</th><th>Clasificación</th></tr></thead><tbody id="barBody"></tbody></table>
     </div>
-    <div class="legend"><span>Bandas:</span><span class="band b-Máximo">Máximo · Pc 80-95</span><span class="band b-Medio">Medio · Pc 40-70</span><span class="band b-Límite">Límite · Pc 30</span><span class="band b-Inferior">Inferior · Pc ≤ 20</span></div>
+    <div class="legend" id="barLegend"><span>Bandas:</span><span class="band b-Máximo">Máximo · Pc 80-95</span><span class="band b-Medio">Medio · Pc 40-70</span><span class="band b-Límite">Límite · Pc 30</span><span class="band b-Inferior">Inferior · Pc ≤ 20</span></div>
     <div class="chartbox" id="chartBox" hidden><img id="chartImg" alt="Perfil de percentiles por condición"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="reporte">
     <div class="exp-head">
       <div class="sh" style="flex-direction:column;align-items:flex-start;gap:4px"><h2>Tablas para el reporte</h2><span class="hint">Lo que ves aquí es lo que se descarga, en Word editable o en PNG de alta resolución.</span></div>
       <div class="exp-opts">
         <label class="f">Fuente<select id="o_font"><option>Times New Roman</option><option>Arial</option><option>Calibri</option></select></label>
         <label class="f">Lámina de ejecuciones<select id="o_layout"><option value="h">Tres columnas</option><option value="v">Una condición por fila</option></select></label>
-        <button class="primary" type="button" id="btnDocx">Descargar Word</button>
+        <button class="accion" type="button" id="btnPrint">Imprimir</button>
+        <button class="accion" type="button" id="btnDocx">Exportar a Word</button>
       </div>
     </div>
     <div class="paper" id="paper"></div>
@@ -22102,8 +22311,8 @@ const BAND_FILL={"Máximo":["DBE5F4","1F3864"],"Medio":["E2EFDA","375623"],"Lím
 const NAVY="1F3864", ALT="F2F5FA", TOTFILL="E3E9F4";
 const KEY="fcr-enba-calc-v1";
 
-function blankCond(){return {time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
-function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:""},group:"auto",tipo:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
+function blankCond(){return {applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
+function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
 function exampleState(){
   const s=blankState(); s.example=true;
   s.patient={name:"Paciente de ejemplo",exp:"",age:"58",esc:"16",date:""}; s.tipo="II. Detalles englobados en un armazón";
@@ -22113,13 +22322,36 @@ function exampleState(){
   return s;
 }
 let S;
+let recovered;
 function loadState(){
-  try{const raw=localStorage.getItem(KEY); if(raw){const o=JSON.parse(raw); if(o&&o.cond) return normalize(o);}}catch(e){}
+  try{
+    const o=JSON.parse(localStorage.getItem(KEY));
+    const datos=datosAvance(o);
+    if(datos){recovered=o.guardado||""; return datos;}
+  }catch(e){}
   return exampleState();
 }
 function normalize(o){
-  const b=blankState(); const s=Object.assign(b,o); s.patient=Object.assign(blankState().patient,o.patient||{});
-  for(const c of CONDS){const x=Object.assign(blankCond(),(o.cond||{})[c.k]||{}); x.scores=Array.from({length:18},(_,i)=>{const v=(x.scores||[])[i]; return [0,0.5,1,2].includes(v)?v:null}); x.notes=Array.from({length:18},(_,i)=>String((x.notes||[])[i]||"")); s.cond[c.k]=x;}
+  const s=blankState(), literal=v=>typeof v==="string"?v:typeof v==="number"&&Number.isFinite(v)?String(v):"";
+  for(const key of Object.keys(s.patient)) s.patient[key]=literal(o.patient?.[key]);
+  if(!validDate(s.patient.birth)||s.patient.birth>fechaLocal()) s.patient.birth="";
+  if(!validDate(s.patient.date)) s.patient.date="";
+  s.example=o.example===true;
+  s.tipo=TIPOS.includes(o.tipo)?o.tipo:"";
+  s.font=["Arial","Calibri"].includes(o.font)?o.font:"Times New Roman";
+  s.layout=o.layout==="v"?"v":"h";
+  s.evalNotes=literal(o.evalNotes);
+  s.ageMode=Object.hasOwn(GROUPS,o.group)&&(o.ageMode==="manual"||o.ageMode==null)?"manual":"auto";
+  s.group=s.ageMode==="manual"?o.group:null;
+  for(const {k} of CONDS){
+    const x=o.cond[k]||{}, d=s.cond[k];
+    d.time=literal(x.time); d.obs=literal(x.obs); d.blank=x.blank===true; d.applied=x.applied!==false;
+    d.scores=Array.from({length:18},(_,i)=>[0,0.5,1,2].includes(x.scores?.[i])?x.scores[i]:null);
+    d.notes=Array.from({length:18},(_,i)=>literal(x.notes?.[i]));
+    const im=x.img;
+    if(typeof im?.src==="string"&&/^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i.test(im.src)&&
+      Number.isFinite(im.w)&&im.w>0&&Number.isFinite(im.h)&&im.h>0) d.img={src:im.src,w:im.w,h:im.h};
+  }
   return s;
 }
 
@@ -22162,19 +22394,91 @@ function lookupPc(cells,v,inverse){
 }
 function band(pc){if(pc==null) return null; const n=pc==="<10"?5:pc; if(n<=20) return "Inferior"; if(n<=30) return "Límite"; if(n<=70) return "Medio"; return "Máximo";}
 function pcText(pc){return pc==null?"–":(pc==="<10"?"< 10":String(pc))}
-function autoGroup(age){age=+age; if(!age) return null; for(const [g,o] of Object.entries(GROUPS)) if(age>=o.r[0]&&age<=o.r[1]) return g; if(age>75) return "G8"; if(age<18) return "G1"; return null;}
-function currentGroup(){return S.group&&S.group!=="auto"?S.group:autoGroup(S.patient.age)}
+function edadCronologica(nacimiento, evaluacion) {
+  const utc = (a, m, d) => new Date(0).setUTCFullYear(a, m, d);
+  const diaUTC = (a, m, d) => utc(a, m, Math.min(d, new Date(utc(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = utc(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < utc(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+
+function edadTexto(edad){
+  return [[edad.anios,"año","años"],[edad.meses,"mes","meses"],[edad.dias,"día","días"]]
+    .map(([n,singular,plural])=>n+" "+(n===1?singular:plural)).join(" ");
+}
+function exactAge(){
+  const {birth,date}=S.patient;
+  return birth&&date?edadCronologica(new Date(birth+"T00:00:00"),new Date(date+"T00:00:00")):null;
+}
+function legacyAge(){
+  const {birth,age}=S.patient;
+  return !birth&&/^\d+$/.test(age)?Number(age):null;
+}
+function autoGroup(age){
+  return Object.keys(GROUPS).find(g=>age!=null&&age>=GROUPS[g].r[0]&&age<=GROUPS[g].r[1])||null;
+}
+function ageLabel(){
+  const edad=exactAge(), legacy=legacyAge();
+  return edad?edadTexto(edad):legacy!=null?legacy+(legacy===1?" año":" años"):"";
+}
+function currentGroup(){
+  const {birth,date}=S.patient;
+  return birth&&date&&date<birth?null:S.group;
+}
+function rangeLabel(g,separator="–"){return GROUPS[g].r.join(separator);}
+function baremoLabel(){
+  const g=currentGroup();
+  return g?`Baremo: ${g} · ${rangeLabel(g,"-")} años (${S.ageMode==="manual"?"manual":"automático"})`:
+    "Baremo: sin grupo ("+(S.ageMode==="manual"?"manual":"automático")+")";
+}
+function ageWarning(){
+  const {birth,date}=S.patient, edad=exactAge(), years=edad?.anios??legacyAge();
+  if(birth&&date&&!edad) return "La fecha de evaluación es anterior al nacimiento";
+  if(years==null) return "";
+  const expected=autoGroup(years);
+  if(!expected) return (S.ageMode==="manual"?"Grupo elegido fuera del rango de edad del baremo. ":"Edad fuera del rango del baremo. ")+
+    `Edad: ${ageLabel()}. Rango válido: 18 a 75 años.`;
+  if(S.ageMode==="manual"&&S.group!==expected) return `El grupo elegido no coincide con la edad (${ageLabel()}). Corresponde ${expected} · ${rangeLabel(expected)} años.`;
+  return "";
+}
+function syncAge(highlight=false){
+  const {birth,date}=S.patient, edad=exactAge(), campo=$("p_age"), selector=$("p_group");
+  const years=edad?.anios??legacyAge(), expected=autoGroup(years);
+  if(birth) S.patient.age=edad?String(edad.anios):"";
+  campo.value=S.patient.age;
+  campo.readOnly=Boolean(birth&&date);
+  if(S.ageMode==="auto") S.group=expected;
+  selector.value=S.ageMode==="manual"?S.group:"auto";
+  selector.options[0].textContent=["Automático",ageLabel(),expected&&`${expected} ${rangeLabel(expected)}`].filter(Boolean).join(" · ");
+  if(!years&&years!==0) selector.options[0].textContent="Automático por edad";
+  $("edadExacta").textContent=edad?"Edad cronológica: "+edadTexto(edad):"";
+  const warning=ageWarning();
+  $("edadAviso").hidden=!warning;
+  $("edadAviso").textContent=warning;
+  if(highlight){
+    selector.classList.add("resalte");
+    clearTimeout(syncAge.timer);
+    syncAge.timer=setTimeout(()=>selector.classList.remove("resalte"),600);
+  }
+}
 function groupCaption(){
-  const g=currentGroup(); if(!g) return "Captura la edad para elegir el grupo normativo.";
-  const o=GROUPS[g]; let t=`Baremos ENBA-Neuronorma, grupo ${g} (${o.r[0]}-${o.r[1]} años; escolaridad ${o.esc[0]} ± ${o.esc[1]} años).`;
-  const age=+S.patient.age;
-  if(age>75&&g==="G8") t+=" Los grupos G9 (76-82) y G10 (83-91) aún no tienen datos; se aplica G8 como referencia más próxima.";
-  return t;
+  const g=currentGroup();
+  const base=g?`${baremoLabel()}. ENBA-Neuronorma, escolaridad ${GROUPS[g].esc[0]} ± ${GROUPS[g].esc[1]} años.`:baremoLabel()+".";
+  return [base,ageWarning()||(!g?"Captura las fechas o la edad para elegir el grupo normativo.":"")].filter(Boolean).join(" ");
+}
+function condicionesAplicadas(){return CONDS.filter(c=>S.cond[c.k].applied);}
+function notaNoAplicadas(){
+  const all=CONDS.filter(c=>!S.cond[c.k].applied).map(c=>c.n);
+  return all.length?"Pruebas no aplicadas: "+all.join(", ")+".":"";
 }
 function barRows(){
   const g=currentGroup(); const N=g?NORMS[g]:null; const rows=[];
   const add=(label,val,disp,key,inv)=>{const pc=N&&val!=null?lookupPc(N[key],val,inv):null; rows.push({label,val,disp,pc,band:band(pc)})};
-  for(const c of CONDS){
+  for(const c of condicionesAplicadas()){
     const k=c.k, key=k==="copia"?"copia":k, sc=scored(k), tot=total(k), t=parseTime(S.cond[k].time);
     add(`${c.n} (puntuación)`, sc?tot:null, sc?`${fmtNum(tot)} / 36`:"–", key, false);
     add(`${c.n} (tiempo)`, t, t!=null?`${t} s (${fmtTime(t)})`:"–", key+"_t", true);
@@ -22188,6 +22492,7 @@ function renderStatic(){
   $("p_tipo").innerHTML=TIPOS.map(t=>`<option value="${esc(t)}">${t||"Sin especificar"}</option>`).join("");
   $("conds").innerHTML=CONDS.map(c=>`
     <div class="cond" id="cond_${c.k}">
+      <label class="chk"><input type="checkbox" id="aplicada_${c.k}" aria-label="${c.n} aplicada"> <span id="aplicadaTexto_${c.k}">Aplicada</span></label>
       <div class="cond-h"><b>${c.n}</b><span class="score-pill" id="pill_${c.k}"></span></div>
       <div class="drop" id="drop_${c.k}"><span>Subir imagen</span><input type="file" accept="image/*" id="img_${c.k}" aria-label="Imagen de ${c.n}"></div>
       <div class="cond-b">
@@ -22207,15 +22512,21 @@ function renderStatic(){
   renderAIStatic();
 }
 function fillInputs(){
-  const p=S.patient; $("p_name").value=p.name; $("p_exp").value=p.exp; $("p_age").value=p.age; $("p_esc").value=p.esc; $("p_date").value=p.date;
+  const p=S.patient; $("p_name").value=p.name; $("p_exp").value=p.exp; $("p_age").value=p.age; $("p_esc").value=p.esc; guardarValor($("p_birth"),p.birth||""); guardarValor($("p_date"),p.date);
   fillAI();
-  $("p_group").value=S.group||"auto"; $("p_tipo").value=S.tipo||""; $("o_font").value=S.font; $("o_layout").value=S.layout;
+  syncAge(); $("p_tipo").value=S.tipo||""; $("o_font").value=S.font; $("o_layout").value=S.layout;
   for(const c of CONDS){$("t_"+c.k).value=S.cond[c.k].time; S.cond[c.k].notes.forEach((n,i)=>{$(`n_${c.k}_${i}`).value=n});}
 }
 function renderDyn(){
   $("exBanner").hidden=!S.example;
+  const n=condicionesAplicadas().length;
+  $("aplicadasTodas").checked=n===CONDS.length;
+  $("aplicadasTodas").indeterminate=n>0&&n<CONDS.length;
   for(const c of CONDS){
     const k=c.k, d=S.cond[k];
+    $("aplicada_"+k).checked=d.applied;
+    $("aplicadaTexto_"+k).textContent=d.applied?"Aplicada":"No aplicada";
+    $("cond_"+k).classList.toggle("no-aplicada",!d.applied);
     $("pill_"+k).textContent=`${fmtNum(total(k))} / 36`;
     $("tot_"+k).textContent=`${fmtNum(total(k))} / 36` + (scored(k)<18?`  (${scored(k)}/18)`:"");
     const t=parseTime(d.time); $("ts_"+k).textContent=d.time?(t==null?"Formato no válido":`${t} s`):"";
@@ -22227,11 +22538,13 @@ function renderDyn(){
   }
   UNITS.forEach((u,i)=>$("un_"+i).classList.toggle("has-note",CONDS.some(c=>S.cond[c.k].notes[i].trim())));
   // grupo
-  const g=currentGroup(); $("grpInfo").textContent=g?("Baremo: "+GROUPS[g].label+(S.group==="auto"?" (automático)":"")):"";
+  const g=currentGroup(); $("grpInfo").textContent=baremoLabel();
   const ew=$("escWarn"); const e=parseFloat(S.patient.esc);
   if(g&&!isNaN(e)){const [m,sd]=GROUPS[g].esc; if(Math.abs(e-m)>sd){ew.hidden=false; ew.textContent=`La escolaridad del paciente (${e} años) queda a más de 1 DE de la del grupo ${g} (${m} ± ${sd}). Interpreta los percentiles con esa reserva.`;} else ew.hidden=true;} else ew.hidden=true;
   $("barNote").textContent=groupCaption();
-  $("barBody").innerHTML=barRows().map(r=>`<tr><td>${esc(r.label)}</td><td class="v">${esc(r.disp)}</td><td class="v">${pcText(r.pc)}</td><td>${r.band?`<span class="band b-${r.band}">${r.band}</span>`:`<span class="band b-none">Sin dato</span>`}</td></tr>`).join("");
+  $("barLegend").hidden=!g||!condicionesAplicadas().length;
+  $("barTabla").classList.toggle("sin-grupo",!g);
+  $("barBody").innerHTML=barRows().map(r=>`<tr><td>${esc(r.label)}</td><td class="v">${esc(r.disp)}</td><td class="v">${pcText(r.pc)}</td><td>${r.band?`<span class="band b-${r.band}">${r.band}</span>`:`–`}</td></tr>`).join("");
   renderChart(); renderPaper();
 }
 
@@ -22239,17 +22552,21 @@ function renderDyn(){
 function cell(lines,o={}){if(!Array.isArray(lines)) lines=[{t:String(lines),b:!!o.b}]; return Object.assign({lines,align:"left"},o)}
 function hdr(t,align="center"){return cell([{t,b:true}],{fill:NAVY,color:"FFFFFF",align})}
 function buildModels(){
-  const P=S.patient, models=[];
+  const models=[], aplicadas=condicionesAplicadas(), n=aplicadas.length;
+  if(!n) return models;
+  const columnas=(fijas,resto)=>[...fijas,...aplicadas.map(()=>resto/n)];
+  const tipo=S.tipo&&S.cond.copia.applied?`Tipo de copia: ${S.tipo}.`:"";
   // 1. Calificación
-  const r1=[[hdr("N°"),hdr("Unidad","left"),...CONDS.map(c=>hdr(c.s))]];
-  UNITS.forEach((u,i)=>{const fill=i%2?ALT:null; r1.push([cell(String(i+1),{align:"center",fill}),cell(u,{fill}),...CONDS.map(c=>cell(fmtScore(S.cond[c.k].scores[i]),{align:"center",fill}))])});
-  r1.push([cell("",{fill:TOTFILL}),cell([{t:"Puntuación total",b:true}],{fill:TOTFILL}),...CONDS.map(c=>cell([{t:`${fmtNum(total(c.k))} / 36`,b:true}],{align:"center",fill:TOTFILL}))]);
-  r1.push([cell("",{fill:TOTFILL}),cell([{t:"Tiempo",b:true}],{fill:TOTFILL}),...CONDS.map(c=>{const t=parseTime(S.cond[c.k].time); return cell([{t:t!=null?`${fmtTime(t)} (${t} s)`:"–",b:true}],{align:"center",fill:TOTFILL})})]);
-  models.push({id:"calif",file:"Calificacion",title:"Figura Compleja de Rey-Osterrieth: calificación por unidad",cols:[7,48,15,15,15],rows:r1,header:1,caption:S.tipo?`Tipo de copia: ${S.tipo}.`:""});
+  const r1=[[hdr("N°"),hdr("Unidad","left"),...aplicadas.map(c=>hdr(c.s))]];
+  UNITS.forEach((u,i)=>{const fill=i%2?ALT:null; r1.push([cell(String(i+1),{align:"center",fill}),cell(u,{fill}),...aplicadas.map(c=>cell(fmtScore(S.cond[c.k].scores[i]),{align:"center",fill}))])});
+  r1.push([cell("",{fill:TOTFILL}),cell([{t:"Puntuación total",b:true}],{fill:TOTFILL}),...aplicadas.map(c=>cell([{t:`${fmtNum(total(c.k))} / 36`,b:true}],{align:"center",fill:TOTFILL}))]);
+  r1.push([cell("",{fill:TOTFILL}),cell([{t:"Tiempo",b:true}],{fill:TOTFILL}),...aplicadas.map(c=>{const t=parseTime(S.cond[c.k].time); return cell([{t:t!=null?`${fmtTime(t)} (${t} s)`:"–",b:true}],{align:"center",fill:TOTFILL})})]);
+  models.push({id:"calif",file:"Calificacion",title:"Figura Compleja de Rey-Osterrieth: calificación por unidad",cols:columnas([7,48],45),rows:r1,header:1,caption:tipo});
   // 2. Baremación
-  const r2=[[hdr("Variable","left"),hdr("Valor"),hdr("Percentil"),hdr("Clasificación")]];
-  barRows().forEach((r,i)=>{const fill=i%2?ALT:null; const bf=r.band?BAND_FILL[r.band]:null; r2.push([cell(r.label,{fill}),cell(r.disp,{align:"center",fill}),cell(pcText(r.pc),{align:"center",fill}),cell(r.band?[{t:r.band,b:true}]:"–",{align:"center",fill:bf?bf[0]:fill,color:bf?bf[1]:null})])});
-  models.push({id:"baremo",file:"Baremacion",title:"Figura Compleja de Rey-Osterrieth: baremación",cols:[40,22,14,24],rows:r2,header:1,caption:groupCaption()});
+  const normativo=Boolean(currentGroup());
+  const r2=[[hdr("Variable","left"),hdr("Valor"),...(normativo?[hdr("Percentil"),hdr("Clasificación")]:[])]];
+  barRows().forEach((r,i)=>{const fill=i%2?ALT:null; const bf=r.band?BAND_FILL[r.band]:null; r2.push([cell(r.label,{fill}),cell(r.disp,{align:"center",fill}),...(normativo?[cell(pcText(r.pc),{align:"center",fill}),cell(r.band?[{t:r.band,b:true}]:"–",{align:"center",fill:bf?bf[0]:fill,color:bf?bf[1]:null})]:[])])});
+  models.push({id:"baremo",file:"Baremacion",title:"Figura Compleja de Rey-Osterrieth: baremación",cols:normativo?[40,22,14,24]:[65,35],rows:r2,header:1,caption:groupCaption()});
   // 2b. Gráfica
   const gi=chartImage(); if(gi) models.push({id:"grafica",file:"Grafica",title:"Figura Compleja de Rey-Osterrieth: perfil de percentiles",cols:[100],rows:[[cell([],{img:gi,align:"center"})]],header:0,caption:groupCaption()});
   // 3. Lámina
@@ -22257,23 +22574,23 @@ function buildModels(){
   const tLine=k=>{const t=parseTime(S.cond[k].time); return t!=null?`${fmtTime(t)} min (${t} s)`:"–"};
   let m3;
   if(S.layout==="h"){
-    const r3=[CONDS.map(c=>hdr(c.n)),CONDS.map(c=>imgCell(c.k)),CONDS.map(c=>cell([{t:"Tiempo: ",b:true},{t:tLine(c.k),inline:true}],{align:"center",fill:ALT})),CONDS.map(c=>cell([{t:"Puntuación: ",b:true},{t:`${fmtNum(total(c.k))} / 36`,inline:true}],{align:"center",fill:ALT}))];
-    m3={cols:[33.34,33.33,33.33],rows:r3,header:1};
+    const r3=[aplicadas.map(c=>hdr(c.n)),aplicadas.map(c=>imgCell(c.k)),aplicadas.map(c=>cell([{t:"Tiempo: ",b:true},{t:tLine(c.k),inline:true}],{align:"center",fill:ALT})),aplicadas.map(c=>cell([{t:"Puntuación: ",b:true},{t:`${fmtNum(total(c.k))} / 36`,inline:true}],{align:"center",fill:ALT}))];
+    m3={cols:columnas([],100),rows:r3,header:1};
   } else {
     const r3=[[hdr("Condición","left"),hdr("Ejecución")]];
-    CONDS.forEach(c=>r3.push([cell([{t:c.n,b:true},{t:"Tiempo: "+tLine(c.k)},{t:`Puntuación: ${fmtNum(total(c.k))} / 36`}],{fill:ALT}),imgCell(c.k)]));
+    aplicadas.forEach(c=>r3.push([cell([{t:c.n,b:true},{t:"Tiempo: "+tLine(c.k)},{t:`Puntuación: ${fmtNum(total(c.k))} / 36`}],{fill:ALT}),imgCell(c.k)]));
     m3={cols:[26,74],rows:r3,header:1};
   }
   models.push(Object.assign({id:"lamina",file:"Ejecuciones",title:"Figura Compleja de Rey-Osterrieth: ejecuciones",caption:""},m3));
   // 4. Observaciones (solo si hay)
-  const withNotes=UNITS.map((u,i)=>i).filter(i=>CONDS.some(c=>S.cond[c.k].notes[i].trim()));
+  const withNotes=UNITS.map((u,i)=>i).filter(i=>aplicadas.some(c=>S.cond[c.k].notes[i].trim()));
   if(withNotes.length){
-    const r4=[[hdr("N°"),hdr("Unidad","left"),...CONDS.map(c=>hdr(c.s,"left"))]];
-    withNotes.forEach((i,j)=>{const fill=j%2?ALT:null; r4.push([cell(String(i+1),{align:"center",fill}),cell(UNITS[i],{fill}),...CONDS.map(c=>cell(S.cond[c.k].notes[i].trim()||"–",{fill}))])});
-    models.push({id:"obs",file:"Observaciones",title:"Figura Compleja de Rey-Osterrieth: observaciones por unidad",cols:[6,22,24,24,24],rows:r4,header:1,caption:""});
+    const r4=[[hdr("N°"),hdr("Unidad","left"),...aplicadas.map(c=>hdr(c.s,"left"))]];
+    withNotes.forEach((i,j)=>{const fill=j%2?ALT:null; r4.push([cell(String(i+1),{align:"center",fill}),cell(UNITS[i],{fill}),...aplicadas.map(c=>cell(S.cond[c.k].notes[i].trim()||"–",{fill}))])});
+    models.push({id:"obs",file:"Observaciones",title:"Figura Compleja de Rey-Osterrieth: observaciones por unidad",cols:columnas([6,22],72),rows:r4,header:1,caption:""});
   }
   // 5. Análisis cualitativo
-  const wa=CONDS.filter(c=>(S.cond[c.k].obs||"").trim());
+  const wa=aplicadas.filter(c=>(S.cond[c.k].obs||"").trim());
   if(wa.length){const r5=[[hdr("Condición","left"),hdr("Análisis cualitativo","left")]]; wa.forEach((c,j)=>{const fill=j%2?ALT:null; r5.push([cell([{t:c.n,b:true}],{fill}),cell(clean(S.cond[c.k].obs),{fill})]);}); models.push({id:"analisis",file:"Analisis",title:"Figura Compleja de Rey-Osterrieth: análisis cualitativo",cols:[24,76],rows:r5,header:1,caption:""});}
   return models;
 }
@@ -22287,15 +22604,16 @@ function cellHTML(c){
   else { inner=""; c.lines.forEach((l,i)=>{const txt=l.b?`<b>${esc(l.t)}</b>`:esc(l.t); inner+=(i&&!l.inline?"<br>":"")+txt}); }
   return `<td style="${st.join(";")}">${inner}</td>`;
 }
+function filasHTML(rows){return rows.map(row=>`<tr>${row.map(cellHTML).join("")}</tr>`).join("");}
 function renderPaper(){
   const font=`"${S.font}",${S.font==="Times New Roman"?"Times,serif":"Helvetica,Arial,sans-serif"}`;
-  $("paper").innerHTML=buildModels().map(m=>`
-    <div class="xblock" style="font-family:${font}">
-      <div class="xbar"><button type="button" data-png="${m.id}">Descargar PNG</button></div>
+  $("paper").innerHTML=`<div id="paperPaciente" style="font-family:${font}">${esc(patientSummary())}</div>`+buildModels().map(m=>`
+    <div class="xblock" data-reporte="${m.id}" style="font-family:${font}">
+      <div class="xbar"><button type="button" data-png="${m.id}">${icono("bajar")}Descargar PNG</button></div>
       <div class="xtitle">${esc(m.title)}</div>
-      <table class="xt"><colgroup>${m.cols.map(w=>`<col style="width:${w}%">`).join("")}</colgroup>${m.rows.map(r=>`<tr>${r.map(cellHTML).join("")}</tr>`).join("")}</table>
+      <table class="xt"><colgroup>${m.cols.map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead>${filasHTML(m.rows.slice(0,m.header))}</thead><tbody>${filasHTML(m.rows.slice(m.header))}</tbody></table>
       ${m.caption?`<div class="xcap">${esc(m.caption)}</div>`:""}
-    </div>`).join("");
+    </div>`).join("")+(notaNoAplicadas()?`<div class="xcap">${esc(notaNoAplicadas())}</div>`:"");
 }
 
 /* ---------- PNG ---------- */
@@ -22365,45 +22683,73 @@ async function renderPNG(m){
 
 /* ---------- Word ---------- */
 function b64ToBytes(dataUrl){const b=atob(dataUrl.split(",")[1]); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u;}
+function patientSummary(){
+  const P=S.patient;
+  return [P.name&&`Paciente: ${P.name}`,P.exp&&`Expediente: ${P.exp}`,
+    ageLabel()&&`Edad: ${ageLabel()}`,P.birth&&`Fecha de nacimiento: ${fechaCorta(P.birth)}`,
+    P.esc&&`Escolaridad: ${P.esc} años`,P.date&&`Fecha de aplicación: ${fechaCorta(P.date)}`,baremoLabel()]
+    .filter(Boolean).join("   |   ");
+}
 function buildDocx(){
   const D=window.docx; if(!D) throw new Error("La librería de Word no cargó. Revisa tu conexión y recarga la página.");
-  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,ShadingType,BorderStyle,ImageRun,VerticalAlign}=D;
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,TableLayoutType,WidthType,AlignmentType,ShadingType,BorderStyle,ImageRun,VerticalAlign}=D;
   const font=S.font, CW=9360;
   const bd={style:BorderStyle.SINGLE,size:4,color:"BFBFBF"};
   const borders={top:bd,bottom:bd,left:bd,right:bd,insideHorizontal:bd,insideVertical:bd};
   const AL={left:AlignmentType.LEFT,center:AlignmentType.CENTER,right:AlignmentType.RIGHT};
   const children=[];
-  const P=S.patient; const g=currentGroup();
-  const info=[P.name&&`Paciente: ${P.name}`,P.exp&&`Expediente: ${P.exp}`,P.age&&`Edad: ${P.age} años`,P.esc&&`Escolaridad: ${P.esc} años`,P.date&&`Fecha: ${P.date.split("-").reverse().join("/")}`].filter(Boolean).join("   |   ");
-  if(info) children.push(new Paragraph({spacing:{after:200},children:[new TextRun({text:info,font,size:20,color:"404040"})]}));
+  const info=patientSummary();
+  if(info) children.push(new Paragraph({spacing:{after:200},children:[new TextRun({text:info,font,size:18,color:"404040"})]}));
   buildModels().forEach(m=>{
     const widths=m.cols.map(p=>Math.round(CW*p/100)); widths[widths.length-1]+=CW-widths.reduce((a,b)=>a+b,0);
-    children.push(new Paragraph({keepNext:true,spacing:{before:120,after:100},children:[new TextRun({text:m.title,bold:true,font,size:22})]}));
+    children.push(new Paragraph({pageBreakBefore:m.id==="grafica"||m.id==="lamina"&&Boolean(chartImage()),keepNext:true,spacing:{before:120,after:100},children:[new TextRun({text:m.title,bold:true,font,size:22})]}));
     const rows=m.rows.map((r,ri)=>new TableRow({tableHeader:ri<m.header,cantSplit:true,children:r.map((c,j)=>{
       let paras;
       if(c.img){
-        const maxW=Math.floor((widths[j]-200)/15); let iw=maxW, ih=Math.round(iw*c.img.h/c.img.w); const maxH=m.id==="lamina"&&S.layout==="v"?420:330; if(ih>maxH){ih=maxH; iw=Math.round(ih*c.img.w/c.img.h);}
-        paras=[new Paragraph({alignment:AlignmentType.CENTER,children:[new ImageRun({type:"jpg",data:b64ToBytes(c.img.src),transformation:{width:iw,height:ih}})]})];
+        const maxW=Math.floor((widths[j]-(m.id==="grafica"?0:200))/15); let iw=maxW, ih=Math.round(iw*c.img.h/c.img.w); const maxH=m.id==="lamina"&&S.layout==="v"?420:330; if(ih>maxH){ih=maxH; iw=Math.round(ih*c.img.w/c.img.h);}
+        paras=[new Paragraph({alignment:AlignmentType.CENTER,children:[new ImageRun({type:c.img.src.startsWith("data:image/png")?"png":"jpg",data:b64ToBytes(c.img.src),transformation:{width:iw,height:ih}})]})];
       } else if(c.ph){
-        paras=[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:"Sin imagen",italics:true,color:"7F7F7F",font,size:20})]})];
+        paras=[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:"Sin imagen",italics:true,color:"7F7F7F",font,size:18})]})];
       } else {
         paras=[]; let cur=null;
-        c.lines.forEach(l=>{const run=new TextRun({text:l.t,bold:!!l.b,font,size:20,color:c.color||undefined}); if(l.inline&&cur) cur.push(run); else {cur=[run]; paras.push(cur);}});
-        if(!paras.length) paras=[[new TextRun({text:"",font,size:20})]];
+        c.lines.forEach(l=>{const run=new TextRun({text:l.t,bold:!!l.b,font,size:18,color:c.color||undefined}); if(l.inline&&cur) cur.push(run); else {cur=[run]; paras.push(cur);}});
+        if(!paras.length) paras=[[new TextRun({text:"",font,size:18})]];
         paras=paras.map(runs=>new Paragraph({alignment:AL[c.align],children:runs}));
       }
-      return new TableCell({width:{size:widths[j],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:{top:60,bottom:60,left:100,right:100},shading:c.fill?{type:ShadingType.CLEAR,color:"auto",fill:c.fill}:undefined,children:paras});
+      return new TableCell({width:{size:widths[j],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:m.id==="grafica"?{top:0,bottom:0,left:0,right:0}:{top:60,bottom:60,left:100,right:100},shading:c.fill?{type:ShadingType.CLEAR,color:"auto",fill:c.fill}:undefined,children:paras});
     })}));
-    children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:widths,borders,rows}));
-    children.push(new Paragraph({spacing:{before:80,after:320},children:m.caption?[new TextRun({text:m.caption,italics:true,font,size:18,color:"333333"})]:[]}));
+    children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:widths,layout:TableLayoutType.FIXED,borders,rows}));
+    children.push(new Paragraph({spacing:{before:80,after:320},children:m.caption?[new TextRun({text:m.caption,italics:true,font,size:15,color:"333333"})]:[]}));
   });
-  const doc=new Document({styles:{default:{document:{run:{font,size:20}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children}]});
+  if(notaNoAplicadas()) children.push(new Paragraph({children:[new TextRun({
+    text:notaNoAplicadas(),font,size:15,color:"333333"})]}));
+  const doc=new Document({styles:{default:{document:{run:{font,size:18}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,right:1440,bottom:1440,left:1440}}},children}]});
   return Packer.toBlob(doc);
 }
 
 /* ---------- descargas ---------- */
 const dlP=(window.claude&&window.claude.use)?window.claude.use("downloads").catch(()=>null):Promise.resolve(null);
-function baseName(){const n=(S.patient.name||"").trim().replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_|_$/g,""); return "FCR"+(n?"_"+n:"");}
+function nombreArchivo(paciente, prueba, documento, fecha, ext) {
+  const limpiar = valor => valor.normalize("NFD").replace(/\p{M}/gu, "").trim()
+    .replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  const nombre = limpiar(paciente || "").slice(0, 60).replace(/_$/, "") || "Sin_nombre";
+  return `${nombre}_${limpiar(prueba)}_${limpiar(documento)}_${fecha}.${ext}`;
+}
+
+function fechaLocal(fecha = new Date()) {
+  return String(fecha.getFullYear()).padStart(4, "0") + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    String(fecha.getDate()).padStart(2, "0");
+}
+
+function fechaCorta(iso){return iso.split("-").reverse().join("/");}
+function validDate(iso){
+  if(typeof iso!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d=new Date(iso+"T00:00:00");
+  return Number.isFinite(+d)&&fechaLocal(d)===iso;
+}
+function archivo(documento,ext,paciente=S.patient,fecha=paciente.date||fechaLocal()){
+  return nombreArchivo(paciente.name,"Figura_de_Rey",documento,fecha,ext);
+}
 async function saveFile(filename,data){
   const dl=await dlP;
   if(dl){
@@ -22636,10 +22982,10 @@ function bindAI(){
 
 /* ---------- gráfica de percentiles ---------- */
 function chartImage(){
-  const rows=barRows(); if(!rows.some(r=>r.pc!=null)) return null;
-  const key=JSON.stringify(rows.map(r=>[r.pc]))+S.font;
+  const rows=barRows(), aplicadas=condicionesAplicadas(); if(!rows.some(r=>r.pc!=null)) return null;
+  const key=JSON.stringify(rows.map(r=>[r.label,r.pc]))+S.font;
   if(chartImage._k===key) return chartImage._v;
-  const W=1200,H=620,cv=document.createElement("canvas"); cv.width=W; cv.height=H; const ctx=cv.getContext("2d");
+  const W=1200,H=620,cv=document.createElement("canvas"); cv.width=W*1.56; cv.height=Math.round(H*1.56); const ctx=cv.getContext("2d"); ctx.scale(1.56,1.56);
   const fam=`"${S.font}", ${S.font==="Times New Roman"?"Times, serif":"Arial, sans-serif"}`;
   ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
   const L=96,R=150,T=30,B=120, pw=W-L-R, ph=H-T-B, y=pc=>T+ph*(1-pc/100);
@@ -22649,12 +22995,12 @@ function chartImage(){
   [0,...PCS,100].forEach(p=>{ctx.beginPath(); ctx.moveTo(L,y(p)); ctx.lineTo(L+pw,y(p)); ctx.stroke(); if(p===0||p===100) return; ctx.fillText(String(p),L-10,y(p));});
   ctx.save(); ctx.translate(26,T+ph/2); ctx.rotate(-Math.PI/2); ctx.textAlign="center"; ctx.font=`bold 21px ${fam}`; ctx.fillText("Percentil",0,0); ctx.restore();
   ctx.strokeStyle="#7f7f7f"; ctx.lineWidth=1.5; ctx.strokeRect(L,T,pw,ph);
-  const xs=CONDS.map((c,i)=>L+pw*(i+0.5)/3);
+  const xs=aplicadas.map((c,i)=>L+pw*(i+0.5)/aplicadas.length);
   ctx.textAlign="center"; ctx.fillStyle="#000"; ctx.font=`bold 22px ${fam}`; ctx.textBaseline="top";
-  CONDS.forEach((c,i)=>ctx.fillText(c.n,xs[i],T+ph+14));
+  aplicadas.forEach((c,i)=>ctx.fillText(c.n,xs[i],T+ph+14));
   const series=[{off:-26,idx:0,color:"#1F3864",dash:[],shape:"o",name:"Puntuación"},{off:26,idx:1,color:"#7F7F7F",dash:[10,7],shape:"s",name:"Tiempo"}];
   series.forEach(s=>{
-    const pts=CONDS.map((c,i)=>{const r=rows[i*2+s.idx]; if(!r||r.pc==null) return null; const v=r.pc==="<10"?5:r.pc; return {x:xs[i]+s.off,y:y(v),t:pcText(r.pc)};});
+    const pts=aplicadas.map((c,i)=>{const r=rows[i*2+s.idx]; if(!r||r.pc==null) return null; const v=r.pc==="<10"?5:r.pc; return {x:xs[i]+s.off,y:y(v),t:pcText(r.pc)};});
     ctx.strokeStyle=s.color; ctx.lineWidth=3; ctx.setLineDash(s.dash); ctx.beginPath(); let started=false;
     pts.forEach(p=>{if(!p){started=false;return;} if(!started){ctx.moveTo(p.x,p.y);started=true;} else ctx.lineTo(p.x,p.y);}); ctx.stroke(); ctx.setLineDash([]);
     pts.forEach(p=>{if(!p) return; ctx.fillStyle=s.color; ctx.beginPath(); if(s.shape==="o") ctx.arc(p.x,p.y,10,0,Math.PI*2); else ctx.rect(p.x-9,p.y-9,18,18); ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=2.5; ctx.stroke();
@@ -22664,21 +23010,425 @@ function chartImage(){
   series.forEach(s=>{ctx.strokeStyle=s.color; ctx.lineWidth=3; ctx.setLineDash(s.dash); ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+50,ly); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle=s.color; ctx.beginPath(); if(s.shape==="o") ctx.arc(lx+25,ly,8,0,Math.PI*2); else ctx.rect(lx+18,ly-7,14,14); ctx.fill();
     ctx.fillStyle="#000"; ctx.font=`21px ${fam}`; ctx.fillText(s.name,lx+60,ly); lx+=220;});
-  chartImage._k=key; chartImage._v={src:cv.toDataURL("image/jpeg",0.92),w:W,h:H}; return chartImage._v;
+  chartImage._k=key; chartImage._v={src:cv.toDataURL("image/png"),w:cv.width,h:cv.height}; return chartImage._v;
 }
 function renderChart(){const im=chartImage(), box=$("chartBox"); if(!box) return; box.hidden=!im; if(im) $("chartImg").src=im.src;}
 
-/* ---------- guardado ---------- */
-let saveT=null;
-function persist(manual){
-  const now=new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
-  try{localStorage.setItem(KEY,JSON.stringify(S)); $("status").textContent="Guardado "+now; if(manual) toast("Guardado en este navegador");}
-  catch(e){
-    try{const lite=JSON.parse(JSON.stringify(S)); CONDS.forEach(c=>lite.cond[c.k].img=null); localStorage.setItem(KEY,JSON.stringify(lite)); $("status").textContent="Guardado sin imágenes "+now; if(manual) toast("Las imágenes no caben en el autoguardado; exporta JSON para conservarlas.");}
-    catch(e2){$("status").textContent="No se pudo autoguardar"; if(manual) toast("Este navegador no permite guardar; usa Exportar JSON.");}
+const mesesFecha = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+
+function leerFecha(texto) {
+  const limpio = texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) return validDate(limpio) ? limpio : null;
+  const corta = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpio);
+  const larga = /^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/.exec(limpio);
+  if (!corta && !larga) return null;
+  const [, dia, mes, anio] = corta || larga;
+  const numeroMes = corta ? mes : String(mesesFecha.indexOf(mes) + 1);
+  const iso = anio + "-" + numeroMes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+  return validDate(iso) ? iso : null;
+}
+
+function avisarFecha(campo, aviso = "") {
+  const visible = campo._flatpickr?.altInput || campo;
+  if (aviso) visible.setAttribute("aria-invalid", "true");
+  else visible.removeAttribute("aria-invalid");
+  document.getElementById(campo.id + "-aviso").textContent = aviso;
+}
+
+function prepararCalendario(campo, fp, usaPuntero) {
+  const visible = fp.altInput;
+  const calendario = fp.calendarContainer;
+  visible.id = campo.id + "-visible";
+  campo.closest("label").htmlFor = visible.id;
+  visible.setAttribute("aria-labelledby", campo.id + "-etiqueta");
+  visible.setAttribute("aria-describedby", campo.id + "-aviso");
+  visible.autocomplete = "off";
+  calendario.classList.add("noprint");
+
+  const anioNativo = fp.yearElements[0].parentNode;
+  const anio = document.createElement("select");
+  anio.className = "flatpickr-monthDropdown-months selector-anio";
+  anio.setAttribute("aria-label", "Año");
+  for (let y = new Date().getFullYear() + 1; y >= 1920; y--) anio.add(new Option(y, y));
+  anioNativo.hidden = true;
+  anioNativo.after(anio);
+  anio.addEventListener("change", () => fp.changeYear(Number(anio.value)));
+
+  function sincronizar() {
+    if (!Array.from(anio.options).some(opcion => Number(opcion.value) === fp.currentYear)) {
+      anio.add(new Option(fp.currentYear, fp.currentYear));
+    }
+    anio.value = String(fp.currentYear);
+    calendario.querySelector("select:not(.selector-anio)")?.setAttribute("aria-label", "Mes");
+  }
+  for (const evento of ["onOpen", "onChange", "onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(sincronizar);
+  }
+  sincronizar();
+
+  let cierre;
+  let porTeclado = false;
+  const cerrar = fp.close.bind(fp);
+  fp.close = () => {
+    const animar = fp.isOpen && !porTeclado && usaPuntero();
+    if (animar) {
+      calendario.classList.remove("fp-puntero");
+      calendario.classList.add("fp-cerrando");
+      calendario.inert = true;
+      cierre = setTimeout(() => calendario.classList.remove("fp-cerrando"), 150);
+    }
+    cerrar();
+  };
+  fp.config.onOpen.push(() => {
+    clearTimeout(cierre);
+    calendario.inert = false;
+    calendario.classList.remove("fp-cerrando");
+    porTeclado = !usaPuntero();
+    calendario.classList.toggle("fp-puntero", !porTeclado);
+    requestAnimationFrame(() => {
+      const popup=calendario.getBoundingClientRect(), field=visible.getBoundingClientRect();
+      const right=popup.left<field.left-2;
+      calendario.style.transformOrigin=(calendario.classList.contains("arrowBottom")?"bottom ":"top ")+(right?"right":"left");
+    });
+  });
+  for (const evento of ["onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(() => calendario.classList.remove("fp-puntero"));
+  }
+
+  const setDate = fp.setDate.bind(fp);
+  function confirmarFecha() {
+    const texto = visible.value;
+    const mostrada = fp.selectedDates.length ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : "";
+    if (texto === mostrada) {
+      avisarFecha(campo);
+      return;
+    }
+    if (!texto.trim()) {
+      fp.clear(true);
+      return;
+    }
+    const iso = leerFecha(texto);
+    if (!iso || (campo.id === "p_birth" && iso > fechaLocal())) {
+      avisarFecha(campo, iso ? "La fecha de nacimiento no puede ser futura." :
+        "Escribe una fecha válida, por ejemplo 14/03/2019.");
+      return;
+    }
+    setDate(iso, true, "Y-m-d");
+  }
+
+  // Flatpickr también intenta confirmar el texto al pulsar fuera del calendario.
+  fp.setDate = (valor, cambio, formato) => {
+    if (formato === fp.config.altFormat && valor === visible.value) confirmarFecha();
+    else setDate(valor, cambio, formato);
+  };
+  visible.addEventListener("blur", evento => {
+    evento.stopImmediatePropagation();
+    if (!calendario.contains(evento.relatedTarget)) confirmarFecha();
+  }, true);
+  function teclado(evento) {
+    porTeclado = true;
+    calendario.classList.remove("fp-puntero");
+    if (evento.key === "Escape" && fp.isOpen) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      visible.focus();
+      fp.close();
+    } else if (evento.key === "Enter" && evento.target === visible && !evento.isComposing) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      confirmarFecha();
+      if (fp.isOpen) fp.close();
+    } else if (evento.key === "ArrowDown" && evento.target === visible) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      if (!fp.isOpen) fp.open();
+      const dia = calendario.querySelector(".flatpickr-day.selected, .flatpickr-day.today:not(.flatpickr-disabled)") ||
+        calendario.querySelector(".flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay)");
+      dia?.focus();
+    } else if (evento.target.matches("select, .fp-pie button")) {
+      evento.stopImmediatePropagation();
+    }
+  }
+  visible.addEventListener("keydown", teclado, true);
+  calendario.addEventListener("keydown", teclado, true);
+  for (const elemento of [visible, calendario]) {
+    elemento.addEventListener("pointerdown", () => { porTeclado = false; });
+  }
+
+  const pie = document.createElement("div");
+  pie.className = "fp-pie";
+  pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+  pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); visible.focus(); fp.close(); };
+  pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); visible.focus(); fp.close(); };
+  calendario.appendChild(pie);
+}
+
+function iniciarFechas() {
+  let puntero = false;
+  document.addEventListener("pointerdown", () => { puntero = true; }, true);
+  document.addEventListener("keydown", () => { puntero = false; }, true);
+  for (const id of ["p_birth", "p_date"]) {
+    const campo = document.getElementById(id);
+    const nacimiento = id === "p_birth";
+    if (!window.flatpickr?.l10ns?.es) {
+      if (nacimiento) campo.max = fechaLocal();
+      continue;
+    }
+    flatpickr(campo, {
+      locale:{...flatpickr.l10ns.es, firstDayOfWeek:1, monthAriaLabel:"Mes"},
+      monthSelectorType:"dropdown", disableMobile:true, allowInput:true, animate:false,
+      dateFormat:"Y-m-d", altInput:true, altInputClass:"campo-fecha", altFormat:"fecha-larga",
+      formatDate:(fecha, formato) => formato === "fecha-larga"
+        ? fecha.getDate() + " de " + mesesFecha[fecha.getMonth()] + " de " + String(fecha.getFullYear()).padStart(4, "0")
+        : formato === "Y-m-d" ? fechaLocal(fecha) : flatpickr.formatDate(fecha, formato),
+      parseDate:(valor, formato) => {
+        if (formato !== "Y-m-d" && formato !== "fecha-larga") return flatpickr.parseDate(valor, formato);
+        const iso = leerFecha(valor);
+        return iso ? new Date(iso + "T00:00:00") : undefined;
+      },
+      maxDate:nacimiento ? "today" : undefined,
+      onReady:(_sel, _str, fp) => prepararCalendario(campo, fp, () => puntero),
+      onChange:() => {
+        avisarFecha(campo);
+        $("fechaAnuncio").textContent=campo.value?
+          campo.closest("label").querySelector("span").textContent+" "+campo._flatpickr.altInput.value:"Fecha borrada";
+      }
+    });
   }
 }
-function changed(){S.example=false; $("status").textContent="Guardando…"; clearTimeout(saveT); saveT=setTimeout(()=>persist(false),400); renderDyn();}
+
+function guardarValor(campo, valor) {
+  if (!campo) return;
+  if (campo._flatpickr) {
+    if (valor) campo._flatpickr.setDate(valor, false);
+    else campo._flatpickr.clear(false);
+    avisarFecha(campo);
+  } else campo.value = valor;
+}
+
+
+/* ---------- guardado ---------- */
+
+const APP="Figura_de_Rey_ENBA", STORE="rey_enba_copias";
+let saveT, revision=0, backedRevision=0, dbPromise, replacing=false;
+function avance(datos=S,guardado=new Date().toISOString()){
+  const limpio=normalize(datos);
+  if(limpio.ageMode==="auto"){
+    const {age,birth,date}=limpio.patient;
+    const edad=birth&&date?edadCronologica(new Date(birth+"T00:00:00"),new Date(date+"T00:00:00")):null;
+    limpio.group=autoGroup(edad?.anios??(!birth&&/^\d+$/.test(age)?Number(age):null));
+  }
+  return {app:APP,tipo:"avance",version:1,guardado,datos:limpio};
+}
+function datosAvance(o){
+  const d=o?.app===APP&&o.tipo==="avance"&&o.version===1?o.datos:o?.v===1?o:null;
+  if(!d||!d.patient||!CONDS.every(({k})=>Array.isArray(d.cond?.[k]?.scores))) return null;
+  return normalize(d);
+}
+function persist(){
+  clearTimeout(saveT); saveT=null;
+  const packet=avance(), hora=new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
+  const msg="Guardado automáticamente · "+hora;
+  try{localStorage.setItem(KEY,JSON.stringify(packet)); $("status").textContent=msg;}
+  catch(e){
+    try{
+      CONDS.forEach(({k})=>packet.datos.cond[k].img=null);
+      localStorage.setItem(KEY,JSON.stringify(packet));
+      $("status").textContent=msg+" · Sin imágenes";
+    }catch(e2){$("status").textContent="No se pudo autoguardar. Usa Descargar avance.";}
+  }
+}
+function changed(){
+  S.example=false; revision++;
+  $("status").textContent="Guardando…";
+  clearTimeout(saveT); saveT=setTimeout(persist,800);
+  renderDyn();
+}
+function abrirCopias(){
+  if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
+    const req=indexedDB.open(STORE,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:"id",autoIncrement:true});
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  }).catch(err=>{dbPromise=null; throw err;});
+  return dbPromise;
+}
+async function enCopias(mode,run){
+  const db=await abrirCopias();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE,mode);
+    const req=run(tx.objectStore(STORE));
+    tx.oncomplete=()=>resolve(req?.result);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+function filaCopia(tipo,packet){
+  return {tipo,packet,fecha:packet.guardado,paciente:packet.datos.patient.name,
+    bytes:new Blob([JSON.stringify(packet)]).size};
+}
+function agregarCopias(rows){
+  return enCopias("readwrite",store=>{
+    rows.forEach(row=>store.add(row));
+    const req=store.getAll();
+    req.onsuccess=()=>{
+      const autos=req.result.filter(row=>row.tipo!=="Manual").sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+      autos.slice(30).forEach(row=>store.delete(row.id));
+    };
+  });
+}
+function hayCaso(){
+  return !S.example&&(Object.values(S.patient).some(Boolean)||S.tipo||S.evalNotes||S.ageMode==="manual"||
+    CONDS.some(({k})=>{const d=S.cond[k]; return d.img||d.time||d.obs||d.blank||!d.applied||d.scores.some(v=>v!=null)||d.notes.some(Boolean);}));
+}
+async function respaldo(tipo){
+  const version=revision;
+  await agregarCopias([filaCopia(tipo,avance())]);
+  backedRevision=Math.max(backedRevision,version);
+}
+function avisarArchivo(texto=""){
+  $("avisoArchivo").hidden=!texto;
+  $("avisoArchivo").textContent=texto;
+}
+async function antesDe(tipo,action){
+  if(replacing) return false;
+  replacing=true;
+  try{
+    if(hayCaso()){
+      const version=revision;
+      await respaldo(tipo);
+      if(version!==revision){avisarArchivo("El caso cambió durante la copia. Repite la acción."); return false;}
+    }
+    avisarArchivo();
+    action();
+    return true;
+  }catch(e){avisarArchivo("No se pudo crear la copia de seguridad. El caso sigue abierto."); return false;}
+  finally{replacing=false;}
+}
+function guardarManual(){
+  persist();
+  return respaldo("Manual").then(()=>{avisarArchivo(); toast("Copia manual guardada");})
+    .catch(()=>avisarArchivo("No se pudo crear la copia manual. Puedes usar Descargar avance."));
+}
+function descargarJson(filename,data){
+  return saveFile(filename,new Blob([JSON.stringify(data)],{type:"application/json"}));
+}
+function fechaCopia(iso){
+  const d=new Date(iso);
+  return fechaLocal(d)+"_"+[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,"0")).join("-");
+}
+function cargarCaso(datos){
+  S=datos; S.example=false; revision++;
+  $("avisoRecuperado").hidden=true;
+  fichaAnterior=null;
+  $("fichaBanner").hidden=true;
+  fillInputs();
+  recalcularGrupo(false,false);
+  UNITS.forEach((_,i)=>{
+    $("nrow_"+i).hidden=true;
+    $("un_"+i).setAttribute("aria-expanded","false");
+  });
+  persist();
+}
+async function renderCopias(){
+  const rows=await enCopias("readonly",store=>store.getAll());
+  rows.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
+  $("copiasEstado").textContent=rows.length?"":"No hay copias guardadas.";
+  $("copiasTodas").disabled=!rows.length;
+  $("copiasFilas").innerHTML=rows.map(c=>`<tr>
+    <td>${esc(new Date(c.fecha).toLocaleString("es-MX"))}</td><td>${esc(c.paciente||"Sin nombre")}</td>
+    <td>${esc(c.tipo)}</td><td>${(c.bytes/1024).toFixed(1)} KB</td>
+    <td><button class="accion" data-copia-restaurar="${c.id}" type="button">${icono("subir")}Restaurar</button>
+    <button class="accion" data-copia-descargar="${c.id}" type="button">${icono("bajar")}Descargar</button>
+    <button class="accion" data-copia-eliminar="${c.id}" type="button">${icono("nuevo")}Eliminar</button></td></tr>`).join("");
+}
+async function cargarArchivo(o){
+  if(o?.formato==="np-ficha-paciente") return aplicarFicha(o);
+  const datos=datosAvance(o);
+  if(datos) return antesDe("Antes de cargar",()=>{cargarCaso(datos); toast("Avance cargado");});
+  if(o?.app===APP&&o.tipo==="copias"&&o.version===1&&Array.isArray(o.copias)&&o.copias.length){
+    const rows=o.copias.map(c=>{
+      const d=datosAvance(c?.packet), guardado=c?.packet?.guardado;
+      return d&&typeof guardado==="string"&&Number.isFinite(Date.parse(guardado))?
+        filaCopia(c.tipo==="Manual"?"Manual":"Importada",avance(d,new Date(guardado).toISOString())):null;
+    });
+    if(rows.every(Boolean)){
+      await agregarCopias(rows);
+      $("btnCopias").click();
+      return;
+    }
+  }
+  throw new Error("El archivo no es un avance, una ficha ni un paquete de copias válido.");
+}
+async function leerArchivo(file){
+  if(!file) return;
+  avisarArchivo();
+  try{await cargarArchivo(JSON.parse(await file.text()));}
+  catch(e){avisarArchivo(e instanceof SyntaxError?"No se pudo leer ese JSON.":e.message||"No se pudo cargar el archivo.");}
+}
+
+/* ---------- ficha de paciente ---------- */
+const FICHA="np_ficha_paciente", FICHA_VISTA="rey_enba_ficha_aplicada";
+let fichaPendiente, fichaAnterior, fichaVista=lsGet(FICHA_VISTA);
+function fichaValida(f){
+  return f?.formato==="np-ficha-paciente"&&f.version===1&&f.paciente&&
+    typeof f.paciente==="object"&&!Array.isArray(f.paciente);
+}
+function fichaFirma(f){return JSON.stringify([f.exportado,f.paciente]);}
+function recordarFicha(f){fichaVista=fichaFirma(f); lsSet(FICHA_VISTA,fichaVista);}
+function bannerFicha(texto,pendiente){
+  $("fichaMensaje").textContent=texto;
+  $("fichaBanner").hidden=false;
+  $("fichaUsar").hidden=$("fichaIgnorar").hidden=!pendiente;
+  $("fichaDeshacer").hidden=pendiente;
+}
+async function aplicarFicha(ficha,automatica=false){
+  if(!fichaValida(ficha)) throw new Error("La ficha de paciente no es válida.");
+  const p=ficha.paciente, nombre=typeof p.nombre==="string"?p.nombre.trim():"";
+  const birth=validDate(p.fechaNacimiento)&&p.fechaNacimiento<=fechaLocal()?p.fechaNacimiento:"";
+  const date=validDate(p.fechaEvaluacion)?p.fechaEvaluacion:"";
+  const esc=typeof p.escolaridad==="string"&&/^\d+(?:[.,]\d+)?$/.test(p.escolaridad.trim())?
+    p.escolaridad.trim().replace(",","."):"";
+  if(!nombre&&!birth&&!date&&esc===""){
+    if(automatica) recordarFicha(ficha);
+    avisarArchivo("La ficha no contiene datos válidos para esta calculadora.");
+    return;
+  }
+  const nombreDistinto=nombre&&S.patient.name&&nombre!==S.patient.name;
+  const nacimientoDistinto=birth&&S.patient.birth&&birth!==S.patient.birth;
+  const apply=()=>{
+    if(S.example) S=blankState();
+    fichaAnterior={patient:{...S.patient},ageMode:S.ageMode,group:S.group};
+    const cambiaFecha=(birth&&birth!==S.patient.birth)||(date&&date!==S.patient.date);
+    if(nombre) S.patient.name=nombre;
+    if(birth) S.patient.birth=birth;
+    if(date) S.patient.date=date;
+    if(esc!=="") S.patient.esc=esc;
+    if(cambiaFecha) S.ageMode="auto";
+    fillInputs();
+    fichaAnterior.aplicada={...S.patient};
+    recalcularGrupo(false,true);
+    recordarFicha(ficha);
+    fichaPendiente=null;
+    bannerFicha("Se aplicaron los datos de "+(nombre||"la ficha")+".",false);
+  };
+  if(!hayCaso()){apply();return;}
+  if(!automatica&&(nombreDistinto||nacimientoDistinto)&&
+    !confirm(`¿Reemplazar los datos de ${S.patient.name||"la persona evaluada"} por los de ${nombre||"la ficha"}? Las puntuaciones se conservan.`)) return;
+  await antesDe("Antes de importar ficha",apply);
+}
+function revisarFicha(){
+  if(replacing) return;
+  try{
+    const f=JSON.parse(lsGet(FICHA));
+    if(!fichaValida(f)||fichaFirma(f)===fichaVista) return;
+    if(!hayCaso()){void aplicarFicha(f,true);return;}
+    fichaPendiente=f;
+    const p=f.paciente;
+    const nombre=typeof p.nombre==="string"&&p.nombre.trim()?p.nombre.trim():"la ficha";
+    const fecha=validDate(p.fechaNacimiento)?" ("+fechaCorta(p.fechaNacimiento)+")":"";
+    bannerFicha(`Hay datos de ${nombre}${fecha} enviados desde el reporte.`,true);
+  }catch(e){}
+}
 
 /* ---------- imágenes ---------- */
 async function prepImage(file,rotate=0){
@@ -22693,21 +23443,53 @@ async function prepImage(file,rotate=0){
 
 /* ---------- eventos ---------- */
 function bind(){
-  const pmap={p_name:"name",p_exp:"exp",p_age:"age",p_esc:"esc",p_date:"date"};
-  for(const [id,k] of Object.entries(pmap)) $(id).addEventListener("input",e=>{S.patient[k]=e.target.value; changed();});
-  $("p_group").addEventListener("change",e=>{S.group=e.target.value; changed();});
+  const pmap={p_name:"name",p_exp:"exp",p_age:"age",p_esc:"esc"};
+  for(const [id,k] of Object.entries(pmap)) $(id).addEventListener("input",e=>{
+    S.patient[k]=e.target.value;
+    if(k==="age") recalcularGrupo(false,true);
+    else changed();
+  });
+  for(const [id,key] of [["p_birth","birth"],["p_date","date"]]){
+    const campo=$(id);
+    const actualizar=()=>{
+      if(key==="birth"&&campo.value>fechaLocal()){
+        avisarFecha(campo,"La fecha de nacimiento no puede ser futura.");
+        return;
+      }
+      avisarFecha(campo);
+      if(campo.value===S.patient[key]) return;
+      S.patient[key]=campo.value;
+      recalcularGrupo(true,true);
+    };
+    campo.addEventListener("change",actualizar);
+    campo.addEventListener("input",actualizar);
+  }
+  $("p_group").addEventListener("change",e=>{
+    if(recalculandoGrupo) return;
+    S.ageMode=e.target.value==="auto"?"auto":"manual";
+    S.group=S.ageMode==="manual"?e.target.value:null;
+    syncAge(true); changed();
+  });
   $("p_tipo").addEventListener("change",e=>{S.tipo=e.target.value; changed();});
   $("o_font").addEventListener("change",e=>{S.font=e.target.value; changed();});
   $("o_layout").addEventListener("change",e=>{S.layout=e.target.value; changed();});
+  $("aplicadasTodas").addEventListener("change",e=>{
+    CONDS.forEach(({k})=>S.cond[k].applied=e.target.checked);
+    changed();
+  });
   for(const c of CONDS){
+    $("aplicada_"+c.k).addEventListener("change",e=>{S.cond[c.k].applied=e.target.checked; changed();});
     $("t_"+c.k).addEventListener("input",e=>{S.cond[c.k].time=e.target.value; changed();});
     UNITS.forEach((u,i)=>$(`n_${c.k}_${i}`).addEventListener("input",e=>{S.cond[c.k].notes[i]=e.target.value; changed();}));
     const inp=$("img_"+c.k), drop=$("drop_"+c.k);
     const take=async f=>{if(!f||!f.type.startsWith("image/")){toast("Elige un archivo de imagen"); return;} try{S.cond[c.k].img=await prepImage(f); changed();}catch(e){toast("No se pudo leer la imagen");}};
     inp.addEventListener("change",e=>{take(e.target.files[0]); e.target.value="";});
-    drop.addEventListener("dragover",e=>{e.preventDefault(); drop.classList.add("over");});
+    drop.addEventListener("dragover",e=>{
+      if(!Array.from(e.dataTransfer.items).some(item=>item.kind==="file"&&item.type.startsWith("image/"))) return;
+      e.preventDefault(); drop.classList.add("over");
+    });
     drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
-    drop.addEventListener("drop",e=>{e.preventDefault(); drop.classList.remove("over"); take(e.dataTransfer.files[0]);});
+    drop.addEventListener("drop",e=>{e.preventDefault(); drop.classList.remove("over"); if(!esJson(e.dataTransfer.files[0])) take(e.dataTransfer.files[0]);});
   }
   document.addEventListener("click",async e=>{
     const b=e.target.closest("button"); if(!b) return;
@@ -22716,28 +23498,185 @@ function bind(){
     if(b.dataset.fill){const k=b.dataset.fill; S.cond[k].scores=S.cond[k].scores.map(v=>v==null?0:v); changed(); return;}
     if(b.dataset.rot){const k=b.dataset.rot, im=S.cond[k].img; if(!im) return; S.cond[k].img=await prepImage(im.src,90); changed(); return;}
     if(b.dataset.rm){S.cond[b.dataset.rm].img=null; changed(); return;}
-    if(b.dataset.png){const m=buildModels().find(x=>x.id===b.dataset.png); b.disabled=true; try{const blob=await renderPNG(m); await saveFile(`${baseName()}_${m.file}.png`,blob);}catch(err){toast("No se pudo generar el PNG");} b.disabled=false; return;}
+    if(b.dataset.png){const m=buildModels().find(x=>x.id===b.dataset.png); b.disabled=true; try{const blob=await renderPNG(m); await saveFile(`${archivo(m.file,"png")}`,blob);}catch(err){toast("No se pudo generar el PNG");} b.disabled=false; return;}
   });
-  $("btnSave").addEventListener("click",()=>{clearTimeout(saveT); persist(true);});
-  $("btnJson").addEventListener("click",()=>saveFile(`${baseName()}_calificacion.json`,new Blob([JSON.stringify(S,null,1)],{type:"application/json"})));
-  $("fileJson").addEventListener("change",async e=>{
-    const f=e.target.files[0]; e.target.value=""; if(!f) return;
-    try{const o=JSON.parse(await f.text()); if(!o||!o.cond) throw 0; S=normalize(o); S.example=false; fillInputs(); renderDyn(); persist(false); toast("Calificación cargada");}
-    catch(err){toast("Ese archivo no es una calificación válida de esta calculadora");}
+  bindArchivos();
+  $("btnPrint").insertAdjacentHTML("afterbegin",icono("imprimir"));
+  let titulo=document.title;
+  window.addEventListener("beforeprint",()=>{
+    titulo=document.title;
+    document.title=archivo("Tablas_y_graficas","pdf").slice(0,-4);
   });
-  $("btnDocx").addEventListener("click",async e=>{const b=e.currentTarget; b.disabled=true; try{const blob=await buildDocx(); await saveFile(`${baseName()}_tablas.docx`,blob);}catch(err){toast(err.message||"No se pudo generar el Word");} b.disabled=false;});
-  const reset=()=>{S=blankState(); fillInputs(); renderDyn(); persist(false); for(let i=0;i<18;i++){$("nrow_"+i).hidden=true;} toast("Caso nuevo");};
+  window.addEventListener("afterprint",()=>{document.title=titulo;});
+  $("btnPrint").onclick=()=>window.print();
+  $("btnDocx").addEventListener("click",async e=>{
+    const b=e.currentTarget; b.disabled=true;
+    try{const filename=archivo("Tablas_y_graficas","docx"); await saveFile(filename,await buildDocx());}
+    catch(err){toast(err.message||"No se pudo generar el Word");}
+    finally{b.disabled=false;}
+  });
+  const reset=()=>antesDe("Antes de nuevo caso",()=>{
+    cargarCaso(blankState()); toast("Caso nuevo");
+  });
   $("btnClearEx").addEventListener("click",reset);
-  $("newWrap").addEventListener("click",e=>{
-    const w=$("newWrap");
-    if(e.target.id==="btnNew"){w.innerHTML=`<span class="confirm">¿Borrar todo? <button type="button" class="danger" id="newYes">Sí, borrar</button><button type="button" id="newNo">No</button></span>`; return;}
-    if(e.target.id==="newYes") reset();
-    if(e.target.id==="newYes"||e.target.id==="newNo") w.innerHTML=`<button class="ghost" id="btnNew" type="button">Nuevo caso</button>`;
+  $("descartarRecuperado").addEventListener("click",reset);
+  $("newWrap").addEventListener("click",async e=>{
+    const w=$("newWrap"), b=e.target.closest("button");
+    if(b?.id==="btnNew"){
+      w.innerHTML='<span class="confirm">¿Borrar todo? <button type="button" class="accion" id="newYes">Sí, borrar</button><button type="button" id="newNo">No</button></span>';
+      $("newNo").focus();
+      return;
+    }
+    if(b?.id==="newYes"&&!await reset()) return;
+    if(b?.id==="newYes"||b?.id==="newNo"){
+      w.innerHTML=`<button class="accion" id="btnNew" type="button">${icono("nuevo")}Nuevo caso</button>`;
+      $("btnNew").focus();
+    }
   });
 }
 
-S=loadState(); renderStatic(); fillInputs(); bind(); bindAI(); renderDyn();
-$("status").textContent=S.example?"Ejemplo":"Cargado del autoguardado";
+let recalculandoGrupo=false;
+function recalcularGrupo(fechaCambio,guardar){
+  if(fechaCambio) S.ageMode="auto";
+  syncAge(guardar);
+  recalculandoGrupo=true;
+  try{$("p_group").dispatchEvent(new Event("change",{bubbles:true}));}
+  finally{recalculandoGrupo=false;}
+  if(guardar) changed();
+  else renderDyn();
+}
+function icono(tipo){
+  const paths={
+    guardar:"M4 3h13l4 4v14H3V3h1Zm3 0v7h10V3M7 21v-7h10v7",
+    copias:"M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM12 7v5l3 2",
+    bajar:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+    subir:"M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5",
+    nuevo:"M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7m4-7v7",
+    imprimir:"M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1",
+    word:"M5 3h10l4 4v14H5V3Zm10 0v5h4M8 11l1.5 6L12 13l2.5 4 1.5-6"
+  };
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[tipo]}"/></svg>`;
+}
+function esJson(f){return f&&(/\.json$/i.test(f.name)||f.type==="application/json");}
+function bindArchivos(){
+  const dialog=$("dialogoCopias");
+  for(const [id,tipo] of Object.entries({btnSave:"guardar",btnCopias:"copias",btnJson:"bajar",
+    btnCargar:"subir",btnNew:"nuevo",btnClearEx:"nuevo",btnDocx:"word",copiasTodas:"bajar"})){
+    $(id).insertAdjacentHTML("afterbegin",icono(tipo));
+  }
+  $("btnSave").onclick=guardarManual;
+  $("btnJson").onclick=()=>descargarJson(archivo("Avance","json"),avance());
+  $("btnCargar").onclick=()=>$("fileJson").click();
+  $("fileJson").onchange=e=>{
+    const f=e.target.files[0]; e.target.value="";
+    void leerArchivo(f);
+  };
+  $("btnCopias").onclick=async e=>{
+    dialog.classList.toggle("puntero",e.detail>0);
+    if(!dialog.open) dialog.showModal();
+    $("copiasFilas").replaceChildren();
+    $("copiasTodas").disabled=true;
+    $("copiasEstado").textContent="Cargando copias…";
+    try{await renderCopias();}
+    catch(e){$("copiasEstado").textContent="No se pudo abrir el almacenamiento de copias.";}
+  };
+  $("copiasCerrar").onclick=()=>dialog.close();
+  dialog.addEventListener("click",async e=>{
+    if(e.target===dialog){dialog.close(); return;}
+    const b=e.target.closest("button");
+    const id=b?.dataset.copiaRestaurar||b?.dataset.copiaDescargar||b?.dataset.copiaEliminar;
+    if(!id||b.disabled) return;
+    b.disabled=true;
+    try{
+      const row=await enCopias("readonly",store=>store.get(Number(id)));
+      if(!row){await renderCopias(); return;}
+      if(b.dataset.copiaDescargar) await descargarJson(archivo("Copia_de_seguridad","json",row.packet.datos.patient,fechaCopia(row.fecha)),row.packet);
+      if(b.dataset.copiaRestaurar&&confirm("¿Restaurar esta copia de seguridad?")){
+        const datos=datosAvance(row.packet);
+        if(!datos) throw new Error("La copia no es válida.");
+        if(await antesDe("Antes de restaurar",()=>cargarCaso(datos))) dialog.close();
+        else $("copiasEstado").textContent=$("avisoArchivo").textContent;
+      }
+      if(b.dataset.copiaEliminar&&confirm("¿Eliminar esta copia de seguridad?")){
+        await enCopias("readwrite",store=>store.delete(row.id));
+        await renderCopias();
+      }
+    }catch(e){$("copiasEstado").textContent="No se pudo completar la acción sobre la copia.";}
+    finally{b.disabled=false;}
+  });
+  $("copiasTodas").onclick=async()=>{
+    try{
+      const copias=await enCopias("readonly",store=>store.getAll());
+      const fecha=new Date().toISOString();
+      await descargarJson(archivo("Copias_de_seguridad","json",S.patient,fechaCopia(fecha)),
+        {app:APP,tipo:"copias",version:1,guardado:fecha,copias});
+    }catch(e){$("copiasEstado").textContent="No se pudieron descargar las copias.";}
+  };
+  $("fichaUsar").onclick=()=>{if(fichaPendiente) void aplicarFicha(fichaPendiente);};
+  $("fichaIgnorar").onclick=()=>{
+    if(fichaPendiente) recordarFicha(fichaPendiente);
+    fichaPendiente=null;
+    $("fichaBanner").hidden=true;
+  };
+  $("fichaDeshacer").onclick=()=>{
+    if(!fichaAnterior) return;
+    const {patient,aplicada,ageMode,group}=fichaAnterior;
+    const fechasEditadas=["birth","date"].some(key=>S.patient[key]!==aplicada[key]);
+    const cambioFecha=["birth","date"].some(key=>S.patient[key]===aplicada[key]&&patient[key]!==aplicada[key]);
+    for(const key of Object.keys(patient)){
+      if(S.patient[key]===aplicada[key]) S.patient[key]=patient[key];
+    }
+    if(cambioFecha&&S.ageMode==="auto"&&!fechasEditadas){S.ageMode=ageMode; S.group=group;}
+    fichaAnterior=null;
+    $("fichaBanner").hidden=true;
+    fillInputs(); recalcularGrupo(false,true);
+  };
+  document.addEventListener("keydown",e=>{
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="s"){
+      e.preventDefault(); if(!e.repeat) void guardarManual();
+    }
+  });
+  document.addEventListener("dragover",e=>{
+    const items=Array.from(e.dataTransfer.items);
+    if(!items.some(item=>item.kind==="file")||items.some(item=>item.type.startsWith("image/"))) return;
+    if(items.every(item=>item.type&&item.type!=="application/json"&&item.type!=="text/plain")) return;
+    e.preventDefault(); $("zonaJson").hidden=false;
+  });
+  document.addEventListener("dragleave",e=>{if(!e.relatedTarget) $("zonaJson").hidden=true;});
+  document.addEventListener("drop",e=>{
+    $("zonaJson").hidden=true;
+    const file=Array.from(e.dataTransfer.files).find(esJson);
+    if(file){e.preventDefault(); void leerArchivo(file);}
+  });
+  document.addEventListener("paste",e=>{
+    if(e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")) return;
+    const texto=e.clipboardData?.getData("text")||"";
+    try{
+      const o=JSON.parse(texto);
+      if(o?.formato==="np-ficha-paciente"||o?.app===APP||datosAvance(o)){
+        e.preventDefault(); cargarArchivo(o).catch(err=>avisarArchivo(err.message));
+      }
+    }catch(e){}
+  });
+  window.addEventListener("focus",revisarFicha);
+  window.addEventListener("storage",e=>{if(e.key===FICHA) revisarFicha();});
+  window.addEventListener("pagehide",()=>{if(saveT) persist();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&saveT) persist();});
+  setInterval(()=>{
+    if(!replacing&&revision!==backedRevision&&hayCaso()){
+      respaldo("Automática").catch(()=>avisarArchivo("No se pudo crear la copia automática."));
+    }
+  },300000);
+}
+
+S=loadState(); renderStatic(); iniciarFechas(); fillInputs(); bind(); bindAI(); recalcularGrupo(false,false);
+$("status").textContent=S.example?"Ejemplo":"Sin cambios";
+if(recovered!==undefined){
+  const when=recovered&&Number.isFinite(Date.parse(recovered))?" el "+new Date(recovered).toLocaleString("es-MX"):"";
+  $("textoRecuperado").textContent="Se recuperó el avance guardado"+when+".";
+  $("avisoRecuperado").hidden=false;
+}
+revisarFicha();
 </script>
 
 </body></html>

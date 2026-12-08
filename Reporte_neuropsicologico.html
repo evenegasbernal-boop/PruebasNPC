@@ -101,7 +101,7 @@
             <span class="ir">Comenzar <span aria-hidden="true">→</span></span>
           </button>
         </div>
-        <p class="pie">La edad cronológica se calcula sola: en años y meses para menores de 18 años, y en años cumplidos a partir de los 18. Puedes cambiar de población en cualquier momento desde la barra superior.</p>
+        <p class="pie">La edad cronológica se calcula automáticamente en años, meses y días para todas las poblaciones. Puedes cambiar de población en cualquier momento desde la barra superior.</p>
       </div>
     </div>
   </section>
@@ -178,19 +178,23 @@
     document.querySelectorAll("[data-poblacion]").forEach(boton =>
       boton.addEventListener("click", () => cambiarPoblacion(boton.dataset.poblacion)));
 
+    // Edad cronológica en años, meses y días: se cuentan los meses completos desde el
+    // nacimiento (si el día no existe en el mes, cuenta el último día de ese mes) y
+    // después los días restantes. Así nunca hay días negativos.
     function calcularEdadCronologica(nacimiento, evaluacion) {
-      let meses = (evaluacion.getFullYear() - nacimiento.getFullYear()) * 12
-        + evaluacion.getMonth() - nacimiento.getMonth();
-      if (evaluacion.getDate() < nacimiento.getDate()) meses--;
-      if (meses < 0) return "";
+      const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+      const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+      const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+      if (fin < Date.UTC(a0, m0, d0)) return "";
+      let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+      if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+      const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
       const anios = Math.floor(meses / 12);
       meses %= 12;
       const textoAnios = `${anios} ${anios === 1 ? "año" : "años"}`;
       const textoMeses = `${meses} ${meses === 1 ? "mes" : "meses"}`;
-      // Menores de 18 años: años y meses. Desde los 18: solo años cumplidos.
-      if (anios >= 18) return textoAnios;
-      if (anios === 0) return textoMeses;
-      return `${textoAnios} ${textoMeses}`;
+      const textoDias = `${dias} ${dias === 1 ? "día" : "días"}`;
+      return `${textoAnios} ${textoMeses} ${textoDias}`;
     }
   </script>
 
@@ -233,35 +237,109 @@
     input.campo-fecha { cursor: pointer; background-color: #fff;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231F3A5F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center; padding-right: 36px; }
-    .flatpickr-calendar { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; border-radius: 14px; border: 1px solid #e2e8f0;
-      box-shadow: 0 12px 32px rgba(31,58,95,.18); padding: 6px 6px 10px; width: 322px; }
-    .flatpickr-calendar:before, .flatpickr-calendar:after { display: none; }
-    .flatpickr-months { background: var(--navy); border-radius: 10px; margin-bottom: 8px; padding: 4px 0; align-items: center; }
-    .flatpickr-months .flatpickr-month { background: transparent; color: #fff; height: 40px; }
-    .flatpickr-current-month { color: #fff; font-size: 100%; padding-top: 6px; display: flex; justify-content: center; align-items: center; gap: 6px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months { color: #fff; font-weight: 600; background: transparent; border-radius: 6px; padding: 2px 4px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months:hover { background: rgba(255,255,255,.14); }
-    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month { background: var(--navy); color: #fff; }
-    .flatpickr-current-month input.cur-year { color: #fff; font-weight: 600; }
-    .numInputWrapper:hover { background: rgba(255,255,255,.14); border-radius: 6px; }
-    .numInputWrapper span.arrowUp:after { border-bottom-color: #fff; }
-    .numInputWrapper span.arrowDown:after { border-top-color: #fff; }
-    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month { color: #fff; fill: #fff; top: 4px; height: 40px; padding: 10px 14px; }
-    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg { fill: #fff; }
-    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--gold); }
-    span.flatpickr-weekday { color: var(--navy2); font-weight: 600; font-size: 85%; }
-    .flatpickr-day { border-radius: 10px; max-width: 40px; height: 38px; line-height: 38px; color: #2D3748; }
-    .flatpickr-day:hover { background: #eef1f5; border-color: #eef1f5; }
-    .flatpickr-day.today { border-color: var(--gold); }
-    .flatpickr-day.today:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
-    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
-    .flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { color: #b8c0cc; }
-    .fp-pie { display: flex; justify-content: space-between; padding: 8px 6px 0; border-top: 1px solid #edf0f4; margin-top: 6px; }
-    .fp-pie button { border: 0; background: transparent; font-size: .82rem; font-weight: 600; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+    input.campo-fecha:focus-visible { outline: 2px solid var(--navy2); outline-offset: 2px; }
+    .flatpickr-calendar {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: rgba(255,255,255,.97);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border: .5px solid rgba(0,0,0,.12);
+      border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+      padding: 8px 10px 10px;
+      width: 300px;
+      transform-origin: top left;
+    }
+    .flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+    .flatpickr-calendar.open, .flatpickr-calendar.animate.open {
+      animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+    }
+    @keyframes fp-abrir {
+      from { opacity: 0; transform: scale(.96) translateY(-4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+    .flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+    .flatpickr-current-month {
+      left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+      display: flex; align-items: center; gap: 4px; text-align: left;
+      color: #1d1d1f; font-size: 17px; font-weight: 700;
+    }
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-current-month input.cur-year {
+      background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+    }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+    .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+    .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+    .flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+    .flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+    .flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+    .flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+      background: #fff; color: #1d1d1f;
+    }
+    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+      top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+      color: var(--navy2); fill: currentColor;
+    }
+    .flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+    .flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+    .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+      color: var(--navy2);
+    }
+    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+      fill: currentColor;
+    }
+    .flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+    span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .flatpickr-calendar .flatpickr-day {
+      flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+      border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+    }
+    .flatpickr-calendar .flatpickr-day:hover,
+    .flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+    .flatpickr-calendar .flatpickr-day.today { color: var(--navy2); font-weight: 700; }
+    .flatpickr-calendar .flatpickr-day.prevMonthDay,
+    .flatpickr-calendar .flatpickr-day.nextMonthDay,
+    .flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+    .flatpickr-calendar .flatpickr-day.selected { background: var(--navy2); color: #fff; }
+    .flatpickr-calendar .flatpickr-day:focus-visible {
+      outline: 2px solid var(--navy2); outline-offset: 2px;
+    }
+    .fp-pie {
+      display: flex; justify-content: space-between; padding: 8px 6px 0;
+      border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+    }
+    .fp-pie button {
+      border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+      padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    }
     .fp-pie .fp-hoy { color: var(--navy2); }
-    .fp-pie .fp-hoy:hover { background: #eef1f5; }
-    .fp-pie .fp-borrar { color: #a0aec0; }
-    .fp-pie .fp-borrar:hover { background: #fdecec; color: #C0392B; }
+    .fp-pie .fp-borrar { color: #8e8e93; }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+      transition: transform 120ms cubic-bezier(.23,1,.32,1);
+    }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+      transform: scale(.94);
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+      .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+      .fp-pie button:hover { background: rgba(0,0,0,.05); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+      .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+        transform: none;
+      }
+    }
+    @keyframes fp-aparecer {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -317,7 +395,7 @@
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre Completo</label><input type="text" class="form-control" name="pacienteNombre" placeholder="Apellido Paterno Apellido Materno, Nombre(s)"></div>
             <div class="col-md-3"><label class="form-label">Fecha de Nacimiento</label><input type="text" class="form-control campo-fecha" name="pacienteFechaNac" placeholder="Selecciona la fecha"></div>
-            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses"></div>
+            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses Z días"></div>
             <div class="col-md-3"><label class="form-label">Género</label>
               <select class="form-select" name="pacienteGenero"><option value="Femenino">Femenino</option><option value="Masculino">Masculino</option></select></div>
             <div class="col-md-6"><label class="form-label">Lugar de Residencia Actual</label><input type="text" class="form-control" name="pacienteResidencia"></div>
@@ -3056,35 +3134,109 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     input.campo-fecha { cursor: pointer; background-color: #fff;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231F3A5F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center; padding-right: 36px; }
-    .flatpickr-calendar { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; border-radius: 14px; border: 1px solid #e2e8f0;
-      box-shadow: 0 12px 32px rgba(31,58,95,.18); padding: 6px 6px 10px; width: 322px; }
-    .flatpickr-calendar:before, .flatpickr-calendar:after { display: none; }
-    .flatpickr-months { background: var(--navy); border-radius: 10px; margin-bottom: 8px; padding: 4px 0; align-items: center; }
-    .flatpickr-months .flatpickr-month { background: transparent; color: #fff; height: 40px; }
-    .flatpickr-current-month { color: #fff; font-size: 100%; padding-top: 6px; display: flex; justify-content: center; align-items: center; gap: 6px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months { color: #fff; font-weight: 600; background: transparent; border-radius: 6px; padding: 2px 4px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months:hover { background: rgba(255,255,255,.14); }
-    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month { background: var(--navy); color: #fff; }
-    .flatpickr-current-month input.cur-year { color: #fff; font-weight: 600; }
-    .numInputWrapper:hover { background: rgba(255,255,255,.14); border-radius: 6px; }
-    .numInputWrapper span.arrowUp:after { border-bottom-color: #fff; }
-    .numInputWrapper span.arrowDown:after { border-top-color: #fff; }
-    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month { color: #fff; fill: #fff; top: 4px; height: 40px; padding: 10px 14px; }
-    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg { fill: #fff; }
-    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--gold); }
-    span.flatpickr-weekday { color: var(--navy2); font-weight: 600; font-size: 85%; }
-    .flatpickr-day { border-radius: 10px; max-width: 40px; height: 38px; line-height: 38px; color: #2D3748; }
-    .flatpickr-day:hover { background: #eef1f5; border-color: #eef1f5; }
-    .flatpickr-day.today { border-color: var(--gold); }
-    .flatpickr-day.today:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
-    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
-    .flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { color: #b8c0cc; }
-    .fp-pie { display: flex; justify-content: space-between; padding: 8px 6px 0; border-top: 1px solid #edf0f4; margin-top: 6px; }
-    .fp-pie button { border: 0; background: transparent; font-size: .82rem; font-weight: 600; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+    input.campo-fecha:focus-visible { outline: 2px solid var(--navy2); outline-offset: 2px; }
+    .flatpickr-calendar {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: rgba(255,255,255,.97);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border: .5px solid rgba(0,0,0,.12);
+      border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+      padding: 8px 10px 10px;
+      width: 300px;
+      transform-origin: top left;
+    }
+    .flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+    .flatpickr-calendar.open, .flatpickr-calendar.animate.open {
+      animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+    }
+    @keyframes fp-abrir {
+      from { opacity: 0; transform: scale(.96) translateY(-4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+    .flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+    .flatpickr-current-month {
+      left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+      display: flex; align-items: center; gap: 4px; text-align: left;
+      color: #1d1d1f; font-size: 17px; font-weight: 700;
+    }
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-current-month input.cur-year {
+      background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+    }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+    .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+    .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+    .flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+    .flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+    .flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+    .flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+      background: #fff; color: #1d1d1f;
+    }
+    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+      top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+      color: var(--navy2); fill: currentColor;
+    }
+    .flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+    .flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+    .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+      color: var(--navy2);
+    }
+    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+      fill: currentColor;
+    }
+    .flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+    span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .flatpickr-calendar .flatpickr-day {
+      flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+      border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+    }
+    .flatpickr-calendar .flatpickr-day:hover,
+    .flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+    .flatpickr-calendar .flatpickr-day.today { color: var(--navy2); font-weight: 700; }
+    .flatpickr-calendar .flatpickr-day.prevMonthDay,
+    .flatpickr-calendar .flatpickr-day.nextMonthDay,
+    .flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+    .flatpickr-calendar .flatpickr-day.selected { background: var(--navy2); color: #fff; }
+    .flatpickr-calendar .flatpickr-day:focus-visible {
+      outline: 2px solid var(--navy2); outline-offset: 2px;
+    }
+    .fp-pie {
+      display: flex; justify-content: space-between; padding: 8px 6px 0;
+      border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+    }
+    .fp-pie button {
+      border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+      padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    }
     .fp-pie .fp-hoy { color: var(--navy2); }
-    .fp-pie .fp-hoy:hover { background: #eef1f5; }
-    .fp-pie .fp-borrar { color: #a0aec0; }
-    .fp-pie .fp-borrar:hover { background: #fdecec; color: #C0392B; }
+    .fp-pie .fp-borrar { color: #8e8e93; }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+      transition: transform 120ms cubic-bezier(.23,1,.32,1);
+    }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+      transform: scale(.94);
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+      .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+      .fp-pie button:hover { background: rgba(0,0,0,.05); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+      .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+        transform: none;
+      }
+    }
+    @keyframes fp-aparecer {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -3144,7 +3296,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre Completo</label><input type="text" class="form-control" name="pacienteNombre" placeholder="Apellido Paterno Apellido Materno, Nombre(s)"></div>
             <div class="col-md-3"><label class="form-label">Fecha de Nacimiento</label><input type="text" class="form-control campo-fecha" name="pacienteFechaNac" placeholder="Selecciona la fecha"></div>
-            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses"></div>
+            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses Z días"></div>
             <div class="col-md-3"><label class="form-label">Género</label>
               <select class="form-select" name="pacienteGenero"><option value="Femenino">Femenino</option><option value="Masculino">Masculino</option></select></div>
             <div class="col-md-6"><label class="form-label">Lugar de Residencia Actual</label><input type="text" class="form-control" name="pacienteResidencia"></div>
@@ -6145,35 +6297,109 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     input.campo-fecha { cursor: pointer; background-color: #fff;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231F3A5F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 10px center; padding-right: 36px; }
-    .flatpickr-calendar { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; border-radius: 14px; border: 1px solid #e2e8f0;
-      box-shadow: 0 12px 32px rgba(31,58,95,.18); padding: 6px 6px 10px; width: 322px; }
-    .flatpickr-calendar:before, .flatpickr-calendar:after { display: none; }
-    .flatpickr-months { background: var(--navy); border-radius: 10px; margin-bottom: 8px; padding: 4px 0; align-items: center; }
-    .flatpickr-months .flatpickr-month { background: transparent; color: #fff; height: 40px; }
-    .flatpickr-current-month { color: #fff; font-size: 100%; padding-top: 6px; display: flex; justify-content: center; align-items: center; gap: 6px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months { color: #fff; font-weight: 600; background: transparent; border-radius: 6px; padding: 2px 4px; }
-    .flatpickr-current-month .flatpickr-monthDropdown-months:hover { background: rgba(255,255,255,.14); }
-    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month { background: var(--navy); color: #fff; }
-    .flatpickr-current-month input.cur-year { color: #fff; font-weight: 600; }
-    .numInputWrapper:hover { background: rgba(255,255,255,.14); border-radius: 6px; }
-    .numInputWrapper span.arrowUp:after { border-bottom-color: #fff; }
-    .numInputWrapper span.arrowDown:after { border-top-color: #fff; }
-    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month { color: #fff; fill: #fff; top: 4px; height: 40px; padding: 10px 14px; }
-    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg { fill: #fff; }
-    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg { fill: var(--gold); }
-    span.flatpickr-weekday { color: var(--navy2); font-weight: 600; font-size: 85%; }
-    .flatpickr-day { border-radius: 10px; max-width: 40px; height: 38px; line-height: 38px; color: #2D3748; }
-    .flatpickr-day:hover { background: #eef1f5; border-color: #eef1f5; }
-    .flatpickr-day.today { border-color: var(--gold); }
-    .flatpickr-day.today:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
-    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
-    .flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { color: #b8c0cc; }
-    .fp-pie { display: flex; justify-content: space-between; padding: 8px 6px 0; border-top: 1px solid #edf0f4; margin-top: 6px; }
-    .fp-pie button { border: 0; background: transparent; font-size: .82rem; font-weight: 600; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+    input.campo-fecha:focus-visible { outline: 2px solid var(--navy2); outline-offset: 2px; }
+    .flatpickr-calendar {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: rgba(255,255,255,.97);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border: .5px solid rgba(0,0,0,.12);
+      border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+      padding: 8px 10px 10px;
+      width: 300px;
+      transform-origin: top left;
+    }
+    .flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+    .flatpickr-calendar.open, .flatpickr-calendar.animate.open {
+      animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+    }
+    @keyframes fp-abrir {
+      from { opacity: 0; transform: scale(.96) translateY(-4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+    .flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+    .flatpickr-current-month {
+      left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+      display: flex; align-items: center; gap: 4px; text-align: left;
+      color: #1d1d1f; font-size: 17px; font-weight: 700;
+    }
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-current-month input.cur-year {
+      background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+    }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+    .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+    .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+    .flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+    .flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+    .flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+    .flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+    .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+      background: #fff; color: #1d1d1f;
+    }
+    .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+      top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+      color: var(--navy2); fill: currentColor;
+    }
+    .flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+    .flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+    .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+      color: var(--navy2);
+    }
+    .flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+    .flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+      fill: currentColor;
+    }
+    .flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+    span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .flatpickr-calendar .flatpickr-day {
+      flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+      border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+    }
+    .flatpickr-calendar .flatpickr-day:hover,
+    .flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+    .flatpickr-calendar .flatpickr-day.today { color: var(--navy2); font-weight: 700; }
+    .flatpickr-calendar .flatpickr-day.prevMonthDay,
+    .flatpickr-calendar .flatpickr-day.nextMonthDay,
+    .flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+    .flatpickr-calendar .flatpickr-day.selected { background: var(--navy2); color: #fff; }
+    .flatpickr-calendar .flatpickr-day:focus-visible {
+      outline: 2px solid var(--navy2); outline-offset: 2px;
+    }
+    .fp-pie {
+      display: flex; justify-content: space-between; padding: 8px 6px 0;
+      border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+    }
+    .fp-pie button {
+      border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+      padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    }
     .fp-pie .fp-hoy { color: var(--navy2); }
-    .fp-pie .fp-hoy:hover { background: #eef1f5; }
-    .fp-pie .fp-borrar { color: #a0aec0; }
-    .fp-pie .fp-borrar:hover { background: #fdecec; color: #C0392B; }
+    .fp-pie .fp-borrar { color: #8e8e93; }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+      transition: transform 120ms cubic-bezier(.23,1,.32,1);
+    }
+    .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+      transform: scale(.94);
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+      .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+      .fp-pie button:hover { background: rgba(0,0,0,.05); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+      .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+        transform: none;
+      }
+    }
+    @keyframes fp-aparecer {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -6231,7 +6457,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre Completo</label><input type="text" class="form-control" name="pacienteNombre" placeholder="Apellido Paterno Apellido Materno, Nombre(s)" value=""></div>
             <div class="col-md-3"><label class="form-label">Fecha de Nacimiento</label><input type="text" class="form-control campo-fecha" name="pacienteFechaNac" placeholder="Selecciona la fecha" value=""></div>
-            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años" value=""></div>
+            <div class="col-md-3"><label class="form-label">Edad Cronológica</label><input type="text" class="form-control" name="pacienteEdad" placeholder="X años Y meses Z días" value=""></div>
             <div class="col-md-3"><label class="form-label">Género</label>
               <select class="form-select" name="pacienteGenero"><option value="" selected>Sin especificar</option><option value="Femenino">Femenino</option><option value="Masculino">Masculino</option></select></div>
             <div class="col-md-3"><label class="form-label">Estado Civil</label>

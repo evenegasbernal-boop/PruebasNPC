@@ -33,6 +33,7 @@ button{font:500 13px var(--body);border:1px solid transparent;border-radius:6px;
 .b-descargar{--button-fill:#0b7164}
 .b-print{--button-fill:#4a5568}
 .b-pdf{--button-fill:#8b5917}
+.b-word{--button-fill:#8a2f6b}
 .bar button{
   display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
   color:#fff;background:var(--button-fill);border-color:rgba(255,255,255,.25);
@@ -264,6 +265,7 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   <button class="b-descargar" id="btnDescargar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Descargar avance</span></button>
   <button class="b-print" id="btnPrint" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4M7 17H4V8h16v9h-3M7 14h10v6H7zM7 11h1"/></svg><span>Imprimir</span></button>
   <button class="b-pdf" id="btnPdf" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><span>Guardar en PDF</span></button>
+  <button class="b-word" id="btnWord" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M8.5 12l1 5 2.5-3 2.5 3 1-5"/></svg><span>Exportar a Word</span></button>
   <input id="archivoAvance" type="file" accept=".json,application/json" hidden>
   <span class="bar-status" id="estadoGuardado" aria-live="polite"></span>
   <span class="bar-status" id="mensajeAvance" role="status"></span>
@@ -758,7 +760,7 @@ function profileSVG(cols){
   ZONES.forEach(([a,b,v])=>{g+=`<rect x="${padL}" y="${head+(19-b)*rowH}" width="${plotWidth}" height="${(b-a+1)*rowH}" fill="${cssv(v)}"/>`;});
   for(let s=19;s>=1;s--){const yy=head+(19-s)*rowH;
     g+=`<line x1="${padL-64}" x2="${plotRight+40}" y1="${yy}" y2="${yy}" stroke="#c9d2d0" stroke-width=".6"/>`;
-    g+=`<text x="${padL-46}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${PCT[s]}</text><text x="${padL-18}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333" font-weight="600">${s}</text><text x="${plotRight+20}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${stdFromS(s)}</text>`;}
+    g+=`<text x="${padL-46}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${esc(PCT[s])}</text><text x="${padL-18}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333" font-weight="600">${s}</text><text x="${plotRight+20}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${stdFromS(s)}</text>`;}
   g+=`<line x1="${padL-64}" x2="${plotRight+40}" y1="${H-4}" y2="${H-4}" stroke="#c9d2d0" stroke-width=".6"/>`;
   g+=`<text x="${padL-46}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Pc</text><text x="${padL-18}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Esc</text><text x="${plotRight+20}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Est</text>`;
   // groups
@@ -779,7 +781,7 @@ function profileSVG(cols){
     if(a.s!=null&&b.s!=null&&a.group===b.group) g+=`<line x1="${padL+k*cw+cw/2}" y1="${y(a.s)}" x2="${padL+(k+1)*cw+cw/2}" y2="${y(b.s)}" stroke="#1f5a4c" stroke-width="1.8"/>`;}
   cols.forEach((c,k)=>{if(c.s==null)return;const cx=padL+k*cw+cw/2;
     g+=`<circle cx="${cx}" cy="${y(c.s)}" r="4.2" fill="${c.est?'#fff':'#1f5a4c'}" stroke="#1f5a4c" stroke-width="1.8"/>`;
-    g+=`<text x="${cx+6}" y="${y(c.s)-5}" font-size="9" fill="#1f5a4c" font-weight="600">${c.lab}</text>`;});
+    g+=`<text x="${cx+6}" y="${y(c.s)-5}" font-size="9" fill="#1f5a4c" font-weight="600">${esc(c.lab)}</text>`;});
   return g+'</svg>';
 }
 function curveSVG(id,title){
@@ -796,7 +798,11 @@ function curveSVG(id,title){
   if(!pts.some(Boolean)) g+=`<text x="${(pl+W-pr)/2}" y="${H/2}" font-size="11" text-anchor="middle" fill="#888">Sin ensayos capturados</text>`;
   return g+'</svg>';
 }
-const LEGEND=`<div class="legend"><span><i style="background:var(--z-alto)"></i>Superior / Promedio alto (≥13)</span><span><i style="background:var(--z-norm)"></i>Normal o promedio (8–12)</span><span><i style="background:var(--z-pb)"></i>Promedio bajo (7)</span><span><i style="background:var(--z-lim)"></i>Límite (5–6)</span><span><i style="background:var(--z-muy)"></i>Muy bajo (≤4)</span></div>`;
+const LEGEND_ITEMS=[
+  ['--z-alto','Superior / Promedio alto (≥13)'],['--z-norm','Normal o promedio (8–12)'],
+  ['--z-pb','Promedio bajo (7)'],['--z-lim','Límite (5–6)'],['--z-muy','Muy bajo (≤4)'],
+];
+const LEGEND=`<div class="legend">${LEGEND_ITEMS.map(([color,label])=>`<span><i style="background:var(${color})"></i>${label}</span>`).join('')}</div>`;
 
 /* ---------- reporte ---------- */
 function ageParts(){
@@ -817,32 +823,42 @@ function textoEdad(ag){
 const val=id=>esc(document.getElementById(id).value||'');
 function fdate(v){if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`;}
 
-function buildReport(R){
-  const ageTxt=textoEdad(ageParts());
-  const head=(t)=>`<div class="rp-head"><h2>${t}</h2><span class="tag">ENI-2 · Baremo ${AGE}:0–${AGE}:11</span></div>`;
-  let h=`<div class="sheet rp">${head('Evaluación Neuropsicológica Infantil (ENI-2)')}
-  <div class="rp-data"><div><b>Nombre:</b> ${val('d_nombre')||'—'}</div><div><b>Sexo:</b> ${val('d_sexo')||'—'}</div><div><b>Edad:</b> ${ageTxt}</div>
-  <div><b>F. nacimiento:</b> ${fdate(val('d_fnac'))}</div><div><b>F. evaluación:</b> ${fdate(val('d_feval'))}</div><div><b>Escolaridad:</b> ${val('d_esc')||'—'}</div>
-  <div><b>Escuela:</b> ${val('d_escuela')||'—'}</div><div><b>Lateralidad:</b> ${val('d_lat')||'—'}</div><div><b>Evaluador(a):</b> ${val('d_eval')||'—'}</div></div>`;
-  if(val('d_motivo')) h+=`<div style="font-size:12px;margin-bottom:8px"><b>Motivo de consulta:</b> ${val('d_motivo')}</div>`;
-  h+=`<h3>Hoja de registro de puntajes</h3><table><thead><tr><th style="text-align:left">Dominios, subdominios y pruebas</th><th>Bruto</th><th>Escalar</th><th>Suma esc.</th><th>Estándar</th><th>Percentil</th><th>Clasificación</th></tr></thead><tbody>`;
-  DOMAINS.forEach(d=>{
-    if(!d.subs.some(sb=>sb.tests.some(t=>!NO_APLICADAS.has(t)))) return;
-    h+=`<tr class="dom"><td colspan="7">${d.n}</td></tr>`;
-    d.subs.forEach(sb=>{
-      const o=R.subs[sb.id]; const multi=sb.tests.filter(t=>!T[t].nosum).length>1;
+const COLUMNAS_REGISTRO=['Dominios, subdominios y pruebas','Bruto','Escalar','Suma esc.','Estándar','Percentil','Clasificación'];
+const datoReporte=id=>document.getElementById(id).value||'';
+function filasRegistro(R){
+  const filas=[];
+  for(const d of DOMAINS){
+    if(!d.subs.some(sb=>sb.tests.some(t=>!NO_APLICADAS.has(t)))) continue;
+    filas.push({tipo:'dom',celdas:[d.n]});
+    for(const sb of d.subs){
+      const o=R.subs[sb.id],multi=sb.tests.filter(t=>!T[t].nosum).length>1;
       if(!o.noap){
-        if(multi&&!sb.nocomp) h+=`<tr class="sub"><td class="n">${sb.n}${o.est&&o.omitted?`<div class="fn">${NOTA_NO_APLICADAS}</div>`:''}</td><td></td><td></td><td>${o.sum??'—'}</td><td>${o.excl?'n/c':fmtStd(o)}</td><td>${o.excl?'—':pcSub(o)}</td><td>${o.sEq!=null?pill(o.sEq):'—'}</td></tr>`;
-        else if(sb.nocomp || (d.subs.length>1&&!multi&&sb.tests.length>1)) h+=`<tr class="sub"><td class="n" colspan="7">${sb.n}</td></tr>`;
+        if(multi&&!sb.nocomp){
+          filas.push({tipo:'sub',celdas:[sb.n,'','',o.sum??'—',o.excl?'n/c':fmtStd(o),o.excl?'—':pcSub(o),'—'],
+            sEq:o.sEq,nota:o.est&&o.omitted?NOTA_NO_APLICADAS:''});
+        }else if(sb.nocomp||(d.subs.length>1&&!multi&&sb.tests.length>1)){
+          filas.push({tipo:'subTitulo',celdas:[sb.n]});
+        }
       }
-      sb.tests.filter(t=>!NO_APLICADAS.has(t)).forEach(t=>{const r=R.tests[t]; const single=!multi&&!sb.nocomp&&!T[t].nosum;
-        h+=`<tr><td class="n" style="padding-left:${multi||sb.nocomp?18:8}px">${single?sb.n.replace(/^[\d.]+\s/,'')===T[t].n?sb.n:T[t].n:T[t].n}${T[t].nosum?'*':''}${sb.ref?sb.refLbl:''}</td><td>${fmtN(r.raw)}${r.sec!=null?` <span style="color:#666">(${r.sec} s)</span>`:''}</td><td>${r.nonorm?'<span class="nonorm">s/b</span>':(r.s??'—')}</td><td></td><td>${single&&r.s?fmtStd(R.subs[sb.id]):''}</td><td>${r.pc??'—'}</td><td>${r.s?pill(r.s):'—'}</td></tr>`;});
-    });
-  });
-  h+='</tbody></table>';
-  if(NO_APLICADAS.size) h+=`<p class="fn">Pruebas no aplicadas: ${Object.keys(T).filter(id=>NO_APLICADAS.has(id)).map(id=>esc(T[id].n)).join(', ')}.</p>`;
-  h+=`<p class="fn">* No se incluye en la suma de puntajes escalares. Puntuaciones estándar de dominio obtenidas con la tabla de conversión de suma de escalares del manual ENI-2 (Apéndice D). s/b = sin baremo a esta edad; n/c = no se calcula${AGE===5?' (Lectura, Escritura y Cálculo no se calculan a los 5 años)':''}; ≈ = estimado.</p>`;
-
+      for(const t of sb.tests.filter(t=>!NO_APLICADAS.has(t))){
+        const r=R.tests[t],single=!multi&&!sb.nocomp&&!T[t].nosum;
+        const nombre=single&&sb.n.replace(/^[\d.]+\s/,'')===T[t].n?sb.n:T[t].n;
+        filas.push({tipo:'test',celdas:[nombre+(T[t].nosum?'*':'')+(sb.ref?sb.refLbl:''),fmtN(r.raw),
+          r.nonorm?'s/b':r.s??'—','',single&&r.s?fmtStd(o):'',r.pc??'—','—'],
+          sEq:r.s||null,segundos:r.sec,sinBaremo:r.nonorm,indent:multi||sb.nocomp});
+      }
+    }
+  }
+  return filas;
+}
+function notasRegistro(){
+  const notas=[];
+  if(NO_APLICADAS.size) notas.push(`Pruebas no aplicadas: ${Object.keys(T).filter(id=>NO_APLICADAS.has(id)).map(id=>T[id].n).join(', ')}.`);
+  notas.push(`* No se incluye en la suma de puntajes escalares. Puntuaciones estándar de dominio obtenidas con la tabla de conversión de suma de escalares del manual ENI-2 (Apéndice D). s/b = sin baremo a esta edad; n/c = no se calcula${AGE===5?' (Lectura, Escritura y Cálculo no se calculan a los 5 años)':''}; ≈ = estimado.`);
+  return notas;
+}
+function perfilesReporte(R){
+  const nombre=datoReporte('d_nombre')||'—',edad=textoEdad(ageParts());
   const S=(id)=>{const o=R.subs[id];return {s:o.sEq,est:o.est,lab:o.std!=null?fmtStd(o):'',noap:o.noap};};
   const Ts=(id)=>{const r=R.tests[id];return {s:r.s,est:false,lab:r.s??'',noap:NO_APLICADAS.has(id)};};
   const appliedColumns=cols=>cols.filter(([, ,o])=>!o.noap).map(([label,group,o])=>({label,group,...o}));
@@ -855,9 +871,6 @@ function buildReport(R){
     ['Habilidades\nmetalingüísticas','Metaling.',S('s_meta')],['Habilidades\nespaciales','Espac.',S('s_esp')],
     ['Visual','Atención',S('s_atvis')],['Auditiva','Atención',S('s_ataud')],['Habilidades\nconceptuales','Concep.',S('s_conc')],['Tiempo de\nejecución','Tiempo',S('s_tiempo')],
   ]);
-  if(cog.length) h+=`</div><div class="sheet rp pb">${head('Perfil · Funciones cognoscitivas')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}. Valores graficados en puntuación estándar (columna derecha); ○ = estimado.</p>
-  <div class="chart-block">${profileSVG(cog)}</div>${LEGEND}`;
-
   const ef=appliedColumns([
     ['Verbal','Fluidez',S('s_fluv')],['Gráfica','Fluidez',S('s_flug')],
     ['% respuestas\ncorrectas','Flexibilidad cognoscitiva',Ts('pctcorr')],['% respuestas\nperseverativas','Flexibilidad cognoscitiva',Ts('pctpers')],
@@ -869,22 +882,55 @@ function buildReport(R){
     ['listapal','2.1.1 Lista de palabras (memoria verbal-auditiva)','Palabras recuperadas'],
     ['listafig','2.2.1 Lista de figuras (memoria visual)','Figuras recuperadas'],
   ].filter(([id])=>!NO_APLICADAS.has(id));
-  if(ef.length||curvas.length){
-    h+=`</div><div class="sheet rp pb">${head(ef.length?'Perfil · Funciones ejecutivas':'Curvas de memoria')}`;
-    if(ef.length) h+=`<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Pruebas individuales en puntuación escalar; fluidez en estándar.</p>
-    <div class="chart-block">${profileSVG(ef)}</div>${LEGEND}`;
-    if(ef.length&&curvas.length) h+='<h3 style="margin-top:18px">Curvas de memoria</h3>';
-    if(curvas.length) h+=`<div class="curves chart-block">${curvas.map(([id,titulo,eje])=>
-      `<div><div style="font-size:11px;font-weight:600;margin-bottom:2px">${titulo}</div>${curveSVG(id,eje)}</div>`).join('')}</div>`;
-  }
-
   const ac=appliedColumns([
     ['Precisión','Lectura',S('s_lprec')],['Comprensión','Lectura',S('s_lcomp')],['Velocidad','Lectura',S('s_lvel')],
     ['Precisión','Escritura',S('s_eprec')],['Composición\nnarrativa','Escritura',S('s_ecomp')],['Velocidad','Escritura',S('s_evel')],
     ['Conteo','Aritmética',S('s_conteo')],['Manejo\nnumérico','Aritmética',S('s_manejo')],['Cálculo','Aritmética',S('s_calc')],['Razonamiento\nlógico-matemático','Aritmética',S('s_razon')],['Tiempo de\nejecución','Aritmética',S('s_tcalc')],
   ]);
-  if(ac.length) h+=`</div><div class="sheet rp pb">${head('Perfil · Habilidades de rendimiento académico')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}.</p>
-  <div class="chart-block">${profileSVG(ac)}</div>${LEGEND}`;
+  return [
+    {titulo:'Perfil · Funciones cognoscitivas',cols:cog,curvas:[],
+      subtitulo:`Nombre: ${nombre} · Edad: ${edad}. Valores graficados en puntuación estándar (columna derecha); ○ = estimado.`},
+    {titulo:ef.length?'Perfil · Funciones ejecutivas':'Curvas de memoria',cols:ef,curvas,
+      subtitulo:`Nombre: ${nombre} · Pruebas individuales en puntuación escalar; fluidez en estándar.`},
+    {titulo:'Perfil · Habilidades de rendimiento académico',cols:ac,curvas:[],
+      subtitulo:`Nombre: ${nombre} · Edad: ${edad}.`},
+  ].filter(({cols,curvas})=>cols.length||curvas.length);
+}
+
+function buildReport(R){
+  const ageTxt=textoEdad(ageParts());
+  const head=(t)=>`<div class="rp-head"><h2>${t}</h2><span class="tag">ENI-2 · Baremo ${AGE}:0–${AGE}:11</span></div>`;
+  let h=`<div class="sheet rp">${head('Evaluación Neuropsicológica Infantil (ENI-2)')}
+  <div class="rp-data"><div><b>Nombre:</b> ${val('d_nombre')||'—'}</div><div><b>Sexo:</b> ${val('d_sexo')||'—'}</div><div><b>Edad:</b> ${ageTxt}</div>
+  <div><b>F. nacimiento:</b> ${fdate(val('d_fnac'))}</div><div><b>F. evaluación:</b> ${fdate(val('d_feval'))}</div><div><b>Escolaridad:</b> ${val('d_esc')||'—'}</div>
+  <div><b>Escuela:</b> ${val('d_escuela')||'—'}</div><div><b>Lateralidad:</b> ${val('d_lat')||'—'}</div><div><b>Evaluador(a):</b> ${val('d_eval')||'—'}</div></div>`;
+  if(val('d_motivo')) h+=`<div style="font-size:12px;margin-bottom:8px"><b>Motivo de consulta:</b> ${val('d_motivo')}</div>`;
+  h+=`<h3>Hoja de registro de puntajes</h3><table><thead><tr>${COLUMNAS_REGISTRO.map((label,i)=>
+    `<th${i===0?' style="text-align:left"':''}>${label}</th>`).join('')}</tr></thead><tbody>`;
+  for(const {tipo,celdas,sEq,nota,segundos,sinBaremo,indent} of filasRegistro(R)){
+    if(tipo==='dom'||tipo==='subTitulo'){
+      h+=`<tr class="${tipo==='dom'?'dom':'sub'}"><td${tipo==='subTitulo'?' class="n"':''} colspan="7">${esc(celdas[0])}</td></tr>`;
+      continue;
+    }
+    h+=`<tr${tipo==='sub'?' class="sub"':''}>${celdas.map((valor,i)=>{
+      const contenido=esc(valor);
+      if(i===0) return `<td class="n"${tipo==='test'?` style="padding-left:${indent?18:8}px"`:''}>${contenido}${nota?`<div class="fn">${esc(nota)}</div>`:''}</td>`;
+      if(i===1&&segundos!=null) return `<td>${contenido} <span style="color:#666">(${segundos} s)</span></td>`;
+      if(i===2&&sinBaremo) return '<td><span class="nonorm">s/b</span></td>';
+      return `<td>${i===6&&sEq!=null?pill(sEq):contenido}</td>`;
+    }).join('')}</tr>`;
+  }
+  h+='</tbody></table>';
+  for(const nota of notasRegistro()) h+=`<p class="fn">${esc(nota)}</p>`;
+
+  for(const {titulo,subtitulo,cols,curvas} of perfilesReporte(R)){
+    h+=`</div><div class="sheet rp pb">${head(titulo)}`;
+    if(cols.length) h+=`<p class="fn" style="margin:0 0 6px">${esc(subtitulo)}</p>
+    <div class="chart-block">${profileSVG(cols)}</div>${LEGEND}`;
+    if(cols.length&&curvas.length) h+='<h3 style="margin-top:18px">Curvas de memoria</h3>';
+    if(curvas.length) h+=`<div class="curves chart-block">${curvas.map(([id,titulo,eje])=>
+      `<div><div style="font-size:11px;font-weight:600;margin-bottom:2px">${titulo}</div>${curveSVG(id,eje)}</div>`).join('')}</div>`;
+  }
   h+=`<h3 style="margin-top:18px">Observaciones</h3><div class="obs">${val('d_obs')||' '}</div>
   <div class="sign"><div>${val('d_eval')||'Nombre y firma del evaluador'}<br>Cédula profesional</div></div>
   <p class="fn">Clasificación por rango percentil (Tabla B-17): &gt;84 Superior · 84 Promedio alto · 26–75 Normal o promedio · 16 Promedio bajo · 5–9 Límite · ≤2 Muy bajo.</p></div>`;
@@ -918,6 +964,7 @@ function refresh(){
   baremoAnterior=automatico;
   document.getElementById('hdrAge').textContent=`Baremo ${AGE} años 0 meses – ${AGE} años 11 meses`+(manual?' (manual)':ag?' (automático)':' (sin fecha: 7 años)');
   const R=compute(); updateForm(R); buildReport(R);
+  return R;
 }
 let tmr; function schedule(){clearTimeout(tmr);tmr=setTimeout(refresh,120);}
 
@@ -955,6 +1002,184 @@ document.getElementById('btnPdf').onclick=async()=>{
       pagebreak:{mode:['css','legacy'],before:'.pb',avoid:['tr','.chart-block','.rp-head']}}).from(clone).save();
   }finally{holder.remove();btn.querySelector('span').textContent='Guardar en PDF';btn.disabled=false;}
 };
+// Exporta el registro editable y las gráficas de la vista previa a un documento Word.
+const DOCX_CDN = [
+  "https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.umd.cjs",
+  "https://unpkg.com/docx@9.7.1/dist/index.umd.cjs"
+];
+function cargarScript(url) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = url; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+async function obtenerLibreriaDocx() {
+  if (window.docx && window.docx.Document) return window.docx;
+  for (const url of DOCX_CDN) {
+    try { await cargarScript(url); if (window.docx && window.docx.Document) return window.docx; } catch (e) {}
+  }
+  throw new Error("No se pudo cargar la librería de Word. Verifica tu conexión a internet.");
+}
+
+async function imagenReporte(svg,conLeyenda=false){
+  const [,ancho,alto]=svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+  const lienzo=document.createElement('canvas');
+  lienzo.width=ancho*3;
+  lienzo.height=(alto+(conLeyenda?24:0))*3;
+  const ctx=lienzo.getContext('2d');
+  ctx.scale(3,3);
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,ancho,lienzo.height/3);
+  const dibujar=async(contenido,w,h,y)=>{
+    const img=new Image();
+    const dimensionado=contenido.replace('<svg ',`<svg width="${w}" height="${h}" `);
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(dimensionado);
+    await img.decode();
+    ctx.drawImage(img,0,y,w,h);
+  };
+  await dibujar(svg,ancho,alto,0);
+  if(conLeyenda){
+    ctx.font='10.5px Arial';
+    let x=0;
+    const items=LEGEND_ITEMS.map(([color,label])=>{
+      const item=`<rect x="${x+.5}" y="6.5" width="14" height="10" fill="${cssv(color)}" stroke="#bbb"/><text x="${x+19}" y="15" fill="#111">${esc(label)}</text>`;
+      x+=19+ctx.measureText(label).width+14;
+      return item;
+    }).join('');
+    await dibujar(`<svg viewBox="0 0 ${ancho} 24" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="10.5">${items}</svg>`,ancho,24,alto);
+  }
+  const png=await new Promise((resolve,reject)=>lienzo.toBlob(blob=>
+    blob?resolve(blob):reject(new Error('No se pudo convertir una gráfica a PNG.')),'image/png'));
+  return {data:new Uint8Array(await png.arrayBuffer()),ratio:lienzo.height/lienzo.width};
+}
+
+async function documentoReporteWord(lib,R){
+  const {Document,Paragraph,TextRun,Table,TableRow,TableCell,ImageRun,WidthType,TableLayoutType,
+    BorderStyle,AlignmentType,PageOrientation,ShadingType}=lib;
+  const ancho=9360,marca='1F5A4C',gris='5D6B6F',linea='CFD8D6';
+  const sinBorde={style:BorderStyle.NONE};
+  const borde=(color,size)=>({style:BorderStyle.SINGLE,color,size});
+  const lados=(bottom=sinBorde)=>({top:sinBorde,left:sinBorde,right:sinBorde,bottom});
+  const divisor=borde(marca,16);
+  const run=(text,options={})=>new TextRun({text:String(text),...options});
+  const par=(children,options={})=>new Paragraph({
+    spacing:{after:0},children:typeof children==='string'?[run(children)]:children,...options
+  });
+  const celda=(children,size,options={})=>new TableCell({
+    children,width:{size,type:WidthType.DXA},...options
+  });
+  const fila=(children,options={})=>new TableRow({children,cantSplit:true,...options});
+  const tabla=(rows,columnWidths,bottom=sinBorde)=>new Table({
+    rows,columnWidths,layout:TableLayoutType.FIXED,width:{size:ancho,type:WidthType.DXA},
+    borders:{...lados(bottom),insideHorizontal:bottom,insideVertical:sinBorde},
+    margins:{top:40,bottom:40,left:80,right:80}
+  });
+  const encabezado=(titulo,options={})=>par([run(titulo,{bold:true,size:24,color:marca})],
+    {keepNext:true,spacing:{before:140,after:80},...options});
+  const ficha=[
+    ['Nombre',datoReporte('d_nombre')],['Sexo',datoReporte('d_sexo')],['Edad',textoEdad(ageParts())],
+    ['F. nacimiento',fdate(datoReporte('d_fnac'))],['F. evaluación',fdate(datoReporte('d_feval'))],
+    ['Escolaridad',datoReporte('d_esc')],['Escuela',datoReporte('d_escuela')],
+    ['Lateralidad',datoReporte('d_lat')],['Evaluador(a)',datoReporte('d_eval')],
+  ];
+  const etiqueta=(label,value)=>par([run(label+': ',{bold:true}),run(value||'—')]);
+  const hijos=[
+    tabla([fila([
+      celda([par([run('Evaluación Neuropsicológica Infantil (ENI-2)',{bold:true,size:26,color:marca})],
+        {keepNext:true,spacing:{after:80}})],6960,{borders:lados(divisor)}),
+      celda([par([run(`Baremo ${AGE}:0–${AGE}:11`,{size:16,color:gris})],
+        {keepNext:true,alignment:AlignmentType.RIGHT,spacing:{after:80}})],2400,{borders:lados(divisor)}),
+    ])],[6960,2400]),
+    tabla([0,3,6].map(i=>fila(ficha.slice(i,i+3).map(([label,value])=>celda([etiqueta(label,value)],3120)))),
+      [3120,3120,3120]),
+  ];
+  const motivo=datoReporte('d_motivo'),observaciones=datoReporte('d_obs');
+  if(motivo) hijos.push(etiqueta('Motivo de consulta',motivo));
+  const widths=[3000,820,900,820,1040,1040,1740];
+  const colores={'p-muy':'F6DEDE','p-lim':'FBECD2','p-pb':'F4F2DC','p-norm':'E2F0E6','p-alto':'DDE9F5','p-sup':'DDE9F5'};
+  const sombreado=fill=>({type:ShadingType.CLEAR,fill});
+  const pie=(texto,options={})=>par([run(texto,{size:15,color:gris})],{spacing:{before:50},...options});
+  const header=fila(COLUMNAS_REGISTRO.map((label,i)=>celda([par([
+    run(label.toUpperCase(),{size:14,bold:true,color:gris})
+  ],{alignment:i===0?AlignmentType.LEFT:AlignmentType.CENTER,keepNext:true})],widths[i])),{tableHeader:true});
+  const rows=filasRegistro(R).map(({tipo,celdas,sEq,nota,segundos,indent})=>{
+    const dominio=tipo==='dom',sub=tipo==='sub'||tipo==='subTitulo',combinada=celdas.length===1;
+    const opciones=dominio?{shading:sombreado(marca)}:sub?{shading:sombreado('E3EFE9')}:{};
+    return fila(celdas.map((valor,i)=>{
+      const clase=i===6?clsOf(sEq):null;
+      const texto=clase?[run('\u00a0'+clase[0].replace(/ /g,'\u00a0')+'\u00a0',{shading:sombreado(colores[clase[1]])})]:
+        [run(valor,{bold:dominio||sub,color:dominio?'FFFFFF':sub?marca:'111111'})];
+      if(i===1&&segundos!=null) texto.push(run(` (${segundos} s)`,{color:'666666'}));
+      const contenido=[par(texto,{alignment:i===0?AlignmentType.LEFT:AlignmentType.CENTER,
+        indent:i===0&&indent?{left:200}:undefined,keepNext:dominio||sub})];
+      if(i===0&&nota) contenido.push(pie(nota,{keepNext:true}));
+      return celda(contenido,combinada?ancho:widths[i],{
+        ...opciones,columnSpan:combinada?7:undefined,
+      });
+    }));
+  });
+  hijos.push(encabezado('Hoja de registro de puntajes'),tabla([header,...rows],widths,borde(linea,4)),
+    ...notasRegistro().map(nota=>pie(nota)));
+
+  // Captura las cadenas SVG antes de esperar la rasterización asíncrona.
+  const perfiles=perfilesReporte(R).map(({titulo,subtitulo,cols,curvas})=>({
+    titulo,subtitulo,svg:cols.length?profileSVG(cols):null,
+    curvas:curvas.map(([id,caption,eje])=>({caption,svg:curveSVG(id,eje)})),
+  }));
+  const foto=async(svg,width,leyenda=false)=>{
+    const {data,ratio}=await imagenReporte(svg,leyenda);
+    const w=Math.min(width,8.6*96/ratio);
+    return par([new ImageRun({type:'png',data,transformation:{width:w,height:w*ratio}})],
+      {alignment:AlignmentType.CENTER});
+  };
+  const tituloPerfil={pageBreakBefore:true,border:{bottom:{...divisor,space:4}}};
+  for(const {titulo,subtitulo,svg,curvas} of perfiles){
+    hijos.push(encabezado(titulo,tituloPerfil));
+    if(svg) hijos.push(pie(subtitulo,{keepNext:true,spacing:{after:100}}),await foto(svg,624,true));
+    if(curvas.length){
+      if(svg) hijos.push(encabezado('Curvas de memoria'));
+      const celdas=await Promise.all(curvas.map(async({caption,svg})=>celda([
+        par([run(caption,{bold:true,size:17})],{keepNext:true}),await foto(svg,3.1*96)
+      ],4680)));
+      if(celdas.length===1) celdas.push(celda([par('')],4680));
+      hijos.push(tabla([fila(celdas)],[4680,4680]));
+    }
+  }
+  if(observaciones){
+    const marco={...borde(linea,4),space:6};
+    hijos.push(encabezado('Observaciones'),par(observaciones.split(/\r?\n/).map((text,i)=>
+      run(text,i?{break:1}:{})),{border:{top:marco,bottom:marco,left:marco,right:marco}}));
+  }
+  return new Document({
+    styles:{default:{document:{run:{font:'Arial',size:18,color:'111111'}}}},
+    sections:[{properties:{page:{size:{width:12240,height:15840,orientation:PageOrientation.PORTRAIT},
+      margin:{top:1440,bottom:1440,left:1440,right:1440}}},children:hijos}],
+  });
+}
+document.getElementById('btnWord').onclick=async()=>{
+  const btn=document.getElementById('btnWord'),label=btn.querySelector('span');
+  const estado=document.getElementById('mensajeAvance');
+  btn.disabled=true;
+  label.textContent='Generando…';
+  estado.textContent='';
+  try{
+    const lib=await obtenerLibreriaDocx();
+    const R=refresh(),nombre=`ENI2_tablas_graficas_${sufijoArchivo()}.docx`;
+    const archivo=await lib.Packer.toBlob(await documentoReporteWord(lib,R));
+    const url=URL.createObjectURL(archivo),enlace=document.createElement('a');
+    enlace.href=url;
+    enlace.download=nombre;
+    enlace.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){
+    estado.textContent=error instanceof Error?error.message:'No se pudo exportar el reporte a Word.';
+  }finally{
+    label.textContent='Exportar a Word';
+    btn.disabled=false;
+  }
+};
+
 document.getElementById('btnEjemplo').onclick=()=>{
   NO_APLICADAS.clear();
   const set=(id,v)=>guardarValor(document.getElementById(id),v);

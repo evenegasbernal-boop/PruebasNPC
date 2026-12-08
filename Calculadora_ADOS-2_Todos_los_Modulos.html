@@ -112,7 +112,6 @@ margin:0;
     white-space:nowrap;
     transition:background .15s;
   }
-.mod1-scope .download-btn:hover{background:#1c1e22;}
 .mod1-scope .download-btn:disabled{opacity:.6;cursor:default;}
 @media (max-width:640px){
 .mod1-scope .top-row{flex-direction:column;}
@@ -130,7 +129,6 @@ margin:0;
     border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;
     font-family:inherit;cursor:pointer;white-space:nowrap;
   }
-.mod1-scope .clear-btn:hover{background:#fff;color:var(--red);border-color:var(--red);}
 .mod1-scope .id-box{
     border:1px solid var(--yellow-border);
     border-radius:10px;
@@ -338,7 +336,6 @@ margin:0;
     padding:9px 16px;font-size:12.5px;font-weight:700;font-family:inherit;
     cursor:pointer;white-space:nowrap;transition:background .15s;
   }
-.modT-scope .download-btn:hover{background:#413e3e;}
 .modT-scope .download-btn:disabled{opacity:.6;cursor:default;}
 .modT-scope .autosave-bar{
     display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -351,7 +348,6 @@ margin:0;
     border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;
     font-family:inherit;cursor:pointer;white-space:nowrap;
   }
-.modT-scope .clear-btn:hover{background:#fff;color:#c0392b;border-color:#c0392b;}
 .modT-scope /* ---- header banner ---- */
   .banner{
     position:relative;
@@ -606,7 +602,6 @@ margin:0;
     white-space:nowrap;
     transition:background .15s;
   }
-.mod3-scope .download-btn:hover{background:#1c2424;}
 .mod3-scope .download-btn:disabled{opacity:.6;cursor:default;}
 @media (max-width:640px){
 .mod3-scope .top-row{flex-direction:column;}
@@ -624,7 +619,6 @@ margin:0;
     border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;
     font-family:inherit;cursor:pointer;white-space:nowrap;
   }
-.mod3-scope .clear-btn:hover{background:#fff;color:var(--red);border-color:var(--red);}
 .mod3-scope .id-box{
     border:1px solid var(--hl-border);
     border-radius:10px;
@@ -866,7 +860,6 @@ margin:0;
     white-space:nowrap;
     transition:background .15s;
   }
-.mod4-scope .download-btn:hover{background:#242336;}
 .mod4-scope .download-btn:disabled{opacity:.6;cursor:default;}
 @media (max-width:640px){
 .mod4-scope .top-row{flex-direction:column;}
@@ -884,7 +877,6 @@ margin:0;
     border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;
     font-family:inherit;cursor:pointer;white-space:nowrap;
   }
-.mod4-scope .clear-btn:hover{background:#fff;color:var(--red);border-color:var(--red);}
 .mod4-scope .id-box{
     border:1px solid var(--hl-border);
     border-radius:10px;
@@ -1065,7 +1057,34 @@ margin:0;
 .mod4-scope .summary-row b{font-size:15px;}
 .mod4-scope .summary-note{font-size:10.5px;color:var(--sub);margin-top:10px;line-height:1.5;font-style:italic;}
 
-.ados-ficha-bar{flex-wrap:wrap}
+.module-screen .autosave-bar{
+  flex-wrap:wrap;gap:8px;
+}
+.autosave-actions{
+  display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto;
+}
+.module-screen .download-btn.ados-action,
+.module-screen .autosave-bar .ados-action{
+  background:var(--ados-action-bg);color:#fff;
+  transition:transform 140ms cubic-bezier(.23,1,.32,1), filter 150ms ease;
+}
+.module-screen .autosave-actions .ados-action{
+  border:1px solid transparent;border-radius:6px;padding:4px 10px;
+  font:inherit;font-weight:700;cursor:pointer;
+}
+.module-screen .autosave-bar .ados-action-clear{
+  background:#fff;border-color:#b42318;color:#b42318;
+}
+.ados-action-image{--ados-action-bg:#5b4bc4}
+.ados-action-pdf{--ados-action-bg:#b42318}
+.ados-action-word{--ados-action-bg:#1d5fb8}
+.ados-action-download{--ados-action-bg:#0f766e}
+.ados-action-load{--ados-action-bg:#9a5b0b}
+.module-screen .ados-action:enabled:active{transform:scale(.97)}
+.module-screen .ados-action:disabled{opacity:.6;cursor:default}
+@media (hover:hover) and (pointer:fine){
+  .module-screen .ados-action:enabled:hover{filter:brightness(1.08)}
+}
 .ados-ficha-bar .ados-ficha-btn{
   border:1px solid #126759;border-radius:6px;padding:4px 10px;
   background:#126759;color:#fff;font:inherit;font-weight:700;cursor:pointer;
@@ -1141,9 +1160,9 @@ margin:0;
       <p class="subtitle">Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR). Los totales, barras y clasificación se calculan automáticamente.</p>
     </div>
     <div class="button-group">
-      <button id="mod1_downloadBtn" class="download-btn">⬇ Guardar tabla en imagen</button>
-      <button id="mod1_downloadPdfBtn" class="download-btn">⬇ Guardar en PDF</button>
-      <button id="mod1_downloadWordBtn" class="download-btn">⬇ Guardar en Word</button>
+      <button id="mod1_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
+      <button id="mod1_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
+      <button id="mod1_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
     </div>
   </div>
 
@@ -1157,8 +1176,12 @@ margin:0;
   </div>
 
   <div class="autosave-bar">
-    <span id="mod1_autosaveStatus"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
-    <button id="mod1_clearSavedBtn" class="clear-btn">🗑 Borrar datos guardados</button>
+    <span id="mod1_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
+    <div class="autosave-actions">
+      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
+      <button type="button" id="mod1_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
+    </div>
   </div>
 
   <div class="classification">
@@ -1258,9 +1281,9 @@ margin:0;
 <div class="wrap">
 
   <div class="actions">
-    <button id="modT_downloadBtn" class="download-btn">⬇ Guardar tabla en imagen</button>
-    <button id="modT_downloadPdfBtn" class="download-btn">⬇ Guardar en PDF</button>
-    <button id="modT_downloadWordBtn" class="download-btn">⬇ Guardar en Word</button>
+    <button id="modT_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
+    <button id="modT_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
+    <button id="modT_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
   </div>
 
   <div class="banner">
@@ -1286,8 +1309,12 @@ margin:0;
   </div>
 
   <div class="autosave-bar">
-    <span id="modT_autosaveStatus"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
-    <button id="modT_clearSavedBtn" class="clear-btn">🗑 Borrar datos guardados</button>
+    <span id="modT_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
+    <div class="autosave-actions">
+      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
+      <button type="button" id="modT_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
+    </div>
   </div>
 
   <div class="algo-select-box">
@@ -1393,9 +1420,9 @@ margin:0;
       <p class="subtitle">Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR) del algoritmo del Módulo 3. Los totales, barras y clasificación se calculan automáticamente a partir de los puntos de corte oficiales.</p>
     </div>
     <div class="button-group">
-      <button id="mod3_downloadBtn" class="download-btn">⬇ Guardar tabla en imagen</button>
-      <button id="mod3_downloadPdfBtn" class="download-btn">⬇ Guardar en PDF</button>
-      <button id="mod3_downloadWordBtn" class="download-btn">⬇ Guardar en Word</button>
+      <button id="mod3_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
+      <button id="mod3_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
+      <button id="mod3_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
     </div>
   </div>
 
@@ -1409,8 +1436,12 @@ margin:0;
   </div>
 
   <div class="autosave-bar">
-    <span id="mod3_autosaveStatus"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
-    <button id="mod3_clearSavedBtn" class="clear-btn">🗑 Borrar datos guardados</button>
+    <span id="mod3_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
+    <div class="autosave-actions">
+      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
+      <button type="button" id="mod3_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
+    </div>
   </div>
 
   <div class="classification">
@@ -1526,9 +1557,9 @@ margin:0;
       <p class="subtitle">Captura los ítems de Comunicación (C) e Interacción Social Recíproca (ISR) del algoritmo del Módulo 4. La clasificación se calcula automáticamente a partir de los puntos de corte oficiales de Comunicación, ISR y Total C+ISR. También se registran, sin formar parte del algoritmo de clasificación, el ítem de Imaginación/Creatividad y los de Comportamientos Estereotipados e Intereses Restringidos.</p>
     </div>
     <div class="button-group">
-      <button id="mod4_downloadBtn" class="download-btn">⬇ Guardar tabla en imagen</button>
-      <button id="mod4_downloadPdfBtn" class="download-btn">⬇ Guardar en PDF</button>
-      <button id="mod4_downloadWordBtn" class="download-btn">⬇ Guardar en Word</button>
+      <button id="mod4_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
+      <button id="mod4_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
+      <button id="mod4_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
     </div>
   </div>
 
@@ -1542,8 +1573,12 @@ margin:0;
   </div>
 
   <div class="autosave-bar">
-    <span id="mod4_autosaveStatus"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
-    <button id="mod4_clearSavedBtn" class="clear-btn">🗑 Borrar datos guardados</button>
+    <span id="mod4_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
+    <div class="autosave-actions">
+      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
+      <button type="button" id="mod4_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
+    </div>
   </div>
 
   <div class="classification">
@@ -1683,6 +1718,22 @@ margin:0;
 
   showLauncher();
 })();
+
+function mostrarEstadoAutoguardado(modulo, mensaje){
+  const estado = document.getElementById(modulo + "_autosaveStatus");
+  const punto = document.createElement("span");
+  punto.className = "dot-ok";
+  punto.setAttribute("aria-hidden", "true");
+  estado.replaceChildren(punto, mensaje);
+}
+
+function mostrarAvanceRecuperado(modulo, savedAt){
+  const fecha = new Date(savedAt || "");
+  const hora = Number.isFinite(fecha.getTime())
+    ? " · " + fecha.toLocaleString("es-MX", {dateStyle:"short", timeStyle:"short"})
+    : "";
+  mostrarEstadoAutoguardado(modulo, "Avance recuperado" + hora);
+}
 
 // ---------- Motor de exportación compartido (imagen / PDF / Word) ----------
 const CAPTURE_SCALE = 3;
@@ -2123,7 +2174,11 @@ function actualizarEdadDesdeFechas(){
 const STORAGE_KEY = "ados2_modulo1_autosave_v1";
 const ID_FIELD_IDS = ["mod1_fId","mod1_fSexo","mod1_fFnac","mod1_fFeval","mod1_fExam"];
 
+// El renderizado inicial no debe reemplazar la fecha del avance recuperado.
+let autosaveReady = false;
+
 function autosave(){
+  if(!autosaveReady) return;
   try{
     const data = {
       as: asItems.map(i=>({codigo:i.codigo, punt:i.punt})),
@@ -2149,10 +2204,8 @@ function clearAutosave(){
 }
 
 function showAutosaveStatus(){
-  const el = document.getElementById("mod1_autosaveStatus");
-  if(!el) return;
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `<span class="dot-ok"></span>Progreso guardado automáticamente · ${hora}`;
+  mostrarEstadoAutoguardado("mod1", "Guardado automáticamente · " + hora);
 }
 
 function restoreAutosave(){
@@ -2168,6 +2221,7 @@ function restoreAutosave(){
       if(saved.data.ident[id]!==undefined) document.getElementById(id).value = saved.data.ident[id];
     });
   }
+  return saved;
 }
 
 document.getElementById("mod1_clearSavedBtn").addEventListener("click", () => {
@@ -2177,9 +2231,11 @@ document.getElementById("mod1_clearSavedBtn").addEventListener("click", () => {
   }
 });
 
-restoreAutosave();
+const avanceRecuperado = restoreAutosave();
 actualizarEdadDesdeFechas();
 recalc();
+autosaveReady = true;
+if(avanceRecuperado) mostrarAvanceRecuperado("mod1", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
 // Exportación a Word (.docx real, editable, con secciones)
@@ -2946,7 +3002,11 @@ function allStateCodes(){
   return [...AS_STRUCTURE, ...CRR_STRUCTURE].filter(it=>it.type==="item").map(it=>it.codigo);
 }
 
+// El renderizado inicial no debe reemplazar la fecha del avance recuperado.
+let autosaveReady = false;
+
 function autosave(){
+  if(!autosaveReady) return;
   try{
     const codes = allStateCodes();
     const stateOut = {};
@@ -2978,10 +3038,8 @@ function clearAutosave(){
 }
 
 function showAutosaveStatus(){
-  const el = document.getElementById("modT_autosaveStatus");
-  if(!el) return;
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `<span class="dot-ok"></span>Progreso guardado automáticamente · ${hora}`;
+  mostrarEstadoAutoguardado("modT", "Guardado automáticamente · " + hora);
 }
 
 function restoreAutosave(){
@@ -3010,6 +3068,7 @@ function restoreAutosave(){
       if(saved.data.ident[id]!==undefined) document.getElementById(id).value = saved.data.ident[id];
     });
   }
+  return saved;
 }
 
 ID_FIELD_IDS.forEach(id=>{
@@ -3026,9 +3085,11 @@ document.getElementById("modT_clearSavedBtn").addEventListener("click", () => {
   }
 });
 
-restoreAutosave();
+const avanceRecuperado = restoreAutosave();
 actualizarEdadDesdeFechas();
 render();
+autosaveReady = true;
+if(avanceRecuperado) mostrarAvanceRecuperado("modT", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
 // Exportación a Word (.docx real, editable, con secciones)
@@ -3747,7 +3808,11 @@ function actualizarEdadDesdeFechas(){
 const STORAGE_KEY = "ados2_modulo3_autosave_v1";
 const ID_FIELD_IDS = ["mod3_fId","mod3_fSexo","mod3_fFnac","mod3_fFeval","mod3_fExam"];
 
+// El renderizado inicial no debe reemplazar la fecha del avance recuperado.
+let autosaveReady = false;
+
 function autosave(){
+  if(!autosaveReady) return;
   try{
     const data = {
       asCom: asComItems.map(i=>({codigo:i.codigo, punt:i.punt})),
@@ -3774,10 +3839,8 @@ function clearAutosave(){
 }
 
 function showAutosaveStatus(){
-  const el = document.getElementById("mod3_autosaveStatus");
-  if(!el) return;
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `<span class="dot-ok"></span>Progreso guardado automáticamente · ${hora}`;
+  mostrarEstadoAutoguardado("mod3", "Guardado automáticamente · " + hora);
 }
 
 function restoreAutosave(){
@@ -3795,6 +3858,7 @@ function restoreAutosave(){
       if(saved.data.ident[id]!==undefined) document.getElementById(id).value = saved.data.ident[id];
     });
   }
+  return saved;
 }
 
 ID_FIELD_IDS.forEach(id=>{
@@ -3808,9 +3872,11 @@ document.getElementById("mod3_clearSavedBtn").addEventListener("click", () => {
   }
 });
 
-restoreAutosave();
+const avanceRecuperado = restoreAutosave();
 actualizarEdadDesdeFechas();
 recalc();
+autosaveReady = true;
+if(avanceRecuperado) mostrarAvanceRecuperado("mod3", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
 // Exportación a Word (.docx real, editable, con secciones)
@@ -4500,7 +4566,11 @@ function actualizarEdadDesdeFechas(){
 const STORAGE_KEY = "ados2_modulo4_autosave_v1";
 const ID_FIELD_IDS = ["mod4_fId","mod4_fSexo","mod4_fFnac","mod4_fFeval","mod4_fExam"];
 
+// El renderizado inicial no debe reemplazar la fecha del avance recuperado.
+let autosaveReady = false;
+
 function autosave(){
+  if(!autosaveReady) return;
   try{
     const data = {
       c: cItems.map(i=>({codigo:i.codigo, punt:i.punt})),
@@ -4528,10 +4598,8 @@ function clearAutosave(){
 }
 
 function showAutosaveStatus(){
-  const el = document.getElementById("mod4_autosaveStatus");
-  if(!el) return;
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `<span class="dot-ok"></span>Progreso guardado automáticamente · ${hora}`;
+  mostrarEstadoAutoguardado("mod4", "Guardado automáticamente · " + hora);
 }
 
 function restoreAutosave(){
@@ -4551,6 +4619,7 @@ function restoreAutosave(){
       if(saved.data.ident[id]!==undefined) document.getElementById(id).value = saved.data.ident[id];
     });
   }
+  return saved;
 }
 
 ID_FIELD_IDS.forEach(id=>{
@@ -4564,9 +4633,11 @@ document.getElementById("mod4_clearSavedBtn").addEventListener("click", () => {
   }
 });
 
-restoreAutosave();
+const avanceRecuperado = restoreAutosave();
 actualizarEdadDesdeFechas();
 recalc();
+autosaveReady = true;
+if(avanceRecuperado) mostrarAvanceRecuperado("mod4", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
 // Exportación a Word (.docx real, editable, con secciones)
@@ -5100,6 +5171,75 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
   const claveFicha = 'np_ficha_paciente';
   const prefijoAtendida = 'ados2_ficha_aplicada_';
   const errorFicha = 'No se pudo cargar la ficha. Usa un archivo .json o copia una ficha válida del reporte.';
+  const errorArchivo = 'El archivo no es un avance de ADOS-2 ni una ficha del reporte.';
+  const claveAbrirModulo = 'ados2_abrir_modulo';
+  const configuracionModulos = {
+    mod1: {nombre:'Módulo 1', archivo:'Modulo1', listas:['as','crr']},
+    modT: {nombre:'Módulo T', archivo:'ModuloT', listas:[]},
+    mod3: {nombre:'Módulo 3', archivo:'Modulo3', listas:['asCom','asInt','crr']},
+    mod4: {nombre:'Módulo 4', archivo:'Modulo4', listas:['c','isr','imag','rrb']}
+  };
+  const claveAvance = modulo => 'ados2_' + configuracionModulos[modulo].archivo.toLowerCase() + '_autosave_v1';
+  const esObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+
+  function esAvance(avance){
+    if(avance?.app !== 'ADOS-2' || avance.tipo !== 'avance' ||
+       typeof avance.modulo !== 'string' || !Object.hasOwn(configuracionModulos, avance.modulo) ||
+       !esObjeto(avance.datos?.data)) return false;
+
+    const {data} = avance.datos;
+    if(avance.modulo === 'modT'){
+      return (!data.activeAlgo || ['c1','c2'].includes(data.activeAlgo)) &&
+        (!data.sexo || ['V','M'].includes(data.sexo)) &&
+        (data.state == null || (esObjeto(data.state) && Object.values(data.state).every(esObjeto)));
+    }
+    return configuracionModulos[avance.modulo].listas.every(clave =>
+      data[clave] == null || (Array.isArray(data[clave]) && data[clave].every(esObjeto)));
+  }
+
+  function descargarAvance(modulo, campos){
+    campos.nombre.dispatchEvent(new Event('input', {bubbles:true}));
+    let datos;
+    try{ datos = JSON.parse(localStorage.getItem(claveAvance(modulo))); }catch{}
+    if(!datos?.data){
+      mostrarEstadoAutoguardado(modulo, 'Todavía no hay un avance guardado para descargar.');
+      return;
+    }
+
+    const guardado = new Date().toISOString();
+    const nombre = campos.nombre.value.trim().replace(/\s+/g,'_').replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') || 'caso';
+    const fecha = campos.fechaEvaluacion.value || guardado.slice(0,10);
+    const avance = {app:'ADOS-2', tipo:'avance', version:1, modulo, guardado, datos};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(avance, null, 2)], {type:'application/json'}));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `ADOS2_${configuracionModulos[modulo].archivo}_avance_${nombre}_${fecha}.json`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function cargarAvance(avance, moduloActual, estado){
+    const destino = avance.modulo;
+    const {nombre} = configuracionModulos[destino];
+    if(destino !== moduloActual && !confirm(`Este avance es del ${nombre}. ¿Abrirlo en ese módulo?`)) return;
+
+    const clave = claveAvance(destino);
+    try{
+      if(localStorage.getItem(clave) !== null &&
+         !confirm(`¿Reemplazar el avance guardado de ${nombre}? Se perderán los datos guardados de ese módulo en este navegador.`)) return;
+      sessionStorage.setItem(claveAbrirModulo, 'screen-' + destino);
+      localStorage.setItem(clave, JSON.stringify({
+        data: avance.datos.data,
+        savedAt: avance.datos.savedAt || new Date().toISOString()
+      }));
+    }catch{
+      try{ sessionStorage.removeItem(claveAbrirModulo); }catch{}
+      estado.textContent = 'No se pudo guardar el avance en este navegador.';
+      return;
+    }
+    location.reload();
+  }
+
   const marcaFicha = valor => typeof valor === 'string' ? Date.parse(valor) || 0 : 0;
   const esFicha = ficha => ficha?.formato === 'np-ficha-paciente' && ficha.version === 1 &&
     Boolean(marcaFicha(ficha.exportado)) && ficha.paciente &&
@@ -5121,10 +5261,10 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
   const zonaSoltar = document.createElement('div');
   zonaSoltar.className = 'ados-ficha-soltar';
   zonaSoltar.setAttribute('aria-hidden','true');
-  zonaSoltar.textContent = 'Suelta la ficha aquí';
+  zonaSoltar.textContent = 'Suelta el avance o la ficha aquí';
   document.body.append(zonaSoltar);
 
-  const modulos = ['mod1','modT','mod3','mod4'].map(modulo=>{
+  const modulos = Object.keys(configuracionModulos).map(modulo=>{
     const pantalla = document.getElementById('screen-' + modulo);
     const campo = sufijo => document.getElementById(modulo + '_' + sufijo);
     const esT = modulo === 'modT';
@@ -5154,7 +5294,9 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     const estado = document.createElement('div');
     estado.className = 'ados-ficha-estado';
     estado.setAttribute('role','status');
-    bar.append(boton('📥 Importar ficha del reporte',()=>archivo.click()),archivo,aviso,estado);
+    bar.querySelector('.ados-action-download').onclick = ()=>descargarAvance(modulo, campos);
+    bar.querySelector('.ados-action-load').onclick = ()=>archivo.click();
+    bar.append(archivo,aviso,estado);
 
     const claveAtendida = prefijoAtendida + modulo;
     let ultimaAtendida = 0;
@@ -5260,11 +5402,18 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     }
     async function cargarArchivo(seleccion){
       if(!seleccion || !/\.json$/i.test(seleccion.name)){
-        estado.textContent = errorFicha;
+        estado.textContent = errorArchivo;
         return;
       }
-      try{ cargarTexto(await seleccion.text()); }
-      catch{ estado.textContent = errorFicha; }
+      let contenido;
+      try{ contenido = JSON.parse(await seleccion.text()); }
+      catch{
+        estado.textContent = errorArchivo;
+        return;
+      }
+      if(esFicha(contenido)) aplicarFicha(contenido);
+      else if(esAvance(contenido)) cargarAvance(contenido, modulo, estado);
+      else estado.textContent = errorArchivo;
     }
     archivo.onchange = ()=>{
       const seleccion = archivo.files[0];
@@ -5321,7 +5470,17 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     evento.preventDefault();
     modulo.cargarArchivo(Array.from(evento.dataTransfer.files).find(archivo=>/\.json$/i.test(archivo.name)));
   });
+  let pantallaPendiente;
+  try{
+    pantallaPendiente = sessionStorage.getItem(claveAbrirModulo);
+    sessionStorage.removeItem(claveAbrirModulo);
+  }catch{}
+  const moduloPendiente = Object.keys(configuracionModulos).find(modulo => 'screen-' + modulo === pantallaPendiente);
+  if(moduloPendiente){
+    document.querySelector(`[data-open="${pantallaPendiente}"]`).click();
+  }
   revisarVisible();
+  if(moduloPendiente) mostrarEstadoAutoguardado(moduloPendiente, 'Avance cargado correctamente');
 })();
 </script>
 <script>

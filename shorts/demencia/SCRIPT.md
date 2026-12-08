@@ -28,20 +28,29 @@ Everyday analogy: **cognitive reserve = a town with many roads.** When one bridg
 | Consequence | Today, the Lancet Commission lists fourteen risk factors you can change: hearing loss, cholesterol, blood pressure, smoking, inactivity, loneliness. Fix them all, and close to half of dementia cases could be prevented or delayed. | Town builders adding roads: hearing aid, running shoes, friends at a table |
 | Callback twist | Alzheimer's will always knock down a few bridges. Your job is to keep building roads. | Mary, 101, cutting the ribbon on a brand-new bridge |
 
-## Guion — Español (si prefieres el video en español)
-| Bloque | Texto |
-|---|---|
-| Gancho | Cuando la hermana Mary murió a los ciento un años, su cerebro estaba lleno de Alzheimer. Nunca mostró ni un solo síntoma. |
-| Contexto | Minnesota, 1986. Seiscientas setenta y ocho monjas se apuntaron a un estudio sobre el envejecimiento. Aceptaron pruebas de memoria cada año... y donar su cerebro al morir. |
-| Acción 1 | Año tras año, las pruebas se ponían más difíciles. |
-| Acción 2 | La hermana Mary las seguía aprobando. A los noventa. A los noventa y cinco. |
-| Acción 3 | A los cien, todavía le ganaba a monjas con la mitad de su edad. |
-| Golpe | Entonces los científicos miraron dentro de su cerebro. Placas. Ovillos. Por todas partes. |
-| Doble seco | Por desgracia, su cerebro tenía Alzheimer. Por suerte, nadie se lo había dicho. |
-| Explicación | Imagina el cerebro como un pueblo. El Alzheimer tira puentes. Un pueblo con un solo camino se queda atascado. Uno con cien caminos simplemente da un rodeo. A esos caminos de sobra los científicos los llaman reserva cognitiva. |
-| Dato extra | Y los caminos se construyen desde jóvenes. Las redacciones que escribieron a los veintidós años, cargadas de ideas, predijeron quién tendría Alzheimer sesenta años después. |
-| Consecuencia | Hoy, la Comisión Lancet enumera catorce factores de riesgo que puedes cambiar: pérdida auditiva, colesterol, presión arterial, tabaco, sedentarismo, soledad. Si los corriges todos, casi la mitad de las demencias podrían prevenirse o retrasarse. |
-| Remate | El Alzheimer siempre va a tirar algunos puentes. Tu trabajo es seguir construyendo caminos. |
+## Guion final (español, voz sintética Piper es-carlfm, 68 s)
+1. Cuando la hermana Mary murió a los ciento un años, su cerebro estaba lleno de Alzheimer.
+2. Y nunca mostró ni un solo síntoma.
+3. Minnesota, mil novecientos ochenta y seis.
+4. Seiscientas setenta y ocho monjas se apuntan a un estudio sobre el envejecimiento.
+5. Aceptan pruebas de memoria cada año... y donar su cerebro al morir.
+6. La hermana Mary las aprueba todas. A los noventa. A los noventa y cinco.
+7. A los cien, todavía les gana a monjas con la mitad de su edad.
+8. Entonces los científicos miran dentro de su cerebro.
+9. Placas. Ovillos. Por todas partes.
+10. Por desgracia, su cerebro tenía Alzheimer.
+11. Por suerte, nadie se lo había dicho.
+12. Imagina el cerebro como un pueblo.
+13. El Alzheimer tira puentes.
+14. Un pueblo con un solo camino se queda atascado.
+15. Uno con cien caminos, simplemente da un rodeo.
+16. Eso se llama reserva cognitiva.
+17. Y se construye desde joven: sus textos de los veintidós años ya predecían quién tendría Alzheimer.
+18. Hoy sabemos que hay catorce factores de riesgo que puedes cambiar.
+19. Oído, colesterol, presión, tabaco, sedentarismo, soledad.
+20. Corrígelos, y casi la mitad de las demencias podrían prevenirse o retrasarse.
+21. El Alzheimer siempre va a tirar algunos puentes.
+22. Tu trabajo es seguir construyendo caminos.
 
 ## Characters (our own)
 - Sister Mary: tiny bean-head nun, round glasses, big calm smile.

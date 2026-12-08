@@ -1,4 +1,6 @@
-<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script></head><body>
 <title>WISC-IV · Protocolo y calificación</title>
 <style>
 /* Protocolo, resultados y tablas de referencia. */
@@ -251,6 +253,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 #child-title, #protocol-title { font-size: 15px; font-weight: 600; }
 .proto-fields { flex-wrap: wrap; align-items: end; }
 .proto-fields label { flex: 1 1 135px; display: grid; gap: 2px; min-width: 0; }
+#child-card .proto-fields label:has(input[type=date], .flatpickr-input) { flex: 1.2 1 190px; }
+#child-card .proto-fields input.flatpickr-input + input, #child-card .proto-fields input[type=date] { font-family: var(--font-body); }
 .proto-card label, .proto-muted, .proto-hint { color: var(--muted); font-size: 12.5px; }
 #child-age { max-width: 230px; align-self: end; padding: 5px 8px; background: var(--accent-soft); color: var(--accent); border-radius: 5px; }
 .proto-card input { min-width: 0; min-height: 36px; font-size: 14px; padding: 4px 6px; border-radius: 5px; }
@@ -395,14 +399,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #proto-total { font-size: 1.05rem; }
 }
 #workspace-header { display: grid; gap: 6px; }
-.workspace-actions { display: flex; justify-content: space-between; gap: 12px; }
-.workspace-action-group { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; min-width: 0; }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.workspace-action-group { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .workspace-action-group button { min-width: 0; line-height: 1.2; }
-#workspace-header .primary { color: var(--surface); }
-#workspace-header .primary:focus-visible { outline-color: var(--surface); }
-@media (hover: hover) and (pointer: fine) {
-  #workspace-header .primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--fg)); }
-}
 #save-status { text-align: right; color: var(--muted); font-size: 12.5px; }
 #save-status, #file-status { overflow-wrap: anywhere; }
 #file-status:empty { display: none; }
@@ -414,7 +413,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 #report { display: none; }
 @media (width < 640px) {
   .workspace-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .workspace-action-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-action-group button { flex: 1 1 auto; }
   #workspace-header .workspace-actions button { padding-inline: 3px; line-height: 1.2; font-size: 12.5px; min-height: 44px; }
 }
 .results-content { display: grid; gap: 24px; min-width: 0; }
@@ -434,7 +433,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
 .results-content .tv { font-size: 32px; letter-spacing: -.02em; }
 .results-content .tv.empty, .results-content .pe.empty, .results-content .tile.part .tk { color: var(--muted); }
 .results-content .tile .tn { min-height: 2.5em; overflow-wrap: anywhere; }
-.results-content .result-class { font-size: .85rem; }
+.results-content .result-class { font-size: .85rem; white-space: nowrap; }
 .results-content .tmain:has(#tCount:not(:empty)) .big { color: var(--muted); }
 .results-content .ts:empty, .results-content .tci:empty, .results-content .tsub:empty,
 .results-content .tk:empty, .results-content .result-class:empty { display: none; }
@@ -530,7 +529,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   .plot-track::before { top: 0; }
   .plot-detail { text-align: left; }
 }
-@page { size: letter; margin: 16mm; }
+@page { size: letter portrait; margin: 1in; }
 @media print {
   html, body { padding: 0; margin: 0; background: white; }
   body > :not(#report) { display: none !important; }
@@ -540,11 +539,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     --warn: #8f5600; --high: #0e6a72; --strength: #2b7463; --strength-soft: #eaf3f0;
     --weak: #a84d38; --weak-soft: #f8efeb; --neutral-bar: #dcdad5;
     --font-body: Arial, sans-serif; --font-data: Consolas, monospace;
-    display: block; color-scheme: light; color: var(--fg); font: 10pt/1.3 var(--font-body);
+    display: block; color-scheme: light; color: var(--fg); font: 9pt/1.3 var(--font-body);
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }
-  #report h1 { margin: 0 0 12pt; font-size: 18pt; break-after: avoid; }
+  #report h1 { color: var(--accent); margin: 0 0 12pt; font-size: 18pt; break-after: avoid; }
   #report h2 { font-size: 14pt; margin: 0 0 6pt; break-after: avoid; }
+  #report > .report-page { break-before: page; }
   #report > section { margin: 0 0 10pt; }
   #report p { margin: 0 0 4pt; }
   #report .total { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -555,6 +555,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #report .scalar-box, #report .total, #report .swbox, #report .chartbox, #report .profile-box {
     padding: 10px; gap: 6px;
   }
+  #report .chartbox.report-page { border: 0; padding: 0; }
   #report .scalar-group { margin-top: 4px; }
   #report .scalar-group h3 { break-after: avoid; }
   #report .cell { grid-template-columns: 3em minmax(0, 1fr) 4em 3em 26%; padding: 4px 0; }
@@ -587,7 +588,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   #report .report-context { break-after: avoid; }
   #report .swbox, #report .profile-box, #report .chartbox { display: block; }
   #report .plot-badge { padding-inline: 6px; }
-  #report .note, #report .report-context { color: var(--muted); font-size: 8.5pt; }
+  #report .note, #report .report-context { color: var(--muted); font-size: 7.5pt; }
   #report table { font: inherit; width: 100%; table-layout: fixed; border-collapse: collapse; }
   #report thead { display: table-header-group; }
   #report tr, #report .diverging, #report .cwrap, #report img, #report .tile, #report .tmain, #report .cell, #report .plot-row { break-inside: avoid; }
@@ -597,8 +598,185 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   }
   #report th { color: var(--muted); font-size: 8.5pt; }
   #report .report-data { font-family: var(--font-data); }
+  #report .chartbox.report-page .cwrap { border: 0; border-radius: 0; }
   #report img { display: block; width: 100%; height: auto; }
 }
+/* ---------- Selector de fechas (flatpickr) ---------- */
+input.campo-fecha { cursor: pointer; background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231f5a4c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 36px; }
+input.campo-fecha:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.flatpickr-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 300px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.open, .flatpickr-calendar.animate.open {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: var(--brand); fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: var(--brand);
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: var(--brand); font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: var(--brand); color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid var(--brand); outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: var(--brand); }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 120ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.b-guardar{--button-fill:#2f7d32}
+.b-copias{--button-fill:#3f51b5}
+.copias-dialogo{
+  background:#fff;color:#172033;border:0;border-radius:14px;padding:20px;
+  width:min(760px,calc(100% - 32px));max-height:80vh;box-sizing:border-box;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);transform-origin:center;
+  --escala-copias:.96;
+}
+.copias-dialogo[open]{display:flex;flex-direction:column;gap:14px;animation:copias-entrar 200ms cubic-bezier(.23,1,.32,1)}
+.copias-dialogo::backdrop{background:rgba(0,0,0,.35)}
+.copias-dialogo[open].cerrando{animation:copias-salir 150ms ease-in both}
+.copias-dialogo.cerrando::backdrop{animation:copias-fondo-salir 150ms ease-in both}
+@keyframes copias-entrar{from{opacity:0;transform:scale(var(--escala-copias))}}
+@keyframes copias-salir{to{opacity:0;transform:scale(var(--escala-copias))}}
+@keyframes copias-fondo-salir{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.copias-dialogo{--escala-copias:1}}
+.copias-lista{overflow:auto;min-height:0}
+.copias-lista table{width:100%;border-collapse:collapse;font-size:13px}
+.copias-lista th,.copias-lista td{padding:8px;text-align:left;border-bottom:1px solid #e2e8f0}
+.copias-lista td:last-child{white-space:nowrap}
+.copias-chip{display:inline-block;border-radius:20px;background:#edf0f5;padding:3px 8px}
+.copias-chip.manual{background:#e0f3e1;color:#215b25;font-weight:700}
+.copias-dialogo footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.copias-dialogo button{font:inherit;font-size:13px;color:#24304b;background:#edf0f5;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+.copias-dialogo button:enabled:active{transform:scale(.97)}
+.copias-dialogo button:disabled{opacity:.6;cursor:default}
+@media (hover:hover) and (pointer:fine){.copias-dialogo button:enabled:hover{filter:brightness(.95)}}
+@media (prefers-reduced-motion:reduce){.copias-dialogo button:enabled:active{transform:none}.copias-dialogo button{transition:filter 150ms ease}}
+@media print{.copias-dialogo{display:none!important}}
+
+:root { --brand: #0e6a72; }
+#child-age { max-width: none; }
+#avisoFicha, #avisoRecuperado { padding: 8px; border-radius: 5px; background: var(--accent-soft); }
+#zonaSoltar { display: none; position: fixed; inset: 14px; z-index: 9999; pointer-events: none;
+  place-items: center; text-align: center; background: var(--accent-soft); color: var(--fg);
+  border: 2px dashed var(--accent); border-radius: 14px; font-size: 20px; font-weight: 700; }
+#zonaSoltar.visible { display: grid; }
+#ageSel.baremo-destacado { background-color: var(--accent-soft); }
+#age-status:empty { display: none; }
+#workspace-header .workspace-actions button, button.action-button {
+  background: var(--button-fill); border-color: var(--button-fill); color: #fff;
+  transition: transform 140ms cubic-bezier(.23,1,.32,1), filter 150ms ease;
+}
+.action-button svg { width: 1em; height: 1em; vertical-align: -.15em; margin-inline-end: .35em; }
+button.action-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.action-button:enabled:active { transform: scale(.97); }
+button.action-button:disabled { opacity: .6; }
+button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad3024; }
+@media (hover:hover) and (pointer:fine) {
+  #workspace-header .workspace-actions button:enabled:hover, button.action-button:enabled:hover {
+    background: var(--button-fill); color: #fff; filter: brightness(.94);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  button.action-button:enabled:active { transform: none; }
+  #workspace-header .workspace-actions button, button.action-button { transition: none; }
+}
+@media print { #zonaSoltar, .flatpickr-calendar { display: none !important; } }
+#open-evaluations { --button-fill: #6151c2; }
+#proto-reset { --button-fill: #ad3024; }
+#save-file { --button-fill: #0f766e; }
+#open-file { --button-fill: #1b639f; }
+#btnGuardar { --button-fill: #2f7d32; }
+#btnCopias { --button-fill: #3f51b5; }
+#export-word { --button-fill: #8a2f6b; }
+#export-pdf { --button-fill: #8b5917; }
+#print-report { --button-fill: #4a5568; }
+#dlPng { --button-fill: #5a438f; }
+#dlJpg { --button-fill: #455a22; }
 </style>
 
 <div class="wrap">
@@ -606,25 +784,36 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     <h1>WISC-IV · Protocolo y calificación</h1>
     <div class="workspace-actions" role="group" aria-label="Acciones de la evaluación">
       <div class="workspace-action-group" role="group" aria-label="Evaluaciones">
-        <button type="button" id="open-evaluations" aria-haspopup="dialog">Evaluaciones</button>
-        <button type="button" id="proto-reset">Nuevo protocolo</button>
+        <button type="button" id="open-evaluations" aria-haspopup="dialog" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M5 12h14M7 18h10"/></svg>Evaluaciones</button>
+        <button type="button" id="proto-reset" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M4 12h16"/></svg>Nuevo protocolo</button>
       </div>
       <div class="workspace-action-group" role="group" aria-label="Archivos de respaldo">
-        <button type="button" id="save-file">Guardar archivo</button>
-        <button type="button" id="open-file">Abrir archivo</button>
+        <button type="button" id="btnGuardar" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6"/></svg>Guardar</button>
+        <button type="button" id="btnCopias" aria-haspopup="dialog" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Copias de seguridad</button>
+        <button type="button" id="save-file" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg>Descargar avance</button>
+        <button type="button" id="open-file" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m-4 4 4-4 4 4M4 17v3h16v-3"/></svg>Cargar avance o ficha</button>
       </div>
       <div class="workspace-action-group" role="group" aria-label="Exportar informe">
-        <button type="button" id="export-word" class="primary">Exportar Word</button>
-        <button type="button" id="export-pdf" class="primary" aria-haspopup="dialog">Exportar PDF</button>
+        <button type="button" id="export-word" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM9 11h6m-6 4h6"/></svg>Exportar a Word</button>
+        <button type="button" id="export-pdf" aria-haspopup="dialog" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM9 17l3-6 3 6"/></svg>Exportar PDF</button>
       </div>
       <input type="file" id="protocol-file" accept=".json" aria-label="Archivo de evaluación JSON" hidden>
     </div>
     <p id="save-status" class="proto-muted" role="status">Los cambios se guardan en este navegador.</p>
     <p id="file-status" class="proto-muted" role="status"></p>
+    <div id="avisoRecuperado" hidden>
+      <span id="textoRecuperado" role="status"></span>
+      <button type="button" id="btnDescartar">Descartar</button>
+    </div>
   </header>
   <section id="child-card" class="proto-card" aria-labelledby="child-title">
     <div class="proto-heading">
       <h2 id="child-title">Ficha del niño</h2>
+    </div>
+    <div id="avisoFicha" hidden>
+      <span id="textoFicha" role="status"></span>
+      <button type="button" id="btnUsarFicha">Usar datos</button>
+      <button type="button" id="btnIgnorarFicha">Ignorar</button>
     </div>
     <div class="proto-fields">
       <label>Nombre<input id="child-name" type="text" autocomplete="off"></label>
@@ -689,6 +878,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         <option value="16:4-16:7">16:4 a 16:7</option>
         <option value="16:8-16:11">16:8 a 16:11</option>
       </select>
+      <span id="age-status" class="proto-muted" role="status"></span>
       <span class="age" id="ageFull" title="Rango de edad de la tabla">6 años 0 m 0 d a 6 años 3 m 30 d</span>
     </div>
   </header>
@@ -789,8 +979,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     </div>
     <div class="cwrap"><canvas id="chart" width="1800" height="1400" role="img" aria-label="Gráfica de barras de las puntuaciones compuestas ICV, IRP, IMT, IVP y CIT"></canvas></div>
     <div class="cbtn">
-      <button type="button" id="dlPng" class="primary">Descargar PNG</button>
-      <button type="button" id="dlJpg">Descargar JPG</button>
+      <button type="button" id="dlPng" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/></svg>Descargar PNG</button>
+      <button type="button" id="dlJpg" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/></svg>Descargar JPG</button>
       <span class="msg" id="dlMsg" aria-live="polite">Alta resolución: 3600 × 2800 px</span>
     </div>
   </section>
@@ -830,11 +1020,23 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
   <p>En el cuadro de impresión elige «Guardar como PDF».</p>
   <form method="dialog" class="proto-footer">
     <button type="submit">Cancelar</button>
-    <button type="button" id="print-report" class="primary">Imprimir informe</button>
+    <button type="button" id="print-report" class="action-button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/></svg>Imprimir informe</button>
   </form>
 </dialog>
 <article id="report" aria-label="Informe de puntuaciones"></article>
 
+<div id="zonaSoltar" aria-hidden="true">Suelta la ficha o el avance aquí</div>
+<dialog id="dialogoCopias" class="copias-dialogo" aria-labelledby="tituloCopias">
+  <h2 id="tituloCopias">Copias de seguridad</h2>
+  <div id="listaCopias" class="copias-lista"></div>
+  <footer>
+    <button type="button" id="descargarTodasCopias">Descargar todas</button>
+    <button type="button" id="importarPaqueteCopias">Importar paquete</button>
+    <input type="file" id="archivoPaqueteCopias" accept=".json,application/json" hidden>
+    <p id="estadoPaqueteCopias" role="status" hidden></p>
+    <button type="button" id="cerrarCopias" autofocus>Cerrar</button>
+  </footer>
+</dialog>
 <script>
 (function () {
   // Cada arreglo tiene 19 posiciones: PE 1 a 19. null indica guion (sin PN para esa PE).
@@ -2047,6 +2249,18 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     return canvas;
   }
 
+  function nombreArchivo(paciente, prueba, documento, fecha, ext) {
+    const limpiar = valor => valor.normalize("NFD").replace(/\p{M}/gu, "").trim()
+      .replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+    const nombre = limpiar(paciente || "").slice(0, 60).replace(/_$/, "") || "Sin_nombre";
+    return `${nombre}_${limpiar(prueba)}_${limpiar(documento)}_${fecha}.${ext}`;
+  }
+
+  function fechaLocal(fecha = new Date()) {
+    return fecha.getFullYear() + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+      String(fecha.getDate()).padStart(2, "0");
+  }
+
   function download(blob, name) {
     var url = URL.createObjectURL(blob);
     var link = document.createElement("a");
@@ -2392,7 +2606,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     drawChart(ctx, 1800, 1400);
     c.toBlob(function (blob) {
       if (!blob) { say("No se pudo generar la imagen"); return; }
-      offer(blob, "puntuaciones-compuestas." + ext);
+      offer(blob, nombreArchivo(document.getElementById("child-name").value, "WISC-IV", "Grafica",
+        document.getElementById("child-eval").value || fechaLocal(), ext));
     }, type, 0.95);
   }
   document.getElementById("dlPng").addEventListener("click", function () { exportChart("image/png", "png"); });
@@ -2509,6 +2724,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     }
     function validDraft(value, legacy) {
       if (!record(value) || !record(value.child) || !record(value.manual) || !record(value.items) ||
+          (value.autoAge !== undefined && typeof value.autoAge !== "boolean") ||
           (!(legacy && value.age === undefined) && (typeof value.age !== "string" || !owns(AGES, value.age)))) return false;
       if (!Object.keys(value.child).every(function (id) {
         return fields.indexOf(id) >= 0 && typeof value.child[id] === "string" &&
@@ -2620,13 +2836,13 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       draft.options = readOptions();
       clearTimeout(saveTimer);
       saveStatus.textContent = "Guardando…";
-      saveTimer = setTimeout(flushSave, 400);
+      saveTimer = setTimeout(flushSave, 800);
     }
     function loadEvaluation(next) {
       loading = true;
       draft = next;
       active = "DC";
-      fields.forEach(function (id) { document.getElementById(id).value = draft.child[id] || ""; });
+      fields.forEach(function (id) { guardarValor(document.getElementById(id), draft.child[id] || ""); });
       codes.forEach(function (code) { cells[code].input.value = owns(draft.manual, code) ? draft.manual[code] : ""; });
       storeOptions(draft.options);
       ageSel.value = draft.age || ageSel.options[0].value;
@@ -2653,27 +2869,618 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           flushSave();
           loadEvaluation(JSON.parse(JSON.stringify(entry.state)));
           draft.id = entry.id;
+          document.getElementById("avisoRecuperado").hidden = true;
           try {
             localStorage.setItem(key, JSON.stringify(draft));
             savedLabel(new Date(entry.modified));
           } catch (error) { saveStatus.textContent = "No se pudo guardar en este navegador"; }
           evaluationDialog.close();
         });
-        button(actions, "Eliminar").addEventListener("click", function () {
+        var remove = button(actions, "Eliminar");
+        remove.classList.add("action-delete");
+        remove.addEventListener("click", async function () {
           if (!window.confirm("¿Eliminar esta evaluación del navegador?")) return;
           flushSave();
+          var current = entry.id === draft.id ? crearAvance() : crearAvance(entry.state);
+          if (!await respaldarAntes("Antes de eliminar evaluación", current)) return;
+          try { syncEvaluations(); } catch (error) {}
           evaluations = evaluations.filter(function (other) { return other.id !== entry.id; });
-          if (entry.id === draft.id) loadEvaluation(blankDraft());
+          if (entry.id === draft.id) {
+            loadEvaluation(blankDraft());
+            document.getElementById("avisoRecuperado").hidden = true;
+          }
           writeStorage(new Date());
           renderEvaluations();
         });
       });
     }
-    function filename(extension) {
-      var name = (draft.child["child-name"] || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "Sin_nombre";
-      var date = draft.child["child-eval"] || new Date().toISOString().slice(0, 10);
-      return "WISC-IV_" + name + "_" + date + "." + extension;
+    function iniciarFechas(){
+      const meses = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+      for(const id of ['child-birth','child-eval']){
+        const campo=document.getElementById(id),nacimiento=id==='child-birth';
+        if(!window.flatpickr?.l10ns?.es){
+          campo.type='date';
+          if(nacimiento){
+            const hoy=new Date();
+            campo.max=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+          }
+          continue;
+        }
+        flatpickr(campo,{
+          locale:{...flatpickr.l10ns.es,firstDayOfWeek:1},
+          monthSelectorType:'dropdown',disableMobile:true,allowInput:true,
+          dateFormat:'Y-m-d',altInput:true,altInputClass:'campo-fecha',altFormat:'fecha-larga',formatDate:(d,f)=>f==='fecha-larga'?`${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`:flatpickr.formatDate(d,f),
+          parseDate:(valor, formato)=>{
+            const larga = /^(\d{1,2}) de ([a-z]+) de (\d{4})$/i.exec(valor.trim());
+            if (larga && meses.includes(larga[2].toLowerCase())) {
+              valor = larga[3] + '-' + String(meses.indexOf(larga[2].toLowerCase()) + 1).padStart(2, '0') +
+                '-' + larga[1].padStart(2, '0');
+            }
+            if (formato === 'fecha-larga' || /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+              return validDate(valor) && valor ? new Date(valor + 'T00:00:00') : undefined;
+            }
+            return flatpickr.parseDate(valor, formato);
+          },
+          maxDate:nacimiento?'today':undefined,
+          onReady:(_sel,_str,fp)=>{
+            fp.altInput.setAttribute('aria-label', campo.closest('label').firstChild.textContent.trim());
+            const pie=document.createElement('div');
+            pie.className='fp-pie';
+            pie.innerHTML='<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+            pie.querySelector('.fp-hoy').onclick=()=>{fp.setDate(new Date(),true);fp.close();};
+            pie.querySelector('.fp-borrar').onclick=()=>{fp.clear();fp.close();};
+            fp.calendarContainer.classList.add('noprint');
+            fp.calendarContainer.appendChild(pie);
+          }
+        });
+      }
+    }
+
+    function guardarValor(campo,valor){
+      if(!campo) return;
+      if(campo._flatpickr){
+        if(valor) campo._flatpickr.setDate(valor,false);
+        else campo._flatpickr.clear(false);
+      }else campo.value=valor;
+    }
+
+    function configurarCopias({app, base, firma, validar, exportar}) {
+      const tipo = base.replace('_copias', ':copias');
+      const dialogo = document.getElementById('dialogoCopias');
+      const titulo = document.getElementById('tituloCopias');
+      const lista = document.getElementById('listaCopias');
+      const cerrar = document.getElementById('cerrarCopias');
+      const descargarTodas = document.getElementById('descargarTodasCopias');
+      const archivoPaquete = document.getElementById('archivoPaqueteCopias');
+      const estadoPaquete = document.getElementById('estadoPaqueteCopias');
+      const usarAvance = 'Usa «Descargar avance» para conservar el caso.';
+      let conexion;
+      let panel;
+
+      function abrirDB() {
+        if (!conexion) {
+          conexion = new Promise((resolve, reject) => {
+            const solicitud = indexedDB.open(base, 1);
+            solicitud.onupgradeneeded = () => {
+              solicitud.result.createObjectStore(base, {keyPath: 'id', autoIncrement: true});
+            };
+            solicitud.onsuccess = () => {
+              const db = solicitud.result;
+              db.onversionchange = () => { db.close(); conexion = null; };
+              resolve(db);
+            };
+            solicitud.onerror = () => reject(solicitud.error);
+          }).catch(error => { conexion = null; throw error; });
+        }
+        return conexion;
+      }
+
+      async function operar(modo, procesar) {
+        const db = await abrirDB();
+        return new Promise((resolve, reject) => {
+          const transaccion = db.transaction(base, modo);
+          const almacen = transaccion.objectStore(base);
+          const solicitud = almacen.getAll();
+          let resultado, error;
+          solicitud.onsuccess = () => {
+            const copias = solicitud.result.sort((a,b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+            try {
+              resultado = procesar(almacen, copias);
+            } catch (fallo) {
+              error = fallo;
+              transaccion.abort();
+            }
+          };
+          transaccion.oncomplete = () => resolve(resultado);
+          transaccion.onabort = () => reject(error || transaccion.error);
+        });
+      }
+
+      function podarCopias(almacen, copias, nuevas) {
+        for (const modulo of new Set(nuevas.map(c => c.modulo))) {
+          const delModulo = nuevas.filter(c => c.modulo === modulo);
+          const automaticas = [...delModulo, ...copias.filter(c => c.modulo === modulo)]
+            .filter(c => c.motivo !== 'Manual').sort((a,b) => b.fecha.localeCompare(a.fecha));
+          const sobrantes = new Set(automaticas.slice(30));
+          for (const copia of sobrantes) if (copia.id !== undefined) almacen.delete(copia.id);
+          for (const copia of delModulo) if (!sobrantes.has(copia)) almacen.add(copia);
+        }
+      }
+
+      async function crearCopia(motivo, caso) {
+        const {modulo, leer, hayDatos, paciente} = caso;
+        try {
+          const data = leer(motivo !== 'Manual');
+          if (!data || (motivo !== 'Manual' && !hayDatos(data))) return false;
+          const creada = await operar('readwrite', (almacen, copias) => {
+            const ultima = copias.find(c => c.modulo === modulo);
+            if (motivo === 'Automática' && ultima && firma(data) === firma(ultima.data)) return false;
+            const fecha = new Date().toISOString();
+            const tamano = new Blob([JSON.stringify(data)]).size;
+            const copia = {app, ...(modulo ? {modulo} : {}), fecha, motivo, paciente: paciente(data), tamano, data};
+            podarCopias(almacen, copias, [copia]);
+            return true;
+          });
+          if (creada && motivo !== 'Antes de restaurar una copia' && panel?.caso.modulo === modulo && dialogo.open) pintarCopias();
+          return creada;
+        } catch {
+          return false;
+        }
+      }
+
+      async function guardarAhora(caso) {
+        const local = caso.guardar();
+        const creada = await crearCopia('Manual', caso);
+        const hora = new Date().toLocaleTimeString('es', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+        caso.avisar(creada ? (local ? 'Guardado y copia de seguridad creada · ' : 'Copia de seguridad creada · ') + hora
+          : 'No se pudo crear la copia de seguridad. ' + usarAvance);
+      }
+
+      function descargar(data, nombre) {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = nombre;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function pintarCopias() {
+        const vista = panel;
+        lista.textContent = 'Cargando copias…';
+        descargarTodas.disabled = true;
+        let copias;
+        try {
+          copias = await operar('readonly', (_, todas) => todas);
+        } catch {
+          if (panel === vista) lista.textContent = 'Este navegador no permite acceder a las copias de seguridad. ' + usarAvance;
+          return;
+        }
+        if (panel !== vista || !dialogo.open) return;
+        descargarTodas.disabled = !copias.length;
+        copias = copias.filter(c => c.modulo === vista.caso.modulo);
+        if (!copias.length) {
+          lista.textContent = 'Todavía no hay copias de seguridad.';
+          return;
+        }
+        const tabla = document.createElement('table');
+        tabla.innerHTML = '<thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody></tbody>';
+        for (const copia of copias) {
+          const fila = tabla.tBodies[0].insertRow();
+          const cuando = new Date(copia.fecha).toLocaleString('es', {dateStyle:'short', timeStyle:'short'});
+          fila.insertCell().textContent = cuando;
+          fila.insertCell().textContent = copia.paciente || 'Sin nombre';
+          const chip = document.createElement('span');
+          chip.className = copia.motivo === 'Manual' ? 'copias-chip manual' : 'copias-chip';
+          chip.textContent = copia.motivo;
+          fila.insertCell().append(chip);
+          fila.insertCell().textContent = copia.tamano < 1024 ? copia.tamano + ' B'
+            : (copia.tamano / 1024).toLocaleString('es', {maximumFractionDigits:1}) + ' KB';
+          const acciones = fila.insertCell();
+          acciones.innerHTML = '<button type="button">↩️ Restaurar</button> <button type="button" title="Descargar esta copia" aria-label="Descargar esta copia">⬇️</button> <button type="button" title="Eliminar esta copia" aria-label="Eliminar esta copia">🗑️</button>';
+          const [restaurar, bajar, eliminar] = acciones.children;
+          restaurar.onclick = async () => {
+            if (!confirm('¿Restaurar la copia del ' + cuando + '?')) return;
+            restaurar.disabled = true;
+            if (!await respaldarAntes('Antes de restaurar una copia')) {
+              restaurar.disabled = false;
+              return;
+            }
+            try {
+              vista.caso.restaurar(copia.data);
+              cerrarPanel();
+              vista.caso.avisar('Copia restaurada');
+            } catch {
+              lista.textContent = 'No se pudo restaurar la copia.';
+            }
+          };
+          bajar.onclick = () => descargar(exportar(copia), nombreArchivo(copia.paciente, app, 'Copia_de_seguridad', fechaCopia(copia.fecha), 'json'));
+          eliminar.onclick = async () => {
+            if (!confirm('¿Eliminar esta copia de seguridad?')) return;
+            try {
+              await operar('readwrite', almacen => almacen.delete(copia.id));
+              pintarCopias();
+            } catch {
+              lista.textContent = 'No se pudo eliminar la copia.';
+            }
+          };
+        }
+        lista.replaceChildren(tabla);
+      }
+
+      function abrirPanel(caso, disparador) {
+        panel = {caso, disparador};
+        titulo.textContent = caso.nombre ? 'Copias de seguridad · ' + caso.nombre : 'Copias de seguridad';
+        if (!dialogo.open) dialogo.showModal();
+        cerrar.focus();
+        pintarCopias();
+      }
+
+      function cerrarPanel(evento) {
+        if (!dialogo.open || dialogo.classList.contains('cerrando')) return;
+        if (evento?.type === 'cancel' || (evento?.type === 'click' && !evento.detail)) {
+          dialogo.close();
+          panel.disparador.focus();
+          return;
+        }
+        dialogo.classList.add('cerrando');
+        setTimeout(() => {
+          dialogo.close();
+          dialogo.classList.remove('cerrando');
+          panel.disparador.focus();
+        }, 150);
+      }
+
+      document.getElementById('importarPaqueteCopias').onclick = () => archivoPaquete.click();
+      archivoPaquete.onchange = async () => {
+        const archivo = archivoPaquete.files[0];
+        archivoPaquete.value = '';
+        if (!archivo) return;
+        const avisarPaquete = mensaje => {
+          estadoPaquete.textContent = mensaje;
+          estadoPaquete.hidden = false;
+        };
+        let paquete;
+        try { paquete = JSON.parse(await archivo.text()); }
+        catch { avisarPaquete('No se pudo leer el archivo JSON.'); return; }
+        if (paquete?.tipo !== tipo) {
+          avisarPaquete('El archivo no es un paquete de copias de WISC-IV.');
+          return;
+        }
+        if (!dialogo.open) return;
+        await importarCopias(paquete, {...panel.caso, avisar:avisarPaquete}, panel.disparador, false);
+        if (dialogo.open) pintarCopias();
+      };
+      dialogo.addEventListener('close', () => { estadoPaquete.hidden = true; });
+      cerrar.onclick = cerrarPanel;
+      dialogo.addEventListener('cancel', evento => {
+        evento.preventDefault();
+        cerrarPanel(evento);
+      });
+      dialogo.addEventListener('click', evento => {
+        if (evento.target !== dialogo) return;
+        const {left, right, top, bottom} = dialogo.getBoundingClientRect();
+        if (evento.clientX < left || evento.clientX > right || evento.clientY < top || evento.clientY > bottom) cerrarPanel();
+      });
+      descargarTodas.onclick = async () => {
+        try {
+          const copias = await operar('readonly', (_, todas) => todas.map(({id, ...copia}) => copia));
+          const exportado = new Date().toISOString();
+          descargar({tipo, exportado, copias}, nombreArchivo(panel.caso.paciente(panel.caso.leer()),
+            app, 'Copias_de_seguridad', fechaCopia(exportado), 'json'));
+        } catch {
+          lista.textContent = 'No se pudieron descargar las copias. ' + usarAvance;
+        }
+      };
+
+      async function importarCopias(paquete, caso, disparador, mostrar = true) {
+        const validas = (Array.isArray(paquete.copias) ? paquete.copias : []).filter(c =>
+          c?.app === app && typeof c.fecha === 'string' && Number.isFinite(Date.parse(c.fecha)) && validar(c));
+        if (!validas.length) {
+          caso.avisar('El archivo no contiene copias válidas.');
+          return;
+        }
+        try {
+          const cantidad = await operar('readwrite', (almacen, copias) => {
+            const clave = c => JSON.stringify([c.fecha, firma(c.data)]);
+            const existentes = new Set(copias.map(clave));
+            const nuevas = [];
+            for (const c of validas) {
+              const copia = {
+                app, ...(c.modulo ? {modulo:c.modulo} : {}), fecha:new Date(c.fecha).toISOString(),
+                motivo:String(c.motivo || 'Importada'), paciente:String(c.paciente || ''),
+                tamano:new Blob([JSON.stringify(c.data)]).size, data:c.data
+              };
+              const marca = clave(copia);
+              if (existentes.has(marca)) continue;
+              existentes.add(marca);
+              nuevas.push(copia);
+            }
+            podarCopias(almacen, copias, nuevas);
+            return nuevas.length;
+          });
+          caso.avisar(cantidad ? 'Paquete de copias importado.' : 'Esas copias ya estaban en este navegador.');
+        } catch {
+          caso.avisar('No se pudieron importar las copias. ' + usarAvance);
+        }
+        if (mostrar) abrirPanel(caso, disparador);
+      }
+
+      return {tipo, crearCopia, guardarAhora, abrirPanel, importarCopias};
+    }
+
+
+    const APP_AVANCE = "WISC-IV";
+    const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+    const CLAVE_FICHA_APLICADA = "wisc4_ficha_aplicada";
+    const CAMPOS_FICHA = {
+      nombre:"child-name", fechaNacimiento:"child-birth", fechaEvaluacion:"child-eval", evaluador:"child-examiner"
+    };
+    const avisoFicha = document.getElementById("avisoFicha");
+    const textoFicha = document.getElementById("textoFicha");
+    const zonaSoltar = document.getElementById("zonaSoltar");
+    const btnCopias = document.getElementById("btnCopias");
+    let ultimaFichaAtendida = 0;
+    let entradasArrastre = 0;
+
+    function filename(documento, ext) {
+      return nombreArchivo(draft.child["child-name"], APP_AVANCE, documento, draft.child["child-eval"] || fechaLocal(), ext);
+    }
+    function fechaCopia(iso) {
+      const fecha = new Date(iso);
+      return fechaLocal(fecha) + "_" + String(fecha.getHours()).padStart(2, "0") +
+        "-" + String(fecha.getMinutes()).padStart(2, "0");
+    }
+    function avisar(mensaje) {
+      fileStatus.textContent = mensaje;
+    }
+    function descargarJSON(data, nombre) {
+      download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), nombre);
+    }
+    function crearAvance(origen = draft) {
+      const {age, child, items, manual, options, autoAge} = origen;
+      const datos = {age, child, items, manual, options:origen === draft ? readOptions() : options, autoAge};
+      return {app:APP_AVANCE, tipo:"avance", version:1, guardado:new Date().toISOString(),
+        datos:JSON.parse(JSON.stringify(datos))};
+    }
+    function datosAvance(value) {
+      if (value?.version !== 1) return null;
+      if (value.app === APP_AVANCE && value.tipo === "avance" && validDraft(value.datos, false)) return value.datos;
+      if (value.app === undefined && value.tipo === undefined && validDraft(value, false)) return value;
+      return null;
+    }
+    function tieneDatos(datos) {
+      return Object.values(datos.child).some(Boolean) || Object.values(datos.manual).some(Boolean) ||
+        Object.values(datos.items).some(grupo => Object.values(grupo).some(item => Object.keys(item).length)) ||
+        datos.age !== ageSel.options[0].value || (datos.options &&
+          (datos.options.ci !== 95 || datos.options.vp || datos.options.sig !== "0.05" ||
+            datos.options.title !== "Puntuaciones compuestas" || datos.options.chartCI));
+    }
+    function guardarInmediatamente() {
+      if (saveTimer === null) save();
+      flushSave();
+      return !storageDirty;
+    }
+    function restaurarDatos(datos) {
+      const {age, child, items, manual, options, autoAge} = datos;
+      loadEvaluation({id:newId(), age, child, items, manual, options, autoAge:autoAge === true});
+      document.getElementById("avisoRecuperado").hidden = true;
+      guardarInmediatamente();
+    }
+    const copias = configurarCopias({
+      app:APP_AVANCE, base:"wisc4_copias",
+      firma:avance => JSON.stringify(avance.datos),
+      validar:copia => copia.modulo === undefined && !!datosAvance(copia.data),
+      exportar:copia => copia.data
+    });
+    const casoCopias = {
+      leer:() => crearAvance(),
+      hayDatos:avance => tieneDatos(avance.datos),
+      paciente:avance => avance.datos.child["child-name"] || "",
+      guardar:guardarInmediatamente,
+      avisar,
+      restaurar:avance => restaurarDatos(datosAvance(avance))
+    };
+
+    async function respaldarAntes(motivo, avance = crearAvance()) {
+      if (!tieneDatos(avance.datos)) return true;
+      if (await copias.crearCopia(motivo, {...casoCopias, leer:() => avance})) return true;
+      avisar("No se pudo crear la copia de seguridad. Puedes conservar el caso con «Descargar avance».");
+      return confirm("No se pudo crear la copia de seguridad. ¿Continuar?");
+    }
+    async function nuevoProtocolo(descartar) {
+      if (tieneDatos(crearAvance().datos) && !confirm(descartar
+        ? "¿Descartar el avance recuperado?"
+        : "¿Iniciar un nuevo protocolo? La evaluación actual se conservará en Evaluaciones.")) return;
+      flushSave();
+      if (!await respaldarAntes(descartar ? "Antes de descartar avance" : "Antes de nuevo protocolo")) return;
+      const anterior = draft.id;
+      try { syncEvaluations(); } catch (error) {}
+      if (descartar) evaluations = evaluations.filter(entry => entry.id !== anterior);
+      loadEvaluation(blankDraft());
+      writeStorage(new Date());
+      document.getElementById("avisoRecuperado").hidden = true;
+      avisar(descartar ? "Se descartó el avance recuperado." : "");
+    }
+    async function cargarContenido(value) {
+      if (value?.tipo === copias.tipo) {
+        await copias.importarCopias(value, casoCopias, btnCopias);
+        return;
+      }
+      if (esFicha(value)) {
+        await aplicarFicha(value);
+        return;
+      }
+      const datos = datosAvance(value);
+      if (!datos) {
+        avisar("El archivo no contiene un avance, ficha o paquete de copias válido para WISC-IV.");
+        return;
+      }
+      flushSave();
+      if (!await respaldarAntes("Antes de cargar avance")) return;
+      restaurarDatos(datos);
+      avisar("Evaluación abierta desde el archivo.");
+    }
+    async function cargarArchivo(archivo) {
+      let contenido;
+      try { contenido = JSON.parse(await archivo.text()); }
+      catch { avisar("No se pudo leer el archivo JSON."); return; }
+      await cargarContenido(contenido);
+    }
+
+    function esFicha(ficha) {
+      return ficha?.formato === "np-ficha-paciente" && ficha.version === 1 && record(ficha.paciente);
+    }
+    function marcaFicha(valor) {
+      const fecha = typeof valor === "string" ? Date.parse(valor) : NaN;
+      return Number.isFinite(fecha) ? fecha : 0;
+    }
+    function atenderFicha(ficha) {
+      ultimaFichaAtendida = Math.max(ultimaFichaAtendida, marcaFicha(ficha.exportado));
+      try {
+        const anterior = marcaFicha(localStorage.getItem(CLAVE_FICHA_APLICADA));
+        if (ultimaFichaAtendida > anterior) {
+          localStorage.setItem(CLAVE_FICHA_APLICADA, new Date(ultimaFichaAtendida).toISOString());
+        }
+      } catch {}
+      avisoFicha.hidden = true;
+    }
+    function actualizarFicha(cambios, deshacer, baremoAnterior) {
+      const eventos = [];
+      for (const {id, valor, anterior} of cambios) {
+        const campo = document.getElementById(id);
+        if (deshacer && campo.value !== valor) continue;
+        const previo = campo.value;
+        guardarValor(campo, deshacer ? anterior : valor);
+        if (campo.value === previo) continue;
+        draft.child[id] = campo.value;
+        eventos.push(campo);
+      }
+      if (eventos.some(campo => campo.id === "child-birth" || campo.id === "child-eval")) {
+        if (deshacer && baremoAnterior) {
+          draft.autoAge = baremoAnterior.autoAge;
+          ageSel.value = baremoAnterior.age;
+          selectingAge = true;
+          try { ageSel.dispatchEvent(new Event("change", {bubbles:true})); }
+          finally { selectingAge = false; }
+        } else childAge(true);
+      }
+      for (const campo of eventos) {
+        campo.dispatchEvent(new Event("input", {bubbles:true}));
+        campo.dispatchEvent(new Event("change", {bubbles:true}));
+      }
+      if (eventos.length) guardarInmediatamente();
+    }
+    async function aplicarFicha(ficha, automatica = false) {
+      if (!esFicha(ficha)) return false;
+      const cambios = [];
+      for (const [clave, id] of Object.entries(CAMPOS_FICHA)) {
+        const valor = ficha.paciente[clave];
+        if (typeof valor !== "string") continue;
+        if ((id === "child-birth" || id === "child-eval") &&
+            (!valor || !validDate(valor) || (id === "child-birth" && valor > fechaLocal()))) continue;
+        cambios.push({id, valor, anterior:document.getElementById(id).value});
+      }
+      if (!cambios.length) {
+        avisar("La ficha no contiene datos de identificación válidos para WISC-IV.");
+        return false;
+      }
+      const nombreActual = (draft.child["child-name"] || "").trim();
+      const nombreNuevo = typeof ficha.paciente.nombre === "string" ? ficha.paciente.nombre.trim() : "";
+      const identidadDistinta = cambios.some(({id, valor, anterior}) =>
+        (id === "child-name" || id === "child-birth") && anterior.trim() && anterior.trim() !== valor.trim());
+      if (identidadDistinta && !confirm(`¿Reemplazar los datos de ${nombreActual || "la persona evaluada"} por los de ${nombreNuevo || "la ficha"}? Las puntuaciones se conservan.`)) return false;
+      if (cambios.some(({anterior, valor}) => anterior.trim() && anterior !== valor) &&
+          !await respaldarAntes("Antes de importar ficha")) return false;
+      const idEvaluacion = draft.id;
+      const baremoAnterior = {age:ageSel.value, autoAge:draft.autoAge};
+      actualizarFicha(cambios, false);
+      const baremoAplicado = {age:ageSel.value, autoAge:draft.autoAge};
+      atenderFicha(ficha);
+      avisar(`Datos de ${nombreNuevo || "la ficha"} cargados desde el reporte.`);
+      if (automatica) {
+        const deshacer = button(fileStatus, "Deshacer");
+        deshacer.onclick = () => {
+          if (draft.id !== idEvaluacion) return;
+          const fechasEditadas = cambios.some(({id, valor}) =>
+            (id === "child-birth" || id === "child-eval") && document.getElementById(id).value !== valor);
+          const conservar = fechasEditadas || ageSel.value !== baremoAplicado.age || draft.autoAge !== baremoAplicado.autoAge;
+          actualizarFicha(cambios, true, conservar ? {age:ageSel.value, autoAge:draft.autoAge} : baremoAnterior);
+          avisar("Importación de la ficha deshecha.");
+        };
+      }
+      return true;
+    }
+    async function revisarFicha() {
+      let ficha;
+      try {
+        ficha = JSON.parse(localStorage.getItem(CLAVE_FICHA_PACIENTE));
+        ultimaFichaAtendida = Math.max(ultimaFichaAtendida, marcaFicha(localStorage.getItem(CLAVE_FICHA_APLICADA)));
+      } catch { avisoFicha.hidden = true; return; }
+      if (!esFicha(ficha) || marcaFicha(ficha.exportado) <= ultimaFichaAtendida) {
+        avisoFicha.hidden = true;
+        return;
+      }
+      if (!tieneDatos(crearAvance().datos) && await aplicarFicha(ficha, true)) return;
+      const {nombre, fechaNacimiento} = ficha.paciente;
+      const nombreVisible = typeof nombre === "string" && nombre.trim() ? nombre.trim() : "la persona evaluada";
+      const fechaVisible = typeof fechaNacimiento === "string" && fechaNacimiento && validDate(fechaNacimiento)
+        ? displayDate(fechaNacimiento) : "fecha de nacimiento sin indicar";
+      textoFicha.textContent = `Hay datos de ${nombreVisible} (${fechaVisible}) enviados desde el reporte.`;
+      document.getElementById("btnUsarFicha").onclick = () => aplicarFicha(ficha);
+      document.getElementById("btnIgnorarFicha").onclick = () => atenderFicha(ficha);
+      avisoFicha.hidden = false;
+    }
+
+    function iniciarCopiasYFicha() {
+      btnCopias.onclick = () => copias.abrirPanel(casoCopias, btnCopias);
+      document.getElementById("btnGuardar").onclick = () => copias.guardarAhora(casoCopias);
+      document.addEventListener("keydown", evento => {
+        if ((evento.ctrlKey || evento.metaKey) && !evento.altKey && !evento.shiftKey && evento.key.toLowerCase() === "s") {
+          evento.preventDefault();
+          if (!evento.repeat) copias.guardarAhora(casoCopias);
+        }
+      });
+      setInterval(() => copias.crearCopia("Automática", casoCopias), 5 * 60 * 1000);
+
+      document.addEventListener("paste", evento => {
+        if (evento.target.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
+        let ficha;
+        try { ficha = JSON.parse(evento.clipboardData?.getData("text/plain")); }
+        catch { return; }
+        if (esFicha(ficha)) {
+          evento.preventDefault();
+          aplicarFicha(ficha);
+        }
+      });
+      const arrastraArchivos = evento => evento.dataTransfer?.types.includes("Files");
+      window.addEventListener("dragenter", evento => {
+        if (!arrastraArchivos(evento)) return;
+        evento.preventDefault();
+        entradasArrastre++;
+        zonaSoltar.classList.add("visible");
+      });
+      window.addEventListener("dragover", evento => {
+        if (!arrastraArchivos(evento)) return;
+        evento.preventDefault();
+        evento.dataTransfer.dropEffect = "copy";
+      });
+      window.addEventListener("dragleave", () => {
+        if (entradasArrastre && !--entradasArrastre) zonaSoltar.classList.remove("visible");
+      });
+      window.addEventListener("drop", evento => {
+        entradasArrastre = 0;
+        zonaSoltar.classList.remove("visible");
+        if (!arrastraArchivos(evento)) return;
+        evento.preventDefault();
+        const archivo = Array.from(evento.dataTransfer.files).find(archivo => /\.json$/i.test(archivo.name));
+        if (archivo) cargarArchivo(archivo);
+        else avisar("Suelta un archivo .json con una ficha, avance o paquete de copias de WISC-IV.");
+      });
+      window.addEventListener("focus", revisarFicha);
+      window.addEventListener("storage", evento => {
+        if (evento.key === CLAVE_FICHA_PACIENTE || evento.key === CLAVE_FICHA_APLICADA || evento.key === null) revisarFicha();
+      });
     }
     function connectStorageActions() {
       window.addEventListener("pagehide", flushSave);
@@ -2686,45 +3493,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         renderEvaluations();
         evaluationDialog.showModal();
       });
-      document.getElementById("proto-reset").addEventListener("click", function () {
-        if (!window.confirm("¿Iniciar un nuevo protocolo? La evaluación actual se conservará en el navegador si el almacenamiento está disponible.")) return;
-        if (saveTimer === null) save();
-        flushSave();
-        loadEvaluation(blankDraft());
-        save();
-      });
-      document.getElementById("save-file").addEventListener("click", function () {
-        var exported = {version:1, exportedAt:new Date().toISOString(), age:ageSel.value,
-          child:draft.child, items:draft.items, manual:draft.manual, options:readOptions()};
-        download(new Blob([JSON.stringify(exported, null, 2)], {type:"application/json"}), filename("json"));
-        fileStatus.textContent = "Descarga del respaldo iniciada.";
-      });
-      var picker = document.getElementById("protocol-file");
-      document.getElementById("open-file").addEventListener("click", function () { picker.click(); });
-      picker.addEventListener("change", function () {
-        var file = picker.files[0];
+      document.getElementById("proto-reset").onclick = () => nuevoProtocolo(false);
+      document.getElementById("btnDescartar").onclick = () => nuevoProtocolo(true);
+      document.getElementById("save-file").onclick = () => {
+        descargarJSON(crearAvance(), filename("Avance", "json"));
+        avisar("Descarga del avance iniciada.");
+      };
+      const picker = document.getElementById("protocol-file");
+      document.getElementById("open-file").onclick = () => picker.click();
+      picker.onchange = () => {
+        const archivo = picker.files[0];
         picker.value = "";
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onerror = function () { fileStatus.textContent = "No se pudo leer el archivo."; };
-        reader.onload = function () {
-          var imported;
-          try {
-            imported = JSON.parse(reader.result);
-            if (!record(imported) || imported.version !== 1 || !validDraft(imported, false)) throw new Error("Formato inválido");
-          } catch (error) {
-            fileStatus.textContent = "Archivo inválido. Elige un respaldo JSON de WISC-IV versión 1.";
-            return;
-          }
-          flushSave();
-          loadEvaluation({id:newId(), age:imported.age, child:imported.child, items:imported.items,
-            manual:imported.manual, options:imported.options});
-          save();
-          flushSave();
-          fileStatus.textContent = "Evaluación abierta desde el archivo.";
-        };
-        reader.readAsText(file);
-      });
+        if (archivo) cargarArchivo(archivo);
+      };
       ["swAll","swVp","swSig","chCI"].forEach(function (id) {
         document.getElementById(id).addEventListener("change", save);
       });
@@ -2779,8 +3560,8 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       })});
       var basis = document.getElementById("swVp").checked ? "Medias de Comprensión verbal y Razonamiento perceptual" : "Media general";
       var comparison = "Base: " + basis + " · Significación: " + document.getElementById("swSig").value;
-      blocks.push({title:SW_TITLE, file:"sw", plot:swPlot, source:"swPlot", context:comparison});
-      if (indexPlot) blocks.push({title:"Perfil de índices", file:"indices", plot:indexPlot, source:"indexPlot", context:PROFILE_NOTE});
+      blocks.push(reportPlotBlock(SW_TITLE, "sw", swPlot, comparison));
+      if (indexPlot) blocks.push(reportPlotBlock("Perfil de índices", "indices", indexPlot, PROFILE_NOTE));
       var canvas = document.createElement("canvas");
       canvas.width = 3000;
       canvas.height = 2400;
@@ -2832,6 +3613,19 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       return copy;
     }
 
+    function reportPlotBlock(title, file, plot, context) {
+      const canvas = reportPlotCanvas(plot);
+      const description = plot.rows.length ? plot.mean + ". " + plot.rows.map(row =>
+        row.name + ": " + (plot.descriptive ? row.detail : badges[row.fd || "expected"] +
+          ", " + deltaLabel(row.diff) + ", " + reportPlotDetail(row) + (row.rate ? ", " + row.rate : ""))
+      ).join(". ") : plot.pending;
+      return {title, file, context, description, image:canvas.toDataURL("image/png"), ratio:canvas.height / canvas.width};
+    }
+
+    function reportPageBreak(block) {
+      return Boolean(block.image) || /^Anexo/.test(block.title);
+    }
+
     function renderPrint(blocks) {
       var report = document.getElementById("report");
       report.textContent = "";
@@ -2840,7 +3634,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       blocks.forEach(function (block) {
         var section = node(report, "section");
         node(section, "h2", block.title);
-        if (block.context && !(block.plot && block.plot.descriptive)) node(section, "p", block.context, "report-context");
+        if (block.context) node(section, "p", block.context, "report-context");
         if (block.type === "cards") {
           section.className = "total";
           section.appendChild(copyReportComponent(document.querySelector(".wrap .results-content .tmain")));
@@ -2874,27 +3668,16 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
           node(section, "p", reportPNNote, "report-pn-note");
           return;
         }
-        if (block.plot) {
-          section.className = block.plot.descriptive ? "profile-box" : "swbox";
-          var plot = copyReportComponent(document.getElementById(block.source));
-          Array.prototype.forEach.call(plot.querySelectorAll(".plot-row"), function (element, index) {
-            var status = element.querySelector(".plot-detail strong");
-            if (status) status.textContent = reportPlotDetail(block.plot.rows[index]);
-          });
-          section.appendChild(plot);
-          if (block.plot.pending) node(section, "p", block.plot.pending).className = "note";
-          if (block.plot.descriptive) node(section, "p", block.context, "report-context");
-          return;
-        }
         if (block.image) {
-          section.className = "chartbox";
+          section.className = "chartbox report-page";
           var frame = node(section, "div");
           frame.className = "cwrap";
           var image = node(frame, "img");
           image.src = block.image;
-          image.alt = block.title;
+          image.alt = block.description || block.title;
           return;
         }
+        if (reportPageBreak(block)) section.classList.add("report-page");
         var table = node(section, "table");
         if (block.widths) {
           var columns = node(table, "colgroup");
@@ -2977,12 +3760,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       return "<w:p>" + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : "") +
         wordRun(value, runProps) + (trailingRuns || "") + "</w:p>";
     }
-    // Letter width minus two 2 cm margins, in twips.
-    var wordMargin = 1134, wordWidth = 12240 - 2 * wordMargin;
+    // Carta con márgenes de una pulgada, en DXA.
+    var wordMargin = 1440, wordWidth = 12240 - 2 * wordMargin;
     var wordMono = '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>';
     function wordColor(color) { return '<w:color w:val="' + color + '"/>'; }
 
-    var wordSmallGray = wordColor(reportColors.muted) + '<w:sz w:val="16"/>';
+    var wordSmallGray = wordColor(reportColors.muted) + '<w:sz w:val="15"/>';
 
     function wordBorder(side, size) {
       return "<w:" + side + ' w:val="single" w:sz="' + size + '" w:color="' + reportColors.line + '"/>';
@@ -3116,20 +3899,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       }
       var body = wordParagraph(reportTitle, "Title") + blocks.map(function (block) {
         var heading = wordParagraph(block.title, "Heading1");
-        // Los anexos empiezan en página nueva para que el título no quede separado de su tabla.
-        if (/^Anexo/.test(block.title)) heading = heading.replace('<w:pStyle w:val="Heading1"/>', '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>');
-        var context = block.context ? wordParagraph(block.context, block.plot ? "PlotContext" : "Meta") : "";
-        if (block.plot) {
-          var canvas = reportPlotCanvas(block.plot);
-          var description = block.plot.rows.length ? block.plot.mean + ". " + block.plot.rows.map(function (row) {
-            return row.name + ": " + (block.plot.descriptive ? row.detail : badges[row.fd || "expected"] +
-              ", " + deltaLabel(row.diff) + ", " + reportPlotDetail(row) + (row.rate ? ", " + row.rate : ""));
-          }).join(". ") : block.plot.pending;
-          var image = addImage({file:block.file, title:block.title, description:description,
-            image:canvas.toDataURL("image/png"), ratio:canvas.height / canvas.width});
-          return heading + context + image;
-        }
-        if (block.image) return heading + addImage(block);
+        if (reportPageBreak(block)) heading = heading.replace('<w:pStyle w:val="Heading1"/>', '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>');
+        var context = block.context ? wordParagraph(block.context, block.image ? "PlotContext" : "Meta") : "";
+        if (block.image) return heading + context + addImage(block);
         if (block.type === "cards") return heading + wordCards(block);
         if (block.type === "scalars") return heading + wordScalars(block, addImage) + wordParagraph(reportPNNote, "Meta", wordSmallGray);
         return heading + context + wordDataTable(block);
@@ -3159,12 +3931,12 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name +
           '"/><w:basedOn w:val="Normal"/><w:pPr>' + paragraphProps + '</w:pPr><w:rPr>' + runProps + '</w:rPr></w:style>';
       }
-      var meta = wordColor(reportColors.muted) + '<w:sz w:val="17"/>';
+      var meta = wordSmallGray;
       files["word/styles.xml"] = xml + '<w:styles xmlns:w="' + word + '">' +
         '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>' +
         '<w:pPr><w:spacing w:after="100"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>' +
-        wordColor(reportColors.fg) + '<w:sz w:val="20"/><w:lang w:val="es"/></w:rPr></w:style>' +
-        style("Title", "Título", '<w:keepNext/><w:spacing w:after="160"/>', '<w:b/><w:sz w:val="36"/>') +
+        wordColor(reportColors.fg) + '<w:sz w:val="18"/><w:lang w:val="es"/></w:rPr></w:style>' +
+        style("Title", "Título", '<w:keepNext/><w:spacing w:after="160"/>', '<w:b/><w:sz w:val="36"/>' + wordColor(reportColors.accent)) +
         style("Heading1", "heading 1", '<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>') +
         style("Cell", "Celda", '<w:spacing w:before="0" w:after="0"/>', '') +
         style("Meta", "Metadatos", '<w:spacing w:after="36"/>', meta) +
@@ -3184,7 +3956,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     function connectReportActions() {
       document.getElementById("export-word").addEventListener("click", function () {
         try {
-          download(makeDocx(buildReport()), filename("docx"));
+          download(makeDocx(buildReport()), filename("Informe", "docx"));
           fileStatus.textContent = "Descarga del informe Word iniciada.";
         } catch (error) { fileStatus.textContent = "No se pudo generar el informe Word."; }
       });
@@ -3197,6 +3969,9 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       });
       document.getElementById("print-report").addEventListener("click", function () {
         document.getElementById("print-tip").close();
+        const titulo = document.title;
+        document.title = filename("Informe", "pdf").slice(0, -4);
+        window.addEventListener("afterprint", () => { document.title = titulo; }, {once:true});
         window.print();
       });
     }
@@ -3813,38 +4588,66 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
     });
 
     var chronologicalAge = "";
+    function edadCronologica(nacimiento, evaluacion) {
+      const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+      const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+      const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+      if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+      let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+      if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+      const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+      return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+    }
+
+    let selectingAge = false;
+    let ageHighlight;
+    const ageLabels = Array.from(ageSel.options, option => option.textContent);
     function childAge(selectGroup) {
       chronologicalAge = "";
-      var born = draft.child["child-birth"];
-      var tested = draft.child["child-eval"];
-      var output = document.getElementById("child-age");
-      output.toggleAttribute("data-invalid", Boolean(born && tested && tested < born));
-      if (!born || !tested) {
-        output.textContent = "Edad pendiente de fechas";
+      const born = draft.child["child-birth"];
+      const tested = draft.child["child-eval"];
+      const output = document.getElementById("child-age");
+      const status = document.getElementById("age-status");
+      const age = born && tested ? edadCronologica(new Date(born + "T00:00:00"), new Date(tested + "T00:00:00")) : null;
+      const outside = age && (age.anios < 6 || age.anios > 16);
+      output.toggleAttribute("data-invalid", Boolean(born && tested && (!age || outside)));
+      Array.from(ageSel.options).forEach((option, index) => { option.textContent = ageLabels[index]; });
+      status.textContent = "";
+      if (!age) {
+        if (selectGroup) draft.autoAge = false;
+        output.textContent = born && tested ? "La fecha de evaluación es anterior al nacimiento" : "Edad pendiente de fechas";
         return;
       }
-      if (tested < born) {
-        output.textContent = "La fecha de evaluación debe ser posterior o igual a la fecha de nacimiento.";
+      const {anios, meses, dias} = age;
+      chronologicalAge = anios + (anios === 1 ? " año " : " años ") + meses +
+        (meses === 1 ? " mes " : " meses ") + dias + (dias === 1 ? " día" : " días");
+      output.textContent = chronologicalAge;
+      if (outside) {
+        if (selectGroup) draft.autoAge = false;
+        status.textContent = "Edad fuera del rango de 6:0 a 16:11.";
+        output.textContent += " · " + status.textContent;
         return;
       }
-      var b = born.split("-");
-      var e = tested.split("-");
-      var days = e[2] - b[2];
-      var months = e[1] - b[1];
-      var years = e[0] - b[0];
-      if (days < 0) { days += 30; months--; }
-      if (months < 0) { months += 12; years--; }
-      chronologicalAge = years + " " + (years === 1 ? "año" : "años") + ", " +
-        months + " " + (months === 1 ? "mes" : "meses") + " y " + days + " " + (days === 1 ? "día" : "días");
-      output.textContent = years + " a " + months + " m " + days + " d";
-      if (years < 6 || years > 16) {
-        output.textContent += " · Edad fuera del rango de 6:0 a 16:11.";
-        return;
+      const lower = Math.floor(meses / 4) * 4;
+      const expected = anios + ":" + lower + "-" + anios + ":" + (lower + 3);
+      if (selectGroup) {
+        const changed = ageSel.value !== expected;
+        draft.autoAge = true;
+        ageSel.value = expected;
+        selectingAge = true;
+        try { ageSel.dispatchEvent(new Event("change", {bubbles:true})); }
+        finally { selectingAge = false; }
+        if (changed) {
+          ageSel.classList.add("baremo-destacado");
+          clearTimeout(ageHighlight);
+          ageHighlight = setTimeout(() => ageSel.classList.remove("baremo-destacado"), 700);
+        }
+      } else if (ageSel.value !== expected) {
+        status.textContent = "El grupo seleccionado no corresponde a la edad. Corresponde " + expected.replace("-", "–") + ".";
+      } else if (draft.autoAge) {
+        const option = ageSel.options[ageSel.selectedIndex];
+        option.textContent = "Automático · " + ageLabels[ageSel.selectedIndex];
       }
-      var lower = Math.floor(months / 4) * 4;
-      if (selectGroup !== false) ageSel.value = years + ":" + lower + "-" + years + ":" + (lower + 3);
-      output.textContent += " · grupo " + ageSel.value.replace("-", "–");
-      if (selectGroup !== false) ageSel.dispatchEvent(new Event("change", {bubbles:true}));
     }
 
     var initial = blankDraft();
@@ -3853,6 +4656,7 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
       if (cells[code].input.value !== "") initial.manual[code] = cells[code].input.value;
     });
     var migrate = Object.keys(initial.manual).length > 0;
+    var recovered;
     try {
       syncEvaluations();
       var stored = JSON.parse(localStorage.getItem(key));
@@ -3861,7 +4665,10 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         initial = match ? JSON.parse(JSON.stringify(match.state)) : stored;
         migrate = !initial.id;
         initial.id = initial.id || newId();
-        if (match) savedLabel(new Date(match.modified));
+        if (Number.isFinite(Date.parse(initial.modified))) {
+          recovered = new Date(initial.modified);
+          savedLabel(recovered);
+        }
       }
     } catch (error) { saveStatus.textContent = "No se pudo guardar en este navegador"; }
     var indexes = {ICV:["SE","VB","CM","IN","PC"], IRP:["DC","CD","MT","FI"], IMT:["RD","NL","AR"], IVP:["CL","BS","RG"]};
@@ -3906,24 +4713,36 @@ td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
         save();
       });
     });
+    iniciarFechas();
     fields.forEach(function (id) {
       var input = document.getElementById(id);
-      input.addEventListener("input", function () {
+      function update() {
+        if (draft.child[id] === input.value || (!draft.child[id] && !input.value)) return;
         draft.child[id] = input.value;
-        if (id === "child-birth" || id === "child-eval") childAge();
+        if (id === "child-birth" || id === "child-eval") childAge(true);
         save();
-      });
+      }
+      input.addEventListener("input", update);
+      input.addEventListener("change", update);
     });
     ageSel.addEventListener("change", function () {
+      if (!loading && !selectingAge) draft.autoAge = false;
       childAge(false);
       render();
       refresh(false);
       save();
     });
+    iniciarCopiasYFicha();
     connectStorageActions();
     connectReportActions();
     loadEvaluation(initial);
+    if (recovered) {
+      document.getElementById("textoRecuperado").textContent =
+        "Se recuperó el avance guardado el " + timestamp(recovered, true);
+      document.getElementById("avisoRecuperado").hidden = false;
+    }
     if (migrate) save();
+    revisarFicha();
   })();
 })();
 </script>

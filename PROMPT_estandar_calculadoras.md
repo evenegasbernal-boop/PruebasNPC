@@ -6,6 +6,12 @@ Pega este texto completo junto con el archivo HTML que quieras actualizar. Sirve
 
 Actualiza el archivo HTML adjunto para que cumpla **todo** este estándar. Es un archivo único, autocontenido, con la interfaz en español. No cambies baremos, tablas de conversión, algoritmos ni puntos de corte. Si el archivo incluye librerías minificadas embebidas, no las toques ni las reformatees. Si algo de este estándar no aplica (por ejemplo, el archivo no tiene gráficas), omítelo y dilo al final.
 
+> **Obligatorio en todos los archivos**
+>
+> - Usa siempre el calendario estilo Apple en todos los campos de fecha (sección 2).
+> - Calcula y muestra siempre la edad en años, meses y días a partir de las fechas de nacimiento y evaluación (sección 1).
+> - Si la prueba tiene baremos o grupos de edad, selecciona siempre el que corresponde automáticamente usando solo la edad exacta calculada (sección 3).
+
 ## 1. Edad cronológica en años, meses y días
 
 - Calcúlala sola a partir de la fecha de nacimiento y la fecha de evaluación, para todas las edades y poblaciones.
@@ -32,9 +38,11 @@ function edadCronologica(nacimiento, evaluacion) {
 
 ## 2. Selector de fecha estilo Apple
 
-- Usa flatpickr 4.6.13 desde `cdn.jsdelivr.net` (css, js y `l10n/es.js`), en español, semana desde lunes, `monthSelectorType: "dropdown"`, `disableMobile: true`, `allowInput: true`.
+- Usa el calendario estilo Apple en **todos** los campos de fecha, sin excepción (nacimiento, evaluación y cualquier otro). Cuando flatpickr carga, no debe quedar visible ningún `<input type="date">` nativo.
+- Usa flatpickr 4.6.13 desde `cdn.jsdelivr.net` (css, js y `l10n/es.js`), con locale `es`, semana desde lunes, `monthSelectorType: "dropdown"`, `disableMobile: true` y `allowInput: true`.
 - El año se elige con un desplegable (`select.selector-anio`, del año actual + 1 hacia atrás hasta 1920) que sustituye al campo numérico de flatpickr; no se pasa año por año con flechas. Se crea en `onReady`, cambia con `fp.changeYear()` y se sincroniza en `onYearChange`, `onMonthChange`, `onOpen` y `onChange`. Mes y año llevan una flechita ▾ para que se vea que se pueden abrir.
 - Valor interno en ISO `AAAA-MM-DD` y texto visible "14 de marzo de 2019" (mes en minúscula) mediante `altInput` y un `formatDate` propio. La fecha de nacimiento no puede ser futura (`maxDate: "today"`).
+- Permite escribir `dd/mm/aaaa`, "14 de marzo de 2019" o ISO `AAAA-MM-DD`. Al salir del campo, valida la fecha y, si es válida, normaliza el valor interno y el texto visible a los formatos anteriores.
 - Pie del calendario con los botones "Hoy" y "Borrar".
 - Si flatpickr no carga (sin internet), usa el `<input type="date">` nativo y que todo siga funcionando.
 - Estilo (copiarlo de `ENI2_calculadora_5a16anos.html`):
@@ -42,15 +50,29 @@ function edadCronologica(nacimiento, evaluacion) {
   - Mes y año en negrita a la izquierda, flechas a la derecha.
   - Cuadrícula fija de 7 columnas de 40 px con días circulares, sin que se desborde la última semana.
   - Día de hoy en color de acento y negrita; día elegido como círculo relleno del color de acento.
-  - Apertura con opacidad y `scale(.96)` hacia 1 en 200 ms `cubic-bezier(.23,1,.32,1)`, desde la esquina del campo.
-  - Al presionar un día, `scale(.94)`.
-  - Con "reducir movimiento" activado, solo desvanecimiento.
+- Movimiento (criterios de Emil Kowalski):
+  - Abre desde la esquina del campo junto al calendario y fija ahí el `transform-origin`. Anima la opacidad de 0 a 1 y `scale(.96)` a `scale(1)` en 200 ms con `cubic-bezier(.23,1,.32,1)`. Cierra en unos 150 ms.
+  - Anima solo `transform` y `opacity`, nunca `transition: all`. Navega con el teclado y cambia de mes o año sin animación.
+  - Aplica `scale(.94)` a los días en `:active`. Aplica el efecto al pasar el puntero solo dentro de `@media (hover:hover) and (pointer:fine)`.
+  - Con `prefers-reduced-motion: reduce`, usa solo desvanecimiento.
+- Accesibilidad: pon `aria-label="Año"` y `aria-label="Mes"` en sus selectores, deja el foco visible y cierra con Esc. Al elegir un día, actualiza el campo con la fecha completa y asegúrate de que el lector de pantalla la anuncie.
+- Casos de verificación:
+  1. Elige 2010 en el desplegable, selecciona marzo y pulsa el día 15. Se guarda `2010-03-15` y se muestra "15 de marzo de 2010".
+  2. Pasa de diciembre de 2010 a enero con la flecha. El desplegable cambia a 2011.
+  3. Abre el archivo sin internet y sin flatpickr en caché. Queda el campo nativo y la edad se sigue calculando.
 
 ## 3. Baremo automático por edad
 
-- Si la prueba tiene baremos por edad, el baremo se elige solo al capturar las fechas y se ve en el selector: "Automático · 9 años".
-- Destaca el cambio un momento con un fondo suave, sin animar el tamaño.
-- Se puede elegir un baremo a mano; si no coincide con la edad, muestra un aviso. Avisa también si la edad queda fuera del rango de la prueba.
+- Si la prueba tiene baremos por edad, **selecciona siempre automáticamente** el tramo que contiene la edad exacta del algoritmo de la sección 1 (años, meses y días). Usa la unidad y los límites inclusivos del manual: WISC-IV por tramos de meses (por ejemplo, 10:0–10:3), ADOS-2 en meses y ENI-2 por años.
+- Muestra el modo y la edad en el selector, por ejemplo "Automático · 9 años". Destaca el cambio un momento con un fondo suave, sin animar el tamaño.
+- Recalcula qué baremo corresponde cada vez que cambia la fecha de nacimiento o de evaluación, al importar la ficha y al cargar un avance. Aplica la selección que corresponda según el modo y dispara el evento `change` del selector para recalcular todas las puntuaciones.
+- Permite elegir un baremo a mano y avisa si no coincide con la edad. Respeta la elección manual hasta que cambie una fecha de nacimiento o evaluación. Guarda en el avance el baremo y si fue automático o manual. Al cargarlo, valida el tramo según la edad guardada y restaura la elección manual si ese era el modo guardado.
+- Fuera de rango, conserva la selección y muestra un aviso con la edad exacta y el rango válido de la prueba. Bloquea el cálculo de puntuaciones normativas y retira las que se mostraban para esa evaluación.
+- Indica el baremo usado y su modo en Word, PDF e impresión, por ejemplo "Baremo: 10:0–10:3 (automático)".
+- Casos de verificación (usa los límites del manual de la prueba):
+  1. Si el tramo siguiente empieza en 10 años 4 meses 0 días, con nacimiento el 01/01/2010, evalúa el 30/04/2020 y el 01/05/2020. El primer día selecciona 10:0–10:3 y el segundo cambia al tramo que empieza en 10:4.
+  2. Evalúa en la edad mínima y en la máxima admitidas por el manual. Cada límite selecciona su tramo y permite el cálculo normativo.
+  3. Evalúa un día antes de la edad mínima y un día después de la máxima. La selección se conserva, el aviso muestra la edad y el rango válido y no se calculan puntuaciones normativas.
 
 ## 4. Ficha de paciente (recibir datos del reporte)
 
@@ -183,8 +205,8 @@ El Word debe verse **igual** que la vista previa del reporte en el HTML, no solo
 
 1. Prueba la edad con los cuatro casos de la sección 1.
 2. Abre la página en un navegador real y revisa:
-   - el calendario (siete columnas y fecha visible en español),
-   - el baremo automático,
+   - el calendario Apple en todos los campos (siete columnas, fecha visible en español y campo nativo visible solo como respaldo). Prueba los tres formatos escritos, la normalización al salir, el foco, Esc, el anuncio de la fecha y el movimiento con puntero, teclado y reducción de movimiento. Ejecuta los tres casos de la sección 2 (ISO al elegir el día 15 de 2010, cambio de año de diciembre a enero y cálculo de edad sin internet),
+   - el baremo automático con los tres casos de la sección 3 (cambio de tramo, extremos inclusivos y fuera de rango). Comprueba el recálculo y el evento `change` al cambiar fechas, importar una ficha y cargar un avance, el aviso y la persistencia de la elección manual hasta cambiar una fecha, y la etiqueta de baremo y modo en Word, PDF e impresión,
    - autoguardado y recarga, descargar, limpiar y volver a cargar el avance,
    - las copias de seguridad (crear, restaurar, descargar todas e importarlas),
    - la ficha (automática, archivo, arrastrar, pegar y deshacer),

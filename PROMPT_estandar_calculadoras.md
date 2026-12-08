@@ -33,6 +33,7 @@ function edadCronologica(nacimiento, evaluacion) {
 ## 2. Selector de fecha estilo Apple
 
 - Usa flatpickr 4.6.13 desde `cdn.jsdelivr.net` (css, js y `l10n/es.js`), en español, semana desde lunes, `monthSelectorType: "dropdown"`, `disableMobile: true`, `allowInput: true`.
+- El año se elige con un desplegable (`select.selector-anio`, del año actual + 1 hacia atrás hasta 1920) que sustituye al campo numérico de flatpickr; no se pasa año por año con flechas. Se crea en `onReady`, cambia con `fp.changeYear()` y se sincroniza en `onYearChange`, `onMonthChange`, `onOpen` y `onChange`. Mes y año llevan una flechita ▾ para que se vea que se pueden abrir.
 - Valor interno en ISO `AAAA-MM-DD` y texto visible "14 de marzo de 2019" (mes en minúscula) mediante `altInput` y un `formatDate` propio. La fecha de nacimiento no puede ser futura (`maxDate: "today"`).
 - Pie del calendario con los botones "Hoy" y "Borrar".
 - Si flatpickr no carga (sin internet), usa el `<input type="date">` nativo y que todo siga funcionando.

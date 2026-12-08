@@ -1178,7 +1178,7 @@ input.campo-fecha:focus-visible { outline: 2px solid var(--fecha-acento); outlin
 .flatpickr-current-month input.cur-year {
   background: transparent; color: inherit; font: inherit; padding: 2px 4px;
 }
-.flatpickr-current-month .numInputWrapper { width: 7ch; }
+.flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
 .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
 .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
 .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
@@ -2225,7 +2225,7 @@ function iniciarFechas() {
       },
       maxDate: input.dataset.fecha === "nacimiento" ? "today" : undefined,
       onOpen: (_fechas, _texto, fp) => fp.calendarContainer.toggleAttribute("data-teclado", teclado),
-      onReady: (_fechas, _texto, fp) => {
+      onReady: (_fechas, _texto, fp) => { /* selector de año: saltar directo al año */ (function(fp){var w=fp.yearElements&&fp.yearElements[0]&&fp.yearElements[0].parentNode;if(!w||w.parentNode.querySelector('.selector-anio'))return;var s=document.createElement('select');s.className='flatpickr-monthDropdown-months selector-anio';s.setAttribute('aria-label','Año');var tope=new Date().getFullYear()+1;for(var y=tope;y>=1920;y--){var o=document.createElement('option');o.value=o.textContent=String(y);s.appendChild(o);}var sync=function(){var a=String(fp.currentYear);if(!s.querySelector('option[value="'+a+'"]')){var o=document.createElement('option');o.value=o.textContent=a;s.appendChild(o);}s.value=a;};s.addEventListener('change',function(){fp.changeYear(Number(s.value));});w.style.display='none';w.parentNode.insertBefore(s,w.nextSibling);['onYearChange','onMonthChange','onOpen','onChange'].forEach(function(k){fp.config[k].push(sync);});sync();})(fp);
         fp.altInput.setAttribute("aria-label", input.getAttribute("aria-label"));
         fp.calendarContainer.style.setProperty("--fecha-acento",
           getComputedStyle(pantalla).getPropertyValue("--fecha-acento"));

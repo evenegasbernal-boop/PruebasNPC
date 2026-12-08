@@ -88,10 +88,20 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 td.n{text-align:left}
 tr.sub td{background:var(--brand-soft);font-weight:600}
 tr.sub td.n{color:var(--brand)}
+tr.sub .pill,.rp tr.sub .pill{box-shadow:inset 0 0 0 1px rgba(31,90,76,.22)}
+tr.sub .p-norm{background:#fff}
 td input{width:76px;text-align:center;padding:4px}
 td .mx{color:var(--muted);font-size:11px}
 .cls{font-size:12px;white-space:nowrap}
-.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:500}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:500;line-height:1.5;white-space:nowrap}
+.tw table :is(th,td):last-child:not([colspan]),.rp table :is(th,td):last-child:not([colspan]){width:1%;white-space:nowrap}
+#forms input[type="checkbox"]{width:16px;height:16px;margin:0 4px 0 0;vertical-align:middle;accent-color:var(--brand);cursor:pointer}
+.aplicado{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap;margin-right:6px}
+summary .aplicado{margin-left:auto}
+tr.noap{opacity:.45}
+tr.noap td{opacity:1}
+.noap-tag{display:none;font-size:10px;white-space:nowrap;color:var(--muted)}
+.noap .noap-tag{display:inline}
 .p-muy{background:var(--z-muy)} .p-lim{background:var(--z-lim)} .p-pb{background:var(--z-pb)} .p-norm{background:var(--z-norm)} .p-alto,.p-sup{background:var(--z-alto)}
 .warnx{color:var(--warn);font-size:11px}
 .nonorm{color:var(--muted);font-size:11px;font-style:italic}
@@ -109,6 +119,7 @@ tr.na td{opacity:.55}
 .rp-data{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 16px;font-size:12px;margin-bottom:12px}
 .rp-data b{font-weight:600}
 .rp table th,.rp table td{font-size:10.5px;padding:2.5px 5px}
+.rp table .pill{font-size:10px;padding:1px 7px}
 .rp h3{font-size:14px;color:var(--brand);margin:12px 0 4px}
 .rp tr{page-break-inside:avoid;break-inside:avoid}
 .rp tr.dom td{background:var(--brand);color:#fff;font-weight:600;text-align:left}
@@ -560,6 +571,7 @@ const PCT = {19:'99',18:'99',17:'99',16:'98',15:'95',14:'91',13:'84',12:'75',11:
 const TSC = {19:80,18:77,17:73,16:70,15:67,14:63,13:60,12:57,11:53,10:50,9:47,8:43,7:40,6:37,5:33,4:30,3:27,2:23,1:20};
 
 /* ---------- motor de conversión ---------- */
+const NO_APLICADAS = new Set();
 /* Edad del baremo: la elige el usuario o se toma de la edad cronológica (años cumplidos). */
 const EXCL5=new Set(['s_lprec','s_lcomp','s_lvel','s_eprec','s_ecomp','s_evel','s_calc','s_tcalc']);
 function baremoAge(){
@@ -605,10 +617,12 @@ const stdFromS = s => Math.round(100+5*(s-10));
 const sFromStd = std => Math.max(1,Math.min(19,Math.round((std-100)/5+10)));
 
 function readSec(id){
+  if(NO_APLICADAS.has(id)) return null;
   const el=document.getElementById('r_'+id); if(!el||el.value.trim()==='') return null;
   const v=parseFloat(el.value.replace(',','.')); return isNaN(v)?null:v;
 }
 function readRaw(id){
+  if(NO_APLICADAS.has(id)) return null;
   if(T[id].time) return timeNatural(T[id].time,readSec(T[id].time),readSec(id));
   const el=document.getElementById('r_'+id); if(!el||el.value.trim()==='') return null;
   const v=parseFloat(el.value.replace(',','.')); return isNaN(v)?null:v;
@@ -621,16 +635,21 @@ function compute(){
     R.tests[id]={raw,sec:T[id].time?readSec(id):null,s,pc:s?PCT[s]:null,t:s?TSC[s]:null,nonorm:!L,mx,over:(mx!=null&&raw!=null&&raw>mx)};
   }
   for(const d of DOMAINS) for(const sb of d.subs){
-    const full=sb.tests.filter(t=>!T[t].nosum);
+    const applied=sb.tests.filter(t=>!NO_APLICADAS.has(t));
+    const scored=sb.tests.filter(t=>!T[t].nosum);
+    const full=applied.filter(t=>!T[t].nosum);
+    const noap=scored.length>0&&full.length===0;
+    const omitted=applied.length<sb.tests.length;
     const inSum=full.filter(t=>hasNorm(t));
     const vals=inSum.map(t=>R.tests[t].s);
     const done=vals.filter(v=>v!=null);
-    let out={n:inSum.length,have:done.length,sum:null,std:null,sEq:null,est:false,excl:(AGE===5&&EXCL5.has(sb.id))||inSum.length===0,partial:inSum.length<full.length};
+    const partial=inSum.length<full.length||Boolean(COMPOSITE_TABLES[sb.id]&&applied.some(t=>!hasNorm(t)));
+    const out={n:inSum.length,have:done.length,sum:null,std:null,sEq:null,est:false,excl:(AGE===5&&EXCL5.has(sb.id))||inSum.length===0,partial,noap,omitted};
     if(!out.excl && done.length===inSum.length && done.length>0){
       out.sum=done.reduce((a,b)=>a+b,0);
-      if(COMPOSITE_TABLES[sb.id] && !out.partial){
+      if(COMPOSITE_TABLES[sb.id] && !partial && !omitted){
         const st=lookupStd(sb.id,out.sum); if(st!=null){out.std=st;out.sEq=sFromStd(st);}
-      } else if(inSum.length===1 && !out.partial){ out.sEq=done[0]; out.std=stdFromS(done[0]); }
+      } else if(inSum.length===1 && !partial && !omitted){ out.sEq=done[0]; out.std=stdFromS(done[0]); }
       else { const m=out.sum/inSum.length; out.sEq=m; out.std=stdFromS(m); out.est=true; }
     }
     R.subs[sb.id]=out;
@@ -639,19 +658,23 @@ function compute(){
 }
 
 /* ---------- formulario ---------- */
+function aplicaMaster(nombre,ids){
+  return `<label class="aplicado"><input type="checkbox" data-aplica-grupo="${ids.join(' ')}" aria-label="Aplicado: ${nombre}" checked>Aplicado</label>`;
+}
 function buildForms(){
   const f=document.getElementById('forms'); let h='';
   DOMAINS.forEach((d,i)=>{
-    h+=`<details class="dom" ${i<2?'open':''}><summary>${d.n}</summary><div class="tw"><table>
+    h+=`<details class="dom" ${i<2?'open':''}><summary>${d.n}${aplicaMaster(d.n,d.subs.flatMap(sb=>sb.tests))}</summary><div class="tw"><table>
     <thead><tr><th class="n" style="text-align:left">Prueba</th><th>Puntaje bruto</th><th>Escalar</th><th>Percentil</th><th>T</th><th>Clasificación</th></tr></thead><tbody>`;
     d.subs.forEach(sb=>{
       const multi=sb.tests.filter(t=>!T[t].nosum).length>1;
-      if(multi||d.subs.length>1) h+=`<tr class="sub"><td class="n">${sb.n}</td><td colspan="5" id="sf_${sb.id}" style="text-align:left;font-weight:500"></td></tr>`;
+      if(multi||d.subs.length>1) h+=`<tr class="sub"><td class="n">${aplicaMaster(sb.n,sb.tests)}${sb.n}</td><td colspan="5" id="sf_${sb.id}" style="text-align:left;font-weight:500"></td></tr>`;
       sb.tests.forEach(t=>{
         const o=T[t];
-        if(sb.ref){ h+=`<tr><td class="n">${o.n}</td><td colspan="5" class="note" style="text-align:left">${sb.refNote}</td></tr>`; return; }
+        const nombre=`<input type="checkbox" data-aplica="${t}" aria-label="Aplicada: ${o.n}" checked>${o.n} <span class="noap-tag">No aplicada</span>`;
+        if(sb.ref){ h+=`<tr><td class="n">${nombre}</td><td colspan="5" class="note" style="text-align:left" data-ref-nota="${sb.refNote}">${sb.refNote}</td></tr>`; return; }
         const trials=o.trials?`<div class="trials" title="Ensayos 1–4">${[1,2,3,4].map(k=>`<input id="tr_${t}_${k}" type="number" min="0" max="12" placeholder="E${k}" data-trial="${t}">`).join('')}</div>`:'';
-        h+=`<tr><td class="n">${o.n} ${o.mx!=null?`<span class="mx" id="mx_${t}">(${o.mx})</span>`:''}${o.nosum?' <span class="mx">*no suma</span>':''}${trials?'<div class="mx">Ensayos 1–4 (se suman al bruto)</div>':''}${o.time?`<div class="mx">Capture el tiempo en segundos; los aciertos se toman de ${T[o.time].n}</div>`:''}</td>
+        h+=`<tr><td class="n">${nombre} ${o.mx!=null?`<span class="mx" id="mx_${t}">(${o.mx})</span>`:''}${o.nosum?' <span class="mx">*no suma</span>':''}${trials?'<div class="mx">Ensayos 1–4 (se suman al bruto)</div>':''}${o.time?`<div class="mx">Capture el tiempo en segundos; los aciertos se toman de ${T[o.time].n}</div>`:''}</td>
         <td>${trials}<input id="r_${t}" type="number" step="${o.dec?'0.1':'1'}" min="0" inputmode="decimal" ${o.time?'placeholder="seg"':''}><div class="warnx" id="w_${t}"></div></td>
         <td id="cs_${t}">—</td><td id="cp_${t}">—</td><td id="ct_${t}">—</td><td id="cc_${t}" class="cls">—</td></tr>`;
       });
@@ -659,16 +682,53 @@ function buildForms(){
     h+=`</tbody></table></div></details>`;
   });
   f.innerHTML=h+`<p class="note noprint">* Escritura del nombre y % de error en la copia no entran en la suma de escalares. Las pruebas de error, tiempo y porcentaje de error se califican de forma inversa según la tabla.</p>`;
+  for(const control of f.querySelectorAll('summary .aplicado')){
+    control.addEventListener('click',evento=>evento.stopPropagation());
+  }
+  f.addEventListener('change',evento=>{
+    const campo=evento.target;
+    const ids=campo.dataset.aplicaGrupo?.split(' ')||(campo.dataset.aplica?[campo.dataset.aplica]:[]);
+    if(!ids.length) return;
+    for(const id of ids){
+      if(campo.checked) NO_APLICADAS.delete(id);
+      else NO_APLICADAS.add(id);
+    }
+    refresh();
+    programarGuardado();
+  });
 }
 
 function pill(s){const c=clsOf(s);return c?`<span class="pill ${c[1]}">${c[0]}</span>`:'—';}
 function fmtN(v){return v==null?'—':(Number.isInteger(v)?v:v.toFixed(1));}
+const NOTA_NO_APLICADAS='(≈ estimado: hay pruebas no aplicadas)';
 
 function updateForm(R){
+  const forms=document.getElementById('forms');
+  for(const campo of forms.querySelectorAll('[data-aplica]')){
+    const noap=NO_APLICADAS.has(campo.dataset.aplica);
+    campo.checked=!noap;
+    const fila=campo.closest('tr');
+    fila.classList.toggle('noap',noap);
+    for(const input of fila.querySelectorAll('input[type="number"]')) input.disabled=noap;
+    const ref=fila.querySelector('[data-ref-nota]');
+    if(ref) ref.textContent=noap?'—':ref.dataset.refNota;
+  }
+  for(const campo of forms.querySelectorAll('[data-aplica-grupo]')){
+    const ids=campo.dataset.aplicaGrupo.split(' ');
+    const omitidas=ids.filter(id=>NO_APLICADAS.has(id)).length;
+    campo.checked=omitidas===0;
+    campo.indeterminate=omitidas>0&&omitidas<ids.length;
+  }
   for(const id in T){
     const r=R.tests[id]; const cs=document.getElementById('cs_'+id); if(!cs) continue;
-    cs.closest('tr').classList.toggle('na',r.nonorm);
+    const noap=NO_APLICADAS.has(id);
+    cs.closest('tr').classList.toggle('na',r.nonorm&&!noap);
     const mxs=document.getElementById('mx_'+id); if(mxs) mxs.textContent=r.mx!=null?`(${r.mx})`:'';
+    if(noap){
+      for(const prefijo of ['cs_','cp_','ct_','cc_']) document.getElementById(prefijo+id).textContent='—';
+      document.getElementById('w_'+id).textContent='';
+      continue;
+    }
     if(r.nonorm){cs.innerHTML='<span class="nonorm">sin baremo</span>';['cp_','ct_'].forEach(p=>document.getElementById(p+id).textContent='—');document.getElementById('cc_'+id).textContent='—';document.getElementById('w_'+id).textContent=r.raw!=null?`No hay baremo a los ${AGE} años`:'';continue;}
     cs.textContent=r.s??'—'; document.getElementById('cp_'+id).textContent=r.pc??'—';
     document.getElementById('ct_'+id).textContent=r.t??'—'; document.getElementById('cc_'+id).innerHTML=r.s?pill(r.s):'—';
@@ -676,10 +736,12 @@ function updateForm(R){
   }
   for(const d of DOMAINS) for(const sb of d.subs){
     const el=document.getElementById('sf_'+sb.id); if(!el) continue; const o=R.subs[sb.id];
+    if(o.noap){el.textContent='—';continue;}
     if(sb.nocomp){el.textContent='';continue;}
     if(o.excl){el.innerHTML=`<span class="note">${AGE===5?'No se calcula a los 5 años (Apéndice D)':'Sin baremo a esta edad'}</span>`;continue;}
     if(o.sum==null){el.innerHTML=`<span class="note">${o.have}/${o.n} pruebas capturadas</span>`;continue;}
-    el.innerHTML=`Suma de escalares: <b>${o.sum}</b> · Estándar: <b>${fmtStd(o)}</b> · Pc ${pcSub(o)} · ${pill(o.sEq)}`+(o.partial?' <span class="note">(≈ estimado: faltan pruebas sin baremo a esta edad)</span>':'');
+    const nota=o.omitted?NOTA_NO_APLICADAS:o.partial?'(≈ estimado: faltan pruebas sin baremo a esta edad)':'';
+    el.innerHTML=`Suma de escalares: <b>${o.sum}</b> · Estándar: <b>${fmtStd(o)}</b> · Pc ${pcSub(o)} · ${pill(o.sEq)}`+(nota?` <span class="note">${nota}</span>`:'');
   }
 }
 
@@ -688,19 +750,23 @@ const ZONES=[[14,19,'--z-alto'],[13,13,'--z-alto'],[8,12,'--z-norm'],[7,7,'--z-p
 const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function profileSVG(cols){
-  const W=760,padL=64,padR=40,head=150,rowH=19,rows=19,H=head+rows*rowH+4;
-  const cw=(W-padL-padR)/cols.length; const y=s=>head+(19-s)*rowH+rowH/2;
+  const W=760,head=150,rowH=19,rows=19,H=head+rows*rowH+4;
+  const cw=Math.min(70,(W-104)/cols.length),plotWidth=cw*cols.length;
+  const padL=(W-plotWidth)/2+12,plotRight=padL+plotWidth;
+  const y=s=>head+(19-s)*rowH+rowH/2;
   let g=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif">`;
-  ZONES.forEach(([a,b,v])=>{g+=`<rect x="${padL}" y="${head+(19-b)*rowH}" width="${W-padL-padR}" height="${(b-a+1)*rowH}" fill="${cssv(v)}"/>`;});
+  ZONES.forEach(([a,b,v])=>{g+=`<rect x="${padL}" y="${head+(19-b)*rowH}" width="${plotWidth}" height="${(b-a+1)*rowH}" fill="${cssv(v)}"/>`;});
   for(let s=19;s>=1;s--){const yy=head+(19-s)*rowH;
-    g+=`<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#c9d2d0" stroke-width=".6"/>`;
-    g+=`<text x="18" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${PCT[s]}</text><text x="46" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333" font-weight="600">${s}</text><text x="${W-padR/2}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${stdFromS(s)}</text>`;}
-  g+=`<line x1="0" x2="${W}" y1="${H-4}" y2="${H-4}" stroke="#c9d2d0" stroke-width=".6"/>`;
-  g+=`<text x="18" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Pc</text><text x="46" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Esc</text><text x="${W-padR/2}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Est</text>`;
+    g+=`<line x1="${padL-64}" x2="${plotRight+40}" y1="${yy}" y2="${yy}" stroke="#c9d2d0" stroke-width=".6"/>`;
+    g+=`<text x="${padL-46}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${PCT[s]}</text><text x="${padL-18}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333" font-weight="600">${s}</text><text x="${plotRight+20}" y="${y(s)+3.5}" font-size="10" text-anchor="middle" fill="#333">${stdFromS(s)}</text>`;}
+  g+=`<line x1="${padL-64}" x2="${plotRight+40}" y1="${H-4}" y2="${H-4}" stroke="#c9d2d0" stroke-width=".6"/>`;
+  g+=`<text x="${padL-46}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Pc</text><text x="${padL-18}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Esc</text><text x="${plotRight+20}" y="${head-6}" font-size="9" text-anchor="middle" fill="#555">Est</text>`;
   // groups
   let i=0; while(i<cols.length){let j=i;while(j+1<cols.length&&cols[j+1].group===cols[i].group)j++;
     const x1=padL+i*cw,x2=padL+(j+1)*cw;
-    g+=`<rect x="${x1+1}" y="2" width="${x2-x1-2}" height="20" fill="#1f5a4c" rx="2"/><text x="${(x1+x2)/2}" y="15.5" font-size="${(x2-x1)<70?8.5:10}" fill="#fff" text-anchor="middle" font-weight="600">${esc(cols[i].group)}</text>`;
+    const width=x2-x1, font=width<=70?8.5:10;
+    const fit=cols[i].group.length*font*.55>width-6?` textLength="${width-6}" lengthAdjust="spacingAndGlyphs"`:'';
+    g+=`<rect x="${x1+1}" y="2" width="${width-2}" height="20" fill="#1f5a4c" rx="2"/><text x="${(x1+x2)/2}" y="15.5" font-size="${font}" fill="#fff" text-anchor="middle" font-weight="600"${fit}>${esc(cols[i].group)}</text>`;
     g+=`<line x1="${x2}" x2="${x2}" y1="2" y2="${H-4}" stroke="#7c9790" stroke-width="${j===cols.length-1?.6:1.2}"/>`; i=j+1;}
   g+=`<line x1="${padL}" x2="${padL}" y1="2" y2="${H-4}" stroke="#7c9790" stroke-width="1.2"/>`;
   cols.forEach((c,k)=>{const cx=padL+k*cw+cw/2;
@@ -761,20 +827,26 @@ function buildReport(R){
   if(val('d_motivo')) h+=`<div style="font-size:12px;margin-bottom:8px"><b>Motivo de consulta:</b> ${val('d_motivo')}</div>`;
   h+=`<h3>Hoja de registro de puntajes</h3><table><thead><tr><th style="text-align:left">Dominios, subdominios y pruebas</th><th>Bruto</th><th>Escalar</th><th>Suma esc.</th><th>Estándar</th><th>Percentil</th><th>Clasificación</th></tr></thead><tbody>`;
   DOMAINS.forEach(d=>{
+    if(!d.subs.some(sb=>sb.tests.some(t=>!NO_APLICADAS.has(t)))) return;
     h+=`<tr class="dom"><td colspan="7">${d.n}</td></tr>`;
     d.subs.forEach(sb=>{
       const o=R.subs[sb.id]; const multi=sb.tests.filter(t=>!T[t].nosum).length>1;
-      if(multi&&!sb.nocomp) h+=`<tr class="sub"><td class="n">${sb.n}</td><td></td><td></td><td>${o.sum??'—'}</td><td>${o.excl?'n/c':fmtStd(o)}</td><td>${o.excl?'—':pcSub(o)}</td><td>${o.sEq!=null?pill(o.sEq):'—'}</td></tr>`;
-      else if(sb.nocomp || (d.subs.length>1&&!multi&&sb.tests.length>1)) h+=`<tr class="sub"><td class="n" colspan="7">${sb.n}</td></tr>`;
-      sb.tests.forEach(t=>{const r=R.tests[t]; const single=!multi&&!sb.nocomp&&!T[t].nosum;
+      if(!o.noap){
+        if(multi&&!sb.nocomp) h+=`<tr class="sub"><td class="n">${sb.n}${o.est&&o.omitted?`<div class="fn">${NOTA_NO_APLICADAS}</div>`:''}</td><td></td><td></td><td>${o.sum??'—'}</td><td>${o.excl?'n/c':fmtStd(o)}</td><td>${o.excl?'—':pcSub(o)}</td><td>${o.sEq!=null?pill(o.sEq):'—'}</td></tr>`;
+        else if(sb.nocomp || (d.subs.length>1&&!multi&&sb.tests.length>1)) h+=`<tr class="sub"><td class="n" colspan="7">${sb.n}</td></tr>`;
+      }
+      sb.tests.filter(t=>!NO_APLICADAS.has(t)).forEach(t=>{const r=R.tests[t]; const single=!multi&&!sb.nocomp&&!T[t].nosum;
         h+=`<tr><td class="n" style="padding-left:${multi||sb.nocomp?18:8}px">${single?sb.n.replace(/^[\d.]+\s/,'')===T[t].n?sb.n:T[t].n:T[t].n}${T[t].nosum?'*':''}${sb.ref?sb.refLbl:''}</td><td>${fmtN(r.raw)}${r.sec!=null?` <span style="color:#666">(${r.sec} s)</span>`:''}</td><td>${r.nonorm?'<span class="nonorm">s/b</span>':(r.s??'—')}</td><td></td><td>${single&&r.s?fmtStd(R.subs[sb.id]):''}</td><td>${r.pc??'—'}</td><td>${r.s?pill(r.s):'—'}</td></tr>`;});
     });
   });
-  h+=`</tbody></table><p class="fn">* No se incluye en la suma de puntajes escalares. Puntuaciones estándar de dominio obtenidas con la tabla de conversión de suma de escalares del manual ENI-2 (Apéndice D). s/b = sin baremo a esta edad; n/c = no se calcula${AGE===5?' (Lectura, Escritura y Cálculo no se calculan a los 5 años)':''}; ≈ = estimado.</p></div>`;
+  h+='</tbody></table>';
+  if(NO_APLICADAS.size) h+=`<p class="fn">Pruebas no aplicadas: ${Object.keys(T).filter(id=>NO_APLICADAS.has(id)).map(id=>esc(T[id].n)).join(', ')}.</p>`;
+  h+=`<p class="fn">* No se incluye en la suma de puntajes escalares. Puntuaciones estándar de dominio obtenidas con la tabla de conversión de suma de escalares del manual ENI-2 (Apéndice D). s/b = sin baremo a esta edad; n/c = no se calcula${AGE===5?' (Lectura, Escritura y Cálculo no se calculan a los 5 años)':''}; ≈ = estimado.</p>`;
 
-  const S=(id)=>{const o=R.subs[id];return {s:o.sEq,est:o.est,lab:o.std!=null?fmtStd(o):''};};
-  const Ts=(id)=>{const r=R.tests[id];return {s:r.s,est:false,lab:r.s??''};};
-  const cog=[
+  const S=(id)=>{const o=R.subs[id];return {s:o.sEq,est:o.est,lab:o.std!=null?fmtStd(o):'',noap:o.noap};};
+  const Ts=(id)=>{const r=R.tests[id];return {s:r.s,est:false,lab:r.s??'',noap:NO_APLICADAS.has(id)};};
+  const appliedColumns=cols=>cols.filter(([, ,o])=>!o.noap).map(([label,group,o])=>({label,group,...o}));
+  const cog=appliedColumns([
     ['Construcción\ncon palillos','Construcc.',S('s_pal')],['Habilidades\ngráficas','Construcc.',S('s_graf')],
     ['Verbal','Mem. codif.',S('s_mcv')],['Visual','Mem. codif.',S('s_mcvis')],
     ['Verbal','Mem. diferida',S('s_edaud')],['Visual','Mem. diferida',S('s_edvis')],
@@ -782,31 +854,38 @@ function buildReport(R){
     ['Repetición','Lenguaje',S('s_rep')],['Expresión','Lenguaje',S('s_expr')],['Comprensión','Lenguaje',S('s_comp')],
     ['Habilidades\nmetalingüísticas','Metaling.',S('s_meta')],['Habilidades\nespaciales','Espac.',S('s_esp')],
     ['Visual','Atención',S('s_atvis')],['Auditiva','Atención',S('s_ataud')],['Habilidades\nconceptuales','Concep.',S('s_conc')],['Tiempo de\nejecución','Tiempo',S('s_tiempo')],
-  ].map(([label,group,o])=>({label,group,...o}));
-  h+=`<div class="sheet rp pb">${head('Perfil · Funciones cognoscitivas')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}. Valores graficados en puntuación estándar (columna derecha); ○ = estimado.</p>
-  <div class="chart-block">${profileSVG(cog)}</div>${LEGEND}</div>`;
+  ]);
+  if(cog.length) h+=`</div><div class="sheet rp pb">${head('Perfil · Funciones cognoscitivas')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}. Valores graficados en puntuación estándar (columna derecha); ○ = estimado.</p>
+  <div class="chart-block">${profileSVG(cog)}</div>${LEGEND}`;
 
-  const ef=[
+  const ef=appliedColumns([
     ['Verbal','Fluidez',S('s_fluv')],['Gráfica','Fluidez',S('s_flug')],
     ['% respuestas\ncorrectas','Flexibilidad cognoscitiva',Ts('pctcorr')],['% respuestas\nperseverativas','Flexibilidad cognoscitiva',Ts('pctpers')],
     ['Número de\ncategorías','Flexibilidad cognoscitiva',Ts('categ')],['Incapacidad para\nmantener la org.','Flexibilidad cognoscitiva',Ts('incap')],
     ['Diseños\ncorrectos','Planeación y organización',Ts('disenos')],['Excedente de\nmovimientos','Planeación y organización',Ts('excedente')],
     ['Diseños con mín.\nde movimientos','Planeación y organización',Ts('disminmov')],['Tiempo de ejecución\nen aciertos','Planeación y organización',Ts('tiempo')],
-  ].map(([label,group,o])=>({label,group,...o}));
-  h+=`<div class="sheet rp pb">${head('Perfil · Funciones ejecutivas')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Pruebas individuales en puntuación escalar; fluidez en estándar.</p>
-  <div class="chart-block">${profileSVG(ef)}</div>${LEGEND}
-  <h3 style="margin-top:18px">Curvas de memoria</h3><div class="curves chart-block">
-  <div><div style="font-size:11px;font-weight:600;margin-bottom:2px">2.1.1 Lista de palabras (memoria verbal-auditiva)</div>${curveSVG('listapal','Palabras recuperadas')}</div>
-  <div><div style="font-size:11px;font-weight:600;margin-bottom:2px">2.2.1 Lista de figuras (memoria visual)</div>${curveSVG('listafig','Figuras recuperadas')}</div></div></div>`;
+  ]);
+  const curvas=[
+    ['listapal','2.1.1 Lista de palabras (memoria verbal-auditiva)','Palabras recuperadas'],
+    ['listafig','2.2.1 Lista de figuras (memoria visual)','Figuras recuperadas'],
+  ].filter(([id])=>!NO_APLICADAS.has(id));
+  if(ef.length||curvas.length){
+    h+=`</div><div class="sheet rp pb">${head(ef.length?'Perfil · Funciones ejecutivas':'Curvas de memoria')}`;
+    if(ef.length) h+=`<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Pruebas individuales en puntuación escalar; fluidez en estándar.</p>
+    <div class="chart-block">${profileSVG(ef)}</div>${LEGEND}`;
+    if(ef.length&&curvas.length) h+='<h3 style="margin-top:18px">Curvas de memoria</h3>';
+    if(curvas.length) h+=`<div class="curves chart-block">${curvas.map(([id,titulo,eje])=>
+      `<div><div style="font-size:11px;font-weight:600;margin-bottom:2px">${titulo}</div>${curveSVG(id,eje)}</div>`).join('')}</div>`;
+  }
 
-  const ac=[
+  const ac=appliedColumns([
     ['Precisión','Lectura',S('s_lprec')],['Comprensión','Lectura',S('s_lcomp')],['Velocidad','Lectura',S('s_lvel')],
     ['Precisión','Escritura',S('s_eprec')],['Composición\nnarrativa','Escritura',S('s_ecomp')],['Velocidad','Escritura',S('s_evel')],
     ['Conteo','Aritmética',S('s_conteo')],['Manejo\nnumérico','Aritmética',S('s_manejo')],['Cálculo','Aritmética',S('s_calc')],['Razonamiento\nlógico-matemático','Aritmética',S('s_razon')],['Tiempo de\nejecución','Aritmética',S('s_tcalc')],
-  ].map(([label,group,o])=>({label,group,...o}));
-  h+=`<div class="sheet rp pb">${head('Perfil · Habilidades de rendimiento académico')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}.</p>
-  <div class="chart-block">${profileSVG(ac)}</div>${LEGEND}
-  <h3 style="margin-top:18px">Observaciones</h3><div class="obs">${val('d_obs')||' '}</div>
+  ]);
+  if(ac.length) h+=`</div><div class="sheet rp pb">${head('Perfil · Habilidades de rendimiento académico')}<p class="fn" style="margin:0 0 6px">Nombre: ${val('d_nombre')||'—'} · Edad: ${ageTxt}.</p>
+  <div class="chart-block">${profileSVG(ac)}</div>${LEGEND}`;
+  h+=`<h3 style="margin-top:18px">Observaciones</h3><div class="obs">${val('d_obs')||' '}</div>
   <div class="sign"><div>${val('d_eval')||'Nombre y firma del evaluador'}<br>Cédula profesional</div></div>
   <p class="fn">Clasificación por rango percentil (Tabla B-17): &gt;84 Superior · 84 Promedio alto · 26–75 Normal o promedio · 16 Promedio bajo · 5–9 Límite · ≤2 Muy bajo.</p></div>`;
   document.getElementById('report').innerHTML=h;
@@ -877,6 +956,7 @@ document.getElementById('btnPdf').onclick=async()=>{
   }finally{holder.remove();btn.querySelector('span').textContent='Guardar en PDF';btn.disabled=false;}
 };
 document.getElementById('btnEjemplo').onclick=()=>{
+  NO_APLICADAS.clear();
   const set=(id,v)=>guardarValor(document.getElementById(id),v);
   set('d_nombre','Ejemplo Ficticio');set('d_sexo','M');set('d_fnac','2019-03-14');set('d_feval','2026-10-26');set('d_esc','2.º primaria');set('d_lat','Diestro');
   set('d_motivo','Ejemplo de captura para revisar el funcionamiento de la calculadora.');
@@ -943,25 +1023,33 @@ function guardarValor(campo,valor){
 }
 function crearAvance(){
   const datos=Object.fromEntries(Array.from(camposCaso(),campo=>[campo.id,campo.value]));
+  datos._noAplicadas=[...NO_APLICADAS];
   return {app:'ENI-2',version:1,guardado:new Date().toISOString(),datos};
 }
 function hayDatos(datos){
+  if(datos._noAplicadas?.length) return true;
   return Array.from(camposCaso(),campo=>campo.id).some(id=>datos[id]&&!(id==='d_baremo'&&datos[id]==='auto'));
 }
 function validarAvance(avance){
   if(avance?.app!=='ENI-2'||!avance.datos||typeof avance.datos!=='object'||Array.isArray(avance.datos)||
-    Object.values(avance.datos).some(valor=>typeof valor!=='string')){
+    Object.entries(avance.datos).some(([id,valor])=>id==='_noAplicadas'
+      ?!Array.isArray(valor)||valor.some(prueba=>typeof prueba!=='string'||!Object.hasOwn(T,prueba))
+      :typeof valor!=='string')){
     throw new Error('El archivo no contiene un avance válido de ENI-2.');
   }
 }
 function aplicarDatos(datos){
+  NO_APLICADAS.clear();
+  for(const id of datos._noAplicadas??[]) NO_APLICADAS.add(id);
   for(const campo of camposCaso()){
     let valor=Object.hasOwn(datos,campo.id)?datos[campo.id]:'';
     if(campo.id==='d_baremo'&&!Array.from(campo.options).some(opcion=>opcion.value===valor)) valor='auto';
     guardarValor(campo,valor);
   }
   const ensayos=new Set(Array.from(document.querySelectorAll('input[data-trial]'),campo=>campo.dataset.trial));
-  ensayos.forEach(sumarEnsayos);
+  for(const id of ensayos){
+    if(!NO_APLICADAS.has(id)||!Object.hasOwn(datos,'r_'+id)) sumarEnsayos(id);
+  }
   refresh();
 }
 function guardarAvance(){

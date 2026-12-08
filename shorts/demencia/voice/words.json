@@ -1,0 +1,1196 @@
+[
+{
+"word": "Cuando",
+"start": 0.25,
+"end": 0.618,
+"line": 0
+},
+{
+"word": "la",
+"start": 0.618,
+"end": 0.741,
+"line": 0
+},
+{
+"word": "hermana",
+"start": 0.741,
+"end": 1.123,
+"line": 0
+},
+{
+"word": "Mary",
+"start": 1.123,
+"end": 1.274,
+"line": 0
+},
+{
+"word": "murió",
+"start": 1.274,
+"end": 1.628,
+"line": 0
+},
+{
+"word": "a",
+"start": 1.628,
+"end": 1.737,
+"line": 0
+},
+{
+"word": "los",
+"start": 1.737,
+"end": 1.874,
+"line": 0
+},
+{
+"word": "ciento",
+"start": 1.874,
+"end": 2.242,
+"line": 0
+},
+{
+"word": "un",
+"start": 2.242,
+"end": 2.365,
+"line": 0
+},
+{
+"word": "años",
+"start": 2.365,
+"end": 2.709,
+"line": 0
+},
+{
+"word": "su",
+"start": 2.709,
+"end": 2.832,
+"line": 0
+},
+{
+"word": "cerebro",
+"start": 2.832,
+"end": 3.214,
+"line": 0
+},
+{
+"word": "estaba",
+"start": 3.214,
+"end": 3.582,
+"line": 0
+},
+{
+"word": "lleno",
+"start": 3.582,
+"end": 3.842,
+"line": 0
+},
+{
+"word": "de",
+"start": 3.842,
+"end": 3.965,
+"line": 0
+},
+{
+"word": "Alzheimer",
+"start": 3.965,
+"end": 4.569,
+"line": 0
+},
+{
+"word": "Y",
+"start": 4.729,
+"end": 4.841,
+"line": 1
+},
+{
+"word": "nunca",
+"start": 4.841,
+"end": 5.111,
+"line": 1
+},
+{
+"word": "mostró",
+"start": 5.111,
+"end": 5.395,
+"line": 1
+},
+{
+"word": "ni",
+"start": 5.395,
+"end": 5.522,
+"line": 1
+},
+{
+"word": "un",
+"start": 5.522,
+"end": 5.649,
+"line": 1
+},
+{
+"word": "solo",
+"start": 5.649,
+"end": 5.904,
+"line": 1
+},
+{
+"word": "síntoma",
+"start": 5.904,
+"end": 6.403,
+"line": 1
+},
+{
+"word": "Minnesota",
+"start": 7.013,
+"end": 7.663,
+"line": 2
+},
+{
+"word": "mil",
+"start": 7.663,
+"end": 7.811,
+"line": 2
+},
+{
+"word": "novecientos",
+"start": 7.811,
+"end": 8.487,
+"line": 2
+},
+{
+"word": "ochenta",
+"start": 8.487,
+"end": 8.898,
+"line": 2
+},
+{
+"word": "y",
+"start": 8.898,
+"end": 9.015,
+"line": 2
+},
+{
+"word": "seis",
+"start": 9.015,
+"end": 9.386,
+"line": 2
+},
+{
+"word": "Seiscientas",
+"start": 9.546,
+"end": 10.179,
+"line": 3
+},
+{
+"word": "setenta",
+"start": 10.179,
+"end": 10.565,
+"line": 3
+},
+{
+"word": "y",
+"start": 10.565,
+"end": 10.674,
+"line": 3
+},
+{
+"word": "ocho",
+"start": 10.674,
+"end": 10.922,
+"line": 3
+},
+{
+"word": "monjas",
+"start": 10.922,
+"end": 11.198,
+"line": 3
+},
+{
+"word": "se",
+"start": 11.198,
+"end": 11.322,
+"line": 3
+},
+{
+"word": "apuntan",
+"start": 11.322,
+"end": 11.707,
+"line": 3
+},
+{
+"word": "a",
+"start": 11.707,
+"end": 11.817,
+"line": 3
+},
+{
+"word": "un",
+"start": 11.817,
+"end": 11.94,
+"line": 3
+},
+{
+"word": "estudio",
+"start": 11.94,
+"end": 12.421,
+"line": 3
+},
+{
+"word": "sobre",
+"start": 12.421,
+"end": 12.683,
+"line": 3
+},
+{
+"word": "el",
+"start": 12.683,
+"end": 12.807,
+"line": 3
+},
+{
+"word": "envejecimiento",
+"start": 12.807,
+"end": 13.773,
+"line": 3
+},
+{
+"word": "Aceptan",
+"start": 13.933,
+"end": 14.286,
+"line": 4
+},
+{
+"word": "pruebas",
+"start": 14.286,
+"end": 14.638,
+"line": 4
+},
+{
+"word": "de",
+"start": 14.638,
+"end": 14.752,
+"line": 4
+},
+{
+"word": "memoria",
+"start": 14.752,
+"end": 15.192,
+"line": 4
+},
+{
+"word": "cada",
+"start": 15.192,
+"end": 15.418,
+"line": 4
+},
+{
+"word": "año",
+"start": 15.418,
+"end": 15.749,
+"line": 4
+},
+{
+"word": "y",
+"start": 15.749,
+"end": 15.849,
+"line": 4
+},
+{
+"word": "donar",
+"start": 15.849,
+"end": 16.089,
+"line": 4
+},
+{
+"word": "su",
+"start": 16.089,
+"end": 16.202,
+"line": 4
+},
+{
+"word": "cerebro",
+"start": 16.202,
+"end": 16.555,
+"line": 4
+},
+{
+"word": "al",
+"start": 16.555,
+"end": 16.668,
+"line": 4
+},
+{
+"word": "morir",
+"start": 16.668,
+"end": 16.999,
+"line": 4
+},
+{
+"word": "La",
+"start": 17.509,
+"end": 17.65,
+"line": 5
+},
+{
+"word": "hermana",
+"start": 17.65,
+"end": 18.092,
+"line": 5
+},
+{
+"word": "Mary",
+"start": 18.092,
+"end": 18.266,
+"line": 5
+},
+{
+"word": "las",
+"start": 18.266,
+"end": 18.424,
+"line": 5
+},
+{
+"word": "aprueba",
+"start": 18.424,
+"end": 18.975,
+"line": 5
+},
+{
+"word": "todas",
+"start": 18.975,
+"end": 19.389,
+"line": 5
+},
+{
+"word": "A",
+"start": 19.389,
+"end": 19.514,
+"line": 5
+},
+{
+"word": "los",
+"start": 19.514,
+"end": 19.672,
+"line": 5
+},
+{
+"word": "noventa",
+"start": 19.672,
+"end": 20.228,
+"line": 5
+},
+{
+"word": "A",
+"start": 20.228,
+"end": 20.353,
+"line": 5
+},
+{
+"word": "los",
+"start": 20.353,
+"end": 20.511,
+"line": 5
+},
+{
+"word": "noventa",
+"start": 20.511,
+"end": 20.953,
+"line": 5
+},
+{
+"word": "y",
+"start": 20.953,
+"end": 21.078,
+"line": 5
+},
+{
+"word": "cinco",
+"start": 21.078,
+"end": 21.492,
+"line": 5
+},
+{
+"word": "A",
+"start": 21.652,
+"end": 21.755,
+"line": 6
+},
+{
+"word": "los",
+"start": 21.755,
+"end": 21.884,
+"line": 6
+},
+{
+"word": "cien",
+"start": 21.884,
+"end": 22.209,
+"line": 6
+},
+{
+"word": "todavía",
+"start": 22.209,
+"end": 22.66,
+"line": 6
+},
+{
+"word": "les",
+"start": 22.66,
+"end": 22.789,
+"line": 6
+},
+{
+"word": "gana",
+"start": 22.789,
+"end": 23.021,
+"line": 6
+},
+{
+"word": "a",
+"start": 23.021,
+"end": 23.123,
+"line": 6
+},
+{
+"word": "monjas",
+"start": 23.123,
+"end": 23.382,
+"line": 6
+},
+{
+"word": "con",
+"start": 23.382,
+"end": 23.511,
+"line": 6
+},
+{
+"word": "la",
+"start": 23.511,
+"end": 23.627,
+"line": 6
+},
+{
+"word": "mitad",
+"start": 23.627,
+"end": 23.872,
+"line": 6
+},
+{
+"word": "de",
+"start": 23.872,
+"end": 23.988,
+"line": 6
+},
+{
+"word": "su",
+"start": 23.988,
+"end": 24.104,
+"line": 6
+},
+{
+"word": "edad",
+"start": 24.104,
+"end": 24.429,
+"line": 6
+},
+{
+"word": "Entonces",
+"start": 24.889,
+"end": 25.318,
+"line": 7
+},
+{
+"word": "los",
+"start": 25.318,
+"end": 25.466,
+"line": 7
+},
+{
+"word": "científicos",
+"start": 25.466,
+"end": 26.146,
+"line": 7
+},
+{
+"word": "miran",
+"start": 26.146,
+"end": 26.427,
+"line": 7
+},
+{
+"word": "dentro",
+"start": 26.427,
+"end": 26.723,
+"line": 7
+},
+{
+"word": "de",
+"start": 26.723,
+"end": 26.856,
+"line": 7
+},
+{
+"word": "su",
+"start": 26.856,
+"end": 26.988,
+"line": 7
+},
+{
+"word": "cerebro",
+"start": 26.988,
+"end": 27.509,
+"line": 7
+},
+{
+"word": "Placas",
+"start": 27.669,
+"end": 28.179,
+"line": 8
+},
+{
+"word": "Ovillos",
+"start": 28.179,
+"end": 28.836,
+"line": 8
+},
+{
+"word": "Por",
+"start": 28.836,
+"end": 29.023,
+"line": 8
+},
+{
+"word": "todas",
+"start": 29.023,
+"end": 29.378,
+"line": 8
+},
+{
+"word": "partes",
+"start": 29.378,
+"end": 29.887,
+"line": 8
+},
+{
+"word": "Por",
+"start": 30.397,
+"end": 30.54,
+"line": 9
+},
+{
+"word": "desgracia",
+"start": 30.54,
+"end": 31.168,
+"line": 9
+},
+{
+"word": "su",
+"start": 31.168,
+"end": 31.296,
+"line": 9
+},
+{
+"word": "cerebro",
+"start": 31.296,
+"end": 31.694,
+"line": 9
+},
+{
+"word": "tenía",
+"start": 31.694,
+"end": 32.062,
+"line": 9
+},
+{
+"word": "Alzheimer",
+"start": 32.062,
+"end": 32.69,
+"line": 9
+},
+{
+"word": "Por",
+"start": 32.85,
+"end": 32.978,
+"line": 10
+},
+{
+"word": "suerte",
+"start": 32.978,
+"end": 33.412,
+"line": 10
+},
+{
+"word": "nadie",
+"start": 33.412,
+"end": 33.742,
+"line": 10
+},
+{
+"word": "se",
+"start": 33.742,
+"end": 33.856,
+"line": 10
+},
+{
+"word": "lo",
+"start": 33.856,
+"end": 33.97,
+"line": 10
+},
+{
+"word": "había",
+"start": 33.97,
+"end": 34.299,
+"line": 10
+},
+{
+"word": "dicho",
+"start": 34.299,
+"end": 34.633,
+"line": 10
+},
+{
+"word": "Imagina",
+"start": 35.293,
+"end": 35.751,
+"line": 11
+},
+{
+"word": "el",
+"start": 35.751,
+"end": 35.868,
+"line": 11
+},
+{
+"word": "cerebro",
+"start": 35.868,
+"end": 36.236,
+"line": 11
+},
+{
+"word": "como",
+"start": 36.236,
+"end": 36.472,
+"line": 11
+},
+{
+"word": "un",
+"start": 36.472,
+"end": 36.589,
+"line": 11
+},
+{
+"word": "pueblo",
+"start": 36.589,
+"end": 37.038,
+"line": 11
+},
+{
+"word": "El",
+"start": 37.198,
+"end": 37.314,
+"line": 12
+},
+{
+"word": "Alzheimer",
+"start": 37.314,
+"end": 37.79,
+"line": 12
+},
+{
+"word": "tira",
+"start": 37.79,
+"end": 38.021,
+"line": 12
+},
+{
+"word": "puentes",
+"start": 38.021,
+"end": 38.475,
+"line": 12
+},
+{
+"word": "Un",
+"start": 38.635,
+"end": 38.745,
+"line": 13
+},
+{
+"word": "pueblo",
+"start": 38.745,
+"end": 39.075,
+"line": 13
+},
+{
+"word": "con",
+"start": 39.075,
+"end": 39.197,
+"line": 13
+},
+{
+"word": "un",
+"start": 39.197,
+"end": 39.307,
+"line": 13
+},
+{
+"word": "solo",
+"start": 39.307,
+"end": 39.527,
+"line": 13
+},
+{
+"word": "camino",
+"start": 39.527,
+"end": 39.856,
+"line": 13
+},
+{
+"word": "se",
+"start": 39.856,
+"end": 39.966,
+"line": 13
+},
+{
+"word": "queda",
+"start": 39.966,
+"end": 40.283,
+"line": 13
+},
+{
+"word": "atascado",
+"start": 40.283,
+"end": 40.811,
+"line": 13
+},
+{
+"word": "Uno",
+"start": 40.971,
+"end": 41.221,
+"line": 14
+},
+{
+"word": "con",
+"start": 41.221,
+"end": 41.369,
+"line": 14
+},
+{
+"word": "cien",
+"start": 41.369,
+"end": 41.635,
+"line": 14
+},
+{
+"word": "caminos",
+"start": 41.635,
+"end": 42.156,
+"line": 14
+},
+{
+"word": "simplemente",
+"start": 42.156,
+"end": 42.733,
+"line": 14
+},
+{
+"word": "da",
+"start": 42.733,
+"end": 42.866,
+"line": 14
+},
+{
+"word": "un",
+"start": 42.866,
+"end": 42.999,
+"line": 14
+},
+{
+"word": "rodeo",
+"start": 42.999,
+"end": 43.49,
+"line": 14
+},
+{
+"word": "Eso",
+"start": 43.65,
+"end": 43.879,
+"line": 15
+},
+{
+"word": "se",
+"start": 43.879,
+"end": 44.001,
+"line": 15
+},
+{
+"word": "llama",
+"start": 44.001,
+"end": 44.258,
+"line": 15
+},
+{
+"word": "reserva",
+"start": 44.258,
+"end": 44.638,
+"line": 15
+},
+{
+"word": "cognitiva",
+"start": 44.638,
+"end": 45.237,
+"line": 15
+},
+{
+"word": "Y",
+"start": 45.747,
+"end": 45.869,
+"line": 16
+},
+{
+"word": "se",
+"start": 45.869,
+"end": 46.007,
+"line": 16
+},
+{
+"word": "construye",
+"start": 46.007,
+"end": 46.47,
+"line": 16
+},
+{
+"word": "desde",
+"start": 46.47,
+"end": 46.762,
+"line": 16
+},
+{
+"word": "joven",
+"start": 46.762,
+"end": 47.071,
+"line": 16
+},
+{
+"word": "sus",
+"start": 47.071,
+"end": 47.225,
+"line": 16
+},
+{
+"word": "textos",
+"start": 47.225,
+"end": 47.533,
+"line": 16
+},
+{
+"word": "de",
+"start": 47.533,
+"end": 47.671,
+"line": 16
+},
+{
+"word": "los",
+"start": 47.671,
+"end": 47.825,
+"line": 16
+},
+{
+"word": "veintidós",
+"start": 47.825,
+"end": 48.394,
+"line": 16
+},
+{
+"word": "años",
+"start": 48.394,
+"end": 48.671,
+"line": 16
+},
+{
+"word": "ya",
+"start": 48.671,
+"end": 48.809,
+"line": 16
+},
+{
+"word": "predecían",
+"start": 48.809,
+"end": 49.378,
+"line": 16
+},
+{
+"word": "quién",
+"start": 49.378,
+"end": 49.776,
+"line": 16
+},
+{
+"word": "tendría",
+"start": 49.776,
+"end": 50.207,
+"line": 16
+},
+{
+"word": "Alzheimer",
+"start": 50.207,
+"end": 50.887,
+"line": 16
+},
+{
+"word": "Hoy",
+"start": 51.447,
+"end": 51.575,
+"line": 17
+},
+{
+"word": "sabemos",
+"start": 51.575,
+"end": 51.93,
+"line": 17
+},
+{
+"word": "que",
+"start": 51.93,
+"end": 52.145,
+"line": 17
+},
+{
+"word": "hay",
+"start": 52.145,
+"end": 52.272,
+"line": 17
+},
+{
+"word": "catorce",
+"start": 52.272,
+"end": 52.627,
+"line": 17
+},
+{
+"word": "factores",
+"start": 52.627,
+"end": 52.995,
+"line": 17
+},
+{
+"word": "de",
+"start": 52.995,
+"end": 53.109,
+"line": 17
+},
+{
+"word": "riesgo",
+"start": 53.109,
+"end": 53.451,
+"line": 17
+},
+{
+"word": "que",
+"start": 53.451,
+"end": 53.666,
+"line": 17
+},
+{
+"word": "puedes",
+"start": 53.666,
+"end": 54.008,
+"line": 17
+},
+{
+"word": "cambiar",
+"start": 54.008,
+"end": 54.456,
+"line": 17
+},
+{
+"word": "Oído",
+"start": 54.616,
+"end": 55.157,
+"line": 18
+},
+{
+"word": "colesterol",
+"start": 55.157,
+"end": 55.919,
+"line": 18
+},
+{
+"word": "presión",
+"start": 55.919,
+"end": 56.513,
+"line": 18
+},
+{
+"word": "tabaco",
+"start": 56.513,
+"end": 57.089,
+"line": 18
+},
+{
+"word": "sedentarismo",
+"start": 57.089,
+"end": 58.002,
+"line": 18
+},
+{
+"word": "soledad",
+"start": 58.002,
+"end": 58.596,
+"line": 18
+},
+{
+"word": "Corrígelos",
+"start": 58.756,
+"end": 59.444,
+"line": 19
+},
+{
+"word": "y",
+"start": 59.444,
+"end": 59.565,
+"line": 19
+},
+{
+"word": "casi",
+"start": 59.565,
+"end": 59.839,
+"line": 19
+},
+{
+"word": "la",
+"start": 59.839,
+"end": 59.975,
+"line": 19
+},
+{
+"word": "mitad",
+"start": 59.975,
+"end": 60.264,
+"line": 19
+},
+{
+"word": "de",
+"start": 60.264,
+"end": 60.401,
+"line": 19
+},
+{
+"word": "las",
+"start": 60.401,
+"end": 60.553,
+"line": 19
+},
+{
+"word": "demencias",
+"start": 60.553,
+"end": 61.116,
+"line": 19
+},
+{
+"word": "podrían",
+"start": 61.116,
+"end": 61.541,
+"line": 19
+},
+{
+"word": "prevenirse",
+"start": 61.541,
+"end": 62.12,
+"line": 19
+},
+{
+"word": "o",
+"start": 62.12,
+"end": 62.24,
+"line": 19
+},
+{
+"word": "retrasarse",
+"start": 62.24,
+"end": 62.929,
+"line": 19
+},
+{
+"word": "El",
+"start": 63.539,
+"end": 63.659,
+"line": 20
+},
+{
+"word": "Alzheimer",
+"start": 63.659,
+"end": 64.152,
+"line": 20
+},
+{
+"word": "siempre",
+"start": 64.152,
+"end": 64.526,
+"line": 20
+},
+{
+"word": "va",
+"start": 64.526,
+"end": 64.646,
+"line": 20
+},
+{
+"word": "a",
+"start": 64.646,
+"end": 64.752,
+"line": 20
+},
+{
+"word": "tirar",
+"start": 64.752,
+"end": 65.006,
+"line": 20
+},
+{
+"word": "algunos",
+"start": 65.006,
+"end": 65.379,
+"line": 20
+},
+{
+"word": "puentes",
+"start": 65.379,
+"end": 65.85,
+"line": 20
+},
+{
+"word": "Tu",
+"start": 66.01,
+"end": 66.139,
+"line": 21
+},
+{
+"word": "trabajo",
+"start": 66.139,
+"end": 66.542,
+"line": 21
+},
+{
+"word": "es",
+"start": 66.542,
+"end": 66.671,
+"line": 21
+},
+{
+"word": "seguir",
+"start": 66.671,
+"end": 67.059,
+"line": 21
+},
+{
+"word": "construyendo",
+"start": 67.059,
+"end": 67.636,
+"line": 21
+},
+{
+"word": "caminos",
+"start": 67.636,
+"end": 68.143,
+"line": 21
+}
+]

@@ -619,13 +619,35 @@ input.campo-fecha:focus-visible { outline: 2px solid var(--brand); outline-offse
   transform-origin: top left;
 }
 .flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
-.flatpickr-calendar.open, .flatpickr-calendar.animate.open {
-  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+.flatpickr-calendar.arrowTop { transform-origin: top left; }
+.flatpickr-calendar.arrowBottom { transform-origin: bottom left; }
+.flatpickr-calendar.open.fp-puntero {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1) both;
+}
+.flatpickr-calendar.fp-cerrando {
+  display: block;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 99999;
+  animation: fp-cerrar 150ms cubic-bezier(.23,1,.32,1) both;
 }
 @keyframes fp-abrir {
-  from { opacity: 0; transform: scale(.96) translateY(-4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
 }
+@keyframes fp-cerrar {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96); }
+}
+.flatpickr-calendar select:focus-visible, .fp-pie button:focus-visible {
+  outline: 2px solid var(--brand); outline-offset: 2px;
+}
+#child-card input[aria-invalid="true"] { border-color: #ad3024; }
+.fecha-aviso { color: #ad3024; font-size: .85rem; }
+.fecha-aviso:empty { margin: 0; }
+.wrap[data-sin-baremo] :is(.total, .swbox, .profile-box, .chartbox, #refDetails, #fixNote, #copyBtn),
+.wrap[data-sin-baremo] .scalar-box :is(.strip, .pe),
+.wrap[data-sin-baremo] #sMeanLabel { display: none; }
 .flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
 .flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
 .flatpickr-current-month {
@@ -699,11 +721,13 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   .fp-pie button:hover { background: rgba(0,0,0,.05); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+  .flatpickr-calendar.open.fp-puntero { animation-name: fp-aparecer; }
+  .flatpickr-calendar.fp-cerrando { animation-name: fp-desaparecer; }
   .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
     transform: none;
   }
 }
+@keyframes fp-desaparecer { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fp-aparecer {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -745,8 +769,11 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   place-items: center; text-align: center; background: var(--accent-soft); color: var(--fg);
   border: 2px dashed var(--accent); border-radius: 14px; font-size: 20px; font-weight: 700; }
 #zonaSoltar.visible { display: grid; }
+#ageSel { max-width: 100%; }
 #ageSel.baremo-destacado { background-color: var(--accent-soft); }
 #age-status:empty { display: none; }
+#age-aviso-ficha { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--crit-soft); color: var(--crit); font-size: .85rem; }
+#age-aviso-ficha:empty { display: none; }
 #workspace-header .workspace-actions button, button.action-button {
   background: var(--button-fill); border-color: var(--button-fill); color: #fff;
   transition: transform 140ms cubic-bezier(.23,1,.32,1), filter 150ms ease;
@@ -817,11 +844,12 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     </div>
     <div class="proto-fields">
       <label>Nombre<input id="child-name" type="text" autocomplete="off"></label>
-      <label>Fecha de nacimiento<input id="child-birth" type="date" lang="es"></label>
-      <label>Fecha de evaluación<input id="child-eval" type="date" lang="es"></label>
+      <label for="child-birth"><span id="child-birth-etiqueta">Fecha de nacimiento</span><input id="child-birth" type="date" lang="es" aria-labelledby="child-birth-etiqueta" aria-describedby="child-birth-aviso"><span id="child-birth-aviso" class="fecha-aviso" role="status"></span></label>
+      <label for="child-eval"><span id="child-eval-etiqueta">Fecha de evaluación</span><input id="child-eval" type="date" lang="es" aria-labelledby="child-eval-etiqueta" aria-describedby="child-eval-aviso"><span id="child-eval-aviso" class="fecha-aviso" role="status"></span></label>
       <label>Examinador<input id="child-examiner" type="text" autocomplete="off"></label>
       <p id="child-age" class="proto-chip proto-num" role="status"></p>
     </div>
+    <p id="age-aviso-ficha" class="proto-muted" role="status" aria-live="polite"></p>
   </section>
   <section id="protocol" class="proto-card" aria-labelledby="protocol-title">
     <h2 id="protocol-title">Protocolo de calificación</h2>
@@ -886,7 +914,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
   <div class="toolbar">
     <div class="stats" aria-live="polite">
       <span>Pruebas capturadas <b id="sCount">0</b> de 15</span>
-      <span>Promedio de PE <b id="sMean">-</b></span>
+      <span id="sMeanLabel">Promedio de PE <b id="sMean">-</b></span>
     </div>
     <div class="actions">
       <button type="button" id="copyBtn" class="primary">Copiar resultados</button>
@@ -1947,6 +1975,11 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     document.getElementById("swCritHead").textContent = sigIdx === 0 ? "0.15" : "0.05";
     var html = "";
     swLast = [];
+    if (normativasBloqueadas) {
+      swPlot = null;
+      renderPlot("swPlot", null);
+      return;
+    }
     SW_ROWS.forEach(function (r) {
       var code = r[0], pe = state[code] ? state[code].pe : null;
       var panel = swPanel(code, vp), grp = SW_GROUPS[panel];
@@ -2257,7 +2290,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
   }
 
   function fechaLocal(fecha = new Date()) {
-    return fecha.getFullYear() + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    return String(fecha.getFullYear()).padStart(4, "0") + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
       String(fecha.getDate()).padStart(2, "0");
   }
 
@@ -2276,11 +2309,12 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     document.getElementById("swDlMsg").textContent = "Descarga iniciada: " + name;
   }
   document.getElementById("swPng").addEventListener("click", function () {
-    var msg = document.getElementById("swDlMsg");
+    if (normativasBloqueadas) return;
     var c = plotCanvas(swPlot, SW_TITLE);
     c.toBlob(function (blob) {
       if (!blob) { msg.textContent = "No se pudo generar la imagen"; return; }
-      offerSW(blob, "fortalezas-y-debilidades.png");
+      offerSW(blob, nombreArchivo(document.getElementById("child-name").value, "WISC-IV", "Fortalezas_y_debilidades",
+        document.getElementById("child-eval").value || fechaLocal(), "png"));
     }, "image/png");
   });
 
@@ -2298,6 +2332,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
   });
   function convert(id, s) { return CONV[id] && CONV[id][s]; }
 
+  var normativasBloqueadas = false;
   var state = {};
 
   function missingSubtests(count, total) {
@@ -2326,6 +2361,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
         x.msg.textContent = "Escribe un entero de 0 o más";
         return;
       }
+      if (normativasBloqueadas) { n++; return; }
       var warn = AGES[ageKey].warn && AGES[ageKey].warn[c];
       if (warn && warn.pn.indexOf(raw) >= 0) {
         x.msg.className = "msg err";
@@ -2352,7 +2388,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     });
 
     document.getElementById("sCount").textContent = n;
-    document.getElementById("sMean").textContent = n ? (sum / n).toFixed(1) : "-";
+    document.getElementById("sMean").textContent = n && !normativasBloqueadas ? (sum / n).toFixed(1) : "-";
 
     var ciIdx = ciLevel === 90 ? 2 : 3;
     sums = {};
@@ -2397,6 +2433,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
 
   var copyBtn = document.getElementById("copyBtn");
   copyBtn.addEventListener("click", function () {
+    if (normativasBloqueadas) return;
     var lines = CODES.filter(function (c) { return state[c]; }).map(function (c) {
       return c + ": PN " + state[c].raw + " = PE " + state[c].pe;
     });
@@ -2579,6 +2616,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
 
   var chartEl = document.getElementById("chart");
   function renderChart() {
+    if (normativasBloqueadas) return;
     var ctx = chartEl.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawChart(ctx, 1800, 1400);
@@ -2599,6 +2637,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     say("Descarga iniciada: " + name);
   }
   function exportChart(type, ext) {
+    if (normativasBloqueadas) return;
     var S = 2, c = document.createElement("canvas");
     c.width = 1800 * S; c.height = 1400 * S;
     var ctx = c.getContext("2d");
@@ -2724,7 +2763,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     }
     function validDraft(value, legacy) {
       if (!record(value) || !record(value.child) || !record(value.manual) || !record(value.items) ||
-          (value.autoAge !== undefined && typeof value.autoAge !== "boolean") ||
+          (value.ageMode !== undefined && !["auto", "manual"].includes(value.ageMode)) ||
           (!(legacy && value.age === undefined) && (typeof value.age !== "string" || !owns(AGES, value.age)))) return false;
       if (!Object.keys(value.child).every(function (id) {
         return fields.indexOf(id) >= 0 && typeof value.child[id] === "string" &&
@@ -2765,7 +2804,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
     }
     function blankDraft() {
-      return {id:newId(), age:ageSel.options[0].value, items:{}, manual:{}, child:{}};
+      return {id:newId(), age:ageSel.options[0].value, ageMode:"auto", items:{}, manual:{}, child:{}};
     }
     function readOptions() {
       return {ci:ciLevel, vp:document.getElementById("swVp").checked, sig:document.getElementById("swSig").value,
@@ -2846,8 +2885,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       codes.forEach(function (code) { cells[code].input.value = owns(draft.manual, code) ? draft.manual[code] : ""; });
       storeOptions(draft.options);
       ageSel.value = draft.age || ageSel.options[0].value;
-      childAge(false);
-      ageSel.dispatchEvent(new Event("change", {bubbles:true}));
+      childAge("load");
       loading = false;
     }
     function displayDate(value) {
@@ -2894,54 +2932,187 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
         });
       });
     }
-    function iniciarFechas(){
-      const meses = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-      for(const id of ['child-birth','child-eval']){
-        const campo=document.getElementById(id),nacimiento=id==='child-birth';
-        if(!window.flatpickr?.l10ns?.es){
-          campo.type='date';
-          if(nacimiento){
-            const hoy=new Date();
-            campo.max=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
-          }
+    const mesesFecha = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+
+    function leerFecha(texto) {
+      const limpio = texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) return validDate(limpio) ? limpio : null;
+      const corta = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpio);
+      const larga = /^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/.exec(limpio);
+      if (!corta && !larga) return null;
+      const [, dia, mes, anio] = corta || larga;
+      const numeroMes = corta ? mes : String(mesesFecha.indexOf(mes) + 1);
+      const iso = anio + "-" + numeroMes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+      return validDate(iso) ? iso : null;
+    }
+
+    function avisarFecha(campo, aviso = "") {
+      const visible = campo._flatpickr?.altInput || campo;
+      if (aviso) visible.setAttribute("aria-invalid", "true");
+      else visible.removeAttribute("aria-invalid");
+      document.getElementById(campo.id + "-aviso").textContent = aviso;
+    }
+
+    function prepararCalendario(campo, fp, usaPuntero) {
+      const visible = fp.altInput;
+      const calendario = fp.calendarContainer;
+      visible.id = campo.id + "-visible";
+      campo.closest("label").htmlFor = visible.id;
+      visible.setAttribute("aria-labelledby", campo.id + "-etiqueta");
+      visible.setAttribute("aria-describedby", campo.id + "-aviso");
+      visible.autocomplete = "off";
+      calendario.classList.add("noprint");
+
+      const anioNativo = fp.yearElements[0].parentNode;
+      const anio = document.createElement("select");
+      anio.className = "flatpickr-monthDropdown-months selector-anio";
+      anio.setAttribute("aria-label", "Año");
+      for (let y = new Date().getFullYear() + 1; y >= 1920; y--) anio.add(new Option(y, y));
+      anioNativo.hidden = true;
+      anioNativo.after(anio);
+      anio.addEventListener("change", () => fp.changeYear(Number(anio.value)));
+
+      function sincronizar() {
+        if (!Array.from(anio.options).some(opcion => Number(opcion.value) === fp.currentYear)) {
+          anio.add(new Option(fp.currentYear, fp.currentYear));
+        }
+        anio.value = String(fp.currentYear);
+        calendario.querySelector("select:not(.selector-anio)")?.setAttribute("aria-label", "Mes");
+      }
+      for (const evento of ["onOpen", "onChange", "onMonthChange", "onYearChange"]) {
+        fp.config[evento].push(sincronizar);
+      }
+      sincronizar();
+
+      let cierre;
+      let porTeclado = false;
+      const cerrar = fp.close.bind(fp);
+      fp.close = () => {
+        const animar = fp.isOpen && !porTeclado && usaPuntero();
+        if (animar) {
+          calendario.classList.remove("fp-puntero");
+          calendario.classList.add("fp-cerrando");
+          calendario.inert = true;
+          cierre = setTimeout(() => calendario.classList.remove("fp-cerrando"), 150);
+        }
+        cerrar();
+      };
+      fp.config.onOpen.push(() => {
+        clearTimeout(cierre);
+        calendario.inert = false;
+        calendario.classList.remove("fp-cerrando");
+        porTeclado = !usaPuntero();
+        calendario.classList.toggle("fp-puntero", !porTeclado);
+      });
+      for (const evento of ["onMonthChange", "onYearChange"]) {
+        fp.config[evento].push(() => calendario.classList.remove("fp-puntero"));
+      }
+
+      const setDate = fp.setDate.bind(fp);
+      function confirmarFecha() {
+        const texto = visible.value;
+        const mostrada = fp.selectedDates.length ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : "";
+        if (texto === mostrada) {
+          avisarFecha(campo);
+          return;
+        }
+        if (!texto.trim()) {
+          fp.clear(true);
+          return;
+        }
+        const iso = leerFecha(texto);
+        if (!iso || (campo.id === "child-birth" && iso > fechaLocal())) {
+          avisarFecha(campo, iso ? "La fecha de nacimiento no puede ser futura." :
+            "Escribe una fecha válida, por ejemplo 14/03/2019.");
+          return;
+        }
+        setDate(iso, true, "Y-m-d");
+      }
+
+      // Flatpickr también intenta confirmar el texto al pulsar fuera del calendario.
+      fp.setDate = (valor, cambio, formato) => {
+        if (formato === fp.config.altFormat && valor === visible.value) confirmarFecha();
+        else setDate(valor, cambio, formato);
+      };
+      visible.addEventListener("blur", evento => {
+        evento.stopImmediatePropagation();
+        if (!calendario.contains(evento.relatedTarget)) confirmarFecha();
+      }, true);
+      function teclado(evento) {
+        porTeclado = true;
+        calendario.classList.remove("fp-puntero");
+        if (evento.key === "Escape" && fp.isOpen) {
+          evento.preventDefault();
+          evento.stopImmediatePropagation();
+          visible.focus();
+          fp.close();
+        } else if (evento.key === "Enter" && evento.target === visible && !evento.isComposing) {
+          evento.preventDefault();
+          evento.stopImmediatePropagation();
+          confirmarFecha();
+          if (fp.isOpen) fp.close();
+        } else if (evento.key === "ArrowDown" && evento.target === visible) {
+          evento.preventDefault();
+          evento.stopImmediatePropagation();
+          if (!fp.isOpen) fp.open();
+          const dia = calendario.querySelector(".flatpickr-day.selected, .flatpickr-day.today:not(.flatpickr-disabled)") ||
+            calendario.querySelector(".flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay)");
+          dia?.focus();
+        } else if (evento.target.matches("select, .fp-pie button")) {
+          evento.stopImmediatePropagation();
+        }
+      }
+      visible.addEventListener("keydown", teclado, true);
+      calendario.addEventListener("keydown", teclado, true);
+      for (const elemento of [visible, calendario]) {
+        elemento.addEventListener("pointerdown", () => { porTeclado = false; });
+      }
+
+      const pie = document.createElement("div");
+      pie.className = "fp-pie";
+      pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+      pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); visible.focus(); fp.close(); };
+      pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); visible.focus(); fp.close(); };
+      calendario.appendChild(pie);
+    }
+
+    function iniciarFechas() {
+      let puntero = false;
+      document.addEventListener("pointerdown", () => { puntero = true; }, true);
+      document.addEventListener("keydown", () => { puntero = false; }, true);
+      for (const id of ["child-birth", "child-eval"]) {
+        const campo = document.getElementById(id);
+        const nacimiento = id === "child-birth";
+        if (!window.flatpickr?.l10ns?.es) {
+          if (nacimiento) campo.max = fechaLocal();
           continue;
         }
-        flatpickr(campo,{
-          locale:{...flatpickr.l10ns.es,firstDayOfWeek:1},
-          monthSelectorType:'dropdown',disableMobile:true,allowInput:true,
-          dateFormat:'Y-m-d',altInput:true,altInputClass:'campo-fecha',altFormat:'fecha-larga',formatDate:(d,f)=>f==='fecha-larga'?`${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`:flatpickr.formatDate(d,f),
-          parseDate:(valor, formato)=>{
-            const larga = /^(\d{1,2}) de ([a-z]+) de (\d{4})$/i.exec(valor.trim());
-            if (larga && meses.includes(larga[2].toLowerCase())) {
-              valor = larga[3] + '-' + String(meses.indexOf(larga[2].toLowerCase()) + 1).padStart(2, '0') +
-                '-' + larga[1].padStart(2, '0');
-            }
-            if (formato === 'fecha-larga' || /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
-              return validDate(valor) && valor ? new Date(valor + 'T00:00:00') : undefined;
-            }
-            return flatpickr.parseDate(valor, formato);
+        flatpickr(campo, {
+          locale:{...flatpickr.l10ns.es, firstDayOfWeek:1, monthAriaLabel:"Mes"},
+          monthSelectorType:"dropdown", disableMobile:true, allowInput:true, animate:false,
+          dateFormat:"Y-m-d", altInput:true, altInputClass:"campo-fecha", altFormat:"fecha-larga",
+          formatDate:(fecha, formato) => formato === "fecha-larga"
+            ? fecha.getDate() + " de " + mesesFecha[fecha.getMonth()] + " de " + String(fecha.getFullYear()).padStart(4, "0")
+            : formato === "Y-m-d" ? fechaLocal(fecha) : flatpickr.formatDate(fecha, formato),
+          parseDate:(valor, formato) => {
+            if (formato !== "Y-m-d" && formato !== "fecha-larga") return flatpickr.parseDate(valor, formato);
+            const iso = leerFecha(valor);
+            return iso ? new Date(iso + "T00:00:00") : undefined;
           },
-          maxDate:nacimiento?'today':undefined,
-          onReady:(_sel,_str,fp)=>{ /* selector de año: saltar directo al año */ (function(fp){var w=fp.yearElements&&fp.yearElements[0]&&fp.yearElements[0].parentNode;if(!w||w.parentNode.querySelector('.selector-anio'))return;var s=document.createElement('select');s.className='flatpickr-monthDropdown-months selector-anio';s.setAttribute('aria-label','Año');var tope=new Date().getFullYear()+1;for(var y=tope;y>=1920;y--){var o=document.createElement('option');o.value=o.textContent=String(y);s.appendChild(o);}var sync=function(){var a=String(fp.currentYear);if(!s.querySelector('option[value="'+a+'"]')){var o=document.createElement('option');o.value=o.textContent=a;s.appendChild(o);}s.value=a;};s.addEventListener('change',function(){fp.changeYear(Number(s.value));});w.style.display='none';w.parentNode.insertBefore(s,w.nextSibling);['onYearChange','onMonthChange','onOpen','onChange'].forEach(function(k){fp.config[k].push(sync);});sync();})(fp);
-            fp.altInput.setAttribute('aria-label', campo.closest('label').firstChild.textContent.trim());
-            const pie=document.createElement('div');
-            pie.className='fp-pie';
-            pie.innerHTML='<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
-            pie.querySelector('.fp-hoy').onclick=()=>{fp.setDate(new Date(),true);fp.close();};
-            pie.querySelector('.fp-borrar').onclick=()=>{fp.clear();fp.close();};
-            fp.calendarContainer.classList.add('noprint');
-            fp.calendarContainer.appendChild(pie);
-          }
+          maxDate:nacimiento ? "today" : undefined,
+          onReady:(_sel, _str, fp) => prepararCalendario(campo, fp, () => puntero),
+          onChange:() => avisarFecha(campo)
         });
       }
     }
 
-    function guardarValor(campo,valor){
-      if(!campo) return;
-      if(campo._flatpickr){
-        if(valor) campo._flatpickr.setDate(valor,false);
+    function guardarValor(campo, valor) {
+      if (!campo) return;
+      if (campo._flatpickr) {
+        if (valor) campo._flatpickr.setDate(valor, false);
         else campo._flatpickr.clear(false);
-      }else campo.value=valor;
+        avisarFecha(campo);
+      } else campo.value = valor;
     }
 
     function configurarCopias({app, base, firma, validar, exportar}) {
@@ -3238,8 +3409,8 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), nombre);
     }
     function crearAvance(origen = draft) {
-      const {age, child, items, manual, options, autoAge} = origen;
-      const datos = {age, child, items, manual, options:origen === draft ? readOptions() : options, autoAge};
+      const {age, child, items, manual, options, ageMode} = origen;
+      const datos = {age, child, items, manual, options:origen === draft ? readOptions() : options, ageMode};
       return {app:APP_AVANCE, tipo:"avance", version:1, guardado:new Date().toISOString(),
         datos:JSON.parse(JSON.stringify(datos))};
     }
@@ -3262,8 +3433,8 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       return !storageDirty;
     }
     function restaurarDatos(datos) {
-      const {age, child, items, manual, options, autoAge} = datos;
-      loadEvaluation({id:newId(), age, child, items, manual, options, autoAge:autoAge === true});
+      const {age, child, items, manual, options, ageMode} = datos;
+      loadEvaluation({id:newId(), age, child, items, manual, options, ageMode});
       document.getElementById("avisoRecuperado").hidden = true;
       guardarInmediatamente();
     }
@@ -3356,14 +3527,12 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
         draft.child[id] = campo.value;
         eventos.push(campo);
       }
-      if (eventos.some(campo => campo.id === "child-birth" || campo.id === "child-eval")) {
-        if (deshacer && baremoAnterior) {
-          draft.autoAge = baremoAnterior.autoAge;
-          ageSel.value = baremoAnterior.age;
-          selectingAge = true;
-          try { ageSel.dispatchEvent(new Event("change", {bubbles:true})); }
-          finally { selectingAge = false; }
-        } else childAge(true);
+      if (deshacer && baremoAnterior) {
+        draft.ageMode = baremoAnterior.ageMode;
+        ageSel.value = baremoAnterior.age;
+        childAge("restore");
+      } else {
+        childAge(eventos.some(campo => campo.id === "child-birth" || campo.id === "child-eval") ? "dates" : "restore");
       }
       for (const campo of eventos) {
         campo.dispatchEvent(new Event("input", {bubbles:true}));
@@ -3393,9 +3562,9 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       if (cambios.some(({anterior, valor}) => anterior.trim() && anterior !== valor) &&
           !await respaldarAntes("Antes de importar ficha")) return false;
       const idEvaluacion = draft.id;
-      const baremoAnterior = {age:ageSel.value, autoAge:draft.autoAge};
+      const baremoAnterior = {age:ageSel.value, ageMode:draft.ageMode};
       actualizarFicha(cambios, false);
-      const baremoAplicado = {age:ageSel.value, autoAge:draft.autoAge};
+      const baremoAplicado = {age:ageSel.value, ageMode:draft.ageMode};
       atenderFicha(ficha);
       avisar(`Datos de ${nombreNuevo || "la ficha"} cargados desde el reporte.`);
       if (automatica) {
@@ -3404,8 +3573,8 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
           if (draft.id !== idEvaluacion) return;
           const fechasEditadas = cambios.some(({id, valor}) =>
             (id === "child-birth" || id === "child-eval") && document.getElementById(id).value !== valor);
-          const conservar = fechasEditadas || ageSel.value !== baremoAplicado.age || draft.autoAge !== baremoAplicado.autoAge;
-          actualizarFicha(cambios, true, conservar ? {age:ageSel.value, autoAge:draft.autoAge} : baremoAnterior);
+          const conservar = fechasEditadas || ageSel.value !== baremoAplicado.age || draft.ageMode !== baremoAplicado.ageMode;
+          actualizarFicha(cambios, true, conservar ? {age:ageSel.value, ageMode:draft.ageMode} : baremoAnterior);
           avisar("Importación de la ficha deshecha.");
         };
       }
@@ -3530,9 +3699,16 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
         ["Fecha de nacimiento", displayDate(draft.child["child-birth"])],
         ["Fecha de evaluación", displayDate(draft.child["child-eval"])],
         ["Edad cronológica", chronologicalAge || "—"],
-        ["Grupo normativo", ageSel.value.replace("-", "–")],
         ["Examinador", shown(draft.child["child-examiner"])]
-      ], [35,65]);
+      ], [35,65], undefined, "Baremo: " + ageSel.value.replace("-", "–") +
+        (draft.ageMode === "auto" ? " (automático)" : " (manual)"));
+      if (normativasBloqueadas) {
+        const rows = codes.filter(code => cells[code].input.value !== "").map(code =>
+          [specs[code].name, cells[code].input.value]);
+        table("Puntuaciones brutas", ["Subprueba", "PN"], rows, [75,25], [1],
+          document.getElementById("age-status").textContent);
+        return blocks;
+      }
       var cit = document.querySelector(".wrap .results-content .tmain");
       blocks.push({title:"Índices compuestos", type:"cards", cards:[{
         code:"CIT", name:"Escala total", value:shown(cit.querySelector(".big").textContent),
@@ -3954,6 +4130,7 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       return new Blob(zipStore(files), {type:mime + "wordprocessingml.document"});
     }
     function connectReportActions() {
+      window.addEventListener("beforeprint", () => renderPrint(buildReport()));
       document.getElementById("export-word").addEventListener("click", function () {
         try {
           download(makeDocx(buildReport()), filename("Informe", "docx"));
@@ -4589,10 +4766,11 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
 
     var chronologicalAge = "";
     function edadCronologica(nacimiento, evaluacion) {
-      const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+      const utc = (a, m, d) => new Date(0).setUTCFullYear(a, m, d);
+      const diaUTC = (a, m, d) => utc(a, m, Math.min(d, new Date(utc(a, m + 1, 0)).getUTCDate()));
       const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
-      const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
-      if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+      const fin = utc(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+      if (fin < utc(a0, m0, d0)) return null; // evaluación anterior al nacimiento
       let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
       if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
       const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
@@ -4602,56 +4780,60 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
     let selectingAge = false;
     let ageHighlight;
     const ageLabels = Array.from(ageSel.options, option => option.textContent);
-    function childAge(selectGroup) {
-      chronologicalAge = "";
+    function childAge(reason) {
       const born = draft.child["child-birth"];
       const tested = draft.child["child-eval"];
       const output = document.getElementById("child-age");
       const status = document.getElementById("age-status");
       const age = born && tested ? edadCronologica(new Date(born + "T00:00:00"), new Date(tested + "T00:00:00")) : null;
-      const outside = age && (age.anios < 6 || age.anios > 16);
-      output.toggleAttribute("data-invalid", Boolean(born && tested && (!age || outside)));
+      const outside = age && (age.anios < 6 || age.anios > 16 ||
+        (age.anios === 16 && age.meses === 11 && age.dias > 30));
+      normativasBloqueadas = Boolean(outside || (born && tested && !age));
+      output.toggleAttribute("data-invalid", normativasBloqueadas);
+      ageSel.closest(".wrap").toggleAttribute("data-sin-baremo", normativasBloqueadas);
+
+      chronologicalAge = age ? [
+        age.anios + (age.anios === 1 ? " año" : " años"),
+        age.meses + (age.meses === 1 ? " mes" : " meses"),
+        age.dias + (age.dias === 1 ? " día" : " días")
+      ].join(" ") : "";
+      output.textContent = chronologicalAge || (born && tested
+        ? "La fecha de evaluación es anterior al nacimiento" : "Edad pendiente de fechas");
+
+      // Cada tramo incluye todos los días de sus cuatro meses.
+      const lower = age && Math.floor(age.meses / 4) * 4;
+      const expected = age && !outside ? age.anios + ":" + lower + "-" + age.anios + ":" + (lower + 3) : null;
+      if (reason === "dates") draft.ageMode = "auto";
+      if (reason === "load" && !draft.ageMode) draft.ageMode = expected === ageSel.value ? "auto" : "manual";
+      const previous = ageSel.value;
+      if (expected && draft.ageMode === "auto") ageSel.value = expected;
+      draft.age = ageSel.value;
+
+      status.textContent = outside
+        ? chronologicalAge + " · Fuera del rango válido de 6 años 0 meses 0 días a 16 años 11 meses 30 días."
+        : expected && expected !== ageSel.value
+          ? "El baremo manual no corresponde a la edad. Corresponde " + expected.replace("-", "–") + "."
+          : (!age && born && tested ? output.textContent : "");
+      // El mismo aviso junto a la ficha, donde se capturan las fechas.
+      document.getElementById("age-aviso-ficha").textContent = outside || (expected && expected !== ageSel.value) ? status.textContent : "";
       Array.from(ageSel.options).forEach((option, index) => { option.textContent = ageLabels[index]; });
-      status.textContent = "";
-      if (!age) {
-        if (selectGroup) draft.autoAge = false;
-        output.textContent = born && tested ? "La fecha de evaluación es anterior al nacimiento" : "Edad pendiente de fechas";
-        return;
+      ageSel.options[ageSel.selectedIndex].textContent = (draft.ageMode === "auto" ? "Automático" : "Manual") +
+        (chronologicalAge ? " · " + chronologicalAge : "") + " · " + ageSel.value.replace("-", "–");
+      if (previous !== ageSel.value) {
+        ageSel.classList.add("baremo-destacado");
+        clearTimeout(ageHighlight);
+        ageHighlight = setTimeout(() => ageSel.classList.remove("baremo-destacado"), 700);
       }
-      const {anios, meses, dias} = age;
-      chronologicalAge = anios + (anios === 1 ? " año " : " años ") + meses +
-        (meses === 1 ? " mes " : " meses ") + dias + (dias === 1 ? " día" : " días");
-      output.textContent = chronologicalAge;
-      if (outside) {
-        if (selectGroup) draft.autoAge = false;
-        status.textContent = "Edad fuera del rango de 6:0 a 16:11.";
-        output.textContent += " · " + status.textContent;
-        return;
-      }
-      const lower = Math.floor(meses / 4) * 4;
-      const expected = anios + ":" + lower + "-" + anios + ":" + (lower + 3);
-      if (selectGroup) {
-        const changed = ageSel.value !== expected;
-        draft.autoAge = true;
-        ageSel.value = expected;
+      if (reason !== "manual") {
         selectingAge = true;
         try { ageSel.dispatchEvent(new Event("change", {bubbles:true})); }
         finally { selectingAge = false; }
-        if (changed) {
-          ageSel.classList.add("baremo-destacado");
-          clearTimeout(ageHighlight);
-          ageHighlight = setTimeout(() => ageSel.classList.remove("baremo-destacado"), 700);
-        }
-      } else if (ageSel.value !== expected) {
-        status.textContent = "El grupo seleccionado no corresponde a la edad. Corresponde " + expected.replace("-", "–") + ".";
-      } else if (draft.autoAge) {
-        const option = ageSel.options[ageSel.selectedIndex];
-        option.textContent = "Automático · " + ageLabels[ageSel.selectedIndex];
       }
     }
 
     var initial = blankDraft();
     initial.age = ageSel.value;
+    if (initial.age !== ageSel.options[0].value) initial.ageMode = "manual";
     codes.forEach(function (code) {
       if (cells[code].input.value !== "") initial.manual[code] = cells[code].input.value;
     });
@@ -4719,15 +4901,17 @@ button.action-delete { background: #fff; color: #ad3024; border: 1px solid #ad30
       function update() {
         if (draft.child[id] === input.value || (!draft.child[id] && !input.value)) return;
         draft.child[id] = input.value;
-        if (id === "child-birth" || id === "child-eval") childAge(true);
+        if (id === "child-birth" || id === "child-eval") childAge("dates");
         save();
       }
       input.addEventListener("input", update);
       input.addEventListener("change", update);
     });
     ageSel.addEventListener("change", function () {
-      if (!loading && !selectingAge) draft.autoAge = false;
-      childAge(false);
+      if (!selectingAge) {
+        draft.ageMode = "manual";
+        childAge("manual");
+      }
       render();
       refresh(false);
       save();

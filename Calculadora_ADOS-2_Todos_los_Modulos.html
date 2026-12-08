@@ -1110,9 +1110,280 @@ margin:0;
   @keyframes ados-ficha-aparecer{from{opacity:0;transform:translateY(-4px)}}
 }
 @media (prefers-reduced-motion:reduce){.ados-ficha-soltar{transition:none}}
+.ados-action-save{--ados-action-bg:#2f7d32}
+.ados-action-backups{--ados-action-bg:#3f51b5}
+.copias-dialogo{
+  background:#fff;color:#172033;border:0;border-radius:14px;padding:20px;
+  width:min(760px,calc(100% - 32px));max-height:80vh;box-sizing:border-box;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);transform-origin:center;
+  --escala-copias:.96;
+}
+.copias-dialogo[open]{display:flex;flex-direction:column;gap:14px;animation:copias-entrar 200ms cubic-bezier(.23,1,.32,1)}
+.copias-dialogo::backdrop{background:rgba(0,0,0,.35)}
+.copias-dialogo[open].cerrando{animation:copias-salir 150ms ease-in both}
+.copias-dialogo.cerrando::backdrop{animation:copias-fondo-salir 150ms ease-in both}
+@keyframes copias-entrar{from{opacity:0;transform:scale(var(--escala-copias))}}
+@keyframes copias-salir{to{opacity:0;transform:scale(var(--escala-copias))}}
+@keyframes copias-fondo-salir{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.copias-dialogo{--escala-copias:1}}
+.copias-lista{overflow:auto;min-height:0}
+.copias-lista table{width:100%;border-collapse:collapse;font-size:13px}
+.copias-lista th,.copias-lista td{padding:8px;text-align:left;border-bottom:1px solid #e2e8f0}
+.copias-lista td:last-child{white-space:nowrap}
+.copias-chip{display:inline-block;border-radius:20px;background:#edf0f5;padding:3px 8px}
+.copias-chip.manual{background:#e0f3e1;color:#215b25;font-weight:700}
+.copias-dialogo footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.copias-dialogo button{font:inherit;font-size:13px;color:#24304b;background:#edf0f5;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+.copias-dialogo button:enabled:active{transform:scale(.97)}
+.copias-dialogo button:disabled{opacity:.6;cursor:default}
+@media (hover:hover) and (pointer:fine){.copias-dialogo button:enabled:hover{filter:brightness(.95)}}
+@media (prefers-reduced-motion:reduce){.copias-dialogo button:enabled:active{transform:none}.copias-dialogo button{transition:filter 150ms ease}}
+@media print{.copias-dialogo{display:none!important}}
 </style>
 </head>
 <body>
+
+<dialog id="dialogoCopias" class="copias-dialogo" aria-labelledby="tituloCopias">
+  <h2 id="tituloCopias">Copias de seguridad</h2>
+  <div id="listaCopias" class="copias-lista"></div>
+  <footer>
+    <button type="button" id="descargarTodasCopias">Descargar todas</button>
+    <button type="button" id="cerrarCopias" autofocus>Cerrar</button>
+  </footer>
+</dialog>
+<script>
+function configurarCopias({app, base, firma, validar, exportar}) {
+  const tipo = base.replace('_copias', ':copias');
+  const dialogo = document.getElementById('dialogoCopias');
+  const titulo = document.getElementById('tituloCopias');
+  const lista = document.getElementById('listaCopias');
+  const cerrar = document.getElementById('cerrarCopias');
+  const descargarTodas = document.getElementById('descargarTodasCopias');
+  const usarAvance = 'Usa «Descargar avance» para conservar el caso.';
+  let conexion;
+  let panel;
+
+  function abrirDB() {
+    if (!conexion) {
+      conexion = new Promise((resolve, reject) => {
+        const solicitud = indexedDB.open(base, 1);
+        solicitud.onupgradeneeded = () => {
+          solicitud.result.createObjectStore('copias', {keyPath: 'id', autoIncrement: true});
+        };
+        solicitud.onsuccess = () => {
+          const db = solicitud.result;
+          db.onversionchange = () => { db.close(); conexion = null; };
+          resolve(db);
+        };
+        solicitud.onerror = () => reject(solicitud.error);
+      }).catch(error => { conexion = null; throw error; });
+    }
+    return conexion;
+  }
+
+  async function operar(modo, procesar) {
+    const db = await abrirDB();
+    return new Promise((resolve, reject) => {
+      const transaccion = db.transaction('copias', modo);
+      const almacen = transaccion.objectStore('copias');
+      const solicitud = almacen.getAll();
+      let resultado, error;
+      solicitud.onsuccess = () => {
+        const copias = solicitud.result.sort((a,b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+        try {
+          resultado = procesar(almacen, copias);
+        } catch (fallo) {
+          error = fallo;
+          transaccion.abort();
+        }
+      };
+      transaccion.oncomplete = () => resolve(resultado);
+      transaccion.onabort = () => reject(error || transaccion.error);
+    });
+  }
+
+  function podarCopias(almacen, copias, nuevas) {
+    for (const modulo of new Set(nuevas.map(c => c.modulo))) {
+      const delModulo = nuevas.filter(c => c.modulo === modulo);
+      const automaticas = [...delModulo, ...copias.filter(c => c.modulo === modulo)]
+        .filter(c => c.motivo !== 'Manual').sort((a,b) => b.fecha.localeCompare(a.fecha));
+      const sobrantes = new Set(automaticas.slice(30));
+      for (const copia of sobrantes) if (copia.id !== undefined) almacen.delete(copia.id);
+      for (const copia of delModulo) if (!sobrantes.has(copia)) almacen.add(copia);
+    }
+  }
+
+  async function crearCopia(motivo, caso) {
+    const {modulo, leer, hayDatos, paciente} = caso;
+    try {
+      const data = leer(motivo !== 'Manual');
+      if (!data || (motivo !== 'Manual' && !hayDatos(data))) return false;
+      const creada = await operar('readwrite', (almacen, copias) => {
+        const ultima = copias.find(c => c.modulo === modulo);
+        if (motivo === 'Automática' && ultima && firma(data) === firma(ultima.data)) return false;
+        const fecha = new Date().toISOString();
+        const tamano = new Blob([JSON.stringify(data)]).size;
+        const copia = {app, ...(modulo ? {modulo} : {}), fecha, motivo, paciente: paciente(data), tamano, data};
+        podarCopias(almacen, copias, [copia]);
+        return true;
+      });
+      if (creada && motivo !== 'Antes de restaurar una copia' && panel?.caso.modulo === modulo && dialogo.open) pintarCopias();
+      return creada;
+    } catch {
+      return false;
+    }
+  }
+
+  async function guardarAhora(caso) {
+    caso.guardar();
+    const creada = await crearCopia('Manual', caso);
+    const hora = new Date().toLocaleTimeString('es', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+    caso.avisar(creada ? 'Guardado y copia de seguridad creada · ' + hora
+      : 'No se pudo crear la copia de seguridad. ' + usarAvance);
+  }
+
+  function descargar(data, nombre) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function pintarCopias() {
+    const vista = panel;
+    lista.textContent = 'Cargando copias…';
+    descargarTodas.disabled = true;
+    let copias;
+    try {
+      copias = await operar('readonly', (_, todas) => todas);
+    } catch {
+      if (panel === vista) lista.textContent = 'Este navegador no permite acceder a las copias de seguridad. ' + usarAvance;
+      return;
+    }
+    if (panel !== vista || !dialogo.open) return;
+    descargarTodas.disabled = !copias.length;
+    copias = copias.filter(c => c.modulo === vista.caso.modulo);
+    if (!copias.length) {
+      lista.textContent = 'Todavía no hay copias de seguridad.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.innerHTML = '<thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody></tbody>';
+    for (const copia of copias) {
+      const fila = tabla.tBodies[0].insertRow();
+      const cuando = new Date(copia.fecha).toLocaleString('es', {dateStyle:'short', timeStyle:'short'});
+      fila.insertCell().textContent = cuando;
+      fila.insertCell().textContent = copia.paciente || 'Sin nombre';
+      const chip = document.createElement('span');
+      chip.className = copia.motivo === 'Manual' ? 'copias-chip manual' : 'copias-chip';
+      chip.textContent = copia.motivo;
+      fila.insertCell().append(chip);
+      fila.insertCell().textContent = copia.tamano < 1024 ? copia.tamano + ' B'
+        : (copia.tamano / 1024).toLocaleString('es', {maximumFractionDigits:1}) + ' KB';
+      const acciones = fila.insertCell();
+      acciones.innerHTML = '<button type="button">↩️ Restaurar</button> <button type="button" title="Descargar esta copia" aria-label="Descargar esta copia">⬇️</button> <button type="button" title="Eliminar esta copia" aria-label="Eliminar esta copia">🗑️</button>';
+      const [restaurar, bajar, eliminar] = acciones.children;
+      restaurar.onclick = async () => {
+        if (!confirm('¿Restaurar la copia del ' + cuando + '?')) return;
+        restaurar.disabled = true;
+        await crearCopia('Antes de restaurar una copia', vista.caso);
+        try {
+          vista.caso.restaurar(copia.data);
+          cerrarPanel();
+          vista.caso.avisar('Copia restaurada');
+        } catch {
+          lista.textContent = 'No se pudo restaurar la copia.';
+        }
+      };
+      bajar.onclick = () => descargar(exportar(copia), base + '_' + copia.fecha.replace(/[:.]/g, '-') + '.json');
+      eliminar.onclick = async () => {
+        if (!confirm('¿Eliminar esta copia de seguridad?')) return;
+        try {
+          await operar('readwrite', almacen => almacen.delete(copia.id));
+          pintarCopias();
+        } catch {
+          lista.textContent = 'No se pudo eliminar la copia.';
+        }
+      };
+    }
+    lista.replaceChildren(tabla);
+  }
+
+  function abrirPanel(caso, disparador) {
+    panel = {caso, disparador};
+    titulo.textContent = caso.nombre ? 'Copias de seguridad · ' + caso.nombre : 'Copias de seguridad';
+    if (!dialogo.open) dialogo.showModal();
+    cerrar.focus();
+    pintarCopias();
+  }
+
+  function cerrarPanel() {
+    if (!dialogo.open || dialogo.classList.contains('cerrando')) return;
+    dialogo.classList.add('cerrando');
+    setTimeout(() => {
+      dialogo.close();
+      dialogo.classList.remove('cerrando');
+      panel.disparador.focus();
+    }, 150);
+  }
+
+  cerrar.onclick = cerrarPanel;
+  dialogo.addEventListener('cancel', evento => {
+    evento.preventDefault();
+    cerrarPanel();
+  });
+  dialogo.addEventListener('click', evento => {
+    if (evento.target !== dialogo) return;
+    const {left, right, top, bottom} = dialogo.getBoundingClientRect();
+    if (evento.clientX < left || evento.clientX > right || evento.clientY < top || evento.clientY > bottom) cerrarPanel();
+  });
+  descargarTodas.onclick = async () => {
+    try {
+      const copias = await operar('readonly', (_, todas) => todas.map(({id, ...copia}) => copia));
+      descargar({tipo, exportado: new Date().toISOString(), copias}, base + '.json');
+    } catch {
+      lista.textContent = 'No se pudieron descargar las copias. ' + usarAvance;
+    }
+  };
+
+  async function importarCopias(paquete, caso, disparador) {
+    const validas = (Array.isArray(paquete.copias) ? paquete.copias : []).filter(c =>
+      c?.app === app && typeof c.fecha === 'string' && Number.isFinite(Date.parse(c.fecha)) && validar(c));
+    if (!validas.length) {
+      caso.avisar('El archivo no contiene copias válidas.');
+      return;
+    }
+    try {
+      const cantidad = await operar('readwrite', (almacen, copias) => {
+        const clave = c => JSON.stringify([c.modulo, c.fecha, c.tamano]);
+        const existentes = new Set(copias.map(clave));
+        const nuevas = [];
+        for (const c of validas) {
+          const copia = {
+            app, ...(c.modulo ? {modulo:c.modulo} : {}), fecha:new Date(c.fecha).toISOString(),
+            motivo:String(c.motivo || 'Importada'), paciente:String(c.paciente || ''),
+            tamano:new Blob([JSON.stringify(c.data)]).size, data:c.data
+          };
+          const marca = clave(copia);
+          if (existentes.has(marca)) continue;
+          existentes.add(marca);
+          nuevas.push(copia);
+        }
+        podarCopias(almacen, copias, nuevas);
+        return nuevas.length;
+      });
+      caso.avisar(cantidad ? 'Paquete de copias importado.' : 'Esas copias ya estaban en este navegador.');
+    } catch {
+      caso.avisar('No se pudieron importar las copias. ' + usarAvance);
+    }
+    abrirPanel(caso, disparador);
+  }
+
+  return {tipo, crearCopia, guardarAhora, abrirPanel, importarCopias};
+}
+</script>
 
 <div id="launcher">
   <h1>Calculadoras de puntuaciones ADOS-2</h1>
@@ -1178,7 +1449,9 @@ margin:0;
   <div class="autosave-bar">
     <span id="mod1_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
     <div class="autosave-actions">
-      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-save">💾 Guardar</button>
+      <button type="button" class="ados-action ados-action-backups" aria-haspopup="dialog">🛟 Copias de seguridad</button>
+      <button type="button" class="ados-action ados-action-download">⬇️ Descargar avance</button>
       <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
       <button type="button" id="mod1_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
     </div>
@@ -1311,7 +1584,9 @@ margin:0;
   <div class="autosave-bar">
     <span id="modT_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
     <div class="autosave-actions">
-      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-save">💾 Guardar</button>
+      <button type="button" class="ados-action ados-action-backups" aria-haspopup="dialog">🛟 Copias de seguridad</button>
+      <button type="button" class="ados-action ados-action-download">⬇️ Descargar avance</button>
       <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
       <button type="button" id="modT_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
     </div>
@@ -1438,7 +1713,9 @@ margin:0;
   <div class="autosave-bar">
     <span id="mod3_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
     <div class="autosave-actions">
-      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-save">💾 Guardar</button>
+      <button type="button" class="ados-action ados-action-backups" aria-haspopup="dialog">🛟 Copias de seguridad</button>
+      <button type="button" class="ados-action ados-action-download">⬇️ Descargar avance</button>
       <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
       <button type="button" id="mod3_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
     </div>
@@ -1575,7 +1852,9 @@ margin:0;
   <div class="autosave-bar">
     <span id="mod4_autosaveStatus" role="status"><span class="dot-ok"></span>El progreso se guarda automáticamente en este navegador.</span>
     <div class="autosave-actions">
-      <button type="button" class="ados-action ados-action-download">💾 Descargar avance</button>
+      <button type="button" class="ados-action ados-action-save">💾 Guardar</button>
+      <button type="button" class="ados-action ados-action-backups" aria-haspopup="dialog">🛟 Copias de seguridad</button>
+      <button type="button" class="ados-action ados-action-download">⬇️ Descargar avance</button>
       <button type="button" class="ados-action ados-action-load">📂 Cargar avance o ficha</button>
       <button type="button" id="mod4_clearSavedBtn" class="clear-btn ados-action ados-action-clear">🗑 Borrar datos guardados</button>
     </div>
@@ -2199,10 +2478,6 @@ function loadAutosave(){
   }catch(e){ return null; }
 }
 
-function clearAutosave(){
-  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
-}
-
 function showAutosaveStatus(){
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
   mostrarEstadoAutoguardado("mod1", "Guardado automáticamente · " + hora);
@@ -2223,13 +2498,6 @@ function restoreAutosave(){
   }
   return saved;
 }
-
-document.getElementById("mod1_clearSavedBtn").addEventListener("click", () => {
-  if(confirm("¿Borrar los datos guardados de este formulario? Se perderá el progreso guardado en este navegador y la página se reiniciará en blanco.")){
-    clearAutosave();
-    location.reload();
-  }
-});
 
 const avanceRecuperado = restoreAutosave();
 actualizarEdadDesdeFechas();
@@ -3033,10 +3301,6 @@ function loadAutosave(){
   }catch(e){ return null; }
 }
 
-function clearAutosave(){
-  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
-}
-
 function showAutosaveStatus(){
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
   mostrarEstadoAutoguardado("modT", "Guardado automáticamente · " + hora);
@@ -3076,13 +3340,6 @@ ID_FIELD_IDS.forEach(id=>{
 });
 document.querySelectorAll('input[name="modT_sexo"]').forEach(radio=>{
   radio.addEventListener("change", autosave);
-});
-
-document.getElementById("modT_clearSavedBtn").addEventListener("click", () => {
-  if(confirm("¿Borrar los datos guardados de este formulario? Se perderá el progreso guardado en este navegador y la página se reiniciará en blanco.")){
-    clearAutosave();
-    location.reload();
-  }
 });
 
 const avanceRecuperado = restoreAutosave();
@@ -3834,10 +4091,6 @@ function loadAutosave(){
   }catch(e){ return null; }
 }
 
-function clearAutosave(){
-  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
-}
-
 function showAutosaveStatus(){
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
   mostrarEstadoAutoguardado("mod3", "Guardado automáticamente · " + hora);
@@ -3863,13 +4116,6 @@ function restoreAutosave(){
 
 ID_FIELD_IDS.forEach(id=>{
   document.getElementById(id).addEventListener("input", autosave);
-});
-
-document.getElementById("mod3_clearSavedBtn").addEventListener("click", () => {
-  if(confirm("¿Borrar los datos guardados de este formulario? Se perderá el progreso guardado en este navegador y la página se reiniciará en blanco.")){
-    clearAutosave();
-    location.reload();
-  }
 });
 
 const avanceRecuperado = restoreAutosave();
@@ -4593,10 +4839,6 @@ function loadAutosave(){
   }catch(e){ return null; }
 }
 
-function clearAutosave(){
-  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
-}
-
 function showAutosaveStatus(){
   const hora = new Date().toLocaleTimeString("es-MX", {hour:"2-digit", minute:"2-digit"});
   mostrarEstadoAutoguardado("mod4", "Guardado automáticamente · " + hora);
@@ -4624,13 +4866,6 @@ function restoreAutosave(){
 
 ID_FIELD_IDS.forEach(id=>{
   document.getElementById(id).addEventListener("input", autosave);
-});
-
-document.getElementById("mod4_clearSavedBtn").addEventListener("click", () => {
-  if(confirm("¿Borrar los datos guardados de este formulario? Se perderá el progreso guardado en este navegador y la página se reiniciará en blanco.")){
-    clearAutosave();
-    location.reload();
-  }
 });
 
 const avanceRecuperado = restoreAutosave();
@@ -5173,6 +5408,8 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
   const errorFicha = 'No se pudo cargar la ficha. Usa un archivo .json o copia una ficha válida del reporte.';
   const errorArchivo = 'El archivo no es un avance de ADOS-2 ni una ficha del reporte.';
   const claveAbrirModulo = 'ados2_abrir_modulo';
+  const claveCopiaRestaurada = 'ados2_copia_restaurada';
+  let recargando = false;
   const configuracionModulos = {
     mod1: {nombre:'Módulo 1', archivo:'Modulo1', listas:['as','crr']},
     modT: {nombre:'Módulo T', archivo:'ModuloT', listas:[]},
@@ -5197,10 +5434,25 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
       data[clave] == null || (Array.isArray(data[clave]) && data[clave].every(esObjeto)));
   }
 
-  function descargarAvance(modulo, campos){
-    campos.nombre.dispatchEvent(new Event('input', {bubbles:true}));
-    let datos;
-    try{ datos = JSON.parse(localStorage.getItem(claveAvance(modulo))); }catch{}
+  function leerAvance(modulo){
+    try{ return JSON.parse(localStorage.getItem(claveAvance(modulo))); }catch{ return null; }
+  }
+
+  function envolverAvance(modulo, datos, guardado = new Date().toISOString()){
+    return {app:'ADOS-2', tipo:'avance', version:1, modulo, guardado, datos};
+  }
+
+  const copias = configurarCopias({
+    app:'ADOS-2', base:'ados2_copias',
+    firma:avance=>JSON.stringify(avance.data),
+    validar:copia=>esAvance(envolverAvance(copia.modulo,copia.data)),
+    exportar:copia=>envolverAvance(copia.modulo,copia.data,copia.fecha)
+  });
+
+  function descargarAvance(caso, campos){
+    const {modulo} = caso;
+    caso.guardar();
+    const datos = leerAvance(modulo);
     if(!datos?.data){
       mostrarEstadoAutoguardado(modulo, 'Todavía no hay un avance guardado para descargar.');
       return;
@@ -5209,7 +5461,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     const guardado = new Date().toISOString();
     const nombre = campos.nombre.value.trim().replace(/\s+/g,'_').replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') || 'caso';
     const fecha = campos.fechaEvaluacion.value || guardado.slice(0,10);
-    const avance = {app:'ADOS-2', tipo:'avance', version:1, modulo, guardado, datos};
+    const avance = envolverAvance(modulo, datos, guardado);
     const url = URL.createObjectURL(new Blob([JSON.stringify(avance, null, 2)], {type:'application/json'}));
     const enlace = document.createElement('a');
     enlace.href = url;
@@ -5218,7 +5470,21 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function cargarAvance(avance, moduloActual, estado){
+  function reabrirModulo(modulo, datos, restaurada = false){
+    sessionStorage.setItem(claveAbrirModulo, 'screen-' + modulo);
+    try{
+      if(restaurada) sessionStorage.setItem(claveCopiaRestaurada, modulo);
+      localStorage.setItem(claveAvance(modulo), JSON.stringify(datos));
+    }catch(error){
+      sessionStorage.removeItem(claveAbrirModulo);
+      sessionStorage.removeItem(claveCopiaRestaurada);
+      throw error;
+    }
+    recargando = true;
+    location.reload();
+  }
+
+  async function cargarAvance(avance, moduloActual, estado){
     const destino = avance.modulo;
     const {nombre} = configuracionModulos[destino];
     if(destino !== moduloActual && !confirm(`Este avance es del ${nombre}. ¿Abrirlo en ese módulo?`)) return;
@@ -5227,17 +5493,17 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     try{
       if(localStorage.getItem(clave) !== null &&
          !confirm(`¿Reemplazar el avance guardado de ${nombre}? Se perderán los datos guardados de ese módulo en este navegador.`)) return;
-      sessionStorage.setItem(claveAbrirModulo, 'screen-' + destino);
-      localStorage.setItem(clave, JSON.stringify({
+      // Se protege el módulo que va a recibir el archivo, aunque esté oculto.
+      await copias.crearCopia('Antes de cargar avance', modulos.find(caso=>caso.modulo === destino));
+      reabrirModulo(destino, {
         data: avance.datos.data,
         savedAt: avance.datos.savedAt || new Date().toISOString()
-      }));
+      });
     }catch{
       try{ sessionStorage.removeItem(claveAbrirModulo); }catch{}
       estado.textContent = 'No se pudo guardar el avance en este navegador.';
       return;
     }
-    location.reload();
   }
 
   const marcaFicha = valor => typeof valor === 'string' ? Date.parse(valor) || 0 : 0;
@@ -5294,7 +5560,44 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     const estado = document.createElement('div');
     estado.className = 'ados-ficha-estado';
     estado.setAttribute('role','status');
-    bar.querySelector('.ados-action-download').onclick = ()=>descargarAvance(modulo, campos);
+    const btnCopias = bar.querySelector('.ados-action-backups');
+    const estadoGuardado = document.getElementById(modulo + '_autosaveStatus');
+    const caso = {
+      modulo, pantalla, nombre:configuracionModulos[modulo].nombre,
+      guardar:()=>campos.nombre.dispatchEvent(new Event('input', {bubbles:true})),
+      leer:(guardar = true)=>{
+        if(guardar){
+          const mensaje = Array.from(estadoGuardado.childNodes);
+          caso.guardar();
+          estadoGuardado.replaceChildren(...mensaje);
+        }
+        return leerAvance(modulo);
+      },
+      hayDatos:({data})=>Boolean(
+        Object.values(data.ident || {}).some(valor=>String(valor).trim()) ||
+        data.sexo || data.clasifBanner?.trim() || data.activeAlgo === 'c2' ||
+        Object.values(data.state || {}).some(item=>Object.values(item).some(Boolean)) ||
+        configuracionModulos[modulo].listas.some(clave=>data[clave]?.some(item=>Boolean(item.punt)))
+      ),
+      paciente:({data})=>data.ident?.[campos.nombre.id] || '',
+      avisar:mensaje=>mostrarEstadoAutoguardado(modulo,mensaje),
+      restaurar:datos=>reabrirModulo(modulo,datos,true),
+      revisarFicha,cargarTexto,cargarArchivo
+    };
+    bar.querySelector('.ados-action-save').onclick = ()=>copias.guardarAhora(caso);
+    btnCopias.onclick = ()=>copias.abrirPanel(caso,btnCopias);
+    document.getElementById(modulo + '_clearSavedBtn').onclick = async ()=>{
+      if(!confirm('¿Borrar los datos guardados de este formulario? La página se reiniciará en blanco.')) return;
+      await copias.crearCopia('Antes de limpiar',caso);
+      try{
+        localStorage.removeItem(claveAvance(modulo));
+        recargando = true;
+        location.reload();
+      }catch{
+        estado.textContent = 'No se pudieron borrar los datos guardados.';
+      }
+    };
+    bar.querySelector('.ados-action-download').onclick = ()=>descargarAvance(caso, campos);
     bar.querySelector('.ados-action-load').onclick = ()=>archivo.click();
     bar.append(archivo,aviso,estado);
 
@@ -5329,7 +5632,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
       }
     }
 
-    function aplicarFicha(ficha, automatica = false){
+    async function aplicarFicha(ficha, automatica = false){
       const paciente = ficha.paciente;
       const cambios = [];
       for(const [clave,campo] of Object.entries(campos)){
@@ -5354,6 +5657,9 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
         anterior.trim() && anterior.trim() !== valor);
       if(identidadDistinta && !confirm(`¿Reemplazar los datos de ${nombreActual || 'la persona evaluada'} por los de ${nombreNuevo || 'la ficha'}? Las puntuaciones se conservan.`)) return false;
 
+      if(cambios.some(({anterior,valor})=>anterior.trim() && anterior !== valor)){
+        await copias.crearCopia('Antes de importar ficha',caso);
+      }
       escribir(cambios,'valor');
       atenderFicha(ficha);
       estado.textContent = `Datos de ${nombreNuevo || 'la ficha'} cargados desde el reporte`;
@@ -5367,7 +5673,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
       return true;
     }
 
-    function revisarFicha(){
+    async function revisarFicha(){
       let ficha;
       try{
         ficha = JSON.parse(localStorage.getItem(claveFicha));
@@ -5381,7 +5687,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
         return;
       }
       const vacio = Object.values(campos).every(campo=>!campo.value.trim()) && !leerSexo();
-      if(vacio && aplicarFicha(ficha,true)) return;
+      if(vacio && await aplicarFicha(ficha,true)) return;
 
       const {nombre,fechaNacimiento} = ficha.paciente;
       const nombreVisible = typeof nombre === 'string' && nombre.trim() || 'la persona evaluada';
@@ -5411,7 +5717,8 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
         estado.textContent = errorArchivo;
         return;
       }
-      if(esFicha(contenido)) aplicarFicha(contenido);
+      if(contenido?.tipo === copias.tipo) await copias.importarCopias(contenido,caso,btnCopias);
+      else if(esFicha(contenido)) aplicarFicha(contenido);
       else if(esAvance(contenido)) cargarAvance(contenido, modulo, estado);
       else estado.textContent = errorArchivo;
     }
@@ -5420,17 +5727,40 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
       archivo.value = '';
       if(seleccion) cargarArchivo(seleccion);
     };
-    return {pantalla,revisarFicha,cargarTexto,cargarArchivo};
+    return caso;
   });
 
   const moduloVisible = ()=>modulos.find(({pantalla})=>getComputedStyle(pantalla).display !== 'none');
+  document.addEventListener('keydown',evento=>{
+    const caso = moduloVisible();
+    if(caso && (evento.ctrlKey || evento.metaKey) && !evento.altKey && evento.key.toLowerCase() === 's'){
+      evento.preventDefault();
+      if(!evento.repeat) copias.guardarAhora(caso);
+    }
+  });
+  function guardarPendiente(){
+    if(!recargando) moduloVisible()?.leer();
+  }
+  window.addEventListener('pagehide',guardarPendiente);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState === 'hidden') guardarPendiente();
+  });
+  const abiertos = new Set();
+  setInterval(()=>{
+    if(!recargando) abiertos.forEach(caso=>copias.crearCopia('Automática',caso));
+  },5*60*1000);
+
   let entradasArrastre = 0;
   function ocultarZona(){
     entradasArrastre = 0;
     zonaSoltar.classList.remove('visible');
   }
   function revisarVisible(){
-    moduloVisible()?.revisarFicha();
+    const caso = moduloVisible();
+    if(caso && !recargando){
+      abiertos.add(caso);
+      caso.revisarFicha();
+    }
   }
   const observador = new MutationObserver(()=>{
     ocultarZona();
@@ -5470,17 +5800,20 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     evento.preventDefault();
     modulo.cargarArchivo(Array.from(evento.dataTransfer.files).find(archivo=>/\.json$/i.test(archivo.name)));
   });
-  let pantallaPendiente;
+  let pantallaPendiente, copiaRestaurada;
   try{
     pantallaPendiente = sessionStorage.getItem(claveAbrirModulo);
     sessionStorage.removeItem(claveAbrirModulo);
+    copiaRestaurada = sessionStorage.getItem(claveCopiaRestaurada);
+    sessionStorage.removeItem(claveCopiaRestaurada);
   }catch{}
   const moduloPendiente = Object.keys(configuracionModulos).find(modulo => 'screen-' + modulo === pantallaPendiente);
   if(moduloPendiente){
     document.querySelector(`[data-open="${pantallaPendiente}"]`).click();
   }
   revisarVisible();
-  if(moduloPendiente) mostrarEstadoAutoguardado(moduloPendiente, 'Avance cargado correctamente');
+  if(moduloPendiente) mostrarEstadoAutoguardado(moduloPendiente,
+    copiaRestaurada === moduloPendiente ? 'Copia restaurada' : 'Avance cargado correctamente');
 })();
 </script>
 <script>

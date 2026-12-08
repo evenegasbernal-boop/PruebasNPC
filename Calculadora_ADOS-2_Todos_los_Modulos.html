@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <title>Calculadoras ADOS-2 · Módulos 1 / T / 3 / 4</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
 <style>
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#1a1a1a;}
@@ -1139,6 +1142,122 @@ margin:0;
 @media (hover:hover) and (pointer:fine){.copias-dialogo button:enabled:hover{filter:brightness(.95)}}
 @media (prefers-reduced-motion:reduce){.copias-dialogo button:enabled:active{transform:none}.copias-dialogo button{transition:filter 150ms ease}}
 @media print{.copias-dialogo{display:none!important}}
+/* ---------- Selector de fechas (flatpickr) ---------- */
+input.campo-fecha { cursor: pointer; background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231f5a4c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 36px; }
+input.campo-fecha:focus-visible { outline: 2px solid var(--fecha-acento); outline-offset: 2px; }
+.flatpickr-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 300px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.open, .flatpickr-calendar.animate.open {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1);
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: var(--fecha-acento); fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: var(--fecha-acento);
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: var(--fecha-acento); font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: var(--fecha-acento); color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid var(--fecha-acento); outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: var(--fecha-acento); }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 140ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open, .flatpickr-calendar.animate.open { animation-name: fp-aparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mod1-scope { --fecha-acento: var(--blue); }
+.modT-scope { --fecha-acento: var(--brand); }
+.mod3-scope { --fecha-acento: var(--teal); }
+.mod4-scope { --fecha-acento: var(--indigo); }
+.module-screen .id-box input.campo-fecha { min-width: 0; }
+.module-screen .id-box input.campo-fecha:focus-visible { outline: 2px solid var(--fecha-acento); }
+.flatpickr-calendar[data-teclado].open { animation: none; }
+.flatpickr-calendar button:focus-visible { outline: 2px solid var(--fecha-acento); }
 </style>
 </head>
 <body>
@@ -1297,7 +1416,12 @@ function configurarCopias({app, base, firma, validar, exportar}) {
           lista.textContent = 'No se pudo restaurar la copia.';
         }
       };
-      bajar.onclick = () => descargar(exportar(copia), base + '_' + copia.fecha.replace(/[:.]/g, '-') + '.json');
+      bajar.onclick = () => {
+        const fecha = new Date(copia.fecha);
+        const hora = fecha.toTimeString().slice(0, 5).replace(':', '-');
+        descargar(exportar(copia), nombreArchivo(copia.paciente, pruebaModulo(copia.modulo),
+          'Copia_de_seguridad', fechaLocal(fecha) + '_' + hora, 'json'));
+      };
       eliminar.onclick = async () => {
         if (!confirm('¿Eliminar esta copia de seguridad?')) return;
         try {
@@ -1340,9 +1464,10 @@ function configurarCopias({app, base, firma, validar, exportar}) {
     if (evento.clientX < left || evento.clientX > right || evento.clientY < top || evento.clientY > bottom) cerrarPanel();
   });
   descargarTodas.onclick = async () => {
+    const nombre = nombreDescarga(panel.caso.pantalla, 'Copias_de_seguridad', 'json');
     try {
       const copias = await operar('readonly', (_, todas) => todas.map(({id, ...copia}) => copia));
-      descargar({tipo, exportado: new Date().toISOString(), copias}, base + '.json');
+      descargar({tipo, exportado: new Date().toISOString(), copias}, nombre);
     } catch {
       lista.textContent = 'No se pudieron descargar las copias. ' + usarAvance;
     }
@@ -1433,16 +1558,16 @@ function configurarCopias({app, base, firma, validar, exportar}) {
     <div class="button-group">
       <button id="mod1_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
       <button id="mod1_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
-      <button id="mod1_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
+      <button id="mod1_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Exportar a Word</button>
     </div>
   </div>
 
   <div class="id-box">
     <div class="field"><label>Identificación:</label><input type="text" id="mod1_fId"></div>
     <div class="field"><label>Sexo:</label><input type="text" id="mod1_fSexo"></div>
-    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod1_fFnac"></div>
-    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod1_fFeval"></div>
-    <div class="field"><label>Edad cronológica:</label><input type="text" id="mod1_fEdad" readonly placeholder="Se calcula con las fechas"></div>
+    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod1_fFnac" data-fecha="nacimiento" aria-label="Fecha de nacimiento"></div>
+    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod1_fFeval" data-fecha="evaluación" aria-label="Fecha de evaluación"></div>
+    <div class="field"><label for="mod1_fEdad">Edad cronológica:</label><input type="text" id="mod1_fEdad" readonly placeholder="Se calcula con las fechas"></div>
     <div class="field"><label>Examinador:</label><input type="text" id="mod1_fExam"></div>
   </div>
 
@@ -1556,7 +1681,7 @@ function configurarCopias({app, base, firma, validar, exportar}) {
   <div class="actions">
     <button id="modT_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
     <button id="modT_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
-    <button id="modT_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
+    <button id="modT_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Exportar a Word</button>
   </div>
 
   <div class="banner">
@@ -1575,9 +1700,9 @@ function configurarCopias({app, base, firma, validar, exportar}) {
         <label><input type="radio" name="modT_sexo" value="M"> Mujer</label>
       </span>
     </div>
-    <div class="id-field"><label>Fecha de nacimiento:</label><input type="date" id="modT_fNac"></div>
-    <div class="id-field"><label>Fecha de evaluación:</label><input type="date" id="modT_fEval"></div>
-    <div class="id-field"><label>Edad cronológica:</label><input type="text" id="modT_fEdad" readonly placeholder="Se calcula con las fechas"></div>
+    <div class="id-field"><label>Fecha de nacimiento:</label><input type="date" id="modT_fNac" data-fecha="nacimiento" aria-label="Fecha de nacimiento"></div>
+    <div class="id-field"><label>Fecha de evaluación:</label><input type="date" id="modT_fEval" data-fecha="evaluación" aria-label="Fecha de evaluación"></div>
+    <div class="id-field"><label for="modT_fEdad">Edad cronológica:</label><input type="text" id="modT_fEdad" readonly placeholder="Se calcula con las fechas"></div>
     <div class="id-field"><label>Examinador:</label><input type="text" id="modT_fExam"></div>
   </div>
 
@@ -1697,16 +1822,16 @@ function configurarCopias({app, base, firma, validar, exportar}) {
     <div class="button-group">
       <button id="mod3_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
       <button id="mod3_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
-      <button id="mod3_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
+      <button id="mod3_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Exportar a Word</button>
     </div>
   </div>
 
   <div class="id-box">
     <div class="field"><label>Identificación:</label><input type="text" id="mod3_fId"></div>
     <div class="field"><label>Sexo:</label><input type="text" id="mod3_fSexo"></div>
-    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod3_fFnac"></div>
-    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod3_fFeval"></div>
-    <div class="field"><label>Edad cronológica:</label><input type="text" id="mod3_fEdad" readonly placeholder="Se calcula con las fechas"></div>
+    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod3_fFnac" data-fecha="nacimiento" aria-label="Fecha de nacimiento"></div>
+    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod3_fFeval" data-fecha="evaluación" aria-label="Fecha de evaluación"></div>
+    <div class="field"><label for="mod3_fEdad">Edad cronológica:</label><input type="text" id="mod3_fEdad" readonly placeholder="Se calcula con las fechas"></div>
     <div class="field"><label>Examinador:</label><input type="text" id="mod3_fExam"></div>
   </div>
 
@@ -1836,16 +1961,16 @@ function configurarCopias({app, base, firma, validar, exportar}) {
     <div class="button-group">
       <button id="mod4_downloadBtn" class="download-btn ados-action ados-action-image">⬇ Guardar tabla en imagen</button>
       <button id="mod4_downloadPdfBtn" class="download-btn ados-action ados-action-pdf">⬇ Guardar en PDF</button>
-      <button id="mod4_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Guardar en Word</button>
+      <button id="mod4_downloadWordBtn" class="download-btn ados-action ados-action-word">⬇ Exportar a Word</button>
     </div>
   </div>
 
   <div class="id-box">
     <div class="field"><label>Identificación:</label><input type="text" id="mod4_fId"></div>
     <div class="field"><label>Sexo:</label><input type="text" id="mod4_fSexo"></div>
-    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod4_fFnac"></div>
-    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod4_fFeval"></div>
-    <div class="field"><label>Edad cronológica:</label><input type="text" id="mod4_fEdad" readonly placeholder="Se calcula con las fechas"></div>
+    <div class="field"><label>Fecha de nacimiento:</label><input type="date" id="mod4_fFnac" data-fecha="nacimiento" aria-label="Fecha de nacimiento"></div>
+    <div class="field"><label>Fecha de evaluación:</label><input type="date" id="mod4_fFeval" data-fecha="evaluación" aria-label="Fecha de evaluación"></div>
+    <div class="field"><label for="mod4_fEdad">Edad cronológica:</label><input type="text" id="mod4_fEdad" readonly placeholder="Se calcula con las fechas"></div>
     <div class="field"><label>Examinador:</label><input type="text" id="mod4_fExam"></div>
   </div>
 
@@ -2014,6 +2139,108 @@ function mostrarAvanceRecuperado(modulo, savedAt){
   mostrarEstadoAutoguardado(modulo, "Avance recuperado" + hora);
 }
 
+// Cuenta los meses completos desde el nacimiento (si el día no existe en el mes,
+// cuenta el último día de ese mes) y después los días restantes.
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+
+function calcEdadDesdeFechas(nacimiento, evaluacion) {
+  if (!nacimiento || !evaluacion) return null;
+  const inicio = new Date(nacimiento + "T00:00:00");
+  const fin = new Date(evaluacion + "T00:00:00");
+  if (!Number.isFinite(+inicio) || !Number.isFinite(+fin)) return null;
+  return edadCronologica(inicio, fin);
+}
+
+function avisoFechasInvertidas(nacimiento, evaluacion) {
+  return nacimiento && evaluacion && new Date(evaluacion) < new Date(nacimiento)
+    ? "La fecha de evaluación es anterior al nacimiento" : "";
+}
+
+function textoEdad({ anios, meses, dias }) {
+  return `${anios} ${anios === 1 ? "año" : "años"} ${meses} ${meses === 1 ? "mes" : "meses"} ${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
+const selectorFecha = ".id-box input[data-fecha]";
+const formatoFechaLarga = new Intl.DateTimeFormat("es", {
+  day: "numeric", month: "long", year: "numeric"
+});
+
+function sincronizarFecha(input) {
+  const fp = input._flatpickr;
+  if (!fp) return;
+  const valor = input.value;
+  const seleccion = fp.selectedDates[0];
+  if (valor === (seleccion ? fp.formatDate(seleccion, "Y-m-d") : "") &&
+      fp.altInput.value === (seleccion ? formatoFechaLarga.format(seleccion) : "")) return;
+  if (valor) {
+    fp.setDate(valor, false);
+    // Conserva las fechas de nacimiento futuras de los avances antiguos.
+    if (!input.value && input.dataset.fecha === "nacimiento" && valor > fechaHoy()) {
+      input.value = valor;
+      const fecha = new Date(valor + "T00:00:00");
+      fp.altInput.value = Number.isFinite(+fecha) ? formatoFechaLarga.format(fecha) : "";
+    }
+  } else fp.clear(false);
+}
+
+function sincronizarFechas(root = document) {
+  root.querySelectorAll(selectorFecha).forEach(sincronizarFecha);
+}
+
+function iniciarFechas() {
+  if (!window.flatpickr?.l10ns?.es) return;
+  let teclado = true;
+  document.addEventListener("keydown", () => { teclado = true; }, true);
+  document.addEventListener("pointerdown", () => { teclado = false; }, true);
+
+  document.querySelectorAll(selectorFecha).forEach(input => {
+    const pantalla = input.closest(".module-screen");
+    const guardada = input.value;
+    flatpickr(input, {
+      locale: { ...flatpickr.l10ns.es, firstDayOfWeek: 1 },
+      monthSelectorType: "dropdown", disableMobile: true, allowInput: true,
+      altInput: true, altInputClass: "campo-fecha", dateFormat: "Y-m-d", altFormat: "fecha-larga",
+      formatDate: (fecha, formato) => formato === "fecha-larga"
+        ? formatoFechaLarga.format(fecha) : flatpickr.formatDate(fecha, formato),
+      parseDate: (texto, formato) => {
+        if (formato !== "fecha-larga") return flatpickr.parseDate(texto, formato);
+        const larga = texto.trim().toLowerCase().match(/^(\d{1,2}) de (\p{L}+) de (\d{4})$/u);
+        if (!larga) {
+          return /^\d{4}-\d{2}-\d{2}$/.test(texto) ? flatpickr.parseDate(texto, "Y-m-d") : undefined;
+        }
+        const mes = flatpickr.l10ns.es.months.longhand.indexOf(larga[2]) + 1;
+        if (!mes) return undefined;
+        const fecha = flatpickr.parseDate(`${larga[3]}-${String(mes).padStart(2,"0")}-${larga[1].padStart(2,"0")}`, "Y-m-d");
+        return fecha && fecha.getMonth() === mes - 1 ? fecha : undefined;
+      },
+      maxDate: input.dataset.fecha === "nacimiento" ? "today" : undefined,
+      onOpen: (_fechas, _texto, fp) => fp.calendarContainer.toggleAttribute("data-teclado", teclado),
+      onReady: (_fechas, _texto, fp) => {
+        fp.altInput.setAttribute("aria-label", input.getAttribute("aria-label"));
+        fp.calendarContainer.style.setProperty("--fecha-acento",
+          getComputedStyle(pantalla).getPropertyValue("--fecha-acento"));
+        const pie = document.createElement("div");
+        pie.className = "fp-pie";
+        pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+        pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); fp.close(); };
+        pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); fp.close(); };
+        fp.calendarContainer.appendChild(pie);
+      }
+    });
+    if (guardada && !input.value) input.value = guardada;
+    input.addEventListener("change", () => sincronizarFecha(input), true);
+  });
+}
+
 // ---------- Motor de exportación compartido (imagen / PDF / Word) ----------
 const CAPTURE_SCALE = 3;
 
@@ -2067,11 +2294,12 @@ function captureTarget(root) {
   return root.querySelector(".wrap") || root;
 }
 
-async function captureCanvasFor(root, group) {
+async function captureCanvasFor(root, group, medirCortes) {
   const target = captureTarget(root);
   const restoreChrome = hideChromeForExport(root, group);
   const restoreSelects = swapSelectsForCapture(target);
   try {
+    if (medirCortes) medirCortes(getSafeBreakpointsPxFor(root));
     const canvas = await html2canvas(target, {
       scale: CAPTURE_SCALE,
       backgroundColor: "#ffffff",
@@ -2101,8 +2329,32 @@ function getSafeBreakpointsPxFor(root) {
   return Array.from(breaks).sort((a, b) => a - b);
 }
 
+function fechaLocal(fecha) {
+  const dos = valor => String(valor).padStart(2, "0");
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
 function fechaHoy() {
-  return new Date().toISOString().slice(0,10);
+  return fechaLocal(new Date());
+}
+
+function nombreArchivo(paciente, prueba, documento, fecha, ext) {
+  const limpiar = valor => valor.normalize("NFD").replace(/\p{M}/gu, "").trim()
+    .replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  const nombre = limpiar(paciente || "").slice(0, 60).replace(/_$/, "") || "Sin_nombre";
+  return `${nombre}_${limpiar(prueba)}_${limpiar(documento)}_${fecha}.${ext}`;
+}
+
+function pruebaModulo(modulo) {
+  return "ADOS-2_Modulo_" + modulo.slice(3);
+}
+
+function nombreDescarga(root, documento, ext) {
+  const modulo = root.id.slice("screen-".length);
+  const esT = modulo === "modT";
+  const paciente = root.querySelector(esT ? "#modT_fIdent" : `#${modulo}_fId`).value;
+  const fecha = root.querySelector(esT ? "#modT_fEval" : `#${modulo}_fFeval`).value || fechaHoy();
+  return nombreArchivo(paciente, pruebaModulo(modulo), documento, fecha, ext);
 }
 
 async function withButtonBusy(btn, busyLabel, fn) {
@@ -2119,137 +2371,156 @@ async function withButtonBusy(btn, busyLabel, fn) {
   }
 }
 
-function exportPNG(root, group, filenamePrefix, btn) {
+function exportPNG(root, group, btn) {
+  const nombre = nombreDescarga(root, "Tabla", "png");
   withButtonBusy(btn, "Generando imagen…", async () => {
     const canvas = await captureCanvasFor(root, group);
     const link = document.createElement("a");
-    link.download = `${filenamePrefix}_${fechaHoy()}.png`;
+    link.download = nombre;
     link.href = canvas.toDataURL("image/png", 1.0);
     link.click();
   });
 }
 
-function exportPDF(root, group, filenamePrefix, btn) {
+const PDF_ANCHO_MM = 215.9;
+const PDF_ALTO_MM = 279.4;
+const PDF_MARGEN_MM = 25;
+const PDF_CONTENIDO_MM = PDF_ANCHO_MM - 2 * PDF_MARGEN_MM;
+const ASPECTO_PAGINA = (PDF_ALTO_MM - 2 * PDF_MARGEN_MM) / PDF_CONTENIDO_MM;
+
+function paginarCanvas(canvas, breakpointsPx, pageAspect) {
+  const sliceTargetPx = canvas.width * pageAspect;
+  const totalHeightPx = canvas.height;
+  const breakpointsScaled = breakpointsPx.map((v) => Math.min(v * CAPTURE_SCALE, totalHeightPx));
+
+  // Calcular los cortes de página usando los límites de las filas y tarjetas.
+  const slices = [];
+  let currentY = 0;
+  while (currentY < totalHeightPx - 1) {
+    const target = Math.min(currentY + sliceTargetPx, totalHeightPx);
+    let chosen = null;
+    for (const bp of breakpointsScaled) {
+      if (bp > currentY + 1 && bp <= target) chosen = bp;
+    }
+    if (!chosen) chosen = target; // ningún corte natural cabe: forzar corte
+    chosen = Math.min(chosen, totalHeightPx);
+    slices.push([currentY, chosen]);
+    currentY = chosen;
+  }
+  // Un resto final diminuto (unos pocos px de redondeo, p. ej. el borde de
+  // una tarjeta) no debe generar una página casi en blanco: se funde con
+  // la página anterior.
+  const MIN_TRAILING_SLICE_PX = 20; // ~6-7px CSS a escala 3
+  if (slices.length > 1) {
+    const [lastStart, lastEnd] = slices[slices.length - 1];
+    if (lastEnd - lastStart < MIN_TRAILING_SLICE_PX) {
+      slices.pop();
+      slices[slices.length - 1][1] = lastEnd;
+    }
+  }
+  return slices;
+}
+
+function recortarCanvas(canvas, [inicio, fin]) {
+  const pagina = document.createElement("canvas");
+  pagina.width = canvas.width;
+  pagina.height = Math.round(fin - inicio);
+  const ctx = pagina.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, pagina.width, pagina.height);
+  ctx.drawImage(canvas, 0, inicio, pagina.width, pagina.height, 0, 0, pagina.width, pagina.height);
+  return pagina;
+}
+
+async function capturarPaginas(root, group) {
+  let breakpointsPx;
+  const canvas = await captureCanvasFor(root, group, cortes => { breakpointsPx = cortes; });
+  return paginarCanvas(canvas, breakpointsPx, ASPECTO_PAGINA).map(corte => recortarCanvas(canvas, corte));
+}
+
+function exportPDF(root, group, btn) {
+  const nombre = nombreDescarga(root, "Tablas_y_graficas", "pdf");
   withButtonBusy(btn, "Generando PDF…", async () => {
-    // El botón "Volver" y el grupo de descarga deben estar ocultos tanto al
-    // medir los puntos de corte como al capturar, para que ambos pasos vean
-    // exactamente el mismo layout (si no, los cortes quedan desalineados).
-    const restoreChrome = hideChromeForExport(root, group);
-    const target = captureTarget(root);
-    let breakpointsPx, canvas;
-    try {
-      // Los puntos de corte se miden DESPUÉS de sustituir los <select> por
-      // los spans de captura (no antes): ese reemplazo cambia ligeramente la
-      // altura de cada fila, así que medir antes del swap desalinea los
-      // cortes respecto al canvas realmente capturado.
-      const restoreSelects = swapSelectsForCapture(target);
-      try {
-        breakpointsPx = getSafeBreakpointsPxFor(root);
-        canvas = await html2canvas(target, {
-          scale: CAPTURE_SCALE,
-          backgroundColor: "#ffffff",
-          useCORS: true,
-        });
-      } finally {
-        restoreSelects();
-      }
-    } finally {
-      restoreChrome();
-    }
-
+    const paginas = await capturarPaginas(root, group);
     const { jsPDF } = window.jspdf;
-    const PAGE_W_MM = 215.9;   // Carta
-    const PAGE_H_MM = 279.4;
-    const MARGIN_MM = 25;      // 2.5 cm en cada lado
-    const contentWMM = PAGE_W_MM - 2 * MARGIN_MM;
-    const contentHMM = PAGE_H_MM - 2 * MARGIN_MM;
-
-    const pxPerMM = canvas.width / contentWMM;
-    const sliceTargetPx = contentHMM * pxPerMM;
-    const totalHeightPx = canvas.height;
-    const breakpointsScaled = breakpointsPx.map((v) => Math.min(v * CAPTURE_SCALE, totalHeightPx));
-
-    // Paso 1: calcular todos los cortes de página.
-    const slices = [];
-    let currentY = 0;
-    while (currentY < totalHeightPx - 1) {
-      const target = Math.min(currentY + sliceTargetPx, totalHeightPx);
-      let chosen = null;
-      for (const bp of breakpointsScaled) {
-        if (bp > currentY + 1 && bp <= target) chosen = bp;
-      }
-      if (!chosen) chosen = target; // ningún corte natural cabe: forzar corte
-      chosen = Math.min(chosen, totalHeightPx);
-      slices.push([currentY, chosen]);
-      currentY = chosen;
-    }
-    // Un resto final diminuto (unos pocos px de redondeo, p. ej. el borde de
-    // una tarjeta) no debe generar una página casi en blanco: se funde con
-    // la página anterior.
-    const MIN_TRAILING_SLICE_PX = 20; // ~6-7px CSS a escala 3
-    if (slices.length > 1) {
-      const [lastStart, lastEnd] = slices[slices.length - 1];
-      if (lastEnd - lastStart < MIN_TRAILING_SLICE_PX) {
-        slices.pop();
-        slices[slices.length - 1][1] = lastEnd;
-      }
-    }
-
-    const pdf = new jsPDF({ unit: "mm", format: [PAGE_W_MM, PAGE_H_MM] });
-
-    // Paso 2: renderizar cada corte.
-    slices.forEach(([sliceStart, sliceEnd], idx) => {
-      const sliceHeightPx = Math.round(sliceEnd - sliceStart);
-      const sliceCanvas = document.createElement("canvas");
-      sliceCanvas.width = canvas.width;
-      sliceCanvas.height = sliceHeightPx;
-      const ctx = sliceCanvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-      ctx.drawImage(canvas, 0, sliceStart, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
-
-      const imgData = sliceCanvas.toDataURL("image/jpeg", 0.95);
-      if (idx > 0) pdf.addPage([PAGE_W_MM, PAGE_H_MM]);
-      const renderHMM = sliceHeightPx / pxPerMM;
-      pdf.addImage(imgData, "JPEG", MARGIN_MM, MARGIN_MM, contentWMM, renderHMM);
+    const formato = [PDF_ANCHO_MM, PDF_ALTO_MM];
+    const pdf = new jsPDF({ unit: "mm", format: formato });
+    paginas.forEach((pagina, idx) => {
+      if (idx > 0) pdf.addPage(formato);
+      pdf.addImage(pagina.toDataURL("image/jpeg", 0.95), "JPEG", PDF_MARGEN_MM, PDF_MARGEN_MM,
+        PDF_CONTENIDO_MM, pagina.height / (pagina.width / PDF_CONTENIDO_MM));
     });
-
-    pdf.save(`${filenamePrefix}_${fechaHoy()}.pdf`);
+    pdf.save(nombre);
   });
 }
 
-function exportWord(root, group, filenamePrefix, fullTitle, btn) {
+const DOCX_CDN = [
+  "https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.umd.cjs",
+  "https://unpkg.com/docx@9.7.1/dist/index.umd.cjs"
+];
+let promesaDocx;
+
+function obtenerLibreriaDocx() {
+  if (!promesaDocx) promesaDocx = (async () => {
+    const embebida = window.docx;
+    for (const url of DOCX_CDN) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = url;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        if (window.docx !== embebida && window.docx?.Document) return window.docx;
+      } catch {
+        // Intentar el siguiente CDN.
+      }
+    }
+    if (embebida?.Document) return embebida;
+    throw new Error("No se pudo cargar la librería de Word.");
+  })();
+  return promesaDocx;
+}
+
+function exportWord(root, group, btn) {
+  const nombre = nombreDescarga(root, "Tablas_y_graficas", "docx");
+  const modulo = root.id.slice(-1);
+  const titulo = `Calculadora de puntuaciones · ADOS-2 Módulo ${modulo}`;
   withButtonBusy(btn, "Generando Word…", async () => {
-    const canvas = await captureCanvasFor(root, group);
-    const imgData = canvas.toDataURL("image/png", 1.0);
-    const htmlDoc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8">
-<title>${fullTitle}</title>
-<!--[if gte mso 9]>
-<xml>
-<w:WordDocument>
-<w:View>Print</w:View>
-<w:Zoom>90</w:Zoom>
-</w:WordDocument>
-</xml>
-<![endif]-->
-<style>
-  @page { size: auto; margin: 1cm; }
-  body { margin:0; font-family:Calibri,Arial,sans-serif; }
-  img { width:100%; height:auto; }
-</style>
-</head>
-<body>
-<img src="${imgData}" alt="${fullTitle}">
-</body>
-</html>`;
-    const blob = new Blob(['﻿', htmlDoc], { type: "application/msword" });
+    const D = await obtenerLibreriaDocx();
+    const paginas = await capturarPaginas(root, group);
+    const children = paginas.map((pagina, idx) => {
+      const escala = Math.min(6.5 * 96 / pagina.width, 9 * 96 / pagina.height);
+      return new D.Paragraph({
+        alignment: D.AlignmentType.CENTER,
+        pageBreakBefore: idx > 0,
+        spacing: { before: 0, after: 0 },
+        children: [new D.ImageRun({
+          type: "png",
+          data: pagina.toDataURL("image/png"),
+          transformation: { width: pagina.width * escala, height: pagina.height * escala },
+          altText: { title: titulo, description: `Página ${idx + 1}`, name: titulo }
+        })]
+      });
+    });
+    const documento = new D.Document({
+      title: titulo,
+      styles: { default: { document: { run: { size: 2 } } } },
+      sections: [{
+        properties: { page: {
+          size: { width: 12240, height: 15840, orientation: D.PageOrientation.PORTRAIT },
+          margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
+        } },
+        children
+      }]
+    });
+    const blob = await D.Packer.toBlob(documento);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `${filenamePrefix}_${fechaHoy()}.doc`;
+    link.download = nombre;
     link.click();
-    URL.revokeObjectURL(link.href);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 }
 </script>
@@ -2409,19 +2680,6 @@ function updateSeverity(globalTotal){
 // ---------------------------------------------------------------
 // Cálculo automático de la edad cronológica (fecha de nacimiento / evaluación)
 // ---------------------------------------------------------------
-function calcEdadDesdeFechas(fNacISO, fEvalISO){
-  if(!fNacISO || !fEvalISO) return null;
-  const b = new Date(fNacISO + "T00:00:00");
-  const e = new Date(fEvalISO + "T00:00:00");
-  if(isNaN(b.getTime()) || isNaN(e.getTime()) || e < b) return null;
-  let years = e.getFullYear() - b.getFullYear();
-  let months = e.getMonth() - b.getMonth();
-  let days = e.getDate() - b.getDate();
-  if(days < 0) months -= 1;
-  if(months < 0){ years -= 1; months += 12; }
-  return { years, months, totalMonths: years*12+months };
-}
-
 function actualizarEdadDesdeFechas(){
   const fNac = document.getElementById("mod1_fFnac").value;
   const fEval = document.getElementById("mod1_fFeval").value;
@@ -2430,10 +2688,10 @@ function actualizarEdadDesdeFechas(){
   const edad = calcEdadDesdeFechas(fNac, fEval);
   if(!edad){
     edadInput.value = "";
-    fEdad.value = "";
+    fEdad.value = avisoFechasInvertidas(fNac, fEval);
   } else {
-    edadInput.value = Math.min(14, Math.max(2, edad.years));
-    fEdad.value = `${edad.years} años, ${edad.months} meses`;
+    edadInput.value = Math.min(14, Math.max(2, edad.anios));
+    fEdad.value = textoEdad(edad);
   }
   const globalTotal = asItems.reduce((s,i)=>s+convertToAlg(i.punt),0) + crrItems.reduce((s,i)=>s+convertToAlg(i.punt),0);
   updateSeverity(globalTotal);
@@ -2506,522 +2764,11 @@ autosaveReady = true;
 if(avanceRecuperado) mostrarAvanceRecuperado("mod1", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
-// Exportación a Word (.docx real, editable, con secciones)
-// ---------------------------------------------------------------
-// ---------------------------------------------------------------
-// Conversor DOM -> Word (.docx real): recorre el formulario tal como
-// se ve en pantalla (colores, bordes, rellenos, barras, columnas) y lo
-// reconstruye con tablas nativas de Word, de modo que el documento se
-// vea igual que el HTML pero siga siendo editable (no es una imagen).
-// ---------------------------------------------------------------
-function construirDocxDesdeDOM(root){
-  const D = docx;
-  const PAGE_W = 12240, PAGE_H = 15840, MARGIN = 1440;
-  const CONTENT_W = PAGE_W - 2 * MARGIN;
-  const rootRect = root.getBoundingClientRect();
-  const K = CONTENT_W / rootRect.width;          // twips por px de pantalla
-  const FS = 0.56, FONT = "Times New Roman";             // pt por px de pantalla
-  const dxa = (px) => Math.round(px * K);
-  const hp = (px) => Math.max(10, Math.round(px * FS * 2));
-  const num = (v) => parseFloat(v) || 0;
-  const gcs = (el) => getComputedStyle(el);
-  const rct = (el) => el.getBoundingClientRect();
-  const NOB = { style: D.BorderStyle.NONE, size: 0, color: "auto" };
-  const SKIP_TAGS = ["BUTTON","SCRIPT","STYLE","COLGROUP","COL","NOSCRIPT","TEMPLATE","OPTION","OPTGROUP"];
-  const SKIP_CLS = ["button-group","actions","autosave-bar","back-btn"];
-  const ALIGN = { center:D.AlignmentType.CENTER, right:D.AlignmentType.RIGHT, end:D.AlignmentType.RIGHT,
-                  left:D.AlignmentType.LEFT, start:D.AlignmentType.LEFT, justify:D.AlignmentType.LEFT };
-
-  // ---------- utilidades de estilo ----------
-  function colorHex(str){
-    if(!str) return null;
-    const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.%]+))?\s*\)/);
-    if(!m) return null;
-    let a = 1;
-    if(m[4] !== undefined) a = m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    if(a === 0) return null;
-    const h = (v) => Math.round(parseFloat(v)).toString(16).padStart(2, "0");
-    return (h(m[1]) + h(m[2]) + h(m[3])).toUpperCase();
-  }
-  function bgHex(cs){
-    let c = colorHex(cs.backgroundColor);
-    if(!c && cs.backgroundImage && cs.backgroundImage !== "none"){
-      const m = cs.backgroundImage.match(/rgba?\([^)]*\)/);
-      if(m) c = colorHex(m[0]);
-    }
-    return c;
-  }
-  function bordersOf(cs){
-    const mk = (side) => {
-      const w = num(cs["border" + side + "Width"]);
-      const st = cs["border" + side + "Style"];
-      if(!w || st === "none" || st === "hidden") return null;
-      const col = colorHex(cs["border" + side + "Color"]);
-      if(!col) return null;
-      const style = st === "dotted" ? D.BorderStyle.DOTTED : st === "dashed" ? D.BorderStyle.DASHED
-                  : st === "double" ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE;
-      return { style, size: Math.max(4, Math.round(w * 4.5)), color: col };
-    };
-    return { top: mk("Top"), right: mk("Right"), bottom: mk("Bottom"), left: mk("Left") };
-  }
-  const padsOf = (cs) => ({ t:num(cs.paddingTop), r:num(cs.paddingRight), b:num(cs.paddingBottom), l:num(cs.paddingLeft) });
-  const isBoxed = (cs) => !!bgHex(cs) || ["Top","Right","Bottom","Left"].some(s => num(cs["border"+s+"Width"]) > 0 && cs["border"+s+"Style"] !== "none");
-  const alignOf = (cs) => ALIGN[cs.textAlign] || D.AlignmentType.LEFT;
-  const snapCs = (cs) => ({
-    b: parseInt(cs.fontWeight, 10) >= 600, i: cs.fontStyle === "italic",
-    c: colorHex(cs.color) || "000000", sz: hp(num(cs.fontSize)), tt: cs.textTransform,
-  });
-
-  function isSkipped(el){
-    if(SKIP_TAGS.includes(el.tagName)) return true;
-    if(SKIP_CLS.some(c => el.classList.contains(c))) return true;
-    const cs = gcs(el);
-    if(cs.display === "none" || cs.visibility === "hidden") return true;
-    if(el.tagName === "INPUT" && el.type === "hidden") return true;
-    return false;
-  }
-  const isAbs = (cs) => cs.position === "absolute" || cs.position === "fixed";
-  function isInline(el, cs){
-    if(el.matches(".bar-track, .markers") || el.tagName === "TABLE") return false;
-    return ["inline","inline-block","inline-flex","inline-grid"].includes(cs.display);
-  }
-
-  // ---------- párrafos y texto ----------
-  function tiny(){
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:20, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function spacer(px){
-    const h = dxa(px);
-    if(h < 24) return null;
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:h, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function toRun(s){
-    if(s.br) return new D.TextRun({ break:1 });
-    let t = s.t;
-    if(s.st.tt === "uppercase") t = t.toUpperCase();
-    return new D.TextRun({
-      text:t, bold:s.st.b, italics:s.st.i, color:s.st.c, size:s.st.sz, font:FONT,
-      border: s.border ? { style:D.BorderStyle.SINGLE, size:4, color:"C9C2CA", space:1 } : undefined,
-    });
-  }
-  function mkPara(specs, align){
-    specs = specs.filter(s => s.br || s.t !== "");
-    let prevSpace = true;
-    for(const s of specs){
-      if(s.br){ prevSpace = true; continue; }
-      if(!s.keep){
-        if(prevSpace) s.t = s.t.replace(/^ +/, "");
-        prevSpace = / $/.test(s.t);
-      } else prevSpace = false;
-    }
-    specs = specs.filter(s => s.br || s.t !== "");
-    for(let i = specs.length - 1; i >= 0; i--){
-      if(specs[i].br || specs[i].keep) break;
-      specs[i].t = specs[i].t.replace(/ +$/, "");
-      if(specs[i].t !== "") break;
-      specs.splice(i, 1);
-    }
-    if(!specs.length) return null;
-    return new D.Paragraph({ alignment:align, spacing:{ before:0, after:0 }, children:specs.map(toRun) });
-  }
-  function controlSpec(n){
-    const st = snapCs(gcs(n));
-    if(n.tagName === "INPUT"){
-      if(n.type === "radio" || n.type === "checkbox") return [{ t:(n.checked ? "●" : "○"), st }];
-      let v = n.value || "";
-      if(n.type === "date" && v){ const p = v.split("-"); v = p[2] + "/" + p[1] + "/" + p[0]; }
-      return v ? [{ t:v, st }] : [];
-    }
-    if(n.tagName === "SELECT"){
-      const o = n.options[n.selectedIndex];
-      return [{ t:" " + (o ? o.text : n.value) + " ", st, border:true, keep:true }];
-    }
-    if(n.tagName === "TEXTAREA"){
-      const out = [];
-      (n.value || "").split("\n").forEach((ln, i) => { if(i) out.push({ br:true }); if(ln) out.push({ t:ln, st }); });
-      return out;
-    }
-    return [];
-  }
-  const CONTROLS = ["INPUT","SELECT","TEXTAREA"];
-
-  // especificaciones de texto en línea de un nodo (recursivo)
-  function collectInline(node, buf){
-    if(node.nodeType === 3){
-      const t = node.textContent.replace(/[ \t\r\n]+/g, " ");
-      if(t !== "") buf.push({ t, st:snapCs(gcs(node.parentElement)) });
-      return;
-    }
-    if(node.nodeType !== 1 || isSkipped(node)) return;
-    const cs = gcs(node);
-    if(isAbs(cs)) return;
-    if(node.tagName === "BR"){ buf.push({ br:true }); return; }
-    if(CONTROLS.includes(node.tagName)){ buf.push(...controlSpec(node)); return; }
-    // punto de color (viñeta circular sin texto)
-    const w = num(cs.width);
-    if(!node.textContent.trim() && bgHex(cs) && w > 0 && w <= 20 && !node.children.length){
-      buf.push({ t:"● ", st:{ b:false, i:false, c:bgHex(cs), sz:hp(w * 1.4), tt:"none" }, keep:true });
-      return;
-    }
-    node.childNodes.forEach(ch => collectInline(ch, buf));
-  }
-
-  // ---------- flujo de bloques ----------
-  function flow(el, forcedAlign){
-    const out = [];
-    let buf = [];
-    const align = forcedAlign || alignOf(gcs(el));
-    const flush = () => { if(buf.length){ const p = mkPara(buf, align); if(p) out.push(p); buf = []; } };
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        const t = n.textContent.replace(/[ \t\r\n]+/g, " ");
-        if(t !== "") buf.push({ t, st:snapCs(gcs(el)) });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        if(CONTROLS.includes(n.tagName) || isInline(n, cs)) collectInline(n, buf);
-        else { flush(); out.push(...blockOf(n)); }
-      }
-    });
-    flush();
-    return out;
-  }
-
-  function kidsOf(el){
-    const out = [];
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        if(!n.textContent.trim()) return;
-        const r = document.createRange(); r.selectNodeContents(n);
-        const rr = r.getBoundingClientRect();
-        if(rr.width === 0 && rr.height === 0) return;
-        out.push({ text:n, rect:rr, el:null });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        out.push({ el:n, rect:rct(n), cs });
-      }
-    });
-    return out;
-  }
-  function rowLike(el, cs){
-    if(el.tagName === "TR") return true;
-    const d = cs.display;
-    const grid = d === "grid" || d === "inline-grid";
-    const flexRow = (d === "flex" || d === "inline-flex") && cs.flexDirection.startsWith("row");
-    if(!grid && !flexRow) return false;
-    return kidsOf(el).length >= 2;
-  }
-
-  // ---------- tablas ----------
-  function finalize(items, avail, x0px){
-    const out = [];
-    let group = [];
-    const flushG = () => {
-      if(group.length){
-        if(out.length && out[out.length - 1] instanceof D.Table) out.push(tiny());
-        out.push(tableFrom(group, avail, x0px));
-        group = [];
-      }
-    };
-    items.forEach(it => {
-      if(!it) return;
-      if(it.kind === "row"){
-        const g0 = group[0];
-        if(g0 && (Math.abs(g0.leftPx - it.leftPx) > 3 || (!it.fill && Math.abs(g0.widthDxa - it.widthDxa) > 60))){
-          flushG();
-        }
-        group.push(it);
-      } else { flushG(); out.push(it); }
-    });
-    flushG();
-    if(!out.length || out[out.length - 1] instanceof D.Table) out.push(tiny());
-    return out;
-  }
-
-  function tableFrom(rows, avail, x0px){
-    const indent = Math.max(0, dxa(rows[0].leftPx - x0px));
-    let W = rows[0].fill ? avail - indent : Math.min(rows[0].widthDxa, avail - indent);
-    if(W < 100) W = Math.max(100, avail - indent);
-    // 1) cortes de columna comunes a todas las filas
-    const raw = [0, W];
-    rows.forEach(r => {
-      const f = W / r.widthDxa;
-      r.cells.forEach(c => { c.s2 = Math.round(c.sDxa * f); c.e2 = Math.round(c.eDxa * f); raw.push(c.s2, c.e2); });
-    });
-    raw.sort((a, b) => a - b);
-    const grid = [];
-    raw.forEach(v => { if(!grid.length || v - grid[grid.length - 1] > 30) grid.push(v); });
-    grid[0] = 0; grid[grid.length - 1] = W;
-    const idx = (v) => { let bi = 0, bd = 1e9; grid.forEach((g, i) => { const d = Math.abs(g - v); if(d < bd){ bd = d; bi = i; } }); return bi; };
-    const colW = []; for(let i = 1; i < grid.length; i++) colW.push(grid[i] - grid[i - 1]);
-
-    const trs = rows.map(r => {
-      const cells = [];
-      r.cells.forEach(c => {
-        const a = idx(c.s2), b = idx(c.e2);
-        if(b <= a) return;
-        const opts = {
-          children: c.children,
-          columnSpan: b - a,
-          width: { size: grid[b] - grid[a], type: D.WidthType.DXA },
-          borders: { top: c.borders.top || NOB, bottom: c.borders.bottom || NOB, left: c.borders.left || NOB, right: c.borders.right || NOB },
-          margins: { top: c.margins.top, bottom: c.margins.bottom, left: c.margins.left, right: c.margins.right, marginUnitType: D.WidthType.DXA },
-          verticalAlign: c.vAlign || D.VerticalAlign.TOP,
-        };
-        if(c.shading) opts.shading = { type: D.ShadingType.CLEAR, color: "auto", fill: c.shading };
-        cells.push(new D.TableCell(opts));
-      });
-      const ro = { children: cells, cantSplit: !r.canSplit };
-      if(r.minHeight) ro.height = { value: r.minHeight, rule: D.HeightRule.ATLEAST };
-      return new D.TableRow(ro);
-    });
-    const topts = {
-      rows: trs, columnWidths: colW,
-      width: { size: W, type: D.WidthType.DXA },
-      layout: D.TableLayoutType.FIXED,
-      borders: { top:NOB, bottom:NOB, left:NOB, right:NOB, insideHorizontal:NOB, insideVertical:NOB },
-      margins: { top:0, bottom:0, left:0, right:0, marginUnitType: D.WidthType.DXA },
-    };
-    if(indent > 20) topts.indent = { size: indent, type: D.WidthType.DXA };
-    return new D.Table(topts);
-  }
-
-  function boxRow(el, items, cs){
-    const er = rct(el);
-    const b = bordersOf(cs), p = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const w = dxa(er.width);
-    const mg = { top:dxa(p.t), bottom:dxa(p.b), left:dxa(p.l), right:dxa(p.r) };
-    const x0 = er.left + bl + p.l;
-    const inner = Math.max(100, w - mg.left - mg.right - dxa(bl + br));
-    const clean = items.filter(Boolean);
-    const empty = clean.length === 0;
-    return { kind:"row", canSplit:true, leftPx:er.left, widthDxa:w, minHeight: empty ? dxa(er.height) : 0,
-      cells:[{ sDxa:0, eDxa:w, children: finalize(clean, inner, x0), shading:bgHex(cs), borders:b, margins:mg, vAlign:D.VerticalAlign.TOP }] };
-  }
-
-  function barRow(el){
-    const er = rct(el), cs = gcs(el);
-    const fill = el.querySelector(".bar-fill");
-    const w = dxa(er.width);
-    const track = bgHex(cs) || "E4E4E4";
-    let ratio = 0, fc = "4C5FAB";
-    if(fill){ ratio = Math.max(0, Math.min(1, rct(fill).width / (er.width || 1))); fc = bgHex(gcs(fill)) || fc; }
-    const mk = (s, e, fillc) => ({ sDxa:s, eDxa:e, children:[tiny()], shading:fillc, borders:{}, margins:{ top:0, bottom:0, left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-    const cells = [];
-    const fw = Math.round(w * ratio);
-    if(fw > 20) cells.push(mk(0, Math.min(fw, w), fc));
-    if(w - fw > 20 || !cells.length) cells.push(mk(cells.length ? fw : 0, w, track));
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:Math.max(60, dxa(er.height)), cells };
-  }
-
-  function markersRow(el){
-    const er = rct(el), w = dxa(er.width);
-    const spans = Array.from(el.children).filter(s => !isSkipped(s));
-    const pts = spans.map(s => { const r = rct(s); return { c:(r.left + r.right) / 2 - er.left, cs:gcs(s), txt:s.textContent.trim() }; })
-                     .sort((a, b) => a.c - b.c);
-    const half = 6;
-    const cells = []; let cur = 0;
-    pts.forEach(p => {
-      const s = Math.max(cur, dxa(p.c - half)), e = dxa(p.c + half);
-      if(s - cur > 10) cells.push({ sDxa:cur, eDxa:s, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      const st = snapCs(p.cs);
-      cells.push({ sDxa:s, eDxa:e, children:[ new D.Paragraph({ alignment:D.AlignmentType.CENTER, spacing:{ before:0, after:0 }, children:[ toRun({ t:p.txt, st }) ] }) ],
-                   borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      cur = e;
-    });
-    if(w - cur > 10 || !cells.length) cells.push({ sDxa:cur, eDxa:w, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:0, cells };
-  }
-
-  // filas de un contenedor grid/flex/tr
-  function rowItems(el, mode){
-    const cs = gcs(el), er = rct(el), self = mode === "self";
-    const pad = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const isFlex = cs.display.includes("flex");
-    const kids = kidsOf(el);
-    kids.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
-    const rows = [];
-    kids.forEach(k => {
-      const last = rows[rows.length - 1];
-      if(last && k.rect.top < last.bottom - 2){ last.kids.push(k); last.bottom = Math.max(last.bottom, k.rect.bottom); }
-      else rows.push({ kids:[k], bottom:k.rect.bottom });
-    });
-    const rowGap = num(cs.rowGap);
-    const cBg = self ? bgHex(cs) : null;
-    const cB = self ? bordersOf(cs) : { top:null, right:null, bottom:null, left:null };
-    const x0 = self ? er.left : er.left + bl + pad.l;
-    const x1 = self ? er.right : er.right - br - pad.r;
-    const out = [];
-
-    rows.forEach((row, ri) => {
-      if(ri > 0 && rowGap > 0) out.push(spacer(rowGap));
-      row.kids.sort((a, b) => a.rect.left - b.rect.left);
-      const cells = []; let cur = x0;
-      row.kids.forEach((k, ki) => {
-        const s = k.rect.left, e = k.rect.right;
-        const first = ki === 0, lastK = ki === row.kids.length - 1;
-        let cs0 = s, extraL = 0;
-        if(s > cur + 1.5){
-          if(self && first && s - cur <= pad.l + bl + 2){ cs0 = cur; extraL = s - cur; }
-          else cells.push({ gap:true, s:cur, e:s });
-        }
-        let ce = e, extraR = 0;
-        if(self && lastK && x1 - e <= pad.r + br + 2){ ce = x1; extraR = x1 - e; }
-        const grow = isFlex && k.el && num(k.cs.flexGrow) > 0;
-        cells.push({ s:cs0, e:ce, kid:k, extraL, extraR, first, last:lastK, grow, shrink: isFlex && !grow });
-        cur = ce;
-      });
-      if(x1 > cur + 1.5) cells.push({ gap:true, s:cur, e:x1 });
-
-      // los elementos flex "a medida" se ensanchan un poco (fuente Times vs fuente web)
-      if(isFlex){
-        cells.forEach((c, i) => {
-          if(c.gap || !c.shrink || (c.kid.el && CONTROLS.includes(c.kid.el.tagName))) return;
-          if(c.kid.el && (!c.kid.el.textContent.trim() || isBoxed(c.kid.cs))) return;
-          const w = c.e - c.s;
-          const want = Math.max(24, Math.min(0.7 * w + 16, 34));
-          const roomOf = (n) => (n && (n.gap || n.grow)) ? (n.e - n.s) - (n.gap ? 2 : 6) : 0;
-          // reparte el espacio que cede cada celda vecina (huecos o celdas que crecen)
-          const sumRoom = (from, step) => { let r = 0; for(let t = from; t >= 0 && t < cells.length; t += step) r += Math.max(0, roomOf(cells[t])); return r; };
-          const fwd = sumRoom(i + 1, 1), bwd = sumRoom(i - 1, -1);
-          if(fwd >= Math.min(want, bwd) && fwd > 8){
-            let cur = Math.min(want, fwd);
-            for(let t = i + 1; t < cells.length && cur > 0.01; t++){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cells[t].s += cur;
-              cur -= take;
-            }
-          } else if(bwd > 8){
-            let cur = Math.min(want, bwd);
-            c.s -= cur; c.alignRight = true;
-            for(let t = i - 1; t >= 0 && cur > 0.01; t--){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cur -= take;
-              cells[t].s -= cur;
-            }
-          }
-          cells.forEach((q, k) => { q.e = k + 1 < cells.length ? cells[k + 1].s : x1; });
-        });
-      }
-
-      const leftPx = x0;
-      const widthPx = x1 - x0;
-      const specs = [];
-      let rowMin = 0;
-      cells.forEach((c, i) => {
-        const nextS = cells[i + 1] ? cells[i + 1].s : null;
-        const sD = dxa(c.s - leftPx), eD = nextS === null ? dxa(widthPx) : dxa(nextS - leftPx);
-        const base = { sDxa:sD, eDxa:eD };
-        const padTB = self ? { t:pad.t, b:pad.b } : { t:0, b:0 };
-        if(c.gap){
-          specs.push({ ...base, children:[tiny()], shading:cBg, borders:{ top:cB.top, bottom:cB.bottom },
-                       margins:{ top:dxa(padTB.t), bottom:dxa(padTB.b), left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-          return;
-        }
-        const k = c.kid, el2 = k.el, kcs = k.cs;
-        const kp = el2 ? padsOf(kcs) : { t:0, r:0, b:0, l:0 };
-        const kB = el2 ? bordersOf(kcs) : { top:null, right:null, bottom:null, left:null };
-        const kBg = el2 ? bgHex(kcs) : null;
-        const borders = {
-          top: kB.top || cB.top, bottom: kB.bottom || cB.bottom,
-          left: kB.left || (c.first ? cB.left : null), right: kB.right || (c.last ? cB.right : null),
-        };
-        const mg = { top:dxa(padTB.t + kp.t), bottom:dxa(padTB.b + kp.b), left:dxa(kp.l + c.extraL), right:dxa(kp.r + c.extraR) };
-        const contentX = c.s + c.extraL + kp.l + (kB.left ? num(kcs.borderLeftWidth) : 0);
-        const innerW = Math.max(60, (eD - sD) - mg.left - mg.right);
-
-        let items;
-        const parentCs = el2 ? kcs : cs;
-        let al = c.alignRight ? D.AlignmentType.RIGHT : (el2 ? alignOf(kcs) : alignOf(cs));
-        if(el2 && el2.tagName === "TD" && !c.alignRight) al = alignOf(kcs);
-        if(!el2){
-          const t = k.text.textContent.replace(/[ \t\r\n]+/g, " ");
-          const p = mkPara([{ t, st:snapCs(gcs(k.text.parentElement)) }], al);
-          items = p ? [p] : [];
-        } else if(CONTROLS.includes(el2.tagName)){
-          const p = mkPara(controlSpec(el2), al);
-          items = p ? [p] : [];
-        } else if(rowLike(el2, kcs)){
-          items = rowItems(el2, "inner");
-        } else {
-          items = flow(el2, al);
-        }
-        const emptyCell = items.length === 0;
-        if(emptyCell && el2) rowMin = Math.max(rowMin, dxa(k.rect.height));
-        let vAlign = D.VerticalAlign.TOP;
-        const ai = cs.alignItems, va = el2 ? kcs.verticalAlign : "";
-        if(ai === "center" || va === "middle") vAlign = D.VerticalAlign.CENTER;
-        else if(ai === "flex-end" || ai === "end" || va === "bottom") vAlign = D.VerticalAlign.BOTTOM;
-        specs.push({ ...base, children: finalize(items, innerW, contentX), shading: kBg || cBg, borders, margins: mg, vAlign });
-      });
-      out.push({ kind:"row", fill:!self, leftPx, widthDxa: dxa(widthPx), minHeight:rowMin, cells:specs });
-    });
-    return out;
-  }
-
-  function blockOf(el){
-    const cs = gcs(el);
-    const mt = num(cs.marginTop), mb = num(cs.marginBottom);
-    let items;
-    if(el.matches(".bar-track")) items = [barRow(el)];
-    else if(el.matches(".markers")) items = [markersRow(el)];
-    else if(rowLike(el, cs)){
-      if(num(cs.borderLeftWidth) > 0 && num(cs.borderRightWidth) > 0) items = [boxRow(el, rowItems(el, "inner"), cs)];
-      else items = rowItems(el, "self");
-    } else {
-      const inner = flow(el);
-      items = isBoxed(cs) ? [boxRow(el, inner, cs)] : inner;
-    }
-    if(mt > 0) items.unshift(spacer(mt));
-    if(mb > 0) items.push(spacer(mb));
-    return items.filter(Boolean);
-  }
-
-  // ---------- documento ----------
-  const items = flow(root);
-  const children = finalize(items, CONTENT_W, rootRect.left);
-  return new D.Document({
-    creator: "Calculadora ADOS-2",
-    title: document.title,
-    styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-    sections: [{
-      properties: { page: { size: { width: PAGE_W, height: PAGE_H }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
-      children,
-    }],
-  });
-}
-
-function construirDocumentoWordMod1(){
-  const root = document.getElementById("mod1_downloadWordBtn").closest(".wrap");
-  return construirDocxDesdeDOM(root);
-}
-
-document.getElementById("mod1_downloadWordBtn").addEventListener("click", () => {
-  const btn = document.getElementById("mod1_downloadWordBtn");
-  withButtonBusy(btn, "Generando Word…", async () => {
-    const wdoc = construirDocumentoWordMod1();
-    const blob = await docx.Packer.toBlob(wdoc);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `ADOS-2_Modulo1_${fechaHoy()}.docx`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-});
-
   const root = document.getElementById("screen-mod1");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod1_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, "ADOS-2_Modulo1", e.currentTarget));
-  document.getElementById("mod1_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, "ADOS-2_Modulo1", e.currentTarget));
+  document.getElementById("mod1_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod1_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
+  document.getElementById("mod1_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
 
 
@@ -3236,28 +2983,16 @@ const ID_FIELD_IDS = ["modT_fIdent","modT_fNac","modT_fEval","modT_fExam","modT_
 // ---------------------------------------------------------------
 // Cálculo automático de la edad cronológica (fecha de nacimiento / evaluación)
 // ---------------------------------------------------------------
-function calcEdadDesdeFechas(fNacISO, fEvalISO){
-  if(!fNacISO || !fEvalISO) return null;
-  const b = new Date(fNacISO + "T00:00:00");
-  const e = new Date(fEvalISO + "T00:00:00");
-  if(isNaN(b.getTime()) || isNaN(e.getTime()) || e < b) return null;
-  let years = e.getFullYear() - b.getFullYear();
-  let months = e.getMonth() - b.getMonth();
-  let days = e.getDate() - b.getDate();
-  if(days < 0) months -= 1;
-  if(months < 0){ years -= 1; months += 12; }
-  return { years, months, totalMonths: years*12+months };
-}
-
 function actualizarEdadDesdeFechas(){
-  const fNacVal = document.getElementById("modT_fNac").value;
-  const fEvalVal = document.getElementById("modT_fEval").value;
+  const fNac = document.getElementById("modT_fNac").value;
+  const fEval = document.getElementById("modT_fEval").value;
   const fEdad = document.getElementById("modT_fEdad");
-  const edad = calcEdadDesdeFechas(fNacVal, fEvalVal);
+  const edad = calcEdadDesdeFechas(fNac, fEval);
   if(!edad){
-    fEdad.value = "";
+    fEdad.value = avisoFechasInvertidas(fNac, fEval);
   } else {
-    fEdad.value = `${edad.totalMonths} meses (${edad.years} años, ${edad.months} meses)`;
+    const meses = edad.anios * 12 + edad.meses;
+    fEdad.value = `${meses} ${meses === 1 ? "mes" : "meses"} (${textoEdad(edad)})`;
   }
   autosave();
 }
@@ -3349,522 +3084,11 @@ autosaveReady = true;
 if(avanceRecuperado) mostrarAvanceRecuperado("modT", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
-// Exportación a Word (.docx real, editable, con secciones)
-// ---------------------------------------------------------------
-// ---------------------------------------------------------------
-// Conversor DOM -> Word (.docx real): recorre el formulario tal como
-// se ve en pantalla (colores, bordes, rellenos, barras, columnas) y lo
-// reconstruye con tablas nativas de Word, de modo que el documento se
-// vea igual que el HTML pero siga siendo editable (no es una imagen).
-// ---------------------------------------------------------------
-function construirDocxDesdeDOM(root){
-  const D = docx;
-  const PAGE_W = 12240, PAGE_H = 15840, MARGIN = 1440;
-  const CONTENT_W = PAGE_W - 2 * MARGIN;
-  const rootRect = root.getBoundingClientRect();
-  const K = CONTENT_W / rootRect.width;          // twips por px de pantalla
-  const FS = 0.56, FONT = "Times New Roman";             // pt por px de pantalla
-  const dxa = (px) => Math.round(px * K);
-  const hp = (px) => Math.max(10, Math.round(px * FS * 2));
-  const num = (v) => parseFloat(v) || 0;
-  const gcs = (el) => getComputedStyle(el);
-  const rct = (el) => el.getBoundingClientRect();
-  const NOB = { style: D.BorderStyle.NONE, size: 0, color: "auto" };
-  const SKIP_TAGS = ["BUTTON","SCRIPT","STYLE","COLGROUP","COL","NOSCRIPT","TEMPLATE","OPTION","OPTGROUP"];
-  const SKIP_CLS = ["button-group","actions","autosave-bar","back-btn"];
-  const ALIGN = { center:D.AlignmentType.CENTER, right:D.AlignmentType.RIGHT, end:D.AlignmentType.RIGHT,
-                  left:D.AlignmentType.LEFT, start:D.AlignmentType.LEFT, justify:D.AlignmentType.LEFT };
-
-  // ---------- utilidades de estilo ----------
-  function colorHex(str){
-    if(!str) return null;
-    const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.%]+))?\s*\)/);
-    if(!m) return null;
-    let a = 1;
-    if(m[4] !== undefined) a = m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    if(a === 0) return null;
-    const h = (v) => Math.round(parseFloat(v)).toString(16).padStart(2, "0");
-    return (h(m[1]) + h(m[2]) + h(m[3])).toUpperCase();
-  }
-  function bgHex(cs){
-    let c = colorHex(cs.backgroundColor);
-    if(!c && cs.backgroundImage && cs.backgroundImage !== "none"){
-      const m = cs.backgroundImage.match(/rgba?\([^)]*\)/);
-      if(m) c = colorHex(m[0]);
-    }
-    return c;
-  }
-  function bordersOf(cs){
-    const mk = (side) => {
-      const w = num(cs["border" + side + "Width"]);
-      const st = cs["border" + side + "Style"];
-      if(!w || st === "none" || st === "hidden") return null;
-      const col = colorHex(cs["border" + side + "Color"]);
-      if(!col) return null;
-      const style = st === "dotted" ? D.BorderStyle.DOTTED : st === "dashed" ? D.BorderStyle.DASHED
-                  : st === "double" ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE;
-      return { style, size: Math.max(4, Math.round(w * 4.5)), color: col };
-    };
-    return { top: mk("Top"), right: mk("Right"), bottom: mk("Bottom"), left: mk("Left") };
-  }
-  const padsOf = (cs) => ({ t:num(cs.paddingTop), r:num(cs.paddingRight), b:num(cs.paddingBottom), l:num(cs.paddingLeft) });
-  const isBoxed = (cs) => !!bgHex(cs) || ["Top","Right","Bottom","Left"].some(s => num(cs["border"+s+"Width"]) > 0 && cs["border"+s+"Style"] !== "none");
-  const alignOf = (cs) => ALIGN[cs.textAlign] || D.AlignmentType.LEFT;
-  const snapCs = (cs) => ({
-    b: parseInt(cs.fontWeight, 10) >= 600, i: cs.fontStyle === "italic",
-    c: colorHex(cs.color) || "000000", sz: hp(num(cs.fontSize)), tt: cs.textTransform,
-  });
-
-  function isSkipped(el){
-    if(SKIP_TAGS.includes(el.tagName)) return true;
-    if(SKIP_CLS.some(c => el.classList.contains(c))) return true;
-    const cs = gcs(el);
-    if(cs.display === "none" || cs.visibility === "hidden") return true;
-    if(el.tagName === "INPUT" && el.type === "hidden") return true;
-    return false;
-  }
-  const isAbs = (cs) => cs.position === "absolute" || cs.position === "fixed";
-  function isInline(el, cs){
-    if(el.matches(".bar-track, .markers") || el.tagName === "TABLE") return false;
-    return ["inline","inline-block","inline-flex","inline-grid"].includes(cs.display);
-  }
-
-  // ---------- párrafos y texto ----------
-  function tiny(){
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:20, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function spacer(px){
-    const h = dxa(px);
-    if(h < 24) return null;
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:h, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function toRun(s){
-    if(s.br) return new D.TextRun({ break:1 });
-    let t = s.t;
-    if(s.st.tt === "uppercase") t = t.toUpperCase();
-    return new D.TextRun({
-      text:t, bold:s.st.b, italics:s.st.i, color:s.st.c, size:s.st.sz, font:FONT,
-      border: s.border ? { style:D.BorderStyle.SINGLE, size:4, color:"C9C2CA", space:1 } : undefined,
-    });
-  }
-  function mkPara(specs, align){
-    specs = specs.filter(s => s.br || s.t !== "");
-    let prevSpace = true;
-    for(const s of specs){
-      if(s.br){ prevSpace = true; continue; }
-      if(!s.keep){
-        if(prevSpace) s.t = s.t.replace(/^ +/, "");
-        prevSpace = / $/.test(s.t);
-      } else prevSpace = false;
-    }
-    specs = specs.filter(s => s.br || s.t !== "");
-    for(let i = specs.length - 1; i >= 0; i--){
-      if(specs[i].br || specs[i].keep) break;
-      specs[i].t = specs[i].t.replace(/ +$/, "");
-      if(specs[i].t !== "") break;
-      specs.splice(i, 1);
-    }
-    if(!specs.length) return null;
-    return new D.Paragraph({ alignment:align, spacing:{ before:0, after:0 }, children:specs.map(toRun) });
-  }
-  function controlSpec(n){
-    const st = snapCs(gcs(n));
-    if(n.tagName === "INPUT"){
-      if(n.type === "radio" || n.type === "checkbox") return [{ t:(n.checked ? "●" : "○"), st }];
-      let v = n.value || "";
-      if(n.type === "date" && v){ const p = v.split("-"); v = p[2] + "/" + p[1] + "/" + p[0]; }
-      return v ? [{ t:v, st }] : [];
-    }
-    if(n.tagName === "SELECT"){
-      const o = n.options[n.selectedIndex];
-      return [{ t:" " + (o ? o.text : n.value) + " ", st, border:true, keep:true }];
-    }
-    if(n.tagName === "TEXTAREA"){
-      const out = [];
-      (n.value || "").split("\n").forEach((ln, i) => { if(i) out.push({ br:true }); if(ln) out.push({ t:ln, st }); });
-      return out;
-    }
-    return [];
-  }
-  const CONTROLS = ["INPUT","SELECT","TEXTAREA"];
-
-  // especificaciones de texto en línea de un nodo (recursivo)
-  function collectInline(node, buf){
-    if(node.nodeType === 3){
-      const t = node.textContent.replace(/[ \t\r\n]+/g, " ");
-      if(t !== "") buf.push({ t, st:snapCs(gcs(node.parentElement)) });
-      return;
-    }
-    if(node.nodeType !== 1 || isSkipped(node)) return;
-    const cs = gcs(node);
-    if(isAbs(cs)) return;
-    if(node.tagName === "BR"){ buf.push({ br:true }); return; }
-    if(CONTROLS.includes(node.tagName)){ buf.push(...controlSpec(node)); return; }
-    // punto de color (viñeta circular sin texto)
-    const w = num(cs.width);
-    if(!node.textContent.trim() && bgHex(cs) && w > 0 && w <= 20 && !node.children.length){
-      buf.push({ t:"● ", st:{ b:false, i:false, c:bgHex(cs), sz:hp(w * 1.4), tt:"none" }, keep:true });
-      return;
-    }
-    node.childNodes.forEach(ch => collectInline(ch, buf));
-  }
-
-  // ---------- flujo de bloques ----------
-  function flow(el, forcedAlign){
-    const out = [];
-    let buf = [];
-    const align = forcedAlign || alignOf(gcs(el));
-    const flush = () => { if(buf.length){ const p = mkPara(buf, align); if(p) out.push(p); buf = []; } };
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        const t = n.textContent.replace(/[ \t\r\n]+/g, " ");
-        if(t !== "") buf.push({ t, st:snapCs(gcs(el)) });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        if(CONTROLS.includes(n.tagName) || isInline(n, cs)) collectInline(n, buf);
-        else { flush(); out.push(...blockOf(n)); }
-      }
-    });
-    flush();
-    return out;
-  }
-
-  function kidsOf(el){
-    const out = [];
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        if(!n.textContent.trim()) return;
-        const r = document.createRange(); r.selectNodeContents(n);
-        const rr = r.getBoundingClientRect();
-        if(rr.width === 0 && rr.height === 0) return;
-        out.push({ text:n, rect:rr, el:null });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        out.push({ el:n, rect:rct(n), cs });
-      }
-    });
-    return out;
-  }
-  function rowLike(el, cs){
-    if(el.tagName === "TR") return true;
-    const d = cs.display;
-    const grid = d === "grid" || d === "inline-grid";
-    const flexRow = (d === "flex" || d === "inline-flex") && cs.flexDirection.startsWith("row");
-    if(!grid && !flexRow) return false;
-    return kidsOf(el).length >= 2;
-  }
-
-  // ---------- tablas ----------
-  function finalize(items, avail, x0px){
-    const out = [];
-    let group = [];
-    const flushG = () => {
-      if(group.length){
-        if(out.length && out[out.length - 1] instanceof D.Table) out.push(tiny());
-        out.push(tableFrom(group, avail, x0px));
-        group = [];
-      }
-    };
-    items.forEach(it => {
-      if(!it) return;
-      if(it.kind === "row"){
-        const g0 = group[0];
-        if(g0 && (Math.abs(g0.leftPx - it.leftPx) > 3 || (!it.fill && Math.abs(g0.widthDxa - it.widthDxa) > 60))){
-          flushG();
-        }
-        group.push(it);
-      } else { flushG(); out.push(it); }
-    });
-    flushG();
-    if(!out.length || out[out.length - 1] instanceof D.Table) out.push(tiny());
-    return out;
-  }
-
-  function tableFrom(rows, avail, x0px){
-    const indent = Math.max(0, dxa(rows[0].leftPx - x0px));
-    let W = rows[0].fill ? avail - indent : Math.min(rows[0].widthDxa, avail - indent);
-    if(W < 100) W = Math.max(100, avail - indent);
-    // 1) cortes de columna comunes a todas las filas
-    const raw = [0, W];
-    rows.forEach(r => {
-      const f = W / r.widthDxa;
-      r.cells.forEach(c => { c.s2 = Math.round(c.sDxa * f); c.e2 = Math.round(c.eDxa * f); raw.push(c.s2, c.e2); });
-    });
-    raw.sort((a, b) => a - b);
-    const grid = [];
-    raw.forEach(v => { if(!grid.length || v - grid[grid.length - 1] > 30) grid.push(v); });
-    grid[0] = 0; grid[grid.length - 1] = W;
-    const idx = (v) => { let bi = 0, bd = 1e9; grid.forEach((g, i) => { const d = Math.abs(g - v); if(d < bd){ bd = d; bi = i; } }); return bi; };
-    const colW = []; for(let i = 1; i < grid.length; i++) colW.push(grid[i] - grid[i - 1]);
-
-    const trs = rows.map(r => {
-      const cells = [];
-      r.cells.forEach(c => {
-        const a = idx(c.s2), b = idx(c.e2);
-        if(b <= a) return;
-        const opts = {
-          children: c.children,
-          columnSpan: b - a,
-          width: { size: grid[b] - grid[a], type: D.WidthType.DXA },
-          borders: { top: c.borders.top || NOB, bottom: c.borders.bottom || NOB, left: c.borders.left || NOB, right: c.borders.right || NOB },
-          margins: { top: c.margins.top, bottom: c.margins.bottom, left: c.margins.left, right: c.margins.right, marginUnitType: D.WidthType.DXA },
-          verticalAlign: c.vAlign || D.VerticalAlign.TOP,
-        };
-        if(c.shading) opts.shading = { type: D.ShadingType.CLEAR, color: "auto", fill: c.shading };
-        cells.push(new D.TableCell(opts));
-      });
-      const ro = { children: cells, cantSplit: !r.canSplit };
-      if(r.minHeight) ro.height = { value: r.minHeight, rule: D.HeightRule.ATLEAST };
-      return new D.TableRow(ro);
-    });
-    const topts = {
-      rows: trs, columnWidths: colW,
-      width: { size: W, type: D.WidthType.DXA },
-      layout: D.TableLayoutType.FIXED,
-      borders: { top:NOB, bottom:NOB, left:NOB, right:NOB, insideHorizontal:NOB, insideVertical:NOB },
-      margins: { top:0, bottom:0, left:0, right:0, marginUnitType: D.WidthType.DXA },
-    };
-    if(indent > 20) topts.indent = { size: indent, type: D.WidthType.DXA };
-    return new D.Table(topts);
-  }
-
-  function boxRow(el, items, cs){
-    const er = rct(el);
-    const b = bordersOf(cs), p = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const w = dxa(er.width);
-    const mg = { top:dxa(p.t), bottom:dxa(p.b), left:dxa(p.l), right:dxa(p.r) };
-    const x0 = er.left + bl + p.l;
-    const inner = Math.max(100, w - mg.left - mg.right - dxa(bl + br));
-    const clean = items.filter(Boolean);
-    const empty = clean.length === 0;
-    return { kind:"row", canSplit:true, leftPx:er.left, widthDxa:w, minHeight: empty ? dxa(er.height) : 0,
-      cells:[{ sDxa:0, eDxa:w, children: finalize(clean, inner, x0), shading:bgHex(cs), borders:b, margins:mg, vAlign:D.VerticalAlign.TOP }] };
-  }
-
-  function barRow(el){
-    const er = rct(el), cs = gcs(el);
-    const fill = el.querySelector(".bar-fill");
-    const w = dxa(er.width);
-    const track = bgHex(cs) || "E4E4E4";
-    let ratio = 0, fc = "4C5FAB";
-    if(fill){ ratio = Math.max(0, Math.min(1, rct(fill).width / (er.width || 1))); fc = bgHex(gcs(fill)) || fc; }
-    const mk = (s, e, fillc) => ({ sDxa:s, eDxa:e, children:[tiny()], shading:fillc, borders:{}, margins:{ top:0, bottom:0, left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-    const cells = [];
-    const fw = Math.round(w * ratio);
-    if(fw > 20) cells.push(mk(0, Math.min(fw, w), fc));
-    if(w - fw > 20 || !cells.length) cells.push(mk(cells.length ? fw : 0, w, track));
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:Math.max(60, dxa(er.height)), cells };
-  }
-
-  function markersRow(el){
-    const er = rct(el), w = dxa(er.width);
-    const spans = Array.from(el.children).filter(s => !isSkipped(s));
-    const pts = spans.map(s => { const r = rct(s); return { c:(r.left + r.right) / 2 - er.left, cs:gcs(s), txt:s.textContent.trim() }; })
-                     .sort((a, b) => a.c - b.c);
-    const half = 6;
-    const cells = []; let cur = 0;
-    pts.forEach(p => {
-      const s = Math.max(cur, dxa(p.c - half)), e = dxa(p.c + half);
-      if(s - cur > 10) cells.push({ sDxa:cur, eDxa:s, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      const st = snapCs(p.cs);
-      cells.push({ sDxa:s, eDxa:e, children:[ new D.Paragraph({ alignment:D.AlignmentType.CENTER, spacing:{ before:0, after:0 }, children:[ toRun({ t:p.txt, st }) ] }) ],
-                   borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      cur = e;
-    });
-    if(w - cur > 10 || !cells.length) cells.push({ sDxa:cur, eDxa:w, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:0, cells };
-  }
-
-  // filas de un contenedor grid/flex/tr
-  function rowItems(el, mode){
-    const cs = gcs(el), er = rct(el), self = mode === "self";
-    const pad = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const isFlex = cs.display.includes("flex");
-    const kids = kidsOf(el);
-    kids.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
-    const rows = [];
-    kids.forEach(k => {
-      const last = rows[rows.length - 1];
-      if(last && k.rect.top < last.bottom - 2){ last.kids.push(k); last.bottom = Math.max(last.bottom, k.rect.bottom); }
-      else rows.push({ kids:[k], bottom:k.rect.bottom });
-    });
-    const rowGap = num(cs.rowGap);
-    const cBg = self ? bgHex(cs) : null;
-    const cB = self ? bordersOf(cs) : { top:null, right:null, bottom:null, left:null };
-    const x0 = self ? er.left : er.left + bl + pad.l;
-    const x1 = self ? er.right : er.right - br - pad.r;
-    const out = [];
-
-    rows.forEach((row, ri) => {
-      if(ri > 0 && rowGap > 0) out.push(spacer(rowGap));
-      row.kids.sort((a, b) => a.rect.left - b.rect.left);
-      const cells = []; let cur = x0;
-      row.kids.forEach((k, ki) => {
-        const s = k.rect.left, e = k.rect.right;
-        const first = ki === 0, lastK = ki === row.kids.length - 1;
-        let cs0 = s, extraL = 0;
-        if(s > cur + 1.5){
-          if(self && first && s - cur <= pad.l + bl + 2){ cs0 = cur; extraL = s - cur; }
-          else cells.push({ gap:true, s:cur, e:s });
-        }
-        let ce = e, extraR = 0;
-        if(self && lastK && x1 - e <= pad.r + br + 2){ ce = x1; extraR = x1 - e; }
-        const grow = isFlex && k.el && num(k.cs.flexGrow) > 0;
-        cells.push({ s:cs0, e:ce, kid:k, extraL, extraR, first, last:lastK, grow, shrink: isFlex && !grow });
-        cur = ce;
-      });
-      if(x1 > cur + 1.5) cells.push({ gap:true, s:cur, e:x1 });
-
-      // los elementos flex "a medida" se ensanchan un poco (fuente Times vs fuente web)
-      if(isFlex){
-        cells.forEach((c, i) => {
-          if(c.gap || !c.shrink || (c.kid.el && CONTROLS.includes(c.kid.el.tagName))) return;
-          if(c.kid.el && (!c.kid.el.textContent.trim() || isBoxed(c.kid.cs))) return;
-          const w = c.e - c.s;
-          const want = Math.max(24, Math.min(0.7 * w + 16, 34));
-          const roomOf = (n) => (n && (n.gap || n.grow)) ? (n.e - n.s) - (n.gap ? 2 : 6) : 0;
-          // reparte el espacio que cede cada celda vecina (huecos o celdas que crecen)
-          const sumRoom = (from, step) => { let r = 0; for(let t = from; t >= 0 && t < cells.length; t += step) r += Math.max(0, roomOf(cells[t])); return r; };
-          const fwd = sumRoom(i + 1, 1), bwd = sumRoom(i - 1, -1);
-          if(fwd >= Math.min(want, bwd) && fwd > 8){
-            let cur = Math.min(want, fwd);
-            for(let t = i + 1; t < cells.length && cur > 0.01; t++){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cells[t].s += cur;
-              cur -= take;
-            }
-          } else if(bwd > 8){
-            let cur = Math.min(want, bwd);
-            c.s -= cur; c.alignRight = true;
-            for(let t = i - 1; t >= 0 && cur > 0.01; t--){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cur -= take;
-              cells[t].s -= cur;
-            }
-          }
-          cells.forEach((q, k) => { q.e = k + 1 < cells.length ? cells[k + 1].s : x1; });
-        });
-      }
-
-      const leftPx = x0;
-      const widthPx = x1 - x0;
-      const specs = [];
-      let rowMin = 0;
-      cells.forEach((c, i) => {
-        const nextS = cells[i + 1] ? cells[i + 1].s : null;
-        const sD = dxa(c.s - leftPx), eD = nextS === null ? dxa(widthPx) : dxa(nextS - leftPx);
-        const base = { sDxa:sD, eDxa:eD };
-        const padTB = self ? { t:pad.t, b:pad.b } : { t:0, b:0 };
-        if(c.gap){
-          specs.push({ ...base, children:[tiny()], shading:cBg, borders:{ top:cB.top, bottom:cB.bottom },
-                       margins:{ top:dxa(padTB.t), bottom:dxa(padTB.b), left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-          return;
-        }
-        const k = c.kid, el2 = k.el, kcs = k.cs;
-        const kp = el2 ? padsOf(kcs) : { t:0, r:0, b:0, l:0 };
-        const kB = el2 ? bordersOf(kcs) : { top:null, right:null, bottom:null, left:null };
-        const kBg = el2 ? bgHex(kcs) : null;
-        const borders = {
-          top: kB.top || cB.top, bottom: kB.bottom || cB.bottom,
-          left: kB.left || (c.first ? cB.left : null), right: kB.right || (c.last ? cB.right : null),
-        };
-        const mg = { top:dxa(padTB.t + kp.t), bottom:dxa(padTB.b + kp.b), left:dxa(kp.l + c.extraL), right:dxa(kp.r + c.extraR) };
-        const contentX = c.s + c.extraL + kp.l + (kB.left ? num(kcs.borderLeftWidth) : 0);
-        const innerW = Math.max(60, (eD - sD) - mg.left - mg.right);
-
-        let items;
-        const parentCs = el2 ? kcs : cs;
-        let al = c.alignRight ? D.AlignmentType.RIGHT : (el2 ? alignOf(kcs) : alignOf(cs));
-        if(el2 && el2.tagName === "TD" && !c.alignRight) al = alignOf(kcs);
-        if(!el2){
-          const t = k.text.textContent.replace(/[ \t\r\n]+/g, " ");
-          const p = mkPara([{ t, st:snapCs(gcs(k.text.parentElement)) }], al);
-          items = p ? [p] : [];
-        } else if(CONTROLS.includes(el2.tagName)){
-          const p = mkPara(controlSpec(el2), al);
-          items = p ? [p] : [];
-        } else if(rowLike(el2, kcs)){
-          items = rowItems(el2, "inner");
-        } else {
-          items = flow(el2, al);
-        }
-        const emptyCell = items.length === 0;
-        if(emptyCell && el2) rowMin = Math.max(rowMin, dxa(k.rect.height));
-        let vAlign = D.VerticalAlign.TOP;
-        const ai = cs.alignItems, va = el2 ? kcs.verticalAlign : "";
-        if(ai === "center" || va === "middle") vAlign = D.VerticalAlign.CENTER;
-        else if(ai === "flex-end" || ai === "end" || va === "bottom") vAlign = D.VerticalAlign.BOTTOM;
-        specs.push({ ...base, children: finalize(items, innerW, contentX), shading: kBg || cBg, borders, margins: mg, vAlign });
-      });
-      out.push({ kind:"row", fill:!self, leftPx, widthDxa: dxa(widthPx), minHeight:rowMin, cells:specs });
-    });
-    return out;
-  }
-
-  function blockOf(el){
-    const cs = gcs(el);
-    const mt = num(cs.marginTop), mb = num(cs.marginBottom);
-    let items;
-    if(el.matches(".bar-track")) items = [barRow(el)];
-    else if(el.matches(".markers")) items = [markersRow(el)];
-    else if(rowLike(el, cs)){
-      if(num(cs.borderLeftWidth) > 0 && num(cs.borderRightWidth) > 0) items = [boxRow(el, rowItems(el, "inner"), cs)];
-      else items = rowItems(el, "self");
-    } else {
-      const inner = flow(el);
-      items = isBoxed(cs) ? [boxRow(el, inner, cs)] : inner;
-    }
-    if(mt > 0) items.unshift(spacer(mt));
-    if(mb > 0) items.push(spacer(mb));
-    return items.filter(Boolean);
-  }
-
-  // ---------- documento ----------
-  const items = flow(root);
-  const children = finalize(items, CONTENT_W, rootRect.left);
-  return new D.Document({
-    creator: "Calculadora ADOS-2",
-    title: document.title,
-    styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-    sections: [{
-      properties: { page: { size: { width: PAGE_W, height: PAGE_H }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
-      children,
-    }],
-  });
-}
-
-function construirDocumentoWordModT(){
-  const root = document.getElementById("modT_downloadWordBtn").closest(".wrap");
-  return construirDocxDesdeDOM(root);
-}
-
-document.getElementById("modT_downloadWordBtn").addEventListener("click", () => {
-  const btn = document.getElementById("modT_downloadWordBtn");
-  withButtonBusy(btn, "Generando Word…", async () => {
-    const wdoc = construirDocumentoWordModT();
-    const blob = await docx.Packer.toBlob(wdoc);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `ADOS-2_ModuloT_${fechaHoy()}.docx`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-});
-
   const root = document.getElementById("screen-modT");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("modT_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, "ADOS-2_ModuloT", e.currentTarget));
-  document.getElementById("modT_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, "ADOS-2_ModuloT", e.currentTarget));
+  document.getElementById("modT_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("modT_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
+  document.getElementById("modT_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
 
 
@@ -4023,19 +3247,6 @@ function updateSeverity(globalTotal){
 // ---------------------------------------------------------------
 // Cálculo automático de la edad cronológica (fecha de nacimiento / evaluación)
 // ---------------------------------------------------------------
-function calcEdadDesdeFechas(fNacISO, fEvalISO){
-  if(!fNacISO || !fEvalISO) return null;
-  const b = new Date(fNacISO + "T00:00:00");
-  const e = new Date(fEvalISO + "T00:00:00");
-  if(isNaN(b.getTime()) || isNaN(e.getTime()) || e < b) return null;
-  let years = e.getFullYear() - b.getFullYear();
-  let months = e.getMonth() - b.getMonth();
-  let days = e.getDate() - b.getDate();
-  if(days < 0) months -= 1;
-  if(months < 0){ years -= 1; months += 12; }
-  return { years, months, totalMonths: years*12+months };
-}
-
 function actualizarEdadDesdeFechas(){
   const fNac = document.getElementById("mod3_fFnac").value;
   const fEval = document.getElementById("mod3_fFeval").value;
@@ -4044,10 +3255,10 @@ function actualizarEdadDesdeFechas(){
   const edad = calcEdadDesdeFechas(fNac, fEval);
   if(!edad){
     edadInput.value = "";
-    fEdad.value = "";
+    fEdad.value = avisoFechasInvertidas(fNac, fEval);
   } else {
-    edadInput.value = Math.min(16, Math.max(2, edad.years));
-    fEdad.value = `${edad.years} años, ${edad.months} meses`;
+    edadInput.value = Math.min(16, Math.max(2, edad.anios));
+    fEdad.value = textoEdad(edad);
   }
   const asTotal = asComItems.reduce((s,i)=>s+convertToAlg(i.punt),0) + asIntItems.reduce((s,i)=>s+convertToAlg(i.punt),0);
   const crrTotal = crrItems.reduce((s,i)=>s+convertToAlg(i.punt),0);
@@ -4125,522 +3336,11 @@ autosaveReady = true;
 if(avanceRecuperado) mostrarAvanceRecuperado("mod3", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
-// Exportación a Word (.docx real, editable, con secciones)
-// ---------------------------------------------------------------
-// ---------------------------------------------------------------
-// Conversor DOM -> Word (.docx real): recorre el formulario tal como
-// se ve en pantalla (colores, bordes, rellenos, barras, columnas) y lo
-// reconstruye con tablas nativas de Word, de modo que el documento se
-// vea igual que el HTML pero siga siendo editable (no es una imagen).
-// ---------------------------------------------------------------
-function construirDocxDesdeDOM(root){
-  const D = docx;
-  const PAGE_W = 12240, PAGE_H = 15840, MARGIN = 1440;
-  const CONTENT_W = PAGE_W - 2 * MARGIN;
-  const rootRect = root.getBoundingClientRect();
-  const K = CONTENT_W / rootRect.width;          // twips por px de pantalla
-  const FS = 0.56, FONT = "Times New Roman";             // pt por px de pantalla
-  const dxa = (px) => Math.round(px * K);
-  const hp = (px) => Math.max(10, Math.round(px * FS * 2));
-  const num = (v) => parseFloat(v) || 0;
-  const gcs = (el) => getComputedStyle(el);
-  const rct = (el) => el.getBoundingClientRect();
-  const NOB = { style: D.BorderStyle.NONE, size: 0, color: "auto" };
-  const SKIP_TAGS = ["BUTTON","SCRIPT","STYLE","COLGROUP","COL","NOSCRIPT","TEMPLATE","OPTION","OPTGROUP"];
-  const SKIP_CLS = ["button-group","actions","autosave-bar","back-btn"];
-  const ALIGN = { center:D.AlignmentType.CENTER, right:D.AlignmentType.RIGHT, end:D.AlignmentType.RIGHT,
-                  left:D.AlignmentType.LEFT, start:D.AlignmentType.LEFT, justify:D.AlignmentType.LEFT };
-
-  // ---------- utilidades de estilo ----------
-  function colorHex(str){
-    if(!str) return null;
-    const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.%]+))?\s*\)/);
-    if(!m) return null;
-    let a = 1;
-    if(m[4] !== undefined) a = m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    if(a === 0) return null;
-    const h = (v) => Math.round(parseFloat(v)).toString(16).padStart(2, "0");
-    return (h(m[1]) + h(m[2]) + h(m[3])).toUpperCase();
-  }
-  function bgHex(cs){
-    let c = colorHex(cs.backgroundColor);
-    if(!c && cs.backgroundImage && cs.backgroundImage !== "none"){
-      const m = cs.backgroundImage.match(/rgba?\([^)]*\)/);
-      if(m) c = colorHex(m[0]);
-    }
-    return c;
-  }
-  function bordersOf(cs){
-    const mk = (side) => {
-      const w = num(cs["border" + side + "Width"]);
-      const st = cs["border" + side + "Style"];
-      if(!w || st === "none" || st === "hidden") return null;
-      const col = colorHex(cs["border" + side + "Color"]);
-      if(!col) return null;
-      const style = st === "dotted" ? D.BorderStyle.DOTTED : st === "dashed" ? D.BorderStyle.DASHED
-                  : st === "double" ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE;
-      return { style, size: Math.max(4, Math.round(w * 4.5)), color: col };
-    };
-    return { top: mk("Top"), right: mk("Right"), bottom: mk("Bottom"), left: mk("Left") };
-  }
-  const padsOf = (cs) => ({ t:num(cs.paddingTop), r:num(cs.paddingRight), b:num(cs.paddingBottom), l:num(cs.paddingLeft) });
-  const isBoxed = (cs) => !!bgHex(cs) || ["Top","Right","Bottom","Left"].some(s => num(cs["border"+s+"Width"]) > 0 && cs["border"+s+"Style"] !== "none");
-  const alignOf = (cs) => ALIGN[cs.textAlign] || D.AlignmentType.LEFT;
-  const snapCs = (cs) => ({
-    b: parseInt(cs.fontWeight, 10) >= 600, i: cs.fontStyle === "italic",
-    c: colorHex(cs.color) || "000000", sz: hp(num(cs.fontSize)), tt: cs.textTransform,
-  });
-
-  function isSkipped(el){
-    if(SKIP_TAGS.includes(el.tagName)) return true;
-    if(SKIP_CLS.some(c => el.classList.contains(c))) return true;
-    const cs = gcs(el);
-    if(cs.display === "none" || cs.visibility === "hidden") return true;
-    if(el.tagName === "INPUT" && el.type === "hidden") return true;
-    return false;
-  }
-  const isAbs = (cs) => cs.position === "absolute" || cs.position === "fixed";
-  function isInline(el, cs){
-    if(el.matches(".bar-track, .markers") || el.tagName === "TABLE") return false;
-    return ["inline","inline-block","inline-flex","inline-grid"].includes(cs.display);
-  }
-
-  // ---------- párrafos y texto ----------
-  function tiny(){
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:20, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function spacer(px){
-    const h = dxa(px);
-    if(h < 24) return null;
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:h, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function toRun(s){
-    if(s.br) return new D.TextRun({ break:1 });
-    let t = s.t;
-    if(s.st.tt === "uppercase") t = t.toUpperCase();
-    return new D.TextRun({
-      text:t, bold:s.st.b, italics:s.st.i, color:s.st.c, size:s.st.sz, font:FONT,
-      border: s.border ? { style:D.BorderStyle.SINGLE, size:4, color:"C9C2CA", space:1 } : undefined,
-    });
-  }
-  function mkPara(specs, align){
-    specs = specs.filter(s => s.br || s.t !== "");
-    let prevSpace = true;
-    for(const s of specs){
-      if(s.br){ prevSpace = true; continue; }
-      if(!s.keep){
-        if(prevSpace) s.t = s.t.replace(/^ +/, "");
-        prevSpace = / $/.test(s.t);
-      } else prevSpace = false;
-    }
-    specs = specs.filter(s => s.br || s.t !== "");
-    for(let i = specs.length - 1; i >= 0; i--){
-      if(specs[i].br || specs[i].keep) break;
-      specs[i].t = specs[i].t.replace(/ +$/, "");
-      if(specs[i].t !== "") break;
-      specs.splice(i, 1);
-    }
-    if(!specs.length) return null;
-    return new D.Paragraph({ alignment:align, spacing:{ before:0, after:0 }, children:specs.map(toRun) });
-  }
-  function controlSpec(n){
-    const st = snapCs(gcs(n));
-    if(n.tagName === "INPUT"){
-      if(n.type === "radio" || n.type === "checkbox") return [{ t:(n.checked ? "●" : "○"), st }];
-      let v = n.value || "";
-      if(n.type === "date" && v){ const p = v.split("-"); v = p[2] + "/" + p[1] + "/" + p[0]; }
-      return v ? [{ t:v, st }] : [];
-    }
-    if(n.tagName === "SELECT"){
-      const o = n.options[n.selectedIndex];
-      return [{ t:" " + (o ? o.text : n.value) + " ", st, border:true, keep:true }];
-    }
-    if(n.tagName === "TEXTAREA"){
-      const out = [];
-      (n.value || "").split("\n").forEach((ln, i) => { if(i) out.push({ br:true }); if(ln) out.push({ t:ln, st }); });
-      return out;
-    }
-    return [];
-  }
-  const CONTROLS = ["INPUT","SELECT","TEXTAREA"];
-
-  // especificaciones de texto en línea de un nodo (recursivo)
-  function collectInline(node, buf){
-    if(node.nodeType === 3){
-      const t = node.textContent.replace(/[ \t\r\n]+/g, " ");
-      if(t !== "") buf.push({ t, st:snapCs(gcs(node.parentElement)) });
-      return;
-    }
-    if(node.nodeType !== 1 || isSkipped(node)) return;
-    const cs = gcs(node);
-    if(isAbs(cs)) return;
-    if(node.tagName === "BR"){ buf.push({ br:true }); return; }
-    if(CONTROLS.includes(node.tagName)){ buf.push(...controlSpec(node)); return; }
-    // punto de color (viñeta circular sin texto)
-    const w = num(cs.width);
-    if(!node.textContent.trim() && bgHex(cs) && w > 0 && w <= 20 && !node.children.length){
-      buf.push({ t:"● ", st:{ b:false, i:false, c:bgHex(cs), sz:hp(w * 1.4), tt:"none" }, keep:true });
-      return;
-    }
-    node.childNodes.forEach(ch => collectInline(ch, buf));
-  }
-
-  // ---------- flujo de bloques ----------
-  function flow(el, forcedAlign){
-    const out = [];
-    let buf = [];
-    const align = forcedAlign || alignOf(gcs(el));
-    const flush = () => { if(buf.length){ const p = mkPara(buf, align); if(p) out.push(p); buf = []; } };
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        const t = n.textContent.replace(/[ \t\r\n]+/g, " ");
-        if(t !== "") buf.push({ t, st:snapCs(gcs(el)) });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        if(CONTROLS.includes(n.tagName) || isInline(n, cs)) collectInline(n, buf);
-        else { flush(); out.push(...blockOf(n)); }
-      }
-    });
-    flush();
-    return out;
-  }
-
-  function kidsOf(el){
-    const out = [];
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        if(!n.textContent.trim()) return;
-        const r = document.createRange(); r.selectNodeContents(n);
-        const rr = r.getBoundingClientRect();
-        if(rr.width === 0 && rr.height === 0) return;
-        out.push({ text:n, rect:rr, el:null });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        out.push({ el:n, rect:rct(n), cs });
-      }
-    });
-    return out;
-  }
-  function rowLike(el, cs){
-    if(el.tagName === "TR") return true;
-    const d = cs.display;
-    const grid = d === "grid" || d === "inline-grid";
-    const flexRow = (d === "flex" || d === "inline-flex") && cs.flexDirection.startsWith("row");
-    if(!grid && !flexRow) return false;
-    return kidsOf(el).length >= 2;
-  }
-
-  // ---------- tablas ----------
-  function finalize(items, avail, x0px){
-    const out = [];
-    let group = [];
-    const flushG = () => {
-      if(group.length){
-        if(out.length && out[out.length - 1] instanceof D.Table) out.push(tiny());
-        out.push(tableFrom(group, avail, x0px));
-        group = [];
-      }
-    };
-    items.forEach(it => {
-      if(!it) return;
-      if(it.kind === "row"){
-        const g0 = group[0];
-        if(g0 && (Math.abs(g0.leftPx - it.leftPx) > 3 || (!it.fill && Math.abs(g0.widthDxa - it.widthDxa) > 60))){
-          flushG();
-        }
-        group.push(it);
-      } else { flushG(); out.push(it); }
-    });
-    flushG();
-    if(!out.length || out[out.length - 1] instanceof D.Table) out.push(tiny());
-    return out;
-  }
-
-  function tableFrom(rows, avail, x0px){
-    const indent = Math.max(0, dxa(rows[0].leftPx - x0px));
-    let W = rows[0].fill ? avail - indent : Math.min(rows[0].widthDxa, avail - indent);
-    if(W < 100) W = Math.max(100, avail - indent);
-    // 1) cortes de columna comunes a todas las filas
-    const raw = [0, W];
-    rows.forEach(r => {
-      const f = W / r.widthDxa;
-      r.cells.forEach(c => { c.s2 = Math.round(c.sDxa * f); c.e2 = Math.round(c.eDxa * f); raw.push(c.s2, c.e2); });
-    });
-    raw.sort((a, b) => a - b);
-    const grid = [];
-    raw.forEach(v => { if(!grid.length || v - grid[grid.length - 1] > 30) grid.push(v); });
-    grid[0] = 0; grid[grid.length - 1] = W;
-    const idx = (v) => { let bi = 0, bd = 1e9; grid.forEach((g, i) => { const d = Math.abs(g - v); if(d < bd){ bd = d; bi = i; } }); return bi; };
-    const colW = []; for(let i = 1; i < grid.length; i++) colW.push(grid[i] - grid[i - 1]);
-
-    const trs = rows.map(r => {
-      const cells = [];
-      r.cells.forEach(c => {
-        const a = idx(c.s2), b = idx(c.e2);
-        if(b <= a) return;
-        const opts = {
-          children: c.children,
-          columnSpan: b - a,
-          width: { size: grid[b] - grid[a], type: D.WidthType.DXA },
-          borders: { top: c.borders.top || NOB, bottom: c.borders.bottom || NOB, left: c.borders.left || NOB, right: c.borders.right || NOB },
-          margins: { top: c.margins.top, bottom: c.margins.bottom, left: c.margins.left, right: c.margins.right, marginUnitType: D.WidthType.DXA },
-          verticalAlign: c.vAlign || D.VerticalAlign.TOP,
-        };
-        if(c.shading) opts.shading = { type: D.ShadingType.CLEAR, color: "auto", fill: c.shading };
-        cells.push(new D.TableCell(opts));
-      });
-      const ro = { children: cells, cantSplit: !r.canSplit };
-      if(r.minHeight) ro.height = { value: r.minHeight, rule: D.HeightRule.ATLEAST };
-      return new D.TableRow(ro);
-    });
-    const topts = {
-      rows: trs, columnWidths: colW,
-      width: { size: W, type: D.WidthType.DXA },
-      layout: D.TableLayoutType.FIXED,
-      borders: { top:NOB, bottom:NOB, left:NOB, right:NOB, insideHorizontal:NOB, insideVertical:NOB },
-      margins: { top:0, bottom:0, left:0, right:0, marginUnitType: D.WidthType.DXA },
-    };
-    if(indent > 20) topts.indent = { size: indent, type: D.WidthType.DXA };
-    return new D.Table(topts);
-  }
-
-  function boxRow(el, items, cs){
-    const er = rct(el);
-    const b = bordersOf(cs), p = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const w = dxa(er.width);
-    const mg = { top:dxa(p.t), bottom:dxa(p.b), left:dxa(p.l), right:dxa(p.r) };
-    const x0 = er.left + bl + p.l;
-    const inner = Math.max(100, w - mg.left - mg.right - dxa(bl + br));
-    const clean = items.filter(Boolean);
-    const empty = clean.length === 0;
-    return { kind:"row", canSplit:true, leftPx:er.left, widthDxa:w, minHeight: empty ? dxa(er.height) : 0,
-      cells:[{ sDxa:0, eDxa:w, children: finalize(clean, inner, x0), shading:bgHex(cs), borders:b, margins:mg, vAlign:D.VerticalAlign.TOP }] };
-  }
-
-  function barRow(el){
-    const er = rct(el), cs = gcs(el);
-    const fill = el.querySelector(".bar-fill");
-    const w = dxa(er.width);
-    const track = bgHex(cs) || "E4E4E4";
-    let ratio = 0, fc = "4C5FAB";
-    if(fill){ ratio = Math.max(0, Math.min(1, rct(fill).width / (er.width || 1))); fc = bgHex(gcs(fill)) || fc; }
-    const mk = (s, e, fillc) => ({ sDxa:s, eDxa:e, children:[tiny()], shading:fillc, borders:{}, margins:{ top:0, bottom:0, left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-    const cells = [];
-    const fw = Math.round(w * ratio);
-    if(fw > 20) cells.push(mk(0, Math.min(fw, w), fc));
-    if(w - fw > 20 || !cells.length) cells.push(mk(cells.length ? fw : 0, w, track));
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:Math.max(60, dxa(er.height)), cells };
-  }
-
-  function markersRow(el){
-    const er = rct(el), w = dxa(er.width);
-    const spans = Array.from(el.children).filter(s => !isSkipped(s));
-    const pts = spans.map(s => { const r = rct(s); return { c:(r.left + r.right) / 2 - er.left, cs:gcs(s), txt:s.textContent.trim() }; })
-                     .sort((a, b) => a.c - b.c);
-    const half = 6;
-    const cells = []; let cur = 0;
-    pts.forEach(p => {
-      const s = Math.max(cur, dxa(p.c - half)), e = dxa(p.c + half);
-      if(s - cur > 10) cells.push({ sDxa:cur, eDxa:s, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      const st = snapCs(p.cs);
-      cells.push({ sDxa:s, eDxa:e, children:[ new D.Paragraph({ alignment:D.AlignmentType.CENTER, spacing:{ before:0, after:0 }, children:[ toRun({ t:p.txt, st }) ] }) ],
-                   borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      cur = e;
-    });
-    if(w - cur > 10 || !cells.length) cells.push({ sDxa:cur, eDxa:w, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:0, cells };
-  }
-
-  // filas de un contenedor grid/flex/tr
-  function rowItems(el, mode){
-    const cs = gcs(el), er = rct(el), self = mode === "self";
-    const pad = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const isFlex = cs.display.includes("flex");
-    const kids = kidsOf(el);
-    kids.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
-    const rows = [];
-    kids.forEach(k => {
-      const last = rows[rows.length - 1];
-      if(last && k.rect.top < last.bottom - 2){ last.kids.push(k); last.bottom = Math.max(last.bottom, k.rect.bottom); }
-      else rows.push({ kids:[k], bottom:k.rect.bottom });
-    });
-    const rowGap = num(cs.rowGap);
-    const cBg = self ? bgHex(cs) : null;
-    const cB = self ? bordersOf(cs) : { top:null, right:null, bottom:null, left:null };
-    const x0 = self ? er.left : er.left + bl + pad.l;
-    const x1 = self ? er.right : er.right - br - pad.r;
-    const out = [];
-
-    rows.forEach((row, ri) => {
-      if(ri > 0 && rowGap > 0) out.push(spacer(rowGap));
-      row.kids.sort((a, b) => a.rect.left - b.rect.left);
-      const cells = []; let cur = x0;
-      row.kids.forEach((k, ki) => {
-        const s = k.rect.left, e = k.rect.right;
-        const first = ki === 0, lastK = ki === row.kids.length - 1;
-        let cs0 = s, extraL = 0;
-        if(s > cur + 1.5){
-          if(self && first && s - cur <= pad.l + bl + 2){ cs0 = cur; extraL = s - cur; }
-          else cells.push({ gap:true, s:cur, e:s });
-        }
-        let ce = e, extraR = 0;
-        if(self && lastK && x1 - e <= pad.r + br + 2){ ce = x1; extraR = x1 - e; }
-        const grow = isFlex && k.el && num(k.cs.flexGrow) > 0;
-        cells.push({ s:cs0, e:ce, kid:k, extraL, extraR, first, last:lastK, grow, shrink: isFlex && !grow });
-        cur = ce;
-      });
-      if(x1 > cur + 1.5) cells.push({ gap:true, s:cur, e:x1 });
-
-      // los elementos flex "a medida" se ensanchan un poco (fuente Times vs fuente web)
-      if(isFlex){
-        cells.forEach((c, i) => {
-          if(c.gap || !c.shrink || (c.kid.el && CONTROLS.includes(c.kid.el.tagName))) return;
-          if(c.kid.el && (!c.kid.el.textContent.trim() || isBoxed(c.kid.cs))) return;
-          const w = c.e - c.s;
-          const want = Math.max(24, Math.min(0.7 * w + 16, 34));
-          const roomOf = (n) => (n && (n.gap || n.grow)) ? (n.e - n.s) - (n.gap ? 2 : 6) : 0;
-          // reparte el espacio que cede cada celda vecina (huecos o celdas que crecen)
-          const sumRoom = (from, step) => { let r = 0; for(let t = from; t >= 0 && t < cells.length; t += step) r += Math.max(0, roomOf(cells[t])); return r; };
-          const fwd = sumRoom(i + 1, 1), bwd = sumRoom(i - 1, -1);
-          if(fwd >= Math.min(want, bwd) && fwd > 8){
-            let cur = Math.min(want, fwd);
-            for(let t = i + 1; t < cells.length && cur > 0.01; t++){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cells[t].s += cur;
-              cur -= take;
-            }
-          } else if(bwd > 8){
-            let cur = Math.min(want, bwd);
-            c.s -= cur; c.alignRight = true;
-            for(let t = i - 1; t >= 0 && cur > 0.01; t--){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cur -= take;
-              cells[t].s -= cur;
-            }
-          }
-          cells.forEach((q, k) => { q.e = k + 1 < cells.length ? cells[k + 1].s : x1; });
-        });
-      }
-
-      const leftPx = x0;
-      const widthPx = x1 - x0;
-      const specs = [];
-      let rowMin = 0;
-      cells.forEach((c, i) => {
-        const nextS = cells[i + 1] ? cells[i + 1].s : null;
-        const sD = dxa(c.s - leftPx), eD = nextS === null ? dxa(widthPx) : dxa(nextS - leftPx);
-        const base = { sDxa:sD, eDxa:eD };
-        const padTB = self ? { t:pad.t, b:pad.b } : { t:0, b:0 };
-        if(c.gap){
-          specs.push({ ...base, children:[tiny()], shading:cBg, borders:{ top:cB.top, bottom:cB.bottom },
-                       margins:{ top:dxa(padTB.t), bottom:dxa(padTB.b), left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-          return;
-        }
-        const k = c.kid, el2 = k.el, kcs = k.cs;
-        const kp = el2 ? padsOf(kcs) : { t:0, r:0, b:0, l:0 };
-        const kB = el2 ? bordersOf(kcs) : { top:null, right:null, bottom:null, left:null };
-        const kBg = el2 ? bgHex(kcs) : null;
-        const borders = {
-          top: kB.top || cB.top, bottom: kB.bottom || cB.bottom,
-          left: kB.left || (c.first ? cB.left : null), right: kB.right || (c.last ? cB.right : null),
-        };
-        const mg = { top:dxa(padTB.t + kp.t), bottom:dxa(padTB.b + kp.b), left:dxa(kp.l + c.extraL), right:dxa(kp.r + c.extraR) };
-        const contentX = c.s + c.extraL + kp.l + (kB.left ? num(kcs.borderLeftWidth) : 0);
-        const innerW = Math.max(60, (eD - sD) - mg.left - mg.right);
-
-        let items;
-        const parentCs = el2 ? kcs : cs;
-        let al = c.alignRight ? D.AlignmentType.RIGHT : (el2 ? alignOf(kcs) : alignOf(cs));
-        if(el2 && el2.tagName === "TD" && !c.alignRight) al = alignOf(kcs);
-        if(!el2){
-          const t = k.text.textContent.replace(/[ \t\r\n]+/g, " ");
-          const p = mkPara([{ t, st:snapCs(gcs(k.text.parentElement)) }], al);
-          items = p ? [p] : [];
-        } else if(CONTROLS.includes(el2.tagName)){
-          const p = mkPara(controlSpec(el2), al);
-          items = p ? [p] : [];
-        } else if(rowLike(el2, kcs)){
-          items = rowItems(el2, "inner");
-        } else {
-          items = flow(el2, al);
-        }
-        const emptyCell = items.length === 0;
-        if(emptyCell && el2) rowMin = Math.max(rowMin, dxa(k.rect.height));
-        let vAlign = D.VerticalAlign.TOP;
-        const ai = cs.alignItems, va = el2 ? kcs.verticalAlign : "";
-        if(ai === "center" || va === "middle") vAlign = D.VerticalAlign.CENTER;
-        else if(ai === "flex-end" || ai === "end" || va === "bottom") vAlign = D.VerticalAlign.BOTTOM;
-        specs.push({ ...base, children: finalize(items, innerW, contentX), shading: kBg || cBg, borders, margins: mg, vAlign });
-      });
-      out.push({ kind:"row", fill:!self, leftPx, widthDxa: dxa(widthPx), minHeight:rowMin, cells:specs });
-    });
-    return out;
-  }
-
-  function blockOf(el){
-    const cs = gcs(el);
-    const mt = num(cs.marginTop), mb = num(cs.marginBottom);
-    let items;
-    if(el.matches(".bar-track")) items = [barRow(el)];
-    else if(el.matches(".markers")) items = [markersRow(el)];
-    else if(rowLike(el, cs)){
-      if(num(cs.borderLeftWidth) > 0 && num(cs.borderRightWidth) > 0) items = [boxRow(el, rowItems(el, "inner"), cs)];
-      else items = rowItems(el, "self");
-    } else {
-      const inner = flow(el);
-      items = isBoxed(cs) ? [boxRow(el, inner, cs)] : inner;
-    }
-    if(mt > 0) items.unshift(spacer(mt));
-    if(mb > 0) items.push(spacer(mb));
-    return items.filter(Boolean);
-  }
-
-  // ---------- documento ----------
-  const items = flow(root);
-  const children = finalize(items, CONTENT_W, rootRect.left);
-  return new D.Document({
-    creator: "Calculadora ADOS-2",
-    title: document.title,
-    styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-    sections: [{
-      properties: { page: { size: { width: PAGE_W, height: PAGE_H }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
-      children,
-    }],
-  });
-}
-
-function construirDocumentoWordMod3(){
-  const root = document.getElementById("mod3_downloadWordBtn").closest(".wrap");
-  return construirDocxDesdeDOM(root);
-}
-
-document.getElementById("mod3_downloadWordBtn").addEventListener("click", () => {
-  const btn = document.getElementById("mod3_downloadWordBtn");
-  withButtonBusy(btn, "Generando Word…", async () => {
-    const wdoc = construirDocumentoWordMod3();
-    const blob = await docx.Packer.toBlob(wdoc);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `ADOS-2_Modulo3_${fechaHoy()}.docx`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-});
-
   const root = document.getElementById("screen-mod3");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod3_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, "ADOS-2_Modulo3", e.currentTarget));
-  document.getElementById("mod3_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, "ADOS-2_Modulo3", e.currentTarget));
+  document.getElementById("mod3_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod3_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
+  document.getElementById("mod3_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
 
 
@@ -4776,28 +3476,15 @@ function recalc(){
 // ---------------------------------------------------------------
 // Cálculo automático de la edad cronológica (fecha de nacimiento / evaluación)
 // ---------------------------------------------------------------
-function calcEdadDesdeFechas(fNacISO, fEvalISO){
-  if(!fNacISO || !fEvalISO) return null;
-  const b = new Date(fNacISO + "T00:00:00");
-  const e = new Date(fEvalISO + "T00:00:00");
-  if(isNaN(b.getTime()) || isNaN(e.getTime()) || e < b) return null;
-  let years = e.getFullYear() - b.getFullYear();
-  let months = e.getMonth() - b.getMonth();
-  let days = e.getDate() - b.getDate();
-  if(days < 0) months -= 1;
-  if(months < 0){ years -= 1; months += 12; }
-  return { years, months, totalMonths: years*12+months };
-}
-
 function actualizarEdadDesdeFechas(){
   const fNac = document.getElementById("mod4_fFnac").value;
   const fEval = document.getElementById("mod4_fFeval").value;
   const fEdad = document.getElementById("mod4_fEdad");
   const edad = calcEdadDesdeFechas(fNac, fEval);
   if(!edad){
-    fEdad.value = "";
+    fEdad.value = avisoFechasInvertidas(fNac, fEval);
   } else {
-    fEdad.value = `${edad.years} años, ${edad.months} meses`;
+    fEdad.value = textoEdad(edad);
   }
   autosave();
 }
@@ -4875,522 +3562,11 @@ autosaveReady = true;
 if(avanceRecuperado) mostrarAvanceRecuperado("mod4", avanceRecuperado.savedAt);
 
 // ---------------------------------------------------------------
-// Exportación a Word (.docx real, editable, con secciones)
-// ---------------------------------------------------------------
-// ---------------------------------------------------------------
-// Conversor DOM -> Word (.docx real): recorre el formulario tal como
-// se ve en pantalla (colores, bordes, rellenos, barras, columnas) y lo
-// reconstruye con tablas nativas de Word, de modo que el documento se
-// vea igual que el HTML pero siga siendo editable (no es una imagen).
-// ---------------------------------------------------------------
-function construirDocxDesdeDOM(root){
-  const D = docx;
-  const PAGE_W = 12240, PAGE_H = 15840, MARGIN = 1440;
-  const CONTENT_W = PAGE_W - 2 * MARGIN;
-  const rootRect = root.getBoundingClientRect();
-  const K = CONTENT_W / rootRect.width;          // twips por px de pantalla
-  const FS = 0.56, FONT = "Times New Roman";             // pt por px de pantalla
-  const dxa = (px) => Math.round(px * K);
-  const hp = (px) => Math.max(10, Math.round(px * FS * 2));
-  const num = (v) => parseFloat(v) || 0;
-  const gcs = (el) => getComputedStyle(el);
-  const rct = (el) => el.getBoundingClientRect();
-  const NOB = { style: D.BorderStyle.NONE, size: 0, color: "auto" };
-  const SKIP_TAGS = ["BUTTON","SCRIPT","STYLE","COLGROUP","COL","NOSCRIPT","TEMPLATE","OPTION","OPTGROUP"];
-  const SKIP_CLS = ["button-group","actions","autosave-bar","back-btn"];
-  const ALIGN = { center:D.AlignmentType.CENTER, right:D.AlignmentType.RIGHT, end:D.AlignmentType.RIGHT,
-                  left:D.AlignmentType.LEFT, start:D.AlignmentType.LEFT, justify:D.AlignmentType.LEFT };
-
-  // ---------- utilidades de estilo ----------
-  function colorHex(str){
-    if(!str) return null;
-    const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.%]+))?\s*\)/);
-    if(!m) return null;
-    let a = 1;
-    if(m[4] !== undefined) a = m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
-    if(a === 0) return null;
-    const h = (v) => Math.round(parseFloat(v)).toString(16).padStart(2, "0");
-    return (h(m[1]) + h(m[2]) + h(m[3])).toUpperCase();
-  }
-  function bgHex(cs){
-    let c = colorHex(cs.backgroundColor);
-    if(!c && cs.backgroundImage && cs.backgroundImage !== "none"){
-      const m = cs.backgroundImage.match(/rgba?\([^)]*\)/);
-      if(m) c = colorHex(m[0]);
-    }
-    return c;
-  }
-  function bordersOf(cs){
-    const mk = (side) => {
-      const w = num(cs["border" + side + "Width"]);
-      const st = cs["border" + side + "Style"];
-      if(!w || st === "none" || st === "hidden") return null;
-      const col = colorHex(cs["border" + side + "Color"]);
-      if(!col) return null;
-      const style = st === "dotted" ? D.BorderStyle.DOTTED : st === "dashed" ? D.BorderStyle.DASHED
-                  : st === "double" ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE;
-      return { style, size: Math.max(4, Math.round(w * 4.5)), color: col };
-    };
-    return { top: mk("Top"), right: mk("Right"), bottom: mk("Bottom"), left: mk("Left") };
-  }
-  const padsOf = (cs) => ({ t:num(cs.paddingTop), r:num(cs.paddingRight), b:num(cs.paddingBottom), l:num(cs.paddingLeft) });
-  const isBoxed = (cs) => !!bgHex(cs) || ["Top","Right","Bottom","Left"].some(s => num(cs["border"+s+"Width"]) > 0 && cs["border"+s+"Style"] !== "none");
-  const alignOf = (cs) => ALIGN[cs.textAlign] || D.AlignmentType.LEFT;
-  const snapCs = (cs) => ({
-    b: parseInt(cs.fontWeight, 10) >= 600, i: cs.fontStyle === "italic",
-    c: colorHex(cs.color) || "000000", sz: hp(num(cs.fontSize)), tt: cs.textTransform,
-  });
-
-  function isSkipped(el){
-    if(SKIP_TAGS.includes(el.tagName)) return true;
-    if(SKIP_CLS.some(c => el.classList.contains(c))) return true;
-    const cs = gcs(el);
-    if(cs.display === "none" || cs.visibility === "hidden") return true;
-    if(el.tagName === "INPUT" && el.type === "hidden") return true;
-    return false;
-  }
-  const isAbs = (cs) => cs.position === "absolute" || cs.position === "fixed";
-  function isInline(el, cs){
-    if(el.matches(".bar-track, .markers") || el.tagName === "TABLE") return false;
-    return ["inline","inline-block","inline-flex","inline-grid"].includes(cs.display);
-  }
-
-  // ---------- párrafos y texto ----------
-  function tiny(){
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:20, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function spacer(px){
-    const h = dxa(px);
-    if(h < 24) return null;
-    return new D.Paragraph({ spacing:{ before:0, after:0, line:h, lineRule:D.LineRuleType.EXACT },
-                             children:[ new D.TextRun({ text:"", size:2 }) ] });
-  }
-  function toRun(s){
-    if(s.br) return new D.TextRun({ break:1 });
-    let t = s.t;
-    if(s.st.tt === "uppercase") t = t.toUpperCase();
-    return new D.TextRun({
-      text:t, bold:s.st.b, italics:s.st.i, color:s.st.c, size:s.st.sz, font:FONT,
-      border: s.border ? { style:D.BorderStyle.SINGLE, size:4, color:"C9C2CA", space:1 } : undefined,
-    });
-  }
-  function mkPara(specs, align){
-    specs = specs.filter(s => s.br || s.t !== "");
-    let prevSpace = true;
-    for(const s of specs){
-      if(s.br){ prevSpace = true; continue; }
-      if(!s.keep){
-        if(prevSpace) s.t = s.t.replace(/^ +/, "");
-        prevSpace = / $/.test(s.t);
-      } else prevSpace = false;
-    }
-    specs = specs.filter(s => s.br || s.t !== "");
-    for(let i = specs.length - 1; i >= 0; i--){
-      if(specs[i].br || specs[i].keep) break;
-      specs[i].t = specs[i].t.replace(/ +$/, "");
-      if(specs[i].t !== "") break;
-      specs.splice(i, 1);
-    }
-    if(!specs.length) return null;
-    return new D.Paragraph({ alignment:align, spacing:{ before:0, after:0 }, children:specs.map(toRun) });
-  }
-  function controlSpec(n){
-    const st = snapCs(gcs(n));
-    if(n.tagName === "INPUT"){
-      if(n.type === "radio" || n.type === "checkbox") return [{ t:(n.checked ? "●" : "○"), st }];
-      let v = n.value || "";
-      if(n.type === "date" && v){ const p = v.split("-"); v = p[2] + "/" + p[1] + "/" + p[0]; }
-      return v ? [{ t:v, st }] : [];
-    }
-    if(n.tagName === "SELECT"){
-      const o = n.options[n.selectedIndex];
-      return [{ t:" " + (o ? o.text : n.value) + " ", st, border:true, keep:true }];
-    }
-    if(n.tagName === "TEXTAREA"){
-      const out = [];
-      (n.value || "").split("\n").forEach((ln, i) => { if(i) out.push({ br:true }); if(ln) out.push({ t:ln, st }); });
-      return out;
-    }
-    return [];
-  }
-  const CONTROLS = ["INPUT","SELECT","TEXTAREA"];
-
-  // especificaciones de texto en línea de un nodo (recursivo)
-  function collectInline(node, buf){
-    if(node.nodeType === 3){
-      const t = node.textContent.replace(/[ \t\r\n]+/g, " ");
-      if(t !== "") buf.push({ t, st:snapCs(gcs(node.parentElement)) });
-      return;
-    }
-    if(node.nodeType !== 1 || isSkipped(node)) return;
-    const cs = gcs(node);
-    if(isAbs(cs)) return;
-    if(node.tagName === "BR"){ buf.push({ br:true }); return; }
-    if(CONTROLS.includes(node.tagName)){ buf.push(...controlSpec(node)); return; }
-    // punto de color (viñeta circular sin texto)
-    const w = num(cs.width);
-    if(!node.textContent.trim() && bgHex(cs) && w > 0 && w <= 20 && !node.children.length){
-      buf.push({ t:"● ", st:{ b:false, i:false, c:bgHex(cs), sz:hp(w * 1.4), tt:"none" }, keep:true });
-      return;
-    }
-    node.childNodes.forEach(ch => collectInline(ch, buf));
-  }
-
-  // ---------- flujo de bloques ----------
-  function flow(el, forcedAlign){
-    const out = [];
-    let buf = [];
-    const align = forcedAlign || alignOf(gcs(el));
-    const flush = () => { if(buf.length){ const p = mkPara(buf, align); if(p) out.push(p); buf = []; } };
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        const t = n.textContent.replace(/[ \t\r\n]+/g, " ");
-        if(t !== "") buf.push({ t, st:snapCs(gcs(el)) });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        if(CONTROLS.includes(n.tagName) || isInline(n, cs)) collectInline(n, buf);
-        else { flush(); out.push(...blockOf(n)); }
-      }
-    });
-    flush();
-    return out;
-  }
-
-  function kidsOf(el){
-    const out = [];
-    el.childNodes.forEach(n => {
-      if(n.nodeType === 3){
-        if(!n.textContent.trim()) return;
-        const r = document.createRange(); r.selectNodeContents(n);
-        const rr = r.getBoundingClientRect();
-        if(rr.width === 0 && rr.height === 0) return;
-        out.push({ text:n, rect:rr, el:null });
-      } else if(n.nodeType === 1){
-        if(isSkipped(n)) return;
-        const cs = gcs(n);
-        if(isAbs(cs)) return;
-        out.push({ el:n, rect:rct(n), cs });
-      }
-    });
-    return out;
-  }
-  function rowLike(el, cs){
-    if(el.tagName === "TR") return true;
-    const d = cs.display;
-    const grid = d === "grid" || d === "inline-grid";
-    const flexRow = (d === "flex" || d === "inline-flex") && cs.flexDirection.startsWith("row");
-    if(!grid && !flexRow) return false;
-    return kidsOf(el).length >= 2;
-  }
-
-  // ---------- tablas ----------
-  function finalize(items, avail, x0px){
-    const out = [];
-    let group = [];
-    const flushG = () => {
-      if(group.length){
-        if(out.length && out[out.length - 1] instanceof D.Table) out.push(tiny());
-        out.push(tableFrom(group, avail, x0px));
-        group = [];
-      }
-    };
-    items.forEach(it => {
-      if(!it) return;
-      if(it.kind === "row"){
-        const g0 = group[0];
-        if(g0 && (Math.abs(g0.leftPx - it.leftPx) > 3 || (!it.fill && Math.abs(g0.widthDxa - it.widthDxa) > 60))){
-          flushG();
-        }
-        group.push(it);
-      } else { flushG(); out.push(it); }
-    });
-    flushG();
-    if(!out.length || out[out.length - 1] instanceof D.Table) out.push(tiny());
-    return out;
-  }
-
-  function tableFrom(rows, avail, x0px){
-    const indent = Math.max(0, dxa(rows[0].leftPx - x0px));
-    let W = rows[0].fill ? avail - indent : Math.min(rows[0].widthDxa, avail - indent);
-    if(W < 100) W = Math.max(100, avail - indent);
-    // 1) cortes de columna comunes a todas las filas
-    const raw = [0, W];
-    rows.forEach(r => {
-      const f = W / r.widthDxa;
-      r.cells.forEach(c => { c.s2 = Math.round(c.sDxa * f); c.e2 = Math.round(c.eDxa * f); raw.push(c.s2, c.e2); });
-    });
-    raw.sort((a, b) => a - b);
-    const grid = [];
-    raw.forEach(v => { if(!grid.length || v - grid[grid.length - 1] > 30) grid.push(v); });
-    grid[0] = 0; grid[grid.length - 1] = W;
-    const idx = (v) => { let bi = 0, bd = 1e9; grid.forEach((g, i) => { const d = Math.abs(g - v); if(d < bd){ bd = d; bi = i; } }); return bi; };
-    const colW = []; for(let i = 1; i < grid.length; i++) colW.push(grid[i] - grid[i - 1]);
-
-    const trs = rows.map(r => {
-      const cells = [];
-      r.cells.forEach(c => {
-        const a = idx(c.s2), b = idx(c.e2);
-        if(b <= a) return;
-        const opts = {
-          children: c.children,
-          columnSpan: b - a,
-          width: { size: grid[b] - grid[a], type: D.WidthType.DXA },
-          borders: { top: c.borders.top || NOB, bottom: c.borders.bottom || NOB, left: c.borders.left || NOB, right: c.borders.right || NOB },
-          margins: { top: c.margins.top, bottom: c.margins.bottom, left: c.margins.left, right: c.margins.right, marginUnitType: D.WidthType.DXA },
-          verticalAlign: c.vAlign || D.VerticalAlign.TOP,
-        };
-        if(c.shading) opts.shading = { type: D.ShadingType.CLEAR, color: "auto", fill: c.shading };
-        cells.push(new D.TableCell(opts));
-      });
-      const ro = { children: cells, cantSplit: !r.canSplit };
-      if(r.minHeight) ro.height = { value: r.minHeight, rule: D.HeightRule.ATLEAST };
-      return new D.TableRow(ro);
-    });
-    const topts = {
-      rows: trs, columnWidths: colW,
-      width: { size: W, type: D.WidthType.DXA },
-      layout: D.TableLayoutType.FIXED,
-      borders: { top:NOB, bottom:NOB, left:NOB, right:NOB, insideHorizontal:NOB, insideVertical:NOB },
-      margins: { top:0, bottom:0, left:0, right:0, marginUnitType: D.WidthType.DXA },
-    };
-    if(indent > 20) topts.indent = { size: indent, type: D.WidthType.DXA };
-    return new D.Table(topts);
-  }
-
-  function boxRow(el, items, cs){
-    const er = rct(el);
-    const b = bordersOf(cs), p = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const w = dxa(er.width);
-    const mg = { top:dxa(p.t), bottom:dxa(p.b), left:dxa(p.l), right:dxa(p.r) };
-    const x0 = er.left + bl + p.l;
-    const inner = Math.max(100, w - mg.left - mg.right - dxa(bl + br));
-    const clean = items.filter(Boolean);
-    const empty = clean.length === 0;
-    return { kind:"row", canSplit:true, leftPx:er.left, widthDxa:w, minHeight: empty ? dxa(er.height) : 0,
-      cells:[{ sDxa:0, eDxa:w, children: finalize(clean, inner, x0), shading:bgHex(cs), borders:b, margins:mg, vAlign:D.VerticalAlign.TOP }] };
-  }
-
-  function barRow(el){
-    const er = rct(el), cs = gcs(el);
-    const fill = el.querySelector(".bar-fill");
-    const w = dxa(er.width);
-    const track = bgHex(cs) || "E4E4E4";
-    let ratio = 0, fc = "4C5FAB";
-    if(fill){ ratio = Math.max(0, Math.min(1, rct(fill).width / (er.width || 1))); fc = bgHex(gcs(fill)) || fc; }
-    const mk = (s, e, fillc) => ({ sDxa:s, eDxa:e, children:[tiny()], shading:fillc, borders:{}, margins:{ top:0, bottom:0, left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-    const cells = [];
-    const fw = Math.round(w * ratio);
-    if(fw > 20) cells.push(mk(0, Math.min(fw, w), fc));
-    if(w - fw > 20 || !cells.length) cells.push(mk(cells.length ? fw : 0, w, track));
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:Math.max(60, dxa(er.height)), cells };
-  }
-
-  function markersRow(el){
-    const er = rct(el), w = dxa(er.width);
-    const spans = Array.from(el.children).filter(s => !isSkipped(s));
-    const pts = spans.map(s => { const r = rct(s); return { c:(r.left + r.right) / 2 - er.left, cs:gcs(s), txt:s.textContent.trim() }; })
-                     .sort((a, b) => a.c - b.c);
-    const half = 6;
-    const cells = []; let cur = 0;
-    pts.forEach(p => {
-      const s = Math.max(cur, dxa(p.c - half)), e = dxa(p.c + half);
-      if(s - cur > 10) cells.push({ sDxa:cur, eDxa:s, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      const st = snapCs(p.cs);
-      cells.push({ sDxa:s, eDxa:e, children:[ new D.Paragraph({ alignment:D.AlignmentType.CENTER, spacing:{ before:0, after:0 }, children:[ toRun({ t:p.txt, st }) ] }) ],
-                   borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-      cur = e;
-    });
-    if(w - cur > 10 || !cells.length) cells.push({ sDxa:cur, eDxa:w, children:[tiny()], borders:{}, margins:{ top:0, bottom:0, left:0, right:0 } });
-    cells[cells.length - 1].eDxa = w;
-    return { kind:"row", leftPx:er.left, widthDxa:w, minHeight:0, cells };
-  }
-
-  // filas de un contenedor grid/flex/tr
-  function rowItems(el, mode){
-    const cs = gcs(el), er = rct(el), self = mode === "self";
-    const pad = padsOf(cs);
-    const bl = num(cs.borderLeftWidth), br = num(cs.borderRightWidth);
-    const isFlex = cs.display.includes("flex");
-    const kids = kidsOf(el);
-    kids.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
-    const rows = [];
-    kids.forEach(k => {
-      const last = rows[rows.length - 1];
-      if(last && k.rect.top < last.bottom - 2){ last.kids.push(k); last.bottom = Math.max(last.bottom, k.rect.bottom); }
-      else rows.push({ kids:[k], bottom:k.rect.bottom });
-    });
-    const rowGap = num(cs.rowGap);
-    const cBg = self ? bgHex(cs) : null;
-    const cB = self ? bordersOf(cs) : { top:null, right:null, bottom:null, left:null };
-    const x0 = self ? er.left : er.left + bl + pad.l;
-    const x1 = self ? er.right : er.right - br - pad.r;
-    const out = [];
-
-    rows.forEach((row, ri) => {
-      if(ri > 0 && rowGap > 0) out.push(spacer(rowGap));
-      row.kids.sort((a, b) => a.rect.left - b.rect.left);
-      const cells = []; let cur = x0;
-      row.kids.forEach((k, ki) => {
-        const s = k.rect.left, e = k.rect.right;
-        const first = ki === 0, lastK = ki === row.kids.length - 1;
-        let cs0 = s, extraL = 0;
-        if(s > cur + 1.5){
-          if(self && first && s - cur <= pad.l + bl + 2){ cs0 = cur; extraL = s - cur; }
-          else cells.push({ gap:true, s:cur, e:s });
-        }
-        let ce = e, extraR = 0;
-        if(self && lastK && x1 - e <= pad.r + br + 2){ ce = x1; extraR = x1 - e; }
-        const grow = isFlex && k.el && num(k.cs.flexGrow) > 0;
-        cells.push({ s:cs0, e:ce, kid:k, extraL, extraR, first, last:lastK, grow, shrink: isFlex && !grow });
-        cur = ce;
-      });
-      if(x1 > cur + 1.5) cells.push({ gap:true, s:cur, e:x1 });
-
-      // los elementos flex "a medida" se ensanchan un poco (fuente Times vs fuente web)
-      if(isFlex){
-        cells.forEach((c, i) => {
-          if(c.gap || !c.shrink || (c.kid.el && CONTROLS.includes(c.kid.el.tagName))) return;
-          if(c.kid.el && (!c.kid.el.textContent.trim() || isBoxed(c.kid.cs))) return;
-          const w = c.e - c.s;
-          const want = Math.max(24, Math.min(0.7 * w + 16, 34));
-          const roomOf = (n) => (n && (n.gap || n.grow)) ? (n.e - n.s) - (n.gap ? 2 : 6) : 0;
-          // reparte el espacio que cede cada celda vecina (huecos o celdas que crecen)
-          const sumRoom = (from, step) => { let r = 0; for(let t = from; t >= 0 && t < cells.length; t += step) r += Math.max(0, roomOf(cells[t])); return r; };
-          const fwd = sumRoom(i + 1, 1), bwd = sumRoom(i - 1, -1);
-          if(fwd >= Math.min(want, bwd) && fwd > 8){
-            let cur = Math.min(want, fwd);
-            for(let t = i + 1; t < cells.length && cur > 0.01; t++){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cells[t].s += cur;
-              cur -= take;
-            }
-          } else if(bwd > 8){
-            let cur = Math.min(want, bwd);
-            c.s -= cur; c.alignRight = true;
-            for(let t = i - 1; t >= 0 && cur > 0.01; t--){
-              const take = Math.min(Math.max(0, roomOf(cells[t])), cur);
-              cur -= take;
-              cells[t].s -= cur;
-            }
-          }
-          cells.forEach((q, k) => { q.e = k + 1 < cells.length ? cells[k + 1].s : x1; });
-        });
-      }
-
-      const leftPx = x0;
-      const widthPx = x1 - x0;
-      const specs = [];
-      let rowMin = 0;
-      cells.forEach((c, i) => {
-        const nextS = cells[i + 1] ? cells[i + 1].s : null;
-        const sD = dxa(c.s - leftPx), eD = nextS === null ? dxa(widthPx) : dxa(nextS - leftPx);
-        const base = { sDxa:sD, eDxa:eD };
-        const padTB = self ? { t:pad.t, b:pad.b } : { t:0, b:0 };
-        if(c.gap){
-          specs.push({ ...base, children:[tiny()], shading:cBg, borders:{ top:cB.top, bottom:cB.bottom },
-                       margins:{ top:dxa(padTB.t), bottom:dxa(padTB.b), left:0, right:0 }, vAlign:D.VerticalAlign.TOP });
-          return;
-        }
-        const k = c.kid, el2 = k.el, kcs = k.cs;
-        const kp = el2 ? padsOf(kcs) : { t:0, r:0, b:0, l:0 };
-        const kB = el2 ? bordersOf(kcs) : { top:null, right:null, bottom:null, left:null };
-        const kBg = el2 ? bgHex(kcs) : null;
-        const borders = {
-          top: kB.top || cB.top, bottom: kB.bottom || cB.bottom,
-          left: kB.left || (c.first ? cB.left : null), right: kB.right || (c.last ? cB.right : null),
-        };
-        const mg = { top:dxa(padTB.t + kp.t), bottom:dxa(padTB.b + kp.b), left:dxa(kp.l + c.extraL), right:dxa(kp.r + c.extraR) };
-        const contentX = c.s + c.extraL + kp.l + (kB.left ? num(kcs.borderLeftWidth) : 0);
-        const innerW = Math.max(60, (eD - sD) - mg.left - mg.right);
-
-        let items;
-        const parentCs = el2 ? kcs : cs;
-        let al = c.alignRight ? D.AlignmentType.RIGHT : (el2 ? alignOf(kcs) : alignOf(cs));
-        if(el2 && el2.tagName === "TD" && !c.alignRight) al = alignOf(kcs);
-        if(!el2){
-          const t = k.text.textContent.replace(/[ \t\r\n]+/g, " ");
-          const p = mkPara([{ t, st:snapCs(gcs(k.text.parentElement)) }], al);
-          items = p ? [p] : [];
-        } else if(CONTROLS.includes(el2.tagName)){
-          const p = mkPara(controlSpec(el2), al);
-          items = p ? [p] : [];
-        } else if(rowLike(el2, kcs)){
-          items = rowItems(el2, "inner");
-        } else {
-          items = flow(el2, al);
-        }
-        const emptyCell = items.length === 0;
-        if(emptyCell && el2) rowMin = Math.max(rowMin, dxa(k.rect.height));
-        let vAlign = D.VerticalAlign.TOP;
-        const ai = cs.alignItems, va = el2 ? kcs.verticalAlign : "";
-        if(ai === "center" || va === "middle") vAlign = D.VerticalAlign.CENTER;
-        else if(ai === "flex-end" || ai === "end" || va === "bottom") vAlign = D.VerticalAlign.BOTTOM;
-        specs.push({ ...base, children: finalize(items, innerW, contentX), shading: kBg || cBg, borders, margins: mg, vAlign });
-      });
-      out.push({ kind:"row", fill:!self, leftPx, widthDxa: dxa(widthPx), minHeight:rowMin, cells:specs });
-    });
-    return out;
-  }
-
-  function blockOf(el){
-    const cs = gcs(el);
-    const mt = num(cs.marginTop), mb = num(cs.marginBottom);
-    let items;
-    if(el.matches(".bar-track")) items = [barRow(el)];
-    else if(el.matches(".markers")) items = [markersRow(el)];
-    else if(rowLike(el, cs)){
-      if(num(cs.borderLeftWidth) > 0 && num(cs.borderRightWidth) > 0) items = [boxRow(el, rowItems(el, "inner"), cs)];
-      else items = rowItems(el, "self");
-    } else {
-      const inner = flow(el);
-      items = isBoxed(cs) ? [boxRow(el, inner, cs)] : inner;
-    }
-    if(mt > 0) items.unshift(spacer(mt));
-    if(mb > 0) items.push(spacer(mb));
-    return items.filter(Boolean);
-  }
-
-  // ---------- documento ----------
-  const items = flow(root);
-  const children = finalize(items, CONTENT_W, rootRect.left);
-  return new D.Document({
-    creator: "Calculadora ADOS-2",
-    title: document.title,
-    styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-    sections: [{
-      properties: { page: { size: { width: PAGE_W, height: PAGE_H }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
-      children,
-    }],
-  });
-}
-
-function construirDocumentoWordMod4(){
-  const root = document.getElementById("mod4_downloadWordBtn").closest(".wrap");
-  return construirDocxDesdeDOM(root);
-}
-
-document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => {
-  const btn = document.getElementById("mod4_downloadWordBtn");
-  withButtonBusy(btn, "Generando Word…", async () => {
-    const wdoc = construirDocumentoWordMod4();
-    const blob = await docx.Packer.toBlob(wdoc);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `ADOS-2_Modulo4_${fechaHoy()}.docx`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-});
-
   const root = document.getElementById("screen-mod4");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod4_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, "ADOS-2_Modulo4", e.currentTarget));
-  document.getElementById("mod4_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, "ADOS-2_Modulo4", e.currentTarget));
+  document.getElementById("mod4_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod4_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
+  document.getElementById("mod4_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
 
 </script>
@@ -5403,6 +3579,9 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
    * fechaEvaluacion (YYYY-MM-DD), edad, escolaridad, escuela, lateralidad, evaluador y motivo.
    * Los datos vacíos se envían como "".
    */
+  // Las restauraciones recargan la página y recuperan las fechas ISO antes de crear los calendarios.
+  iniciarFechas();
+  sincronizarFechas();
   const claveFicha = 'np_ficha_paciente';
   const prefijoAtendida = 'ados2_ficha_aplicada_';
   const errorFicha = 'No se pudo cargar la ficha. Usa un archivo .json o copia una ficha válida del reporte.';
@@ -5449,7 +3628,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     exportar:copia=>envolverAvance(copia.modulo,copia.data,copia.fecha)
   });
 
-  function descargarAvance(caso, campos){
+  function descargarAvance(caso){
     const {modulo} = caso;
     caso.guardar();
     const datos = leerAvance(modulo);
@@ -5459,13 +3638,11 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
     }
 
     const guardado = new Date().toISOString();
-    const nombre = campos.nombre.value.trim().replace(/\s+/g,'_').replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') || 'caso';
-    const fecha = campos.fechaEvaluacion.value || guardado.slice(0,10);
     const avance = envolverAvance(modulo, datos, guardado);
     const url = URL.createObjectURL(new Blob([JSON.stringify(avance, null, 2)], {type:'application/json'}));
     const enlace = document.createElement('a');
     enlace.href = url;
-    enlace.download = `ADOS2_${configuracionModulos[modulo].archivo}_avance_${nombre}_${fecha}.json`;
+    enlace.download = nombreDescarga(caso.pantalla, 'Avance', 'json');
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -5597,7 +3774,7 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
         estado.textContent = 'No se pudieron borrar los datos guardados.';
       }
     };
-    bar.querySelector('.ados-action-download').onclick = ()=>descargarAvance(caso, campos);
+    bar.querySelector('.ados-action-download').onclick = ()=>descargarAvance(caso);
     bar.querySelector('.ados-action-load').onclick = ()=>archivo.click();
     bar.append(archivo,aviso,estado);
 
@@ -5622,9 +3799,10 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
         if(cambio.campo) cambio.campo.value = cambio[propiedad];
         else radios.forEach(radio=>{ radio.checked = radio.value === cambio[propiedad]; });
       }
+      sincronizarFechas(pantalla);
       for(const {campo} of cambios){
         if(campo){
-          campo.dispatchEvent(new Event(campo.type === 'date' ? 'change' : 'input',{bubbles:true}));
+          campo.dispatchEvent(new Event(campo.hasAttribute('data-fecha') ? 'change' : 'input',{bubbles:true}));
         }else{
           const radio = radios.find(radio=>radio.checked) || radios[0];
           radio.dispatchEvent(new Event('change',{bubbles:true}));
@@ -5637,7 +3815,8 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
       const cambios = [];
       for(const [clave,campo] of Object.entries(campos)){
         const valor = typeof paciente[clave] === 'string' ? paciente[clave].trim() : '';
-        if(!valor || (campo.type === 'date' && !fechaDeFicha(valor))) continue;
+        if(!valor || (campo.hasAttribute('data-fecha') && !fechaDeFicha(valor)) ||
+           (campo.dataset.fecha === 'nacimiento' && valor > fechaHoy())) continue;
         cambios.push({campo,valor,anterior:campo.value});
       }
       if(esT){

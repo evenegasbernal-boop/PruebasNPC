@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAT-Q · Versión en español</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
+<style>
+  :root{
+    --ink:#1c2a33; --paper:#fbfaf7; --panel:#ffffff; --line:#d8dee2; --line-soft:#e9edf0;
+    --accent:#3d6b70; --accent-soft:#e4eeee; --amber:#a9752c; --amber-soft:#f6ecdc; --risk-ink:#87551b;
+    --danger:#a5473a; --danger-soft:#f6e6e3; --media:#eef0ee;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-size:14px;line-height:1.45;padding:28px 20px 80px;}
+  .wrap{max-width:1180px;margin:0 auto;}
+  h1{font-size:22px;letter-spacing:.02em;margin:0 0 2px;font-weight:600;}
+  .subtitle{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;text-transform:uppercase;letter-spacing:.09em;margin-bottom:18px;}
+  h2{font-family:'Helvetica Neue',Arial,sans-serif;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  h3{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#5b6b73;margin:18px 0 6px;}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px 18px 20px;margin-bottom:16px;}
+  .patient-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 16px;}
+  .patient-grid label,.cfg-grid label,.inf-grid label{display:block;font-family:'Helvetica Neue',Arial,sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#7a8890;margin-bottom:3px;}
+  .field-input,.patient-grid select,.inf-grid select{width:100%;border:none;border-bottom:1px solid var(--line);background:transparent;padding:3px 1px;font-family:inherit;font-size:13.5px;color:var(--ink);border-radius:0;}
+  .field-input:focus{border-bottom-color:var(--accent);}
+  table{border-collapse:collapse;width:100%;font-size:13px;}
+  th,td{border:1px solid var(--line-soft);padding:5px 7px;text-align:center;}
+  th{background:var(--accent-soft);font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);font-weight:600;}
+  td.txt{text-align:left;}
+  td.num{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#7a8890;width:34px;}
+  td.rowlabel{text-align:right;font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;text-transform:uppercase;color:#5b6b73;}
+  tr.totals td{background:#f4f6f5;font-weight:600;}
+  .items th.opt{width:78px;font-size:9.5px;line-height:1.2;}
+  .items td.opt{padding:0;width:78px;}
+  .items td.opt label{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 0;cursor:pointer;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#7a8890;}
+
+  .items td.opt.on{background:var(--accent-soft);}
+  .items td.opt.on label{color:var(--accent);font-weight:700;}
+  .items td.opt.on.hi{background:var(--amber-soft);}
+  .items td.opt.on.hi label{color:var(--amber);}
+  .items tr.missing td.txt{box-shadow:inset 3px 0 0 var(--danger);}
+  input[type=radio]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;margin:0;}
+  .table-wrap{overflow-x:auto;}
+  .toolbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+  button{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--accent);background:var(--panel);color:var(--accent);padding:7px 14px;border-radius:3px;cursor:pointer;}
+  button.small{font-size:10px;padding:4px 9px;}
+
+  .save-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#7a8890;margin-right:auto;}
+  .save-status b{color:var(--accent);font-weight:600;}
+  .note{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#8a969c;font-style:italic;margin-top:6px;}
+  .norm-bar{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dotted var(--line);font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;}
+  .norm-bar select{font-size:12px;padding:3px 4px;border:1px solid var(--line);border-radius:2px;}
+  .norm-bar label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#7a8890;margin-bottom:3px;}
+  .norm-info{color:#5b6b73;}
+  .warn{color:var(--danger);font-style:italic;}
+  .summary td,.summary th{padding:7px 9px;}
+  .summary td.direct{background:var(--accent-soft);font-weight:700;color:var(--accent);font-size:14px;}
+  .summary td.pct{font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:600;}
+  .summary tr.sep td{border-top:2px solid var(--line);}
+  .cls{display:inline-block;border-radius:10px;padding:1px 8px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;}
+  .cls-ok{background:var(--media);color:#5b6b73;}
+  .cls-risk{background:var(--amber-soft);color:var(--risk-ink);}
+  .cls-clin{background:var(--danger-soft);color:var(--danger);}
+  .cls-na{background:#f4f6f5;color:#9aa4a9;}
+  .cfg-grid{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px 16px;align-items:end;margin:12px 0 4px;padding:10px 12px;background:#f4f6f5;border-radius:4px;}
+  .cfg-grid input,.cfg-grid select{width:100%;border:1px solid var(--line);border-radius:2px;padding:4px 6px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;background:#fff;}
+  .cfg-grid .remember{grid-column:1/-1;font-size:11px;text-transform:none;letter-spacing:0;color:#5b6b73;display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;}
+  .cfg-grid .remember input{width:auto;margin:0;}
+  textarea.analysis{width:100%;min-height:160px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-family:inherit;font-size:13.5px;line-height:1.5;color:var(--ink);background:#fff;resize:vertical;}
+  .ai-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
+  .ai-status.err{color:var(--danger);}
+  textarea.paste{width:100%;min-height:70px;border:1px dashed var(--accent);border-radius:3px;padding:8px 10px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;background:#f8fbfb;resize:vertical;}
+  @media print{
+    .toolbar,.cfg-grid,.no-print{display:none !important;}
+    body{padding:0;background:#fff;}
+    section{break-inside:avoid;border:1px solid #999;}
+  }
+  @media (max-width:900px){
+    body{padding:18px 16px 60px;}
+    .patient-grid,.inf-grid{grid-template-columns:repeat(2,1fr);}
+    .cfg-grid{grid-template-columns:1fr;}
+    .items th.opt,.items td.opt{width:52px;}
+  }
+.flatpickr-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 302px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.arrowTop { transform-origin: top left; }
+.flatpickr-calendar.arrowBottom { transform-origin: bottom left; }
+.flatpickr-calendar.open.fp-puntero {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1) both;
+}
+.flatpickr-calendar.fp-cerrando {
+  display: block;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 99999;
+  animation: fp-cerrar 150ms cubic-bezier(.23,1,.32,1) both;
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fp-cerrar {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96); }
+}
+.flatpickr-calendar select:focus-visible, .fp-pie button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.fecha-aviso { color: var(--danger); font-size: 12px; }
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: var(--accent); fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: var(--accent);
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: var(--accent); font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: var(--accent); color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: var(--accent); }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 120ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open.fp-puntero { animation-name: fp-aparecer; }
+  .flatpickr-calendar.fp-cerrando { animation-name: fp-desaparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-desaparecer { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fp-aparecer { from { opacity: 0; } to { opacity: 1; } }
+[hidden]{display:none!important}
+:where(button,input,select,textarea):focus-visible,.field-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.action{display:inline-flex;align-items:center;gap:.45em;background:var(--action);border-color:var(--action);color:white}
+button.action-delete{color:#ad3024;border-color:#ad3024;background:white}
+button svg{width:1.2em;height:1.2em;flex:none}
+button{transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:default}
+@media (hover:hover) and (pointer:fine){
+  button.action:not(:disabled):hover{background:color-mix(in srgb,var(--action) 96%,white)}
+  .items td.opt:not(.on):hover{background:#f4f6f5}
+}
+[data-teclado] button,[data-teclado] .flatpickr-day{transition:none!important;transform:none!important}
+.norm-bar>div:first-child{max-width:100%}
+select.destacado{background:var(--accent-soft)}
+.aviso-caso{padding:8px 12px;margin:8px 0;background:var(--accent-soft);border-radius:6px}
+.aviso-caso button{margin-left:6px}
+#copiasDialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:rgba(255,255,255,.97);backdrop-filter:blur(16px);box-shadow:0 12px 34px #0003;padding:20px}
+#copiasDialog::backdrop{background:#1c2a3355}
+#copiasDialog[open].puntero{animation:fp-abrir 200ms cubic-bezier(.23,1,.32,1) both}
+#copiasDialog td:last-child button{margin:2px}
+#zonaSoltar{position:fixed;inset:16px;border:3px dashed var(--accent);background:#fffffff2;color:var(--ink);border-radius:14px;display:grid;place-items:center;z-index:100000;pointer-events:none;font-size:20px}
+@media (prefers-reduced-motion:reduce){
+  button{transition:none}
+  button:active{transform:none}
+  #copiasDialog[open].puntero{animation-name:fp-aparecer}
+}
+@media (max-width:600px){body{padding:12px}.patient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:12px}.items td.opt,.items th.opt{width:37px}.items td.opt label{padding:9px 0}}
+.note,.save-status{color:#5b6b73} .legend,.muted{color:#5b6b73}.legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 0}
+.tabs,.row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.tabs [aria-pressed=true]{background:var(--accent);color:white}
+.item-pane.inactive .table-wrap{opacity:.55}.items tr:focus-within .txt{background:var(--accent-soft)}
+.item-number{color:#5b6b73;margin-right:7px}
+select,input,textarea{max-width:100%}input[type=checkbox]{accent-color:var(--accent)}
+dialog{width:min(1000px,calc(100% - 24px));max-height:88vh;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:#fffffff7;box-shadow:0 12px 34px #0003;padding:18px}
+dialog::backdrop{background:#1c2a3355}dialog[open].puntero{animation:fp-abrir 200ms cubic-bezier(.23,1,.32,1) both}
+.config-row{display:grid;grid-template-columns:auto minmax(130px,2fr) minmax(100px,1fr) auto;gap:8px;align-items:end;margin:8px 0}
+.config-row label,.config-label{display:grid;gap:3px}.config-row small{grid-column:1/-1}
+#configEditor textarea{width:100%;min-height:120px}#itemEditor{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+#configEditor label{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#7a8890}#configEditor .config-row small label,#configEditor .config-label{font-size:12px;text-transform:none;letter-spacing:0;color:#33434a}
+#configEditor input:not([type=checkbox]){border:1px solid var(--line);border-radius:3px;padding:5px 7px;font:13px 'Helvetica Neue',Arial,sans-serif;color:#1d2b30;background:#fff}#configEditor textarea{border:1px solid var(--line);border-radius:3px;padding:6px 8px;font:12px ui-monospace,Menlo,monospace}
+#itemEditor label{display:grid;gap:3px}.matrix button{margin:2px}.matrix .filled{background:var(--accent-soft);font-weight:bold}
+.profile svg{display:block;width:100%;height:auto;margin:auto}.profile{overflow:auto}.profile svg{min-width:350px}
+.cls{text-transform:none;letter-spacing:0}.warn{color:#87372d}.report-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#report h3{margin-top:20px}.chart-page{margin-top:18px}
+@media(max-width:540px){.config-row{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix th,.matrix td{padding:3px}.toolbar{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){dialog[open].puntero{animation-name:fp-aparecer}}
+@page{size:letter portrait;margin:1in}
+@media print{
+ body{padding:0;background:#fff;font-size:9pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .no-print,dialog,.flatpickr-calendar{display:none!important}
+ section{border:0;padding:0;break-inside:auto}.table-wrap,.profile{overflow:visible}.profile svg{min-width:0}
+ h2,h3{break-after:avoid}thead{display:table-header-group}tr{break-inside:avoid}
+ .chart-page{break-before:page;break-inside:avoid}.note{font-size:7.5pt}
+}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.items th.opt,.items td.opt{width:49px}
+.inverse{white-space:nowrap;font-size:.78em;color:#5b6b73}
+.score-range{display:flex;align-items:center;flex-direction:column;gap:3px}
+.score-bar{width:5em;height:.5rem;border-radius:.25rem;background:var(--accent-soft);overflow:hidden}
+.score-bar span{display:block;height:100%;background:var(--accent)}
+fieldset{border:1px solid var(--line);margin:12px 0;padding:8px;min-width:0}
+#configDialog{width:min(720px,calc(100% - 24px));backdrop-filter:blur(16px)}
+#configDialog input{width:100%;min-width:0}
+#configDialog input[type=number]{max-width:8em}
+#configDialog .config-label{max-width:26em}
+#report{font-family:Georgia,serif}
+#report .profile svg{min-width:0}
+#scoreTable{min-width:450px}
+#itemReport td:nth-child(2){text-align:left}
+#itemReport td:nth-child(1){white-space:nowrap}
+#report footer{margin-top:16px}
+#btnGuardar,#btnConfigSave,#btnUsarFicha,#btnUsarAI{--action:#2e7630!important}
+@media screen and (max-width:640px){
+  .items,.items tbody{display:block}
+  .items thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .items tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:9px}
+  .items td.txt{grid-column:1/-1}
+  .items td.opt{width:auto}
+}
+@media print {
+  #scoreTable{min-width:0}
+  .detail-page{break-before:page}
+  #report h2{font-size:11pt}
+  #report table{font-size:9pt}
+  #report th{font-size:8pt}
+  .score-bar{width:4em}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>CAT-Q</h1>
+<div class="subtitle">Camouflaging Autistic Traits Questionnaire · Versión en español</div>
+<div class="toolbar no-print">
+ <span id="saveStatus" class="save-status" role="status">Autoguardado activo</span>
+ <button id="btnGuardar">Guardar</button><button id="btnCopias">Copias de seguridad</button>
+ <button id="btnDescargar">Descargar avance</button><button id="btnCargar">Cargar avance o ficha</button>
+ <button id="btnConfig">Valores de referencia</button><button id="btnLimpiar">Limpiar caso</button>
+ <button id="btnCsv">Descargar tablas CSV</button><button id="btnDocx">Exportar a Word</button>
+ <button id="btnPrint">Imprimir</button><button id="btnPdf">Guardar en PDF</button>
+</div>
+<div id="caseStatus" class="no-print" role="status"></div>
+<div id="avisoRecuperado" class="aviso-caso no-print" hidden><span role="status"></span><button id="btnDescartar">Descartar</button></div>
+<div id="avisoFicha" class="aviso-caso no-print" hidden><span role="status"></span><button id="btnUsarFicha">Usar datos</button><button id="btnIgnorarFicha">Ignorar</button><button id="btnDeshacerFicha">Deshacer</button></div>
+<span id="fechaEstado" class="sr-only" role="status"></span>
+<section class="no-print" id="patient">
+<h2>Datos del paciente</h2>
+<div class="patient-grid">
+ <div><label for="p-nombre">Nombre completo</label><input class="field-input" id="p-nombre" autocomplete="off"></div>
+ <div><label for="p-exp">Expediente</label><input class="field-input" id="p-exp"></div>
+ <div><label for="p-nac">Fecha de nacimiento</label><input class="field-input" id="p-nac" type="date"><span id="p-nac-aviso" class="warn" role="status"></span></div>
+ <div><label for="p-fecha">Fecha de evaluación</label><input class="field-input" id="p-fecha" type="date"><span id="p-fecha-aviso" class="warn" role="status"></span></div>
+ <div><label for="p-sexo">Sexo para la referencia</label><select id="p-sexo"><option value="">Seleccionar</option><option value="H">Hombre (H)</option><option value="M">Mujer (M)</option></select></div>
+ <div><label for="edad">Edad cronológica</label><output id="edad" role="status">—</output></div>
+ <div><label for="p-grado">Escolaridad</label><input class="field-input" id="p-grado"></div>
+ <div><label for="p-escuela">Institución</label><input class="field-input" id="p-escuela"></div>
+ <div><label for="p-lateralidad">Lateralidad</label><input class="field-input" id="p-lateralidad"></div>
+ <div><label for="p-examinador">Evaluador</label><input class="field-input" id="p-examinador"></div>
+ <div><label for="p-motivo">Motivo de consulta</label><input class="field-input" id="p-motivo"></div>
+</div>
+<div class="norm-bar"><span id="baremo" role="status"></span><span class="warn" id="edadAviso" role="status"></span></div>
+</section>
+<section class="no-print" id="capture"><h2>Reactivos</h2><div id="itemForms"></div></section>
+<section id="report" aria-label="Vista previa del informe"></section>
+<section class="no-print" id="clinical">
+<h2><label for="interpretacion">Interpretación clínica</label></h2>
+<textarea class="analysis" id="interpretacion"></textarea>
+<details><summary>Análisis opcional con IA</summary>
+<p class="note">Se envían al proveedor las puntuaciones de las escalas completas, sin los datos de identificación del paciente.</p>
+<div class="cfg-grid">
+ <div><label for="aiProvider">Proveedor</label><select id="aiProvider"><option value="gemini">Gemini</option><option value="openai">ChatGPT</option></select></div>
+ <div><label for="aiKey" id="aiKeyLabel">Clave API</label><input type="password" id="aiKey" autocomplete="off"></div>
+ <div><label for="aiModel">Modelo</label><input id="aiModel" list="aiModels"><datalist id="aiModels"></datalist></div>
+ <label class="remember"><input id="aiRemember" type="checkbox"> Recordar clave en este navegador</label>
+</div>
+<div class="row-actions"><button id="btnAI"><span>Analizar</span></button><button id="btnUsarAI" hidden>Insertar en interpretación</button></div>
+<div id="aiStatus" class="ai-status" role="status"></div><div id="aiDraft" class="report-text"></div>
+</details>
+</section>
+</main>
+<dialog id="configDialog" aria-labelledby="configTitle">
+<h2 id="configTitle">Valores de referencia</h2>
+<p class="note">Introduzca la media y la desviación estándar (DE) de cada escala en puntuaciones directas. Los percentiles se aproximan con la distribución normal.</p>
+<div id="configEditor"></div>
+<p id="configStatus" role="status"></p>
+<div class="row-actions"><button id="btnConfigSave">Guardar referencias</button><button id="btnConfigDownload">Descargar referencias</button><button id="btnConfigLoad">Cargar referencias</button><button id="btnConfigClose">Cerrar</button></div>
+</dialog>
+<dialog id="copiasDialog" aria-labelledby="backupTitle">
+<h2 id="backupTitle">Copias de seguridad</h2><p id="copiasEstado" role="status"></p>
+<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th>Acciones</th></tr></thead><tbody id="copiasLista"></tbody></table></div>
+<div class="row-actions"><button id="btnTodas">Descargar todas</button><button id="btnImportarCopias">Cargar paquete</button><button id="btnCerrarCopias">Cerrar</button></div>
+</dialog>
+<input type="file" id="loadFile" accept=".json,application/json" hidden>
+<input type="file" id="loadPackage" accept=".json,application/json" hidden>
+<input type="file" id="loadConfig" accept=".json,application/json" hidden>
+<div id="zonaSoltar" class="no-print" hidden>Suelta la ficha o el avance aquí</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const val = id => $(id).value;
+const ITEMS = [
+  "Cuando estoy interactuando con alguien, deliberadamente copio su lenguaje corporal o expresiones faciales.",
+  "Monitoreo mi lenguaje corporal y/o expresiones faciales para parecer relajado/a",
+  "Raramente siento la necesidad de “actuar” para sobrellevar una situación social.",
+  "He desarrollado un guion a seguir en mis interacciones sociales",
+  "Repito frases que escucho decir a otras personas de la misma manera que la primera vez que las escuché",
+  "Ajusto mi lenguaje corporal y/o expresiones faciales para parecer interesado/a en la persona con la que estoy interactuando",
+  "En situaciones sociales siento que estoy “actuando” más que siendo yo mismo/a",
+  "En mis propias interacciones sociales, uso comportamientos que he aprendido mirando a otras personas interactuar",
+  "Siempre pienso en la impresión que dejo en otras personas",
+  "Necesito el apoyo de otras personas para socializar",
+  "Practico o he practicado mis expresiones faciales y lenguaje corporal para asegurarme de que luzca natural",
+  "No siento la necesidad de hacer contacto visual con otras personas si no quiero hacerlo",
+  "Tengo que forzarme a mí mismo/a a interactuar con otras personas cuando estoy en situaciones sociales",
+  "He intentado mejorar mi entendimiento en habilidades sociales mirando a otras personas",
+  "Monitoreo mi lenguaje corporal y/o expresiones faciales para parecer interesada/o en la persona con la que estoy interactuando",
+  "Cuando estoy en situaciones sociales, he intentado buscar formas para evadir interactuar con otros.",
+  "He investigado sobre las reglas de las interacciones sociales para mejorar mis habilidades",
+  "Siempre estoy consciente de la impresión que dejo en otras personas",
+  "Me siento libre de ser yo mismo/a cuando estoy con otras personas",
+  "He aprendido cómo las personas utilizan su cuerpo y expresiones viendo películas, series o leyendo",
+  "Ajusto mi lenguaje corporal y/o expresiones faciales para parecer relajado/a",
+  "Cuando estoy hablando con otras personas siento que la conversación fluye naturalmente",
+  "He pasado tiempo aprendiendo habilidades sociales viendo series, películas y he intentado usarlas en mis propias interacciones",
+  "En interacciones sociales, no presto atención a lo que mi cuerpo o cara están haciendo",
+  "En situaciones sociales siento que estoy pretendiendo “ser normal”"
+];
+function nombreArchivo(paciente, prueba, documento, fecha, ext) {
+  const limpiar = valor => valor.normalize("NFD").replace(/\p{M}/gu, "").trim()
+    .replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  const nombre = limpiar(paciente || "").slice(0, 60).replace(/_$/, "") || "Sin_nombre";
+  return `${nombre}_${limpiar(prueba)}_${limpiar(documento)}_${fecha}.${ext}`;
+}
+
+function fechaLocal(fecha = new Date()) {
+  return String(fecha.getFullYear()).padStart(4, "0") + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    String(fecha.getDate()).padStart(2, "0");
+}
+const mesesFecha = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+
+function leerFecha(texto) {
+  const limpio = texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) return validDate(limpio) ? limpio : null;
+  const corta = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpio);
+  const larga = /^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/.exec(limpio);
+  if (!corta && !larga) return null;
+  const [, dia, mes, anio] = corta || larga;
+  const numeroMes = corta ? mes : String(mesesFecha.indexOf(mes) + 1);
+  const iso = anio + "-" + numeroMes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+  return validDate(iso) ? iso : null;
+}
+
+function avisarFecha(campo, aviso = "") {
+  const visible = campo._flatpickr?.altInput || campo;
+  if (aviso) visible.setAttribute("aria-invalid", "true");
+  else visible.removeAttribute("aria-invalid");
+  document.getElementById(campo.id + "-aviso").textContent = aviso;
+}
+
+function prepararCalendario(campo, fp, usaPuntero) {
+  const visible = fp.altInput;
+  const calendario = fp.calendarContainer;
+  visible.id = campo.id + "-visible";
+  campo.previousElementSibling.htmlFor = visible.id;
+  visible.setAttribute("data-nosave", "");
+  visible.setAttribute("aria-describedby", campo.id + "-aviso");
+  visible.autocomplete = "off";
+  calendario.classList.add("no-print");
+
+  const anioNativo = fp.yearElements[0].parentNode;
+  const anio = document.createElement("select");
+  anio.className = "flatpickr-monthDropdown-months selector-anio";
+  anio.setAttribute("aria-label", "Año");
+  for (let y = new Date().getFullYear() + 1; y >= 1920; y--) anio.add(new Option(y, y));
+  anioNativo.hidden = true;
+  anioNativo.after(anio);
+  anio.addEventListener("change", () => fp.changeYear(Number(anio.value)));
+
+  function sincronizar() {
+    if (!Array.from(anio.options).some(opcion => Number(opcion.value) === fp.currentYear)) {
+      anio.add(new Option(fp.currentYear, fp.currentYear));
+    }
+    anio.value = String(fp.currentYear);
+    calendario.querySelector("select:not(.selector-anio)")?.setAttribute("aria-label", "Mes");
+  }
+  for (const evento of ["onOpen", "onChange", "onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(sincronizar);
+  }
+  sincronizar();
+
+  let cierre;
+  let porTeclado = false;
+  const cerrar = fp.close.bind(fp);
+  fp.close = () => {
+    const animar = fp.isOpen && !porTeclado && usaPuntero();
+    if (animar) {
+      calendario.classList.remove("fp-puntero");
+      calendario.classList.add("fp-cerrando");
+      calendario.inert = true;
+      cierre = setTimeout(() => calendario.classList.remove("fp-cerrando"), 150);
+    }
+    cerrar();
+  };
+  fp.config.onOpen.push(() => {
+    clearTimeout(cierre);
+    calendario.inert = false;
+    calendario.classList.remove("fp-cerrando");
+    porTeclado = !usaPuntero();
+    calendario.classList.toggle("fp-puntero", !porTeclado);
+    requestAnimationFrame(() => {
+      if (!fp.isOpen) return;
+      const campoRect = visible.getBoundingClientRect(), calRect = calendario.getBoundingClientRect();
+      const x = Math.max(0, Math.min(calendario.offsetWidth, campoRect.left - calRect.left));
+      calendario.style.transformOrigin = x + 'px ' + (calendario.classList.contains('arrowBottom') ? 'bottom' : 'top');
+    });
+  });
+  for (const evento of ["onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(() => calendario.classList.remove("fp-puntero"));
+  }
+
+  const setDate = fp.setDate.bind(fp);
+  function confirmarFecha() {
+    const texto = visible.value;
+    const mostrada = fp.selectedDates.length ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : "";
+    if (texto === mostrada) {
+      avisarFecha(campo);
+      return;
+    }
+    if (!texto.trim()) {
+      fp.clear(true);
+      return;
+    }
+    const iso = leerFecha(texto);
+    if (!iso || (campo.id === "p-nac" && iso > fechaLocal())) {
+      avisarFecha(campo, iso ? "La fecha de nacimiento no puede ser futura." :
+        "Escribe una fecha válida, por ejemplo 14/03/2019.");
+      return;
+    }
+    setDate(iso, true, "Y-m-d");
+  }
+
+  // Flatpickr también intenta confirmar el texto al pulsar fuera del calendario.
+  fp.setDate = (valor, cambio, formato) => {
+    if (formato === fp.config.altFormat && valor === visible.value) confirmarFecha();
+    else setDate(valor, cambio, formato);
+  };
+  visible.addEventListener("blur", evento => {
+    evento.stopImmediatePropagation();
+    if (!calendario.contains(evento.relatedTarget)) confirmarFecha();
+  }, true);
+  function teclado(evento) {
+    porTeclado = true;
+    calendario.classList.remove("fp-puntero");
+    if (evento.key === "Escape" && fp.isOpen) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      visible.focus();
+      fp.close();
+    } else if (evento.key === "Enter" && evento.target === visible && !evento.isComposing) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      confirmarFecha();
+      if (fp.isOpen) fp.close();
+    } else if (evento.key === "ArrowDown" && evento.target === visible) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      if (!fp.isOpen) fp.open();
+      const dia = calendario.querySelector(".flatpickr-day.selected, .flatpickr-day.today:not(.flatpickr-disabled)") ||
+        calendario.querySelector(".flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay)");
+      dia?.focus();
+    } else if (evento.target.matches("select, .fp-pie button")) {
+      evento.stopImmediatePropagation();
+    }
+  }
+  visible.addEventListener("keydown", teclado, true);
+  calendario.addEventListener("keydown", teclado, true);
+  for (const elemento of [visible, calendario]) {
+    elemento.addEventListener("pointerdown", () => { porTeclado = false; });
+  }
+
+  const pie = document.createElement("div");
+  pie.className = "fp-pie";
+  pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+  pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); visible.focus(); fp.close(); };
+  pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); visible.focus(); fp.close(); };
+  calendario.appendChild(pie);
+}
+
+function iniciarFechas() {
+  let puntero = false;
+  document.addEventListener("pointerdown", () => { puntero = true; }, true);
+  document.addEventListener("keydown", () => { puntero = false; }, true);
+  for (const id of ["p-nac", "p-fecha"]) {
+    const campo = document.getElementById(id);
+    const nacimiento = id === "p-nac";
+    if (!window.flatpickr?.l10ns?.es) {
+      campo.setAttribute("aria-describedby", id + "-aviso");
+      if (nacimiento) {
+        campo.max = fechaLocal();
+        campo.addEventListener("change", () => {
+          if (campo.value > fechaLocal()) {
+            campo.value = "";
+            avisarFecha(campo, "La fecha de nacimiento no puede ser futura.");
+          } else avisarFecha(campo);
+        });
+      }
+      continue;
+    }
+    flatpickr(campo, {
+      locale:{...flatpickr.l10ns.es, firstDayOfWeek:1, monthAriaLabel:"Mes"},
+      monthSelectorType:"dropdown", disableMobile:true, allowInput:true, animate:false,
+      dateFormat:"Y-m-d", altInput:true, altInputClass:"field-input", altFormat:"fecha-larga",
+      formatDate:(fecha, formato) => formato === "fecha-larga"
+        ? fecha.getDate() + " de " + mesesFecha[fecha.getMonth()] + " de " + String(fecha.getFullYear()).padStart(4, "0")
+        : formato === "Y-m-d" ? fechaLocal(fecha) : flatpickr.formatDate(fecha, formato),
+      parseDate:(valor, formato) => {
+        if (formato !== "Y-m-d" && formato !== "fecha-larga") return flatpickr.parseDate(valor, formato);
+        const iso = leerFecha(valor);
+        return iso ? new Date(iso + "T00:00:00") : undefined;
+      },
+      maxDate:nacimiento ? "today" : undefined,
+      onReady:(_sel, _str, fp) => prepararCalendario(campo, fp, () => puntero),
+      onChange:(_sel, _str, fp) => {
+        avisarFecha(campo);
+        $('fechaEstado').textContent = fp.altInput.value
+          ? campo.previousElementSibling.textContent + ': ' + fp.altInput.value : 'Fecha borrada';
+      }
+    });
+  }
+}
+
+function guardarValor(campo, valor) {
+  if (!campo) return;
+  if (campo._flatpickr) {
+    if (valor) campo._flatpickr.setDate(valor, false);
+    else campo._flatpickr.clear(false);
+    avisarFecha(campo);
+  } else campo.value = valor;
+}
+
+
+function validDate(iso){
+  if(typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = new Date(iso + 'T00:00:00');
+  return !isNaN(d) && fechaLocal(d) === iso;
+}
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+
+const STORE_COPIAS = 'catq_copias';
+const tiposCopia = ['Automática','Manual','Antes de limpiar','Antes de cargar','Antes de ficha','Antes de restaurar'];
+let conexionCopias;
+function storageGet(k){ try{ return localStorage.getItem(k); }catch{ return null; } }
+function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch{ return false; } }
+function storageDel(k){ try{ localStorage.removeItem(k); }catch{} }
+function caseStatus(mensaje){ $('caseStatus').textContent = mensaje; }
+function fechaHora(iso){
+  const d = new Date(iso);
+  return !iso || isNaN(d) ? 'fecha desconocida' : d.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});
+}
+let saveTimer, ultimaFirma, firmaCopia;
+function abrirCopias(){
+  if(!conexionCopias){
+    conexionCopias = new Promise((resolve,reject)=>{
+      const req = indexedDB.open(STORE_COPIAS,1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE_COPIAS,{keyPath:'id',autoIncrement:true});
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }).catch(error => { conexionCopias = null; throw error; });
+  }
+  return conexionCopias;
+}
+async function transaccionCopias(modo, operar){
+  const db = await abrirCopias();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE_COPIAS,modo);
+    const resultado = operar(tx.objectStore(STORE_COPIAS));
+    tx.oncomplete = () => resolve(resultado?.result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+function grabarCopias(copias){
+  return transaccionCopias('readwrite', store => {
+    copias.forEach(copia => store.add(copia));
+    const req = store.getAll();
+    req.onsuccess = () => {
+      const automaticas = req.result.filter(c=>c.tipo !== 'Manual').sort((a,b)=>b.fecha.localeCompare(a.fecha) || b.id-a.id);
+      automaticas.slice(30).forEach(c=>store.delete(c.id));
+    };
+  });
+}
+async function crearCopia(tipo){
+  const avance = crearAvance();
+  const firma = JSON.stringify(avance.datos);
+  await grabarCopias([{tipo, fecha:avance.guardado, paciente:patientName(), avance}]);
+  firmaCopia = firma;
+}
+function informarError(error){
+  const mensaje = error?.message || 'No se pudo acceder a las copias de seguridad.';
+  caseStatus(mensaje);
+  $('copiasEstado').textContent = mensaje;
+}
+async function respaldarAntes(tipo){
+  if(hayDatos()) await crearCopia(tipo);
+}
+let casoOcupado = false;
+async function cambiarCaso(operacion){
+  if(casoOcupado) return;
+  casoOcupado = true;
+  try{ await operacion(); }catch(error){ informarError(error); }
+  finally{ casoOcupado = false; }
+}
+function fechaCopia(iso){
+  const d = new Date(iso);
+  return fechaLocal(d) + '_' + [d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join('-');
+}
+const TIPO_PAQUETE = 'catq:copias';
+const leerCopias = () => transaccionCopias('readonly', store => store.getAll());
+async function listarCopias(){
+  const copias = (await leerCopias()).sort((a,b)=>b.fecha.localeCompare(a.fecha) || b.id-a.id);
+  const lista = $('copiasLista');
+  lista.replaceChildren();
+  $('copiasEstado').textContent = copias.length ? `${copias.length} copias disponibles` : 'Todavía no hay copias.';
+  $('btnTodas').disabled = !copias.length;
+  for(const c of copias){
+    const fila = lista.insertRow();
+    [fechaHora(c.fecha),c.paciente || 'Sin nombre',c.tipo,(new Blob([JSON.stringify(c.avance)]).size/1024).toFixed(1)+' KB']
+      .forEach(texto=>{ fila.insertCell().textContent = texto; });
+    const acciones = fila.insertCell();
+    const agregar = (texto,color,icono,accion) => {
+      const btn = document.createElement('button');
+      btn.classList.add('small');
+      btn.textContent = texto;
+      acciones.appendChild(btn);
+      prepararBoton(btn,color,icono,accion);
+    };
+    agregar('Restaurar','#1b639f','subir',()=>cambiarCaso(async()=>{
+      if(!confirm('¿Restaurar esta copia?')) return;
+      if(await cargarAvance(c.avance,'Antes de restaurar')) $('copiasDialog').close();
+    }));
+    agregar('Descargar','#0f766e','bajar',()=>descargarJson(c.avance,nombreArchivo(c.paciente,'CAT-Q','Copia_de_seguridad',fechaCopia(c.fecha),'json')));
+    agregar('Eliminar','','papelera',async()=>{
+      if(!confirm('¿Eliminar esta copia de seguridad?')) return;
+      try{ await transaccionCopias('readwrite',store=>store.delete(c.id)); await listarCopias(); }
+      catch(error){ informarError(error); }
+    });
+  }
+}
+function setAIStatus(msg, isErr){ const el = $('aiStatus'); el.textContent = msg || ''; el.className = 'ai-status no-print' + (isErr ? ' err' : ''); }
+const AI = {
+  gemini: {name:'Gemini', keyLabel:'Clave API de Gemini', placeholder:'AIza…', defaultModel:'gemini-flash-latest',
+           models:['gemini-flash-latest','gemini-pro-latest','gemini-2.5-flash','gemini-2.5-pro'], keyHelp:'Google AI Studio → Get API key'},
+  openai: {name:'ChatGPT', keyLabel:'Clave API de OpenAI (ChatGPT)', placeholder:'sk-…', defaultModel:'gpt-5-mini',
+           models:['gpt-5-mini','gpt-5','gpt-5.1','gpt-4.1','gpt-4o-mini'], keyHelp:'platform.openai.com → API keys; requiere saldo en la API, la suscripción ChatGPT Plus no la incluye'}
+};
+let curProv = 'gemini';
+// Mismas claves de almacenamiento que las otras calculadoras para compartir la configuración de IA
+const provKey = p => 'bne_ai_key_' + p, provModel = p => 'bne_ai_model_' + p, PROV_STORAGE = 'bne_ai_provider';
+const aiMem = {gemini:{key:'',model:''}, openai:{key:'',model:''}};
+function applyProviderUI(){
+  const cfg = AI[curProv];
+  $('aiProvider').value = curProv;
+  $('aiKeyLabel').textContent = cfg.keyLabel;
+  $('aiKey').placeholder = cfg.placeholder;
+  $('aiKey').value = aiMem[curProv].key || storageGet(provKey(curProv)) || '';
+  $('aiRemember').checked = !!storageGet(provKey(curProv));
+  $('aiModel').value = aiMem[curProv].model || storageGet(provModel(curProv)) || cfg.defaultModel;
+  $('aiModels').innerHTML = cfg.models.map(m=>`<option value="${m}">`).join('');
+  $('btnAI').querySelector('span').textContent = 'Analizar con ' + cfg.name;
+}
+function switchProvider(){
+  const p = $('aiProvider').value;
+  if(p === curProv || !AI[p]) return;
+  aiMem[curProv] = {key: $('aiKey').value.trim(), model: $('aiModel').value.trim()};
+  curProv = p; storageSet(PROV_STORAGE, p); applyProviderUI(); setAIStatus('');
+}
+function rememberAI(){
+  const key = $('aiKey').value.trim(), model = $('aiModel').value.trim();
+  aiMem[curProv] = {key, model};
+  storageSet(provModel(curProv), model);
+  if($('aiRemember').checked && key) storageSet(provKey(curProv), key); else storageDel(provKey(curProv));
+}
+function restoreAI(){ const p = storageGet(PROV_STORAGE); if(p && AI[p]) curProv = p; applyProviderUI(); }
+async function callGemini(key, model, prompt){
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.replace(/^models\//,''))}:generateContent`, {
+    method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body: JSON.stringify({contents:[{role:'user', parts:[{text: prompt}]}], generationConfig:{temperature:0.3, responseMimeType:'application/json'}})
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+  const cand = data.candidates && data.candidates[0];
+  const text = cand && cand.content && cand.content.parts ? cand.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join('') : '';
+  if(!text) throw new Error('no devolvió contenido' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : '') + '.');
+  return text;
+}
+async function callOpenAI(key, model, prompt){
+  const body = {model, messages:[{role:'system', content:'Eres un neuropsicólogo clínico. Respondes únicamente con un objeto JSON válido.'},{role:'user', content: prompt}], response_format:{type:'json_object'}};
+  if(!/^(gpt-5|o\d)/i.test(model)) body.temperature = 0.3;
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + key}, body: JSON.stringify(body)});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg = (data.error && data.error.message) || ('HTTP ' + res.status);
+    if(res.status === 429 && /quota/i.test(msg)) throw new Error(msg + ' (la cuenta de la API no tiene saldo; ChatGPT Plus no incluye la API)');
+    throw new Error(msg);
+  }
+  const ch = data.choices && data.choices[0];
+  const text = ch && ch.message ? ch.message.content : '';
+  if(!text) throw new Error('no devolvió contenido' + (ch && ch.finish_reason ? ' (' + ch.finish_reason + ')' : '') + '.');
+  return text;
+}
+function dataUrlToBytes(url){ const bin = atob(url.split(',')[1]); const out = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i); return out; }
+function loadScript(src){ return new Promise((res, rej)=>{ const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); }); }
+async function ensureDocxLib(){
+  if(window.docx) return;
+  for(const src of ['https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js','https://unpkg.com/docx@9.7.1/dist/index.iife.js']){
+    try{ await loadScript(src); if(window.docx) return; }catch{}
+  }
+  throw new Error('No se pudo cargar la librería para generar .docx. Revise su conexión a internet e intente de nuevo.');
+}
+const iconos = {
+  guardar:'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7',
+  reloj:'M3 12a9 9 0 1 0 3-7 M3 4v5h5 M12 7v5l3 2',
+  bajar:'M12 3v12m-4-4 4 4 4-4 M4 16v4h16v-4',
+  subir:'M12 16V4m-4 4 4-4 4 4 M4 16v4h16v-4',
+  papelera:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  documento:'M5 3h9l5 5v13H5z M14 3v5h5 M8 12h8m-8 4h8',
+  imprimir:'M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 14h10v7H7z M17 11h1',
+  imagen:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 5 M15 8h2',
+  cerrar:'M5 5l14 14M19 5 5 19'
+};
+function prepararBoton(btn,color,icono,accion){
+  btn.classList.add(color ? 'action' : 'action-delete');
+  if(color) btn.style.setProperty('--action',color);
+  btn.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${iconos[icono]}"/></svg>`);
+  btn.addEventListener('click',accion);
+}
+let tituloImpresion;
+function prepararImpresion(){
+  recalcAll();
+  if(tituloImpresion === undefined) tituloImpresion = document.title;
+  document.title = archivoCaso('Informe','pdf').slice(0,-4);
+}
+window.addEventListener('beforeprint',prepararImpresion);
+window.addEventListener('afterprint',()=>{
+  if(tituloImpresion !== undefined) document.title = tituloImpresion;
+  tituloImpresion = undefined;
+});
+function elegirArchivo(paquete = false){ $(paquete ? 'loadPackage' : 'loadFile').click(); }
+
+const PATIENT_FIELDS = {
+  'p-nombre':'Nombre completo','p-exp':'Expediente','p-nac':'Fecha de nacimiento','p-fecha':'Fecha de evaluación',
+  'p-sexo':'Sexo para la referencia','p-grado':'Escolaridad','p-escuela':'Institución','p-lateralidad':'Lateralidad',
+  'p-examinador':'Evaluador','p-motivo':'Motivo de consulta'
+};
+const TEXT_FIELDS = [...Object.keys(PATIENT_FIELDS),'interpretacion'];
+const DATE_FIELDS = ['p-nac','p-fecha'];
+const patientName = () => val('p-nombre').trim();
+function archivoCaso(documento,ext,fecha=val('p-fecha')||fechaLocal()){
+  return nombreArchivo(patientName(),'CAT-Q',documento,fecha,ext);
+}
+
+const APP_ID='catq-calculadora', STORAGE_KEY='catq_calculadora_v1', CONFIG_KEY='catq_referencias_v1';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const dateText=iso=>iso?iso.split('-').reverse().join('/'):'';
+const REPORT_TITLE='Informe CAT-Q';
+const NOTE='El CAT-Q no tiene puntos de corte diagnósticos establecidos. Puntuaciones más altas indican mayor uso de estrategias de camuflaje. La interpretación debe integrarse con la evaluación clínica completa.';
+const CREDIT='Traducción al español: T.O. Carolina Muñoz. Instrumento original: Hull et al. (2019), CAT-Q.';
+const INVERSE=new Set([3,12,19,22,24]);
+const OPTIONS=['Completamente en desacuerdo','Desacuerdo','Un poco en desacuerdo','Ninguna (ni de acuerdo ni en desacuerdo)','Un poco de acuerdo','De acuerdo','Completamente de acuerdo'];
+const SCALES=[
+  {id:'compensacion',name:'Compensación',items:[1,4,5,8,11,14,17,20,23]},
+  {id:'enmascaramiento',name:'Enmascaramiento',items:[2,6,9,12,15,18,21,24]},
+  {id:'asimilacion',name:'Asimilación',items:[3,7,10,13,16,19,22,25]},
+  {id:'total',name:'Total',items:ITEMS.map((_,i)=>i+1)}
+];
+const GROUPS={todos:'Todos',H:'Hombres',M:'Mujeres'};
+const ITEM_HEADERS=['Ítem','Reactivo','Respuesta directa','Valor puntuado'];
+const PROFILE_TITLE='Perfil de medias por ítem';
+const PROFILE_SUBTITLE='Subescalas completas · Línea discontinua en el punto medio (4)';
+let currentReport, itemRows=[];
+const answers=()=>itemRows.map(row=>{
+  const checked=row.querySelector('input:checked');
+  return checked?Number(checked.value):null;
+});
+function buildItems(){
+  $('itemForms').innerHTML=`<div class="row-actions"><label><input type="checkbox" id="applied" checked aria-label="CAT-Q aplicado"> Aplicada</label>
+    <span id="inactive" class="warn" hidden>No aplicada</span><span id="progress" role="status"></span></div>
+    <p class="muted">Con el foco en un reactivo, pulse una tecla del 1 al 7 para responder y avanzar.</p>
+    <p class="legend">${OPTIONS.map((s,i)=>`<span><b>${i+1}</b> · ${s}</span>`).join('')}</p>
+    <div class="table-wrap"><table class="items" aria-label="Reactivos del CAT-Q"><thead><tr><th scope="col">Reactivo</th>
+    ${OPTIONS.map((s,i)=>`<th scope="col" class="opt" aria-label="${s}">${i+1}</th>`).join('')}</tr></thead><tbody>
+    ${ITEMS.map((s,i)=>`<tr><td class="txt" id="item-${i+1}"><span class="item-number">${i+1}.</span>${esc(s)}
+      ${INVERSE.has(i+1)?'<small class="inverse">(inverso)</small>':''}</td>
+      ${OPTIONS.map((option,n)=>`<td class="opt"><label><input type="radio" name="item-${i+1}" value="${n+1}" aria-label="${n+1}, ${option}" aria-describedby="item-${i+1}"><span aria-hidden="true">${n+1}</span></label></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+  itemRows=[...$('itemForms').querySelectorAll('tbody tr')];
+  $('itemForms').addEventListener('keydown',event=>{
+    if(!event.target.matches('input[type=radio]')||event.ctrlKey||event.metaKey||event.altKey||!/^[1-7]$/.test(event.key)) return;
+    event.preventDefault();
+    if(event.repeat) return;
+    const row=event.target.closest('tr');
+    const input=row.querySelector(`input[value="${event.key}"]`);
+    input.checked=true;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+    const next=row.nextElementSibling;
+    (next?.querySelector('input:checked')||next?.querySelector('input')||input).focus();
+  });
+}
+function blankReferences(){return {app:APP_ID,tipo:'referencias',version:1,nombre:'',grupos:{todos:{},H:{},M:{}}};}
+function validateReferences(source){
+  if(source?.app!==APP_ID||source.tipo!=='referencias'||source.version!==1||typeof source.nombre!=='string'||!isRecord(source.grupos))
+    throw Error('El archivo no contiene valores de referencia válidos del CAT-Q.');
+  const ref=blankReferences();
+  ref.nombre=source.nombre.trim();
+  for(const [key,label] of Object.entries(GROUPS)){
+    const group=source.grupos[key];
+    if(group===undefined) continue;
+    if(!isRecord(group)) throw Error('El grupo de referencia no es válido.');
+    for(const {id,name,items} of SCALES){
+      const pair=group[id];
+      if(pair===undefined) continue;
+      if(!Number.isFinite(pair?.media)||pair.media<items.length||pair.media>items.length*7||!Number.isFinite(pair.de)||pair.de<=0)
+        throw Error(`${label} · ${name}. Capture una media dentro del rango de la escala y una DE mayor que cero.`);
+      ref.grupos[key][id]={media:pair.media,de:pair.de};
+    }
+  }
+  if(hasReferences(ref)&&!ref.nombre) throw Error('Indique el nombre del grupo de referencia.');
+  return ref;
+}
+function hasReferences(ref){return Object.values(ref.grupos).some(group=>Object.keys(group).length);}
+let references=blankReferences();
+try{
+  const saved=storageGet(CONFIG_KEY);
+  if(saved) references=validateReferences(JSON.parse(saved));
+}catch(error){caseStatus('No se pudieron recuperar los valores de referencia. '+error.message);}
+function renderReferences(ref){
+  $('configEditor').innerHTML=`<label class="config-label" for="ref-name">Nombre del grupo de referencia
+    <input id="ref-name" value="${esc(ref.nombre)}" placeholder="Muestra de referencia"></label>`+
+    Object.entries(GROUPS).map(([key,label])=>`<fieldset><legend>${label}</legend><table>
+    <thead><tr><th scope="col">Escala</th><th scope="col">Media</th><th scope="col">DE</th></tr></thead><tbody>${
+      SCALES.map(({id,name})=>`<tr><th scope="row">${name}</th>${['media','de'].map((metric,i)=>`<td><input
+        type="number" step="any" id="ref-${key}-${id}-${metric}"
+        aria-label="${label}, ${name}, ${i?'DE':'media'}" value="${ref.grupos[key][id]?.[metric]??''}"></td>`).join('')}</tr>`).join('')
+    }</tbody></table></fieldset>`).join('');
+}
+function readReferences(){
+  const draft=blankReferences();
+  draft.nombre=val('ref-name');
+  for(const [key,label] of Object.entries(GROUPS)){
+    for(const {id,name} of SCALES){
+      const mean=$(`ref-${key}-${id}-media`), de=$(`ref-${key}-${id}-de`);
+      if(mean.validity.badInput||de.validity.badInput) throw Error(`${label} · ${name}. Introduzca números válidos.`);
+      if(mean.value||de.value) draft.grupos[key][id]={media:mean.valueAsNumber,de:de.valueAsNumber};
+    }
+  }
+  return validateReferences(draft);
+}
+function normalPercent(z){
+  const x=Math.abs(z), t=1/(1+.2316419*x);
+  const tail=Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)*t*
+    (.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return 100*(z<0?tail:1-tail);
+}
+function compareReference(scale,sex){
+  if(!hasReferences(references)) return null;
+  const group=sex&&references.grupos[sex][scale.id]?sex:'todos';
+  const pair=references.grupos[group][scale.id];
+  const warning=sex&&group==='todos'?`${scale.name}: faltan valores para ${GROUPS[sex].toLowerCase()}.`:'';
+  if(!pair) return {text:'—',warning};
+  if(scale.sum===null) return {text:'—',warning};
+  const z=(scale.sum-pair.media)/pair.de, percentile=normalPercent(z);
+  const pct=percentile<.1?'<0,1':percentile>99.9?'>99,9':percentile.toFixed(1).replace('.',',');
+  return {text:`${z.toFixed(2).replace('.',',')} / ${pct} · ${GROUPS[group]}`,warning};
+}
+function ageModel(){
+  const birth=val('p-nac'), exam=val('p-fecha');
+  if(!birth||!exam) return {text:'—',warning:''};
+  const age=edadCronologica(new Date(birth+'T00:00:00'),new Date(exam+'T00:00:00'));
+  if(!age) return {text:'—',warning:'La fecha de evaluación es anterior al nacimiento'};
+  const {anios,meses,dias}=age;
+  return {text:`${anios} ${anios===1?'año':'años'} ${meses} ${meses===1?'mes':'meses'} ${dias} ${dias===1?'día':'días'}`,
+    warning:anios<16?'Edad fuera del rango de validación del CAT-Q (16 años o más)':''};
+}
+function profileSvg(scales){
+  const width=624,height=158;
+  const x=n=>164+(n-1)*70, y=i=>30+i*40;
+  const palette=getComputedStyle(document.documentElement);
+  const accent=palette.getPropertyValue('--accent').trim(), line=palette.getPropertyValue('--line').trim();
+  const markup=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Perfil de medias por ítem">
+    <rect width="${width}" height="${height}" fill="white"/>
+    <g font-family="Arial, sans-serif" font-size="13" fill="#1c2a33">
+    ${OPTIONS.map((_,i)=>`<line x1="${x(i+1)}" y1="12" x2="${x(i+1)}" y2="119" stroke="${i===3?accent:line}" ${i===3?'stroke-dasharray="4 3"':''}/>
+      <text x="${x(i+1)}" y="140" text-anchor="middle">${i+1}</text>`).join('')}
+    ${scales.slice(0,3).map((s,i)=>`<text x="8" y="${y(i)+4}">${s.name}</text>
+      <line x1="${x(1)}" y1="${y(i)}" x2="${x(7)}" y2="${y(i)}" stroke="${line}"/>
+      ${s.mean===null?`<text x="${x(4)}" y="${y(i)-5}" text-anchor="middle">Incompleto</text>`:
+        `<circle cx="${x(s.mean)}" cy="${y(i)}" r="5" fill="${accent}"/><text x="${x(s.mean)}" y="${y(i)-9}" text-anchor="middle">${meanText(s.mean)}</text>`}`).join('')}
+    </g></svg>`;
+  return {width,height,markup};
+}
+const meanText=n=>n===null?'—':n.toFixed(2).replace('.',',');
+function reportModel(raw,applied,age){
+  const scored=raw.map((n,i)=>n===null?null:INVERSE.has(i+1)?8-n:n);
+  const scales=applied?SCALES.map(scale=>{
+    const count=scale.items.length;
+    const values=scale.items.map(i=>scored[i-1]);
+    const missing=values.filter(n=>n===null).length;
+    const sum=missing?null:values.reduce((a,b)=>a+b,0);
+    const result={...scale,count,missing,sum,mean:sum===null?null:sum/count,range:`${count}–${count*7}`,
+      position:sum===null?null:100*(sum-count)/(count*6)};
+    return {...result,reference:compareReference(result,val('p-sexo'))};
+  }):[];
+  const refActive=hasReferences(references);
+  const demographics=Object.entries(PATIENT_FIELDS).filter(([id])=>val(id)).map(([id,label])=>
+    [label,DATE_FIELDS.includes(id)?dateText(val(id)):id==='p-sexo'?(val(id)==='H'?'Hombre':'Mujer'):val(id)]);
+  if(age.text!=='—') demographics.push(['Edad cronológica',age.text]);
+  const resultsHeaders=['Escala','Ítems','Puntuación','Media por ítem','Rango',...(refActive?['z / Percentil aprox.']:[])];
+  const resultsRows=scales.map(s=>[s.name,s.count,s.sum??`incompleto (${s.missing} faltantes)`,meanText(s.mean),s.range,
+    ...(refActive?[s.reference.text]:[])]);
+  return {scales,resultsHeaders,resultsRows,demographics,applied,
+    baremo:'Baremo: sin baremo normativo por edad (puntuaciones directas)'+(refActive?' · Grupo de referencia: '+references.nombre:''),
+    warnings:[age.warning,...scales.map(s=>s.reference?.warning)].filter(Boolean),
+    profile:applied?profileSvg(scales):null,
+    itemTable:applied?ITEMS.map((s,i)=>[`${i+1}${INVERSE.has(i+1)?' (inverso)':''}`,s,
+      raw[i]===null?'—':`${raw[i]} · ${OPTIONS[raw[i]-1]}`,scored[i]??'—']):[],
+    clinical:val('interpretacion').trim()};
+}
+function htmlTable(headers,rows,id='',decorate=null){
+  return `<div class="table-wrap"><table class="summary" id="${id}"><thead><tr>`+
+    headers.map(x=>`<th scope="col">${esc(x)}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map((row,r)=>'<tr>'+row.map((cell,i)=>`<td${i===0?' class="txt"':''}>${decorate?.(cell,i,r)??esc(cell)}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function recalcAll(){
+  const raw=answers(), applied=$('applied').checked, age=ageModel();
+  const answered=raw.filter(n=>n!==null).length;
+  if($('edad').textContent!==age.text) $('edad').textContent=age.text;
+  if($('edadAviso').textContent!==age.warning) $('edadAviso').textContent=age.warning;
+  $('inactive').hidden=applied;
+  const progress=`${answered} respondidos · ${ITEMS.length-answered} faltantes`;
+  if($('progress').textContent!==progress) $('progress').textContent=progress;
+  itemRows.forEach(row=>row.querySelectorAll('input').forEach(radio=>{
+    radio.disabled=!applied;
+    radio.closest('td').classList.toggle('on',radio.checked);
+  }));
+  const m=currentReport=reportModel(raw,applied,age);
+  if($('baremo').textContent!==m.baremo) $('baremo').textContent=m.baremo;
+  $('report').innerHTML=`<h2>${REPORT_TITLE}</h2><p class="muted">${esc(m.baremo)}</p>
+    ${m.demographics.length?htmlTable(['Datos del paciente','Valor'],m.demographics,'patientReport'):''}
+    ${m.warnings.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+    ${m.applied?`<h3>Resultados</h3>${htmlTable(m.resultsHeaders,m.resultsRows,'scoreTable',(cell,i,r)=>{
+      const position=m.scales[r].position;
+      return i===4&&position!==null?`<div class="score-range">${esc(cell)}<div class="score-bar" role="img"
+        aria-label="${Math.round(position)} % del recorrido del rango"><span style="width:${position}%"></span></div></div>`:null;
+    })}
+    <p class="note">${NOTE}</p>
+    <div class="chart-page"><h3>${PROFILE_TITLE}</h3><p class="note">${PROFILE_SUBTITLE}</p><div class="profile">${m.profile.markup}</div></div>
+    <h3 class="detail-page">Detalle por reactivo</h3>${htmlTable(ITEM_HEADERS,m.itemTable,'itemReport',(cell,i)=>i===0&&cell.includes(' (inverso)')?
+      `${parseInt(cell,10)} <small class="inverse">(inverso)</small>`:null)}`:
+    `<p>Pruebas no aplicadas: CAT-Q.</p><p class="note">${NOTE}</p>`}
+    ${m.clinical?`<h3>Interpretación clínica</h3><div class="report-text">${esc(m.clinical)}</div>`:''}
+    <footer class="note">${CREDIT}</footer>`;
+}
+function collectState(){
+  return {fields:Object.fromEntries(TEXT_FIELDS.map(id=>[id,val(id)])),answers:answers(),applied:$('applied').checked};
+}
+function crearAvance(){
+  return {app:APP_ID,tipo:'avance',version:1,guardado:new Date().toISOString(),datos:collectState()};
+}
+function validarAvance(obj){
+  if(obj?.app!==APP_ID||obj.tipo!=='avance'||obj.version!==1||typeof obj.guardado!=='string'||!Number.isFinite(Date.parse(obj.guardado)))
+    throw Error('El archivo no contiene un avance válido de esta calculadora.');
+  const d=obj.datos;
+  if(!isRecord(d?.fields)||typeof d.applied!=='boolean'||!Array.isArray(d.answers)||d.answers.length!==ITEMS.length||
+     d.answers.some(n=>n!==null&&(!Number.isInteger(n)||n<1||n>7))) throw Error('El avance contiene respuestas inválidas.');
+  const fields={};
+  for(const id of TEXT_FIELDS){
+    const value=d.fields[id];
+    if(typeof value!=='string' || (DATE_FIELDS.includes(id)&&value&&(!validDate(value)||(id==='p-nac'&&value>fechaLocal()))) ||
+       (id==='p-sexo'&&!['','H','M'].includes(value))) throw Error('El avance contiene datos de captura inválidos.');
+    fields[id]=value;
+  }
+  return {app:APP_ID,tipo:'avance',version:1,guardado:obj.guardado,datos:{fields,answers:d.answers,applied:d.applied}};
+}
+function applyState({fields,answers,applied}){
+  for(const id of TEXT_FIELDS) guardarValor($(id),fields[id]);
+  itemRows.forEach((row,i)=>row.querySelectorAll('input').forEach(radio=>{radio.checked=answers[i]===Number(radio.value);}));
+  $('applied').checked=applied;
+  recalcAll();
+}
+function descargar(blob,name){
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url; link.download=name;
+  document.body.append(link);
+  link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function descargarJson(data,name){
+  descargar(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),name);
+}
+function downloadProgress(){descargarJson(crearAvance(),archivoCaso('Avance','json'));}
+function firmaCaso(){return JSON.stringify(collectState());}
+function guardarLocal(force=false){
+  clearTimeout(saveTimer);
+  const avance=crearAvance(), signature=JSON.stringify(avance.datos);
+  if(!force&&signature===ultimaFirma) return true;
+  if(!storageSet(STORAGE_KEY,JSON.stringify(avance))){
+    $('saveStatus').textContent='No se pudo autoguardar. Puede descargar el avance.';
+    return false;
+  }
+  ultimaFirma=signature;
+  $('saveStatus').textContent='Guardado '+(force?'manualmente':'automáticamente')+' · '+
+    new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  return true;
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>guardarLocal(),800);
+}
+function hayDatos(){
+  const {fields,answers,applied}=collectState();
+  return !applied || answers.some(n=>n!==null) ||
+    Object.entries(fields).some(([key,value])=>key==='p-fecha'?value&&value!==fechaLocal():!!value);
+}
+function resetCase(){
+  clearTimeout(saveTimer);
+  storageDel(STORAGE_KEY);
+  const fields=Object.fromEntries(TEXT_FIELDS.map(id=>[id,id==='p-fecha'?fechaLocal():'']));
+  applyState({fields,answers:ITEMS.map(()=>null),applied:true});
+  ultimaFirma=firmaCopia=firmaCaso();
+  $('avisoRecuperado').hidden=true;
+  $('saveStatus').textContent='Autoguardado activo';
+  fichaAnterior=null; mostrarFicha();
+  clearAIDraft();
+  caseStatus('Caso limpio.');
+}
+function clearAll(){
+  return cambiarCaso(async()=>{
+    if(hayDatos()&&!confirm('¿Borrar los datos capturados? Se creará una copia de seguridad.')) return;
+    await respaldarAntes('Antes de limpiar');
+    resetCase();
+  });
+}
+async function guardarManual(){
+  guardarLocal(true);
+  try{
+    await crearCopia('Manual');
+    caseStatus('Copia manual guardada.');
+    if($('copiasDialog').open) await listarCopias();
+  }catch(error){informarError(error);}
+}
+async function cargarAvance(obj,type='Antes de cargar'){
+  const avance=validarAvance(obj);
+  await respaldarAntes(type);
+  applyState(avance.datos);
+  fichaAnterior=null; mostrarFicha();
+  clearAIDraft();
+  $('avisoRecuperado').hidden=true;
+  guardarLocal();
+  caseStatus('Avance cargado · '+fechaHora(avance.guardado));
+  return true;
+}
+async function importarCopias(obj){
+  if(obj.app!==APP_ID||obj.tipo!==TIPO_PAQUETE||obj.version!==1||!Array.isArray(obj.copias)||!obj.copias.length)
+    throw Error('El paquete de copias no es válido.');
+  const parsed=obj.copias.map(c=>{
+    const avance=validarAvance(c?.avance);
+    if(!tiposCopia.includes(c.tipo)||typeof c.fecha!=='string'||!Number.isFinite(Date.parse(c.fecha)))
+      throw Error('El paquete contiene una copia inválida.');
+    return {tipo:c.tipo,fecha:new Date(c.fecha).toISOString(),paciente:avance.datos.fields['p-nombre'],avance};
+  });
+  const signature=c=>JSON.stringify([c.tipo,c.fecha,c.avance]);
+  const known=new Set((await leerCopias()).map(signature));
+  const unique=parsed.filter(c=>{
+    const sig=signature(c);
+    if(known.has(sig)) return false;
+    known.add(sig);
+    return true;
+  });
+  if(unique.length) await grabarCopias(unique);
+  if($('copiasDialog').open) await listarCopias();
+  caseStatus(unique.length+' copias importadas.');
+}
+async function readJson(file){
+  try{return JSON.parse((await file.text()).replace(/^\uFEFF/,''));}
+  catch{throw Error('El archivo no contiene JSON válido.');}
+}
+function cargarArchivo(file,soloCopias=false){
+  if(!file) return;
+  return cambiarCaso(async()=>{
+    const obj=await readJson(file);
+    if(obj?.tipo===TIPO_PAQUETE) await importarCopias(obj);
+    else if(soloCopias) throw Error('Seleccione un paquete de copias.');
+    else if(obj?.formato==='np-ficha-paciente') await aplicarFicha(obj);
+    else await cargarAvance(obj);
+  });
+}
+
+const FICHA_REPORTE='np_ficha_paciente',FICHA_APLICADA='catq_ficha_aplicada';
+let fichaPendiente,fichaAnterior,editingFicha=false;
+function fichaValida(f){return f?.formato==='np-ficha-paciente'&&f.version===1&&isRecord(f.paciente);}
+function firmaFicha(f){return JSON.stringify([f.exportado,f.paciente]);}
+function mostrarFicha(){
+  const f=fichaPendiente;
+  $('avisoFicha').hidden=!f&&!fichaAnterior;
+  $('btnUsarFicha').hidden=$('btnIgnorarFicha').hidden=!f;
+  $('btnDeshacerFicha').hidden=!fichaAnterior;
+  const fecha=f?.paciente.fechaEvaluacion;
+  $('avisoFicha').querySelector('span').textContent=f?
+    `Hay datos de ${typeof f.paciente.nombre==='string'&&f.paciente.nombre.trim()||'un paciente'}${validDate(fecha)?' ('+dateText(fecha)+')':''} enviados desde el reporte.`:
+    fichaAnterior?'Se aplicó la ficha del reporte.':'';
+}
+function camposFicha(f){
+  const map={nombre:'p-nombre',sexo:'p-sexo',fechaNacimiento:'p-nac',fechaEvaluacion:'p-fecha',escolaridad:'p-grado',
+    escuela:'p-escuela',lateralidad:'p-lateralidad',evaluador:'p-examinador',motivo:'p-motivo'};
+  const fields={};
+  for(const [key,id] of Object.entries(map)){
+    if(typeof f.paciente[key]!=='string') continue;
+    const value=f.paciente[key].trim();
+    if(DATE_FIELDS.includes(id)&&value&&(!validDate(value)||(id==='p-nac'&&value>fechaLocal()))) continue;
+    if(key==='sexo'){
+      const sex={Femenino:'M',Masculino:'H','':''};
+      if(Object.hasOwn(sex,value)) fields[id]=sex[value];
+    }else fields[id]=value;
+  }
+  return fields;
+}
+function editarFicha(fields){
+  for(const [id,value] of Object.entries(fields)) guardarValor($(id),value);
+  editingFicha=true;
+  try{
+    for(const id of Object.keys(fields)){
+      $(id).dispatchEvent(new Event('input',{bubbles:true}));
+      $(id).dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  }finally{editingFicha=false;}
+  recalcAll();
+  guardarLocal();
+}
+async function aplicarFicha(f){
+  if(!fichaValida(f)) throw Error('La ficha de paciente no es válida.');
+  const fields=camposFicha(f);
+  if(!Object.keys(fields).length) throw Error('La ficha no contiene datos compatibles.');
+  const oldName=patientName(), newName=fields['p-nombre'];
+  if(oldName&&newName!==undefined&&oldName!==newName){
+    if(!confirm(`¿Reemplazar los datos de ${oldName} por los de ${newName||'la ficha'}? Las puntuaciones se conservan.`)) return;
+    if(val('p-exp')) fields['p-exp']='';
+  }
+  const changed=Object.fromEntries(Object.entries(fields).filter(([id,value])=>val(id)!==value));
+  const old=Object.fromEntries(Object.keys(changed).map(id=>[id,val(id)]));
+  if(Object.keys(changed).length) await respaldarAntes('Antes de ficha');
+  editarFicha(changed);
+  fichaAnterior=Object.keys(changed).length ? {old,changed}:null;
+  storageSet(FICHA_APLICADA,firmaFicha(f));
+  if(fichaPendiente&&firmaFicha(fichaPendiente)===firmaFicha(f)) fichaPendiente=null;
+  mostrarFicha();
+  caseStatus('Ficha de paciente aplicada.');
+}
+function revisarFicha(){
+  let f;
+  try{f=JSON.parse(storageGet(FICHA_REPORTE));}catch{return;}
+  if(!fichaValida(f)||firmaFicha(f)===storageGet(FICHA_APLICADA)){
+    fichaPendiente=null; mostrarFicha();return;
+  }
+  if(!hayDatos()) cambiarCaso(()=>aplicarFicha(f));
+  else{fichaPendiente=f;mostrarFicha();}
+}
+
+function downloadTablesCsv(){
+  recalcAll();
+  const m=currentReport;
+  const rows=[[REPORT_TITLE],[m.baremo],...m.demographics,...m.warnings.map(w=>[w]),[]];
+  if(m.applied) rows.push(m.resultsHeaders,...m.resultsRows,[],ITEM_HEADERS,...m.itemTable);
+  else rows.push(['Pruebas no aplicadas: CAT-Q.']);
+  rows.push([],[NOTE],[CREDIT]);
+  const field=value=>{
+    const text=String(value);
+    const safe=/^\s*[=+@-]/.test(text)&&!/^[-+]?\d+(?:[.,]\d+)?$/.test(text)? "'"+text : text;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
+  descargar(new Blob(['\uFEFF',rows.map(r=>r.map(field).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),archivoCaso('Tablas','csv'));
+}
+async function rasterSvg(profile){
+  const url=URL.createObjectURL(new Blob([profile.markup],{type:'image/svg+xml;charset=utf-8'}));
+  try{
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=profile.width*3; canvas.height=profile.height*3;
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    return dataUrlToBytes(canvas.toDataURL('image/png'));
+  }finally{URL.revokeObjectURL(url);}
+}
+async function exportDocx(){
+  const button=$('btnDocx');
+  button.disabled=true;
+  recalcAll();
+  const m=currentReport, filename=archivoCaso('Informe','docx');
+  caseStatus('Generando informe de Word…');
+  try{
+    await ensureDocxLib();
+    const d=window.docx, palette=getComputedStyle(document.documentElement);
+    const color=name=>palette.getPropertyValue('--'+name).trim().slice(1).toUpperCase();
+    const paragraph=(text,opts={})=>new d.Paragraph({
+      keepNext:opts.keepNext??false, pageBreakBefore:opts.pageBreakBefore??false,
+      spacing:{after:opts.after??75}, alignment:opts.align,
+      children:[new d.TextRun({text:String(text),font:opts.font||'Georgia',size:opts.size||18,
+        color:opts.color||color('ink'),bold:opts.bold,italics:opts.italics})]
+    });
+    const heading=(s,breakPage=false)=>paragraph(s.toUpperCase(),{pageBreakBefore:breakPage,keepNext:true,bold:true,size:22,color:color('accent'),font:'Arial'});
+    const muted=s=>paragraph(s,{color:'5B6B73'});
+    const warning=s=>paragraph(s,{color:'87372D'});
+    const note=s=>paragraph(s,{size:15,italics:true,color:'5B6B73',font:'Arial'});
+    const children=[heading(REPORT_TITLE)];
+    function table(headers,rows,widths,bars=[]){
+      const border={style:d.BorderStyle.SINGLE,size:4,color:color('line-soft')};
+      const borders=Object.fromEntries(['top','bottom','left','right','insideHorizontal','insideVertical'].map(side=>[side,border]));
+      const makeRow=(cells,head,rowIndex)=>new d.TableRow({tableHeader:head,cantSplit:true,children:cells.map((cell,i)=>{
+        return new d.TableCell({
+          width:{size:widths[i],type:d.WidthType.DXA},
+          margins:{top:65,bottom:65,left:85,right:85},
+          shading:head?{fill:color('accent-soft')}:undefined,
+          children:[paragraph(head?String(cell).toUpperCase():cell,{
+            color:head?color('accent'):color('ink'),
+            font:head?'Arial':'Georgia',size:head?16:18,bold:head,
+            align:i===0||(headers===ITEM_HEADERS&&i===1)?d.AlignmentType.LEFT:d.AlignmentType.CENTER,after:0
+          }),...(!head&&i===4&&bars[rowIndex]?[new d.Paragraph({alignment:d.AlignmentType.CENTER,spacing:{after:0},
+            children:[new d.ImageRun({type:'png',data:bars[rowIndex],transformation:{width:65,height:7}})]
+          })]:[])]
+        });
+      })});
+      return new d.Table({width:{size:9360,type:d.WidthType.DXA},columnWidths:widths,layout:d.TableLayoutType.FIXED,
+        borders,rows:[makeRow(headers,true),...rows.map((row,i)=>makeRow(row,false,i))]});
+    }
+    children.push(muted(m.baremo));
+    if(m.demographics.length) children.push(table(['Datos del paciente','Valor'],m.demographics,[3200,6160]));
+    m.warnings.forEach(w=>children.push(warning(w)));
+    if(m.applied){
+      const widths=m.resultsHeaders.length===6?[2000,750,1900,1500,960,2250]:[2450,900,2500,1950,1560];
+      const bars=await Promise.all(m.scales.map(({position})=>position===null?null:rasterSvg({width:65,height:7,
+        markup:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 7"><defs><clipPath id="bar"><rect width="65" height="7" rx="3.5"/></clipPath></defs>
+        <g clip-path="url(#bar)"><rect width="65" height="7" fill="#${color('accent-soft')}"/>
+        <rect width="${65*position/100}" height="7" fill="#${color('accent')}"/></g></svg>`})));
+      children.push(heading('Resultados'),table(m.resultsHeaders,m.resultsRows,widths,bars),note(NOTE));
+      children.push(heading(PROFILE_TITLE,true),note(PROFILE_SUBTITLE),new d.Paragraph({children:[
+        new d.ImageRun({type:'png',data:await rasterSvg(m.profile),transformation:{width:624,height:624*m.profile.height/m.profile.width},
+          altText:{title:PROFILE_TITLE,description:PROFILE_SUBTITLE,name:'Perfil CAT-Q'}})
+      ]}));
+      children.push(heading('Detalle por reactivo',true),table(ITEM_HEADERS,m.itemTable,[1060,5200,2070,1030]));
+    }else children.push(paragraph('Pruebas no aplicadas: CAT-Q.'),note(NOTE));
+    if(m.clinical) children.push(heading('Interpretación clínica'),...m.clinical.split(/\r?\n/).map(t=>paragraph(t)));
+    children.push(note(CREDIT));
+    const doc=new d.Document({sections:[{properties:{page:{size:{width:12240,height:15840},
+      margin:{top:1440,right:1440,bottom:1440,left:1440}}},children}]});
+    descargar(await d.Packer.toBlob(doc),filename);
+    caseStatus('Informe de Word generado.');
+  }catch(error){caseStatus('Error al exportar a Word. '+error.message);}
+  finally{button.disabled=false;}
+}
+let aiDraft='', aiRun=0;
+function clearAIDraft(){
+  aiRun++;
+  $('btnAI').disabled=false;
+  aiDraft='';
+  $('aiDraft').textContent='';
+  $('btnUsarAI').hidden=true;
+  setAIStatus('');
+}
+async function analyzeWithAI(){
+  rememberAI();
+  const {key,model}=aiMem[curProv], provider=curProv;
+  if(!key||!model){setAIStatus('Capture la clave API y el nombre del modelo.',true);return;}
+  recalcAll();
+  const figures=currentReport.scales.filter(s=>s.sum!==null)
+    .map(s=>({escala:s.name,puntuacion:s.sum,mediaPorItem:s.mean,rango:s.range}));
+  if(!figures.length){
+    setAIStatus('Capture al menos una escala completa para analizar.',true);
+    return;
+  }
+  clearAIDraft();
+  const run=aiRun;
+  const prompt='Redacta una interpretación descriptiva en español para revisión neuropsicológica. Devuelve un JSON con la propiedad interpretacion (texto). '+
+    'Describe las diferencias entre escalas utilizando las medias por ítem. Presenta las puntuaciones como descriptivas. '+
+    'Evita interpretar brutos con umbrales, inventar normas o emitir un diagnóstico. '+NOTE+'\n'+JSON.stringify(figures);
+  $('btnAI').disabled=true;
+  setAIStatus('Consultando el proveedor…');
+  try{
+    const raw=await (provider==='gemini'?callGemini:callOpenAI)(key,model,prompt);
+    const parsed=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
+    if(run!==aiRun) return;
+    if(typeof parsed.interpretacion!=='string'||!parsed.interpretacion.trim()) throw Error('Respuesta vacía');
+    aiDraft=parsed.interpretacion.trim().split(key).join('[clave omitida]');
+    $('aiDraft').textContent=aiDraft;
+    $('btnUsarAI').hidden=false;
+    setAIStatus('Borrador disponible para revisión.');
+  }catch{
+    if(run===aiRun) setAIStatus('No se pudo obtener el análisis. Revise la clave, el modelo y la conexión con el proveedor.',true);
+  }finally{if(run===aiRun) $('btnAI').disabled=false;}
+}
+
+function openPanel(dialog,event){
+  dialog.classList.toggle('puntero',event.detail>0);
+  dialog.showModal();
+}
+function closeOnBackdrop(dialog){
+  let startedOutside=false;
+  dialog.addEventListener('pointerdown',e=>{startedOutside=e.target===dialog;});
+  dialog.addEventListener('click',e=>{
+    if(!startedOutside||e.target!==dialog) return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dialog.close();
+  });
+}
+const copiasDialog=$('copiasDialog'),configDialog=$('configDialog');
+[copiasDialog,configDialog].forEach(closeOnBackdrop);
+const imprimir=()=>{prepararImpresion();window.print();};
+[
+  ['btnGuardar','#2f7d32','guardar',guardarManual],
+  ['btnCopias','#3f51b5','reloj',async e=>{
+    openPanel(copiasDialog,e);
+    try{await listarCopias();}catch(error){informarError(error);}
+  }],
+  ['btnDescargar','#0f766e','bajar',downloadProgress],
+  ['btnCargar','#1b639f','subir',()=>elegirArchivo()],
+  ['btnConfig','#6151c2','documento',e=>{
+    renderReferences(references);
+    $('configStatus').textContent='';
+    openPanel(configDialog,e);
+  }],
+  ['btnConfigSave','#2f7d32','guardar',()=>{
+    try{
+      const next=readReferences();
+      if(!storageSet(CONFIG_KEY,JSON.stringify(next))) throw Error('No se pudieron guardar las referencias.');
+      references=next;
+      recalcAll();
+      configDialog.close();
+      caseStatus('Valores de referencia guardados.');
+    }catch(error){$('configStatus').textContent=error.message;}
+  }],
+  ['btnConfigDownload','#0f766e','bajar',()=>{
+    try{descargarJson(readReferences(),archivoCaso('Referencias','json'));}
+    catch(error){$('configStatus').textContent=error.message;}
+  }],
+  ['btnConfigLoad','#1b639f','subir',()=>$('loadConfig').click()],
+  ['btnConfigClose','#4a5568','cerrar',()=>configDialog.close()],
+  ['btnCsv','#37635a','documento',downloadTablesCsv],
+  ['btnDocx','#8a2f6b','documento',exportDocx],
+  ['btnPrint','#4a5568','imprimir',imprimir],
+  ['btnPdf','#8b5917','documento',imprimir],
+  ['btnLimpiar','#ad3024','papelera',clearAll],
+  ['btnDescartar','','papelera',clearAll],
+  ['btnUsarFicha','#2f7d32','subir',()=>{if(fichaPendiente) cambiarCaso(()=>aplicarFicha(fichaPendiente));}],
+  ['btnIgnorarFicha','#4a5568','cerrar',()=>{
+    if(fichaPendiente) storageSet(FICHA_APLICADA,firmaFicha(fichaPendiente));
+    fichaPendiente=null; mostrarFicha();
+  }],
+  ['btnDeshacerFicha','#3f51b5','reloj',()=>cambiarCaso(async()=>{
+    if(!fichaAnterior) return;
+    const {old,changed}=fichaAnterior;
+    const fields=Object.fromEntries(Object.entries(old).filter(([id])=>val(id)===changed[id]));
+    await respaldarAntes('Antes de ficha');
+    editarFicha(fields);
+    fichaAnterior=null;mostrarFicha();caseStatus('Se deshizo la importación de la ficha.');
+  })],
+  ['btnTodas','#0f766e','bajar',async()=>{
+    try{
+      const copias=(await leerCopias()).map(({tipo,fecha,paciente,avance})=>({tipo,fecha,paciente,avance}));
+      descargarJson({app:APP_ID,tipo:TIPO_PAQUETE,version:1,copias},
+        archivoCaso('Copias_de_seguridad','json',fechaCopia(new Date().toISOString())));
+    }catch(error){informarError(error);}
+  }],
+  ['btnImportarCopias','#1b639f','subir',()=>elegirArchivo(true)],
+  ['btnCerrarCopias','#4a5568','cerrar',()=>copiasDialog.close()],
+  ['btnAI','#8a4b24','documento',analyzeWithAI],
+  ['btnUsarAI','#2f7d32','documento',()=>{
+    if(!aiDraft) return;
+    const field=$('interpretacion');
+    field.value=[field.value.trimEnd(),aiDraft].filter(Boolean).join('\n\n');
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.focus();
+    clearAIDraft();
+  }]
+].forEach(([id,...args])=>prepararBoton($(id),...args));
+
+for(const id of ['loadFile','loadPackage']){
+  $(id).addEventListener('change',event=>{
+    cargarArchivo(event.target.files[0],id==='loadPackage');
+    event.target.value='';
+  });
+}
+$('loadConfig').addEventListener('change',async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(!file) return;
+  try{
+    renderReferences(validateReferences(await readJson(file)));
+    $('configStatus').textContent='Referencias cargadas para revisión. Pulse Guardar referencias para aplicarlas.';
+  }catch(error){$('configStatus').textContent=error.message;}
+});
+$('aiProvider').addEventListener('change',()=>{switchProvider();clearAIDraft();});
+for(const id of ['aiKey','aiModel','aiRemember']) $(id).addEventListener('input',rememberAI);
+
+document.addEventListener('keydown',event=>{
+  document.documentElement.setAttribute('data-teclado','');
+  if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==='s'){
+    event.preventDefault();if(!event.repeat) guardarManual();
+  }
+},true);
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-teclado'),true);
+document.addEventListener('paste',event=>{
+  if(event.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  let ficha;
+  try{ficha=JSON.parse(event.clipboardData.getData('text/plain'));}catch{return;}
+  if(!fichaValida(ficha)) return;
+  event.preventDefault();
+  cambiarCaso(()=>aplicarFicha(ficha));
+});
+let dragDepth=0;
+document.addEventListener('dragenter',event=>{
+  if(!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  if(++dragDepth===1) $('zonaSoltar').hidden=false;
+});
+document.addEventListener('dragover',event=>{
+  if(event.dataTransfer?.types.includes('Files')) event.preventDefault();
+});
+document.addEventListener('dragleave',()=>{
+  if(dragDepth>0&&--dragDepth===0) $('zonaSoltar').hidden=true;
+});
+document.addEventListener('drop',event=>{
+  if(!event.dataTransfer?.files.length) return;
+  event.preventDefault(); dragDepth=0; $('zonaSoltar').hidden=true;
+  cargarArchivo(event.dataTransfer.files[0]);
+});
+window.addEventListener('focus',revisarFicha);
+window.addEventListener('storage',event=>{if(event.key===FICHA_REPORTE||event.key===null) revisarFicha();});
+window.addEventListener('pagehide',()=>guardarLocal());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden') guardarLocal();});
+setInterval(async()=>{
+  try{
+    if(!casoOcupado&&hayDatos()&&firmaCaso()!==firmaCopia) await crearCopia('Automática');
+  }catch(error){informarError(error);}
+},300000);
+
+buildItems();
+iniciarFechas();
+restoreAI();
+document.querySelector('main').addEventListener('input',event=>{
+  if(editingFicha||DATE_FIELDS.includes(event.target.id)) return;
+  if(TEXT_FIELDS.includes(event.target.id)||event.target.id==='applied'){
+    recalcAll();
+    scheduleSave();
+  }
+});
+document.querySelector('main').addEventListener('change',event=>{
+  if(editingFicha) return;
+  if(DATE_FIELDS.includes(event.target.id)||event.target.matches('#itemForms input[type=radio]')){
+    recalcAll();
+    scheduleSave();
+  }
+});
+try{
+  const stored=storageGet(STORAGE_KEY);
+  if(stored){
+    const state=validarAvance(JSON.parse(stored));
+    applyState(state.datos);
+    $('avisoRecuperado').querySelector('span').textContent='Se recuperó el avance guardado el '+fechaHora(state.guardado);
+    $('avisoRecuperado').hidden=false;
+  }else{
+    guardarValor($('p-fecha'),fechaLocal());
+    recalcAll();
+  }
+}catch(error){
+  guardarValor($('p-fecha'),fechaLocal());
+  recalcAll();
+  caseStatus('No se pudo recuperar el avance guardado. '+error.message);
+}
+clearTimeout(saveTimer);
+ultimaFirma=firmaCopia=firmaCaso();
+revisarFicha();
+</script>
+</body>
+</html>

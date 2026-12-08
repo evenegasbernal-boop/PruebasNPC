@@ -74,7 +74,7 @@ Formato de intercambio, idéntico en todos los archivos:
 
 - **Autoguardado** en `localStorage` con cada cambio (espera de ~800 ms). Muestra "Guardado automáticamente · HH:MM" en un área `aria-live`. Al abrir la página, recupera solo y muestra "Se recuperó el avance guardado el {fecha hora}" con la opción "Descartar". Guarda también en `pagehide` y en `visibilitychange`.
 - **💾 Guardar** (botón y Ctrl/Cmd+S): guarda de inmediato y crea una copia de seguridad "Manual".
-- **Descargar avance**: JSON `{app, tipo:"avance", version, guardado, datos}` con nombre `<APP>_avance_<nombre>_<fecha>.json`. Incluye todo el estado, por ejemplo las pruebas no aplicadas.
+- **Descargar avance**: JSON `{app, tipo:"avance", version, guardado, datos}` con el nombre de la sección 9 (por ejemplo `Ana_Perez_Lopez_ENI-2_Avance_2026-12-01.json`). Incluye todo el estado, por ejemplo las pruebas no aplicadas.
 - **Cargar avance o ficha**: acepta un avance propio, una ficha del reporte o un paquete de copias. Valida el archivo y, si no sirve, avisa con texto, sin `alert`.
 - **🛟 Copias de seguridad** en IndexedDB:
   - **Cuándo se crean:** automáticas cada 5 minutos si hubo cambios (se guardan las últimas 30; las manuales nunca se borran), y siempre antes de limpiar, cargar un avance, importar una ficha que reemplaza datos o restaurar otra copia.
@@ -117,22 +117,60 @@ Formato de intercambio, idéntico en todos los archivos:
 - **Guardado:** lo desmarcado se guarda en el autoguardado, los avances y las copias.
 - **Etiquetas de clasificación** ("Normal o promedio", etc.): siempre en una sola línea (`white-space: nowrap`), con la misma altura y visibles también sobre los renglones de subdominio (fondo blanco y borde fino si el color se confunde con el fondo).
 
-## 8. Exportar a Word (tablas y gráficas)
+## 8. Exportar a Word: visualmente igual al HTML
 
-- Botón "Exportar a Word" que carga `docx@9.7.1` (jsdelivr y, si falla, unpkg) solo al usarlo.
-- **Página:** carta vertical (12240×15840 DXA), márgenes de 1 pulgada (contenido de 6.5 in = 9360 DXA), letra Arial de 9 pt.
-- **Datos del paciente** arriba.
-- **Tabla de puntajes:**
-  - Tabla nativa y editable con los mismos colores del HTML: dominio en verde oscuro con texto blanco, subdominio en verde claro y clasificación sombreada con su color.
-  - Encabezado repetido en cada página, renglones que no se parten y anchos fijos que sumen 9360 DXA.
-  - Los títulos de columna no deben partirse a media palabra.
+El Word debe verse **igual** que la vista previa del reporte en el HTML, no solo parecido. Si alguien pone el Word y la pantalla lado a lado, deben coincidir en orden, colores, tipografía, tablas, etiquetas y gráficas.
+
+- **Botón:** "Exportar a Word", que carga `docx@9.7.1` (jsdelivr y, si falla, unpkg) solo al usarlo.
+- **Página:** carta vertical (12240×15840 DXA) con márgenes de 1 pulgada (contenido de 6.5 in = 9360 DXA). Nunca horizontal. Todo debe caber en ese ancho para poder pegarlo en el reporte.
+- **Un solo modelo de datos:** la vista previa HTML y el Word salen del mismo modelo (las mismas filas, notas, gráficas y filtros de lo aplicado), para que nunca muestren cosas distintas.
+- **Mismo orden y mismas secciones** que la vista previa: encabezado con título y etiqueta de baremo, datos del paciente, motivo de consulta, tablas, notas al pie, perfiles, curvas, observaciones y firma (si el HTML la muestra).
+- **Mismos colores exactos:** toma los valores hexadecimales de las variables CSS del HTML. No inventes tonos.
+  - Encabezados de dominio: mismo fondo y texto blanco.
+  - Subdominios: mismo fondo claro y mismo color de texto.
+  - Líneas divisorias: mismo color y grosor.
+- **Tipografía:**
+  - Usa la fuente del HTML si es de sistema. Si es una fuente web (por ejemplo IBM Plex Sans), usa la más parecida de Word (Arial).
+  - Mantén la misma jerarquía: títulos más grandes y en el color de marca, texto base de 9 pt y notas de 7.5 pt en gris.
+  - Mismas negritas, mayúsculas y alineaciones (números centrados, nombres a la izquierda, sangría en las pruebas).
+- **Etiquetas de clasificación:**
+  - Con el mismo color de fondo que las cápsulas del HTML y en una sola línea.
+  - Si la cápsula se confunde con el fondo del renglón (subdominios), dale fondo blanco y borde fino, igual que en el HTML.
+- **Tablas:**
+  - Nativas y editables, nunca imágenes.
+  - Encabezado repetido en cada página y renglones que no se parten entre páginas.
+  - Anchos fijos que sumen 9360 DXA. Los títulos de columna no se parten a media palabra.
 - **Gráficas:**
-  - Imagen PNG a 3× hecha con la misma función SVG que la vista previa, con la leyenda dentro de la imagen.
-  - 6.5 in de ancho y alto proporcional; cada perfil en su propia página con su título.
-- **Incluye** solo lo aplicado.
-- **Nombre del archivo:** `<APP>_tablas_graficas_<nombre>_<fecha>.docx`.
+  - Imagen PNG a 3× generada con la misma función SVG de la vista previa, con la leyenda dentro de la imagen, para que sean idénticas píxel a píxel.
+  - 6.5 in de ancho y alto proporcional.
+  - Cada perfil en su propia página, con el mismo título y subtítulo que en el HTML.
+- **Solo lo aplicado:** incluye únicamente las pruebas aplicadas, con la lista de no aplicadas al pie, igual que el HTML.
+- **Comprobación obligatoria:** convierte el .docx a PDF o imagen (por ejemplo con LibreOffice) y compáralo página por página con una captura de la vista previa HTML. Corrige cualquier diferencia de color, orden, corte de texto o tamaño antes de entregar.
 
-## 9. Reglas de diseño y movimiento
+## 9. Nombres de archivo: paciente y prueba
+
+**Todo** lo que se descargue lleva el nombre del paciente y el nombre de la prueba. Esto incluye el Word, el PDF, el avance, cada copia de seguridad, el paquete de copias, la imagen de la tabla y la ficha.
+
+- **Formato:** `{Paciente}_{Prueba}_{Documento}_{AAAA-MM-DD}.{ext}`
+  - **Paciente:** el nombre capturado en la calculadora.
+  - **Prueba:** nombre corto e inequívoco, con el módulo o la versión si aplica: `ENI-2`, `ADOS-2_Modulo_T`, `WISC-V`, `BANFE-3`, `Reporte_Infantil`, `Reporte_Adolescentes`, `Reporte_Adulto_mayor`.
+  - **Documento:** `Reporte`, `Tablas_y_graficas`, `Avance`, `Copia_de_seguridad`, `Copias_de_seguridad`, `Ficha`, `Tabla`.
+  - **Fecha:** la fecha de evaluación; si no se capturó, la de hoy. Para las copias de seguridad, la fecha y hora de la copia (`AAAA-MM-DD_HH-MM`).
+- **Ejemplos:**
+  - `Ana_Perez_Lopez_ENI-2_Tablas_y_graficas_2026-12-01.docx`
+  - `Ana_Perez_Lopez_ENI-2_Reporte_2026-12-01.pdf`
+  - `Ana_Perez_Lopez_ADOS-2_Modulo_T_Avance_2026-12-01.json`
+  - `Ana_Perez_Lopez_ENI-2_Copia_de_seguridad_2026-12-01_10-45.json`
+  - `Ana_Perez_Lopez_Reporte_Infantil_Ficha_2026-12-01.json`
+- **Limpieza del nombre**, con una sola función compartida `nombreArchivo(paciente, prueba, documento, fecha, ext)`:
+  - Quita acentos y diéresis (Pérez → Perez, Ñ → N) para que el archivo abra igual en Windows, Mac, correo y WhatsApp.
+  - Cambia los espacios por `_` y elimina `\ / : * ? " < > |` y otros signos.
+  - Junta los `_` repetidos y limita el nombre del paciente a 60 caracteres.
+  - Si no hay nombre, usa `Sin_nombre`.
+- **PDF con "Imprimir" o "Guardar en PDF" del navegador:** cambia temporalmente `document.title` al nombre de archivo (sin extensión) antes de `window.print()` y restáuralo en `afterprint`. Así el navegador propone ese nombre al guardar el PDF.
+- **Archivos generados con librerías** (html2pdf, docx, html2canvas): pasa el mismo nombre en la opción `filename` o en el atributo `download`.
+
+## 10. Reglas de diseño y movimiento
 
 - Anima solo `transform` y `opacity`. Duraciones de 140–250 ms en la interfaz, con curva de salida fuerte `cubic-bezier(.23,1,.32,1)`.
 - No uses animación en acciones de teclado.
@@ -140,7 +178,7 @@ Formato de intercambio, idéntico en todos los archivos:
 - Los efectos al pasar el puntero, dentro de `@media (hover:hover) and (pointer:fine)`.
 - Accesibilidad: etiquetas `aria-label` en casillas e íconos, foco visible y mensajes de estado con `role="status"`.
 
-## 10. Verificación antes de entregar
+## 11. Verificación antes de entregar
 
 1. Prueba la edad con los cuatro casos de la sección 1.
 2. Abre la página en un navegador real y revisa:
@@ -150,6 +188,7 @@ Formato de intercambio, idéntico en todos los archivos:
    - las copias de seguridad (crear, restaurar, descargar todas e importarlas),
    - la ficha (automática, archivo, arrastrar, pegar y deshacer),
    - las pruebas no aplicadas en el reporte y en las gráficas,
-   - la exportación a Word (convierte el .docx a PDF o imagen y revisa que se vea igual que el HTML y en vertical).
+   - la exportación a Word (convierte el .docx a PDF o imagen y compáralo página por página con la vista previa HTML: mismos colores, orden, etiquetas y gráficas, siempre en vertical),
+   - el nombre de cada archivo descargado (Word, PDF, avance, copia, paquete de copias, ficha, imagen): que siga el formato de la sección 9, con el paciente y la prueba.
 3. Revisa que no haya errores en la consola.
 4. Entrega un resumen con lo que cambió, lo que no aplicaba y cualquier error previo que hayas encontrado y corregido.

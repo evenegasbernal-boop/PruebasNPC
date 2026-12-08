@@ -1065,6 +1065,32 @@ margin:0;
 .mod4-scope .summary-row b{font-size:15px;}
 .mod4-scope .summary-note{font-size:10.5px;color:var(--sub);margin-top:10px;line-height:1.5;font-style:italic;}
 
+.ados-ficha-bar{flex-wrap:wrap}
+.ados-ficha-bar .ados-ficha-btn{
+  border:1px solid #126759;border-radius:6px;padding:4px 10px;
+  background:#126759;color:#fff;font:inherit;font-weight:700;cursor:pointer;
+}
+.ados-ficha-bar .ados-ficha-btn:hover{background:#0d5146}
+.ados-ficha-bar .ados-ficha-btn-sec{background:transparent;color:#12584e}
+.ados-ficha-bar .ados-ficha-btn-sec:hover{background:#d7ece6}
+.ados-ficha-bar .ados-ficha-btn:active{transform:scale(.97)}
+.ados-ficha-aviso,.ados-ficha-estado:not(:empty){
+  flex:1 0 100%;box-sizing:border-box;padding:8px 12px;border-radius:8px;
+  background:#e8f5f0;color:#12584e;
+}
+.ados-ficha-aviso .ados-ficha-btn,.ados-ficha-estado .ados-ficha-btn{margin:4px 0 4px 8px}
+.ados-ficha-soltar{
+  position:fixed;inset:12px;z-index:1100;display:grid;place-items:center;
+  pointer-events:none;opacity:0;transition:opacity 150ms ease-out;
+  border:2px dashed #126759;border-radius:8px;background:rgba(232,245,240,.94);
+  color:#12584e;font-weight:700;
+}
+.ados-ficha-soltar.visible{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .ados-ficha-aviso:not([hidden]){animation:ados-ficha-aparecer 200ms cubic-bezier(.23,1,.32,1)}
+  @keyframes ados-ficha-aparecer{from{opacity:0;transform:translateY(-4px)}}
+}
+@media (prefers-reduced-motion:reduce){.ados-ficha-soltar{transition:none}}
 </style>
 </head>
 <body>
@@ -2925,7 +2951,7 @@ function autosave(){
     const codes = allStateCodes();
     const stateOut = {};
     codes.forEach(codigo=>{ stateOut[codigo] = state[codigo]; });
-    const sexoChecked = document.querySelector('input[name="sexo"]:checked');
+    const sexoChecked = document.querySelector('input[name="modT_sexo"]:checked');
     const data = {
       state: stateOut,
       activeAlgo: activeAlgo,
@@ -2976,7 +3002,7 @@ function restoreAutosave(){
     cdClasif.textContent = clasifBanner.value.trim() || "—";
   }
   if(saved.data.sexo){
-    const sexoRadio = document.querySelector(`input[name="sexo"][value="${saved.data.sexo}"]`);
+    const sexoRadio = document.querySelector(`input[name="modT_sexo"][value="${saved.data.sexo}"]`);
     if(sexoRadio) sexoRadio.checked = true;
   }
   if(saved.data.ident){
@@ -2989,7 +3015,7 @@ function restoreAutosave(){
 ID_FIELD_IDS.forEach(id=>{
   document.getElementById(id).addEventListener("input", autosave);
 });
-document.querySelectorAll('input[name="sexo"]').forEach(radio=>{
+document.querySelectorAll('input[name="modT_sexo"]').forEach(radio=>{
   radio.addEventListener("change", autosave);
 });
 
@@ -5061,6 +5087,242 @@ document.getElementById("mod4_downloadWordBtn").addEventListener("click", () => 
   document.getElementById("mod4_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, "ADOS-2_Modulo4", e.currentTarget));
 })();
 
+</script>
+<script>
+(function(){
+  /*
+   * Ficha de paciente v1 (JSON), compartida por el reporte en np_ficha_paciente.
+   * formato: "np-ficha-paciente"; version: 1; exportado: fecha y hora ISO; origen: reporte emisor.
+   * paciente contiene cadenas: nombre, sexo (Femenino/Masculino), fechaNacimiento y
+   * fechaEvaluacion (YYYY-MM-DD), edad, escolaridad, escuela, lateralidad, evaluador y motivo.
+   * Los datos vacíos se envían como "".
+   */
+  const claveFicha = 'np_ficha_paciente';
+  const prefijoAtendida = 'ados2_ficha_aplicada_';
+  const errorFicha = 'No se pudo cargar la ficha. Usa un archivo .json o copia una ficha válida del reporte.';
+  const marcaFicha = valor => typeof valor === 'string' ? Date.parse(valor) || 0 : 0;
+  const esFicha = ficha => ficha?.formato === 'np-ficha-paciente' && ficha.version === 1 &&
+    Boolean(marcaFicha(ficha.exportado)) && ficha.paciente &&
+    typeof ficha.paciente === 'object' && !Array.isArray(ficha.paciente);
+  function fechaDeFicha(valor){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+    const fecha = new Date(valor);
+    return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0,10) === valor;
+  }
+  function boton(texto, accion, secundario = false){
+    const elemento = document.createElement('button');
+    elemento.type = 'button';
+    elemento.className = secundario ? 'ados-ficha-btn ados-ficha-btn-sec' : 'ados-ficha-btn';
+    elemento.textContent = texto;
+    elemento.onclick = accion;
+    return elemento;
+  }
+
+  const zonaSoltar = document.createElement('div');
+  zonaSoltar.className = 'ados-ficha-soltar';
+  zonaSoltar.setAttribute('aria-hidden','true');
+  zonaSoltar.textContent = 'Suelta la ficha aquí';
+  document.body.append(zonaSoltar);
+
+  const modulos = ['mod1','modT','mod3','mod4'].map(modulo=>{
+    const pantalla = document.getElementById('screen-' + modulo);
+    const campo = sufijo => document.getElementById(modulo + '_' + sufijo);
+    const esT = modulo === 'modT';
+    const campos = {
+      nombre: campo(esT ? 'fIdent' : 'fId'),
+      fechaNacimiento: campo(esT ? 'fNac' : 'fFnac'),
+      fechaEvaluacion: campo(esT ? 'fEval' : 'fFeval'),
+      evaluador: campo('fExam')
+    };
+    if(!esT) campos.sexo = campo('fSexo');
+    const radios = Array.from(pantalla.querySelectorAll('input[name="modT_sexo"]'));
+    const bar = pantalla.querySelector('.autosave-bar');
+    bar.classList.add('ados-ficha-bar');
+
+    const archivo = document.createElement('input');
+    archivo.type = 'file';
+    archivo.accept = '.json';
+    archivo.hidden = true;
+    const aviso = document.createElement('div');
+    aviso.className = 'ados-ficha-aviso';
+    aviso.setAttribute('role','status');
+    aviso.hidden = true;
+    const textoAviso = document.createElement('span');
+    const usar = boton('Usar datos',null);
+    const ignorar = boton('Ignorar',null,true);
+    aviso.append(textoAviso,usar,ignorar);
+    const estado = document.createElement('div');
+    estado.className = 'ados-ficha-estado';
+    estado.setAttribute('role','status');
+    bar.append(boton('📥 Importar ficha del reporte',()=>archivo.click()),archivo,aviso,estado);
+
+    const claveAtendida = prefijoAtendida + modulo;
+    let ultimaAtendida = 0;
+    let fichaMostrada;
+    function atenderFicha(ficha){
+      const marca = marcaFicha(ficha.exportado);
+      ultimaAtendida = Math.max(ultimaAtendida,marca);
+      try{
+        const anterior = marcaFicha(localStorage.getItem(claveAtendida));
+        if(marca >= ultimaAtendida && marca > anterior) localStorage.setItem(claveAtendida,ficha.exportado);
+      }catch{
+        // La marca se conserva durante esta sesión.
+      }
+      if(marcaFicha(fichaMostrada?.exportado) <= ultimaAtendida) aviso.hidden = true;
+    }
+
+    const leerSexo = () => radios.find(radio=>radio.checked)?.value || '';
+    function escribir(cambios, propiedad){
+      for(const cambio of cambios){
+        if(cambio.campo) cambio.campo.value = cambio[propiedad];
+        else radios.forEach(radio=>{ radio.checked = radio.value === cambio[propiedad]; });
+      }
+      for(const {campo} of cambios){
+        if(campo){
+          campo.dispatchEvent(new Event(campo.type === 'date' ? 'change' : 'input',{bubbles:true}));
+        }else{
+          const radio = radios.find(radio=>radio.checked) || radios[0];
+          radio.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      }
+    }
+
+    function aplicarFicha(ficha, automatica = false){
+      const paciente = ficha.paciente;
+      const cambios = [];
+      for(const [clave,campo] of Object.entries(campos)){
+        const valor = typeof paciente[clave] === 'string' ? paciente[clave].trim() : '';
+        if(!valor || (campo.type === 'date' && !fechaDeFicha(valor))) continue;
+        cambios.push({campo,valor,anterior:campo.value});
+      }
+      if(esT){
+        const sexo = {Masculino:'V',Femenino:'M'}[paciente.sexo];
+        if(sexo === 'V' || sexo === 'M' || paciente.sexo === ''){
+          cambios.push({valor:sexo || '',anterior:leerSexo()});
+        }
+      }
+      if(!cambios.length){
+        estado.textContent = 'La ficha no contiene datos de identificación que se puedan cargar.';
+        return false;
+      }
+      const nombreActual = campos.nombre.value.trim();
+      const nombreNuevo = typeof paciente.nombre === 'string' ? paciente.nombre.trim() : '';
+      const identidadDistinta = cambios.some(({campo,valor,anterior})=>
+        (campo === campos.nombre || campo === campos.fechaNacimiento) &&
+        anterior.trim() && anterior.trim() !== valor);
+      if(identidadDistinta && !confirm(`¿Reemplazar los datos de ${nombreActual || 'la persona evaluada'} por los de ${nombreNuevo || 'la ficha'}? Las puntuaciones se conservan.`)) return false;
+
+      escribir(cambios,'valor');
+      atenderFicha(ficha);
+      estado.textContent = `Datos de ${nombreNuevo || 'la ficha'} cargados desde el reporte`;
+      if(automatica){
+        estado.append(boton('Deshacer',()=>{
+          const sinEditar = cambios.filter(({campo,valor})=>(campo ? campo.value : leerSexo()) === valor);
+          escribir(sinEditar,'anterior');
+          estado.textContent = 'Importación de la ficha deshecha.';
+        },true));
+      }
+      return true;
+    }
+
+    function revisarFicha(){
+      let ficha;
+      try{
+        ficha = JSON.parse(localStorage.getItem(claveFicha));
+        ultimaAtendida = Math.max(ultimaAtendida,marcaFicha(localStorage.getItem(claveAtendida)));
+      }catch{
+        aviso.hidden = true;
+        return;
+      }
+      if(!esFicha(ficha) || marcaFicha(ficha.exportado) <= ultimaAtendida){
+        aviso.hidden = true;
+        return;
+      }
+      const vacio = Object.values(campos).every(campo=>!campo.value.trim()) && !leerSexo();
+      if(vacio && aplicarFicha(ficha,true)) return;
+
+      const {nombre,fechaNacimiento} = ficha.paciente;
+      const nombreVisible = typeof nombre === 'string' && nombre.trim() || 'la persona evaluada';
+      const fechaVisible = typeof fechaNacimiento === 'string' && fechaDeFicha(fechaNacimiento)
+        ? fechaNacimiento.split('-').reverse().join('/') : 'fecha de nacimiento sin indicar';
+      textoAviso.textContent = `Hay datos de ${nombreVisible} (${fechaVisible}) enviados desde el reporte.`;
+      fichaMostrada = ficha;
+      usar.onclick = ()=>aplicarFicha(fichaMostrada);
+      ignorar.onclick = ()=>atenderFicha(fichaMostrada);
+      aviso.hidden = false;
+    }
+
+    function cargarTexto(texto){
+      let ficha;
+      try{ ficha = JSON.parse(texto); }catch{}
+      if(esFicha(ficha)) aplicarFicha(ficha);
+      else estado.textContent = errorFicha;
+    }
+    async function cargarArchivo(seleccion){
+      if(!seleccion || !/\.json$/i.test(seleccion.name)){
+        estado.textContent = errorFicha;
+        return;
+      }
+      try{ cargarTexto(await seleccion.text()); }
+      catch{ estado.textContent = errorFicha; }
+    }
+    archivo.onchange = ()=>{
+      const seleccion = archivo.files[0];
+      archivo.value = '';
+      if(seleccion) cargarArchivo(seleccion);
+    };
+    return {pantalla,revisarFicha,cargarTexto,cargarArchivo};
+  });
+
+  const moduloVisible = ()=>modulos.find(({pantalla})=>getComputedStyle(pantalla).display !== 'none');
+  let entradasArrastre = 0;
+  function ocultarZona(){
+    entradasArrastre = 0;
+    zonaSoltar.classList.remove('visible');
+  }
+  function revisarVisible(){
+    moduloVisible()?.revisarFicha();
+  }
+  const observador = new MutationObserver(()=>{
+    ocultarZona();
+    revisarVisible();
+  });
+  modulos.forEach(({pantalla})=>observador.observe(pantalla,{attributes:true,attributeFilter:['style']}));
+  window.addEventListener('focus',revisarVisible);
+  window.addEventListener('storage',evento=>{
+    if(evento.key === claveFicha || evento.key?.startsWith(prefijoAtendida) || evento.key === null) revisarVisible();
+  });
+  document.addEventListener('paste',evento=>{
+    const modulo = moduloVisible();
+    if(!modulo || evento.target.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
+    evento.preventDefault();
+    modulo.cargarTexto(evento.clipboardData?.getData('text/plain'));
+  });
+
+  const arrastraArchivos = evento=>evento.dataTransfer?.types.includes('Files');
+  window.addEventListener('dragenter',evento=>{
+    if(!moduloVisible() || !arrastraArchivos(evento)) return;
+    evento.preventDefault();
+    entradasArrastre++;
+    zonaSoltar.classList.add('visible');
+  });
+  window.addEventListener('dragover',evento=>{
+    if(!moduloVisible() || !arrastraArchivos(evento)) return;
+    evento.preventDefault();
+    evento.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave',()=>{
+    if(entradasArrastre && --entradasArrastre === 0) ocultarZona();
+  });
+  window.addEventListener('drop',evento=>{
+    ocultarZona();
+    const modulo = moduloVisible();
+    if(!modulo || !arrastraArchivos(evento)) return;
+    evento.preventDefault();
+    modulo.cargarArchivo(Array.from(evento.dataTransfer.files).find(archivo=>/\.json$/i.test(archivo.name)));
+  });
+  revisarVisible();
+})();
 </script>
 <script>
 /* html2canvas v1 (embebido, uso offline) */

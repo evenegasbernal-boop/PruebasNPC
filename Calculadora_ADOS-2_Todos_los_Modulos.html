@@ -1255,6 +1255,7 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
 .mod3-scope { --fecha-acento: var(--teal); }
 .mod4-scope { --fecha-acento: var(--indigo); }
 .module-screen .id-box input.campo-fecha { min-width: 0; }
+.midiendo-word, .midiendo-word * { font-family: Arial, "Liberation Sans", Helvetica, sans-serif !important; }
 .module-screen .id-box input.campo-fecha:focus-visible { outline: 2px solid var(--fecha-acento); }
 .flatpickr-calendar[data-teclado].open { animation: none; }
 .flatpickr-calendar button:focus-visible { outline: 2px solid var(--fecha-acento); }
@@ -2483,38 +2484,423 @@ function obtenerLibreriaDocx() {
   return promesaDocx;
 }
 
-function exportWord(root, group, btn) {
-  const nombre = nombreDescarga(root, "Tablas_y_graficas", "docx");
-  const modulo = root.id.slice(-1);
-  const titulo = `Calculadora de puntuaciones · ADOS-2 Módulo ${modulo}`;
+function crearWordEditable(D, wrap, titulo) {
+  const pageWidth = 9360;
+  const wrapWidth = wrap.getBoundingClientRect().width;
+  if (!wrapWidth) throw new Error("No se puede medir el módulo para exportarlo.");
+  const scale = pageWidth / wrapWidth;
+  const px = value => parseFloat(value) || 0;
+  const twips = value => Math.round(value * scale);
+  const styles = new WeakMap();
+  function css(el) {
+    if (!styles.has(el)) styles.set(el, getComputedStyle(el));
+    return styles.get(el);
+  }
+
+  function hex(value) {
+    const rgb = value.match(/rgba?\(([^)]+)\)/);
+    if (!rgb) return undefined;
+    const parts = rgb[1].split(",").map(Number);
+    if (parts[3] === 0) return undefined;
+    return parts.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  const none = { style: D.BorderStyle.NONE, size: 0 };
+  const noBorders = Object.fromEntries(
+    ["top", "bottom", "left", "right", "insideHorizontal", "insideVertical"].map(side => [side, none])
+  );
+  function border(style, side) {
+    const color = hex(style.getPropertyValue("border-" + side + "-color"));
+    const width = px(style.getPropertyValue("border-" + side + "-width"));
+    const kind = style.getPropertyValue("border-" + side + "-style");
+    if (!color || !width || kind === "none" || kind === "hidden") return none;
+    return { color, size: Math.max(1, Math.round(twips(width) / 2.5)),
+      style: kind === "dotted" ? D.BorderStyle.DOTTED :
+        kind === "dashed" ? D.BorderStyle.DASHED : D.BorderStyle.SINGLE };
+  }
+
+  function boxStyle(el) {
+    const style = css(el);
+    const sides = ["top", "bottom", "left", "right"];
+    const fill = el.matches(".dot,.cb-dot") ? undefined : hex(style.backgroundColor) || hex(style.backgroundImage);
+    const borders = Object.fromEntries(sides.map(side => [side, border(style, side)]));
+    if (el.matches(".banner-rule") && fill) {
+      borders.bottom = { color: fill, style: D.BorderStyle.SINGLE,
+        size: Math.max(1, Math.round(twips(el.getBoundingClientRect().height) / 2.5)) };
+    }
+    return {
+      shading: fill && !el.matches(".banner-rule") ? { fill } : undefined,
+      borders,
+      margins: Object.fromEntries(sides.map(side => [side, twips(px(style.getPropertyValue("padding-" + side)))]))
+    };
+  }
+
+  function run(el, value, extra = {}) {
+    const style = css(el);
+    const font = style.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+    const mappedFont = /^(times new roman|georgia|courier new|arial|verdana|tahoma|calibri|cambria)$/i.test(font)
+      ? font : "Arial";
+    let content = value;
+    if (style.textTransform === "uppercase") content = content.toLocaleUpperCase("es");
+    if (style.textTransform === "lowercase") content = content.toLocaleLowerCase("es");
+    if (style.textTransform === "capitalize") content = content.replace(/(^|\s)\p{L}/gu, letter => letter.toLocaleUpperCase("es"));
+    const options = {
+      font: mappedFont,
+      size: Math.max(14, Math.round(twips(px(style.fontSize)) / 10)),
+      bold: Number(style.fontWeight) >= 600,
+      italics: /italic|oblique/.test(style.fontStyle),
+      color: hex(style.color),
+      characterSpacing: twips(px(style.letterSpacing)),
+      ...extra
+    };
+    return content.split(/\r?\n/).map((line, index) =>
+      new D.TextRun({ ...options, text: line, break: index ? 1 : undefined }));
+  }
+
+  function visible(el) {
+    return !el.matches(".back-btn,.button-group,.actions,.autosave-bar,input[type=hidden]") &&
+      css(el).display !== "none" && css(el).visibility !== "hidden" && el.getClientRects().length;
+  }
+
+  function runs(el) {
+    if (el.matches("select")) return run(el, el.selectedOptions[0]?.text ?? el.value);
+    if (el.matches("input[type=radio]")) return run(el.parentElement, el.checked ? "◉" : "○", { font: "Arial" });
+    if (el.matches("input,textarea")) {
+      let value = el.value;
+      if (el.type === "date" && value) value = value.split("-").reverse().join("/");
+      if (el.type === "date" && !value) value = "dd/mm/aaaa";
+      const placeholder = !value && el.placeholder;
+      return run(el, value || placeholder || "", placeholder ? { color: hex(getComputedStyle(el, "::placeholder").color) } : {});
+    }
+    if (el.matches(".dot,.cb-dot")) return run(el, "●", { color: hex(css(el).backgroundColor) });
+    if (el.matches("br")) return [new D.TextRun({ break: 1 })];
+    return Array.from(el.childNodes).flatMap(node => {
+      if (node.nodeType === 3) return run(el, node.textContent.replace(/\s+/g, " "));
+      return node.nodeType === 1 && visible(node) ? runs(node) : [];
+    });
+  }
+
+  function paragraph(el, children = runs(el), keepNext = false, extra = {}) {
+    const style = css(el);
+    const align = { center: "center", right: "right", end: "right", justify: "both",
+      "-webkit-center": "center", "-webkit-right": "right" };
+    const line = twips(px(style.lineHeight));
+    return new D.Paragraph({
+      alignment: align[style.textAlign] || "left", keepNext, keepLines: true, ...extra,
+      spacing: { before: 0, after: 0, ...(line > 0 ? { line: Math.max(140, line), lineRule: "atLeast" } : {}) },
+      children
+    });
+  }
+
+  function spacer(height, keepNext = false) {
+    return new D.Paragraph({ keepNext, spacing: { before: 0, after: 0, line: Math.max(1, height), lineRule: "exact" },
+      children: [new D.TextRun({ text: "", size: 2 })] });
+  }
+
+  const width = size => ({ size, type: D.WidthType.DXA });
+  function cell(size, children, appearance = {}, span = 1, verticalAlign = D.VerticalAlign.CENTER) {
+    const content = children.slice();
+    if (content.at(-1) instanceof D.Table || !content.length) content.push(spacer(1));
+    return new D.TableCell({
+      width: width(size), columnSpan: span, verticalAlign, ...appearance,
+      margins: { top: 0, bottom: 0, left: 0, right: 0, ...appearance.margins },
+      children: content
+    });
+  }
+
+  function row(children, { header = false, height, exact = false } = {}) {
+    return new D.TableRow({ children, cantSplit: true, tableHeader: header,
+      height: height ? { value: height, rule: exact ? D.HeightRule.EXACT : D.HeightRule.ATLEAST } : undefined });
+  }
+
+  function table(columns, rows, inset = 0, borders = noBorders) {
+    return new D.Table({
+      width: width(columns.reduce((sum, n) => sum + n, 0)), columnWidths: columns,
+      layout: D.TableLayoutType.FIXED, indent: inset ? width(inset) : undefined, borders, rows
+    });
+  }
+
+  // Use browser coordinates for gaps and alignment, including responsive grids.
+  function rowLayout(entries, left, size, top, keepNext, encabezado = []) {
+    const columns = [];
+    const cells = [];
+    let cursor = 0;
+    function add(end, content, appearance, inset = 0) {
+      end = Math.min(size, Math.max(cursor, end));
+      if (end === cursor) return;
+      const column = end - cursor;
+      columns.push(column);
+      cells.push(cell(column, content, appearance && {
+        ...appearance, margins: { ...appearance.margins, top: (appearance.margins?.top || 0) + inset }
+      }, 1, D.VerticalAlign.TOP));
+      cursor = end;
+    }
+    for (let i = 0; i < entries.length; i++) {
+      const { el, rect, literal } = entries[i];
+      // Holgura para texto sin caja: evita que Word parta etiquetas como "Identificación:".
+      const style = literal === undefined ? boxStyle(el) : null;
+      const sinCaja = !style || (!style.shading && Object.values(style.borders).every(b => b === none));
+      const holgura = sinCaja && !el.matches(".leader,.cd-blank,.bar-track,.markers") ? 120 : 0;
+      const siguienteTexto = entries[i + 1] && !entries[i + 1].el.matches(".leader");
+      const start = Math.min(size, Math.max(cursor, twips(rect.left - left) - holgura));
+      let end = Math.min(size, Math.max(start + 1, twips(rect.right - left)));
+      // Las líneas punteadas ceden espacio al código que las sigue.
+      if (el.matches(".leader") && siguienteTexto) end = Math.max(start + 1, end - 180);
+      if (sinCaja && holgura) {
+        const siguiente = entries[i + 1];
+        const limite = siguiente ? twips(siguiente.rect.left - left) : size;
+        end = Math.min(size, Math.max(end, Math.min(limite, end + 120)));
+      }
+      add(start, []);
+      if (end <= start) continue;
+      add(end, literal === undefined ? inside(el, end - start, keepNext) : [paragraph(el, run(el, literal), keepNext)],
+        literal === undefined ? boxStyle(el) : {}, Math.max(0, twips(rect.top - top)));
+    }
+    add(size, []);
+    // El título de sección viaja en la misma tabla para no quedar huérfano al final de una página.
+    const filas = encabezado.length
+      ? [row([cell(size, encabezado, {}, columns.length, D.VerticalAlign.TOP)]), row(cells)]
+      : [row(cells)];
+    return table(columns, filas);
+  }
+
+  function flow(el, entries, size, keepNext) {
+    const rect = el.getBoundingClientRect();
+    const style = css(el);
+    const left = rect.left + px(style.paddingLeft) + px(style.borderLeftWidth);
+    const groups = [];
+    for (const entry of entries) {
+      const last = groups.at(-1);
+      if (last && entry.rect.top < last.bottom - 0.5 && entry.rect.left >= last.right - 0.5) {
+        last.entries.push(entry);
+        last.bottom = Math.max(last.bottom, entry.rect.bottom);
+        last.right = entry.rect.right;
+        last.top = Math.min(last.top, entry.rect.top);
+      } else {
+        groups.push({ entries: [entry], top: entry.rect.top, bottom: entry.rect.bottom, right: entry.rect.right });
+      }
+    }
+    const result = [];
+    let bottom = rect.top + px(style.paddingTop) + px(style.borderTopWidth);
+    for (const group of groups) {
+      const gap = twips(group.top - bottom);
+      if (gap > 0) result.push(spacer(gap, true));
+      const only = group.entries[0];
+      const next = keepNext || only.el.matches(".section-label,.top-row,.banner,.banner-rule");
+      if (group.entries.length === 1 && only.el.matches(".section-label")) {
+        // Título de sección como párrafo (con su sangría) para poder unirlo al bloque siguiente.
+        const sangria = twips(only.rect.left - left);
+        result.push(paragraph(only.el, runs(only.el), true, sangria > 0 ? { indent: { left: sangria } } : {}));
+      } else if (group.entries.length === 1 && only.el.matches("table.algo")) {
+        result.push(toddlerTable(only.el, twips(only.rect.width), twips(only.rect.left - left)));
+      } else if (group.entries.length === 1 && only.literal === undefined &&
+          Math.abs(only.rect.left - left) < 1 && Math.abs(twips(only.rect.width) - size) <= 15) {
+        const contenido = block(only.el, size, next);
+        const previo = groups[groups.indexOf(group) - 1];
+        const corto = !only.el.matches(".domain,table.algo,.algo-wrap") && !only.el.querySelector(".domain,table.algo");
+        if (corto && previo && previo.entries.length === 1 && previo.entries[0].el.matches(".section-label")) {
+          // Bloque corto con su título: una sola fila indivisible para que no se separen.
+          const encabezado = [];
+          while (result.length && result.at(-1) instanceof D.Paragraph && encabezado.length < 2) {
+            encabezado.unshift(result.pop());
+          }
+          result.push(table([size], [row([cell(size, [...encabezado, ...contenido], {}, 1, D.VerticalAlign.TOP)])]));
+        } else {
+          result.push(...contenido);
+        }
+      } else {
+        // Si lo anterior es un título de sección (y su espacio), meterlo en esta tabla.
+        const encabezado = [];
+        const previo = groups[groups.indexOf(group) - 1];
+        if (previo && previo.entries.length === 1 && previo.entries[0].el.matches(".section-label")) {
+          while (result.length && result.at(-1) instanceof D.Paragraph && encabezado.length < 2) {
+            encabezado.unshift(result.pop());
+          }
+        }
+        result.push(rowLayout(group.entries, left, size, group.top, next, encabezado));
+      }
+      bottom = group.bottom;
+    }
+    return result;
+  }
+
+  function bar(track, size) {
+    const rect = track.getBoundingClientRect();
+    const fill = track.querySelector(".bar-fill");
+    const filled = Math.min(size, Math.max(0, Math.round(size * px(fill?.style.width) / 100)));
+    const bands = [[filled, fill], [size - filled, track]].filter(([n]) => n > 0);
+    return table(bands.map(([n]) => n), [row(bands.map(([n, el]) => cell(n, [], boxStyle(el))),
+      { height: Math.max(1, twips(rect.height)), exact: true })]);
+  }
+
+  function markers(el, size) {
+    const marks = Array.from(el.children).filter(visible);
+    const rect = el.getBoundingClientRect();
+    const positions = marks.map(mark => Math.round(size * px(mark.style.left) / 100));
+    const edges = [0, ...positions.map((position, index) => Math.round(((positions[index - 1] || 0) + position) / 2)), size];
+    const columns = [];
+    const cells = [];
+    edges.slice(1).forEach((end, index) => {
+      const n = end - edges[index];
+      if (n <= 0) return;
+      const mark = marks[index - 1];
+      columns.push(n);
+      cells.push(cell(n, mark ? [new D.Paragraph({
+        indent: { left: Math.max(0, positions[index - 1] - edges[index] - 50) },
+        spacing: { before: 0, after: 0, line: Math.max(140, twips(rect.height)), lineRule: "exact" },
+        children: runs(mark)
+      })] : []));
+    });
+    return table(columns, [row(cells)]);
+  }
+
+  function contentWidth(el, size) {
+    const style = css(el);
+    return Math.max(1, size - twips(px(style.paddingLeft) + px(style.paddingRight) +
+      px(style.borderLeftWidth) + px(style.borderRightWidth)));
+  }
+
+  function inside(el, size, keepNext) {
+    const inner = contentWidth(el, size);
+    if (el.matches(".bar-track")) return [bar(el, inner)];
+    if (el.matches(".markers") && el.childElementCount) return [markers(el, inner)];
+    if (el.matches(".banner-rule")) return [spacer(1, keepNext)];
+    if (el.matches(".cd-blank,.leader,.ps-swatch")) {
+      return [spacer(Math.max(1, twips(el.getBoundingClientRect().height -
+        px(css(el).borderBottomWidth))), keepNext)];
+    }
+    if (el.matches("input,select,textarea,.cd-fill,.dot,.cb-dot")) {
+      return [paragraph(el, runs(el), keepNext)];
+    }
+
+    const children = Array.from(el.children).filter(visible);
+    const display = css(el).display;
+    const layout = /flex|grid/.test(display);
+    const text = Array.from(el.childNodes).filter(node => node.nodeType === 3 && node.textContent.trim());
+    if (children.length && (layout || (!text.length && children.some(child =>
+      /^(block|flex|grid|table)$/.test(css(child).display) || child.matches("select,input,textarea,.capture-value"))))) {
+      const entries = children.map(child => ({ el: child, rect: child.getBoundingClientRect() }));
+      if (layout) {
+        for (const node of text) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          entries.push({ el, rect: range.getBoundingClientRect(), literal: node.textContent.trim() });
+        }
+        entries.sort((a, b) => Math.abs(a.rect.top - b.rect.top) < 1 || (
+          a.rect.bottom > b.rect.top && b.rect.bottom > a.rect.top &&
+          (a.rect.right <= b.rect.left + 0.5 || b.rect.right <= a.rect.left + 0.5)
+        ) ? a.rect.left - b.rect.left : a.rect.top - b.rect.top);
+      }
+      return flow(el, entries, inner, keepNext);
+    }
+    return [paragraph(el, runs(el), keepNext)];
+  }
+
+  function block(el, size, keepNext) {
+    if (el.matches(".domain")) return [domain(el, size)];
+    if (el.matches("table.algo")) return [toddlerTable(el, size)];
+    // Structural wrappers stay in the document flow so item tables can paginate.
+    if (el.matches(".top-row,.cards-group,.algo-wrap,.cards,.cd-row,.barwrap,.algo-select-options")) {
+      return inside(el, size, keepNext);
+    }
+    if (el.matches(".bar-track,.markers")) return inside(el, size, keepNext);
+    const appearance = boxStyle(el);
+    const content = inside(el, size, keepNext);
+    if (!appearance.shading && Object.values(appearance.borders).every(value => value === none) &&
+        Object.values(appearance.margins).every(value => value === 0)) return content;
+    return [table([size], [row([cell(size, content, appearance)])])];
+  }
+
+  function domain(el, size) {
+    const domRows = Array.from(el.children).flatMap(child => child.matches(".domain-header,.subheader,.col-header,.total-row")
+      ? [child] : Array.from(child.children).filter(item => item.matches(".item-row")));
+    const sample = domRows.find(el => el.matches(".col-header"));
+    const rect = el.getBoundingClientRect();
+    const cells = Array.from(sample.children);
+    const renderedWidth = Math.max(rect.width, cells.at(-1).getBoundingClientRect().right - rect.left);
+    const columns = [];
+    let cursor = 0;
+    cells.forEach((child, index) => {
+      const edge = Math.round(size * (child.getBoundingClientRect().right - rect.left) / renderedWidth);
+      const end = index === cells.length - 1 ? size : Math.min(size - cells.length + index + 1, Math.max(cursor + 1, edge));
+      columns.push(end - cursor);
+      cursor = end;
+    });
+    let repeating = true;
+    const rows = domRows.map(el => {
+      const header = el.matches(".domain-header,.subheader,.col-header");
+      const repeat = repeating && header;
+      if (!header) repeating = false;
+      const appearance = boxStyle(el);
+      if (el.matches(".col-header,.item-row")) {
+        return row(Array.from(el.children).map((child, index) => {
+          const n = columns[index];
+          const margins = { ...appearance.margins, left: index === 0 ? appearance.margins.left : 0,
+            right: index === columns.length - 1 ? appearance.margins.right : 0 };
+          return cell(n, inside(child, n - margins.left - margins.right, header), { ...appearance, margins });
+        }), { header: repeat });
+      }
+      return row([cell(size, inside(el, size, header), appearance, columns.length)], { header: repeat });
+    });
+    return table(columns, rows, 0, { ...noBorders, ...boxStyle(el).borders });
+  }
+
+  function toddlerTable(el, size, inset = 0) {
+    const first = el.rows[0].cells;
+    const left = Math.round(size * first[0].getBoundingClientRect().width / el.getBoundingClientRect().width);
+    const columns = [left, size - left];
+    return table(columns, Array.from(el.rows).filter(visible).map(tr => {
+      const header = tr.matches(".algo-caption-row,.algo-head-row");
+      // Sin keepNext dentro de la tabla: LibreOffice/Word lo extienden a toda
+      // la tabla y la empujan a otra página dejando una hoja en blanco.
+      return row(Array.from(tr.cells).map((td, index) =>
+        cell(columns[index], inside(td, columns[index], false), boxStyle(td))), { header });
+    }), inset);
+  }
+
+  const entries = Array.from(wrap.children).flatMap(el => el.matches(".algo-wrap") ? Array.from(el.children) : [el])
+    .filter(visible).map(el => ({ el, rect: el.getBoundingClientRect() }));
+  return new D.Document({
+    title: titulo,
+    styles: { default: { document: { run: { font: "Arial", size: 14 } } } },
+    sections: [{
+      properties: { page: {
+        size: { width: 12240, height: 15840, orientation: D.PageOrientation.PORTRAIT },
+        margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
+      } },
+      children: flow(wrap, entries, pageWidth, false)
+    }]
+  });
+}
+
+function exportarWordEditable(root, prueba, titulo, btn) {
   withButtonBusy(btn, "Generando Word…", async () => {
     const D = await obtenerLibreriaDocx();
-    const paginas = await capturarPaginas(root, group);
-    const children = paginas.map((pagina, idx) => {
-      const escala = Math.min(6.5 * 96 / pagina.width, 9 * 96 / pagina.height);
-      return new D.Paragraph({
-        alignment: D.AlignmentType.CENTER,
-        pageBreakBefore: idx > 0,
-        spacing: { before: 0, after: 0 },
-        children: [new D.ImageRun({
-          type: "png",
-          data: pagina.toDataURL("image/png"),
-          transformation: { width: pagina.width * escala, height: pagina.height * escala },
-          altText: { title: titulo, description: `Página ${idx + 1}`, name: titulo }
-        })]
-      });
-    });
-    const documento = new D.Document({
-      title: titulo,
-      styles: { default: { document: { run: { size: 2 } } } },
-      sections: [{
-        properties: { page: {
-          size: { width: 12240, height: 15840, orientation: D.PageOrientation.PORTRAIT },
-          margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }
-        } },
-        children
-      }]
-    });
+    const wrap = captureTarget(root);
+    const modulo = root.id.slice("screen-".length);
+    const esT = modulo === "modT";
+    const paciente = root.querySelector(esT ? "#modT_fIdent" : `#${modulo}_fId`).value;
+    const fecha = root.querySelector(esT ? "#modT_fEval" : `#${modulo}_fFeval`).value || fechaHoy();
+    const nombre = nombreArchivo(paciente, prueba, "Tablas_y_graficas", fecha, "docx");
+    const restoreChrome = hideChromeForExport(root, btn.closest(".button-group,.actions"));
+    let restoreSelects;
+    let documento;
+    // Medir con Arial (la fuente del Word) y con el ancho de una hoja carta,
+    // para que el texto ocupe en Word el mismo espacio que en la pantalla.
+    const anchoPrevio = wrap.style.width, maxPrevio = wrap.style.maxWidth;
+    try {
+      restoreSelects = swapSelectsForCapture(wrap);
+      wrap.classList.add("midiendo-word");
+      wrap.style.width = "860px";
+      wrap.style.maxWidth = "860px";
+      documento = crearWordEditable(D, wrap, titulo);
+    } finally {
+      wrap.classList.remove("midiendo-word");
+      wrap.style.width = anchoPrevio;
+      wrap.style.maxWidth = maxPrevio;
+      restoreSelects?.();
+      restoreChrome();
+    }
     const blob = await D.Packer.toBlob(documento);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -2766,7 +3152,8 @@ if(avanceRecuperado) mostrarAvanceRecuperado("mod1", avanceRecuperado.savedAt);
 // ---------------------------------------------------------------
   const root = document.getElementById("screen-mod1");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod1_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod1_downloadWordBtn").addEventListener("click", (e) =>
+    exportarWordEditable(root, pruebaModulo("mod1"), "Calculadora de puntuaciones · ADOS-2 Módulo 1", e.currentTarget));
   document.getElementById("mod1_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
   document.getElementById("mod1_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
@@ -3086,7 +3473,8 @@ if(avanceRecuperado) mostrarAvanceRecuperado("modT", avanceRecuperado.savedAt);
 // ---------------------------------------------------------------
   const root = document.getElementById("screen-modT");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("modT_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("modT_downloadWordBtn").addEventListener("click", (e) =>
+    exportarWordEditable(root, pruebaModulo("modT"), "Calculadora de puntuaciones · ADOS-2 Módulo T", e.currentTarget));
   document.getElementById("modT_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
   document.getElementById("modT_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
@@ -3338,7 +3726,8 @@ if(avanceRecuperado) mostrarAvanceRecuperado("mod3", avanceRecuperado.savedAt);
 // ---------------------------------------------------------------
   const root = document.getElementById("screen-mod3");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod3_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod3_downloadWordBtn").addEventListener("click", (e) =>
+    exportarWordEditable(root, pruebaModulo("mod3"), "Calculadora de puntuaciones · ADOS-2 Módulo 3", e.currentTarget));
   document.getElementById("mod3_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
   document.getElementById("mod3_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();
@@ -3564,7 +3953,8 @@ if(avanceRecuperado) mostrarAvanceRecuperado("mod4", avanceRecuperado.savedAt);
 // ---------------------------------------------------------------
   const root = document.getElementById("screen-mod4");
   const group = root.querySelector(".button-group, .actions");
-  document.getElementById("mod4_downloadWordBtn").addEventListener("click", (e) => exportWord(root, group, e.currentTarget));
+  document.getElementById("mod4_downloadWordBtn").addEventListener("click", (e) =>
+    exportarWordEditable(root, pruebaModulo("mod4"), "Calculadora de puntuaciones · ADOS-2 Módulo 4", e.currentTarget));
   document.getElementById("mod4_downloadBtn").addEventListener("click", (e) => exportPNG(root, group, e.currentTarget));
   document.getElementById("mod4_downloadPdfBtn").addEventListener("click", (e) => exportPDF(root, group, e.currentTarget));
 })();

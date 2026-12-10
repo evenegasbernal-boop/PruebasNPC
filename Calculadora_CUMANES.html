@@ -280,6 +280,7 @@ article, #report{scroll-margin-top:62px}
 .stop{background:var(--amber-soft);color:var(--risk-ink)}
 .totals-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .totals-box input,.measure input{width:88px}
+.auto-tag{font-size:12px;color:var(--accent);opacity:.8}.override summary{cursor:pointer;font-size:12px;color:#5b6b73}.override[open] summary{margin-bottom:6px}
 .measure{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .fluency{display:grid;grid-template-rows:repeat(20,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px}
 .word{display:grid;grid-template-columns:minmax(65px,1fr) auto;align-items:center;gap:4px 8px}
@@ -986,7 +987,8 @@ function buildProtocol() {
       ${test.stop?`<p class="stop" id="stop-${id}" role="status" hidden></p>`:''}${content}
       ${test.hand?`<p class="hand"><label for="hand-${id}">Mano usada</label> ${sideSelect('hand-'+id,'Mano usada en '+id)}</p>`:''}
       ${totals.map(key=>`<div class="totals-box"><strong>Puntuación total ${sig(key)} = <output id="total-${key}">—</output></strong>
-      ${numeric('override-'+key,'PD manual '+sig(key),key==='FEt'?1:0)}
+      <span class="auto-tag">Calculada automáticamente</span>
+      <details class="override no-print" id="ovwrap-${key}"><summary>Corregir PD a mano</summary>${numeric('override-'+key,'PD '+sig(key),key==='FEt'?1:0)}</details>
       <span id="reference-${key}" class="muted"></span></div>`).join('')}
       ${id==='LA'?'<div class="totals-box">Clasificación por modalidad <output id="total-LA"></output></div>':''}
       </fieldset></section></article>`;
@@ -1315,6 +1317,7 @@ function refreshProtocol(m) {
     $('total-'+row.id).textContent=row.applied&&row.pd===null&&row.partial!==null?num(row.partial)+' (parcial)':value;
     $('mini-'+row.id).textContent=row.applied?(row.pd===null&&row.partial!==null?'≈'+num(row.partial):value):'N/A';
     const ref=$('reference-'+row.id);
+    const ow=$('ovwrap-'+row.id); if(ow&&row.override!==null) ow.open=true;
     const mismatch=row.override!==null&&row.itemPD!==null&&row.override!==row.itemPD;
     ref.classList.toggle('warn',mismatch);
     ref.textContent=row.override!==null?

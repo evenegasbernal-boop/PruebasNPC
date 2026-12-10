@@ -382,7 +382,7 @@ dt{font-weight:bold}dd{margin:0;overflow-wrap:anywhere}
 <h3><label for="interpretacion">Interpretación clínica</label></h3><button id="btnRegenerar" type="button">Regenerar interpretación</button>
 <textarea class="analysis" id="interpretacion"></textarea>
 <details><summary>Análisis opcional con IA</summary>
-<p class="note">Se envían al proveedor niveles cualitativos, la edad aproximada, el sexo y el motivo de consulta. Evite incluir nombres u otros datos de identificación en el motivo.</p>
+<p class="note">Se envían al proveedor niveles cualitativos, la edad aproximada, el sexo y el motivo de consulta. El nombre no se envía: se coloca en el texto al recibirlo, usando el elegido en «Nombre en la gráfica». Evite incluir nombres u otros datos de identificación en el motivo.</p>
 <div class="cfg-grid">
  <div><label for="aiProvider">Proveedor</label><select id="aiProvider"><option value="gemini">Gemini</option><option value="openai">ChatGPT</option></select></div>
  <div><label for="aiKey" id="aiKeyLabel">Clave API</label><input type="password" id="aiKey" autocomplete="off"></div>
@@ -1906,7 +1906,7 @@ No incluyas cifras ni cantidades de ningún tipo, tampoco escritas con palabras:
 
 Escribe en prosa, sin viñetas, títulos ni negritas. Abre con un párrafo sobre el panorama general del desarrollo neuropsicológico. Si no hay un resultado global, explica el alcance de lo evaluado sin atribuir un nivel global. Dedica un párrafo a cada área evaluada en este orden: lenguaje y lectura, escritura, percepción visual, funciones ejecutivas, memoria y ritmo. Indica qué se conserva, qué está por debajo de lo esperado y qué podría implicar en la vida diaria y escolar, siempre que los datos lo sustenten. Omite las áreas sin resultados o menciona su ausencia en una frase. Un nivel «no aplicada» indica que no hay un resultado interpretable. Describe la tendencia del aprendizaje si está disponible, sin detallar los ensayos. Incluye un párrafo sobre la preferencia de mano, pie y ojo si hay observaciones, sin atribuirle dificultades. Termina con un párrafo que integre fortalezas y áreas que requieren apoyo, sin repetir los párrafos anteriores ni dar recomendaciones terapéuticas detalladas. Redacta normalmente entre seis y nueve párrafos, con una extensión de cuatrocientas a setecientas palabras.
 
-Conserva el grado de certeza y distingue lo medido de lo inferido. No inventes causas, síntomas ni diagnósticos. No concluyas un diagnóstico a partir de una prueba. Usa la tercera persona y refiérete al paciente como «el niño», «la niña» o «el menor» si no se indicó el sexo, nunca por su nombre. Evita los guiones largos como separadores, las enumeraciones forzadas de tres elementos, las fórmulas «no es X, es Y», el vocabulario inflado, los cierres que solo resumen y las despedidas. No uses las palabras «genuinamente», «honestamente» ni «directo».
+Conserva el grado de certeza y distingue lo medido de lo inferido. No inventes causas, síntomas ni diagnósticos. No concluyas un diagnóstico a partir de una prueba. Usa la tercera persona. Para nombrar al paciente escribe exactamente la marca {{NOMBRE}}, que la herramienta sustituye por su nombre: úsala en la primera frase y después alterna con naturalidad entre {{NOMBRE}} y «el niño», «la niña» o «el menor» si no se indicó el sexo, sin repetir la marca en cada oración. Evita los guiones largos como separadores, las enumeraciones forzadas de tres elementos, las fórmulas «no es X, es Y», el vocabulario inflado, los cierres que solo resumen y las despedidas. No uses las palabras «genuinamente», «honestamente» ni «directo».
 
 Devuelve únicamente JSON con esta forma: {"interpretacion":"párrafos separados por una línea en blanco"}.`;
 
@@ -2003,7 +2003,10 @@ async function analyzeWithAI(){
     const parsed=JSON.parse(response.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
     if(typeof parsed?.interpretacion!=='string') throw Error('Respuesta vacía');
     const redacted=parsed.interpretacion.split(key).join('[clave omitida]');
-    const draft=cleanAIText(redacted).split(key).join('[clave omitida]');
+    const nombre=chartName();
+    const draft=cleanAIText(redacted).split(key).join('[clave omitida]')
+      .replace(/\{\{\s*NOMBRE\s*\}\}/gi,nombre||(val('p-sexo')==='M'?'la niña':val('p-sexo')==='V'?'el niño':'el menor'))
+      .replace(/(^|[.!?]\s+|\n)([a-záéíóúñ])/g,(all,pre,ch)=>pre+ch.toUpperCase());
     if(!draft) throw Error('Respuesta vacía');
     aiDraft=draft;
     $('aiDraft').textContent=aiDraft;

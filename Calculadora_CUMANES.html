@@ -357,6 +357,7 @@ dt{font-weight:bold}dd{margin:0;overflow-wrap:anywhere}
 <h2>Datos del paciente</h2>
 <div class="patient-grid">
  <div><label for="p-nombre">Nombre completo</label><input class="field-input" id="p-nombre" autocomplete="off"></div>
+ <div id="chartNameWrap" hidden><label for="p-chartname">Nombre en la gráfica</label><select id="p-chartname"></select></div>
  <div><label for="p-nac">Fecha de nacimiento</label><input class="field-input" id="p-nac" type="date"><span id="p-nac-aviso" class="warn" role="status"></span></div>
  <div><label for="p-fecha">Fecha de evaluación</label><input class="field-input" id="p-fecha" type="date"><span id="p-fecha-aviso" class="warn" role="status"></span></div>
  <div><label for="p-sexo">Sexo</label><select id="p-sexo"><option value="">Seleccionar</option><option value="V">Varón (V)</option><option value="M">Mujer (M)</option></select></div>
@@ -1208,6 +1209,15 @@ const n2=n=>fmt2.format(n);
 const num=n=>n===null?'—':fmt0.format(n);
 const dateText=iso=>validDate(iso)?iso.split('-').reverse().join('/'):'—';
 const patientName=()=>val('p-nombre').trim();
+const nameWords=()=>patientName().split(/\s+/).filter(Boolean);
+function refreshChartName(wanted=$('p-chartname').value) {
+  const words=nameWords(), sel=$('p-chartname');
+  const unique=[...new Set(words)];
+  sel.innerHTML=unique.map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('');
+  sel.value=unique.includes(wanted)?wanted:(unique[0]||'');
+  $('chartNameWrap').hidden=unique.length<2;
+}
+const chartName=()=>{const w=nameWords();const v=$('p-chartname').value;return w.includes(v)?v:(w[0]||'');};
 const archivoCaso=(documento,ext,fecha=val('p-fecha')||fechaLocal())=>nombreArchivo(patientName(),'CUMANES',documento,fecha,ext);
 let ageMode='auto',band='',dateSignature='',syncBand=false,lastShownKey='',baremoHighlight;
 function ageInfo() {
@@ -1336,27 +1346,34 @@ function barsSvg(m,p) {
     grid+bars+levelLegend(bottom+19,DECATIPO_RANGES)+svgText(14,bottom+78,note,{size:11}));
 }
 function indexSvg(m,p) {
-  const x=value=>32+(value-60)*7;
+  const x=value=>32+(value-60)*7, barTop=76, barBottom=112, mid=(barTop+barBottom)/2;
   const bands=[[60,69.5],[69.5,84.5],[84.5,89.5],[89.5,110.5],[110.5,115.5],[115.5,130.5],[130.5,140]];
   const level=m.index?levelIdn(m.index.tipica):null;
-  const bars=bands.map(([start,end],i)=>rect(x(start),60,x(end)-x(start),24,
+  const bars=bands.map(([start,end],i)=>rect(x(start),barTop,x(end)-x(start),barBottom-barTop,
     i===level?LEVEL_COLORS[i].fill:LEVEL_COLORS[i].soft)+
-    (i?line(x(start),60,x(start),84,'white'):'')).join('');
-  const ticks=[60,70,80,90,100,110,120,130,140].map(n=>line(x(n),84,x(n),90,p.accent)+svgText(x(n),105,n,{anchor:'middle',size:11})).join('');
-  const px=m.index?x(m.index.tipica):null;
-  const expectedX=px!==null&&Math.abs(px-x(100))<48 ? x(100)+(px<x(100)?56:-56) : x(100);
-  const expected=svgText(expectedX,53,'Esperado',{anchor:'middle',fill:p.ink,bold:true,size:12})+
-    line(x(100),58,x(100),89,p.ink,1.5,'3 2');
-  const description=m.index?`Paciente: IDN ${m.index.tipica} · Pc ${m.index.percentil} · ${LEVELS[level]}`:'IDN sin puntuación disponible';
-  let marker=svgText(312,24,description,{anchor:'middle',bold:true,fill:p.ink});
-  if (m.index) {
-    const labelX=Math.max(158,Math.min(466,px));
-    const color=LEVEL_COLORS[level].fill;
-    marker=line(labelX,30,px,40,p.ink,2)+line(px,40,px,88,'white',7)+line(px,40,px,88,p.ink,4)+
-      `<circle cx="${px}" cy="72" r="9" fill="${color}" stroke="white" stroke-width="2.5"/>`+
-      `<g stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${svgText(labelX,24,description,{anchor:'middle',bold:true,fill:p.ink,size:14})}</g>`;
+    (i?line(x(start),barTop,x(start),barBottom,'white'):'')).join('');
+  const ticks=[60,70,80,90,100,110,120,130,140].map(n=>line(x(n),barBottom,x(n),barBottom+6,p.accent)+svgText(x(n),barBottom+21,n,{anchor:'middle',size:11})).join('');
+  const expected=line(x(100),barTop-4,x(100),barBottom+4,p.ink,1.5,'3 2')+
+    svgText(x(100),barBottom+38,'Esperado (100)',{anchor:'middle',fill:p.ink,bold:true,size:12});
+  const name=chartName()||'Paciente';
+  const description=m.index?`${name}: IDN ${m.index.tipica} · Percentil ${m.index.percentil} · ${LEVELS[level]}`:'IDN sin puntuación disponible';
+  let marker='';
+  if (!m.index) marker=svgText(312,40,description,{anchor:'middle',bold:true,fill:p.ink});
+  else {
+    const px=x(Math.max(60,Math.min(140,m.index.tipica)));
+    const color=LEVEL_COLORS[level].fill, ink=level===2||level===4?'#1c2a33':'white';
+    const line1=`${name} · IDN ${m.index.tipica}`, line2=`Percentil ${m.index.percentil} · ${LEVELS[level]}`;
+    const w=Math.round(Math.max(line1.length*8.8,line2.length*7.4)+28), h=46;
+    const bx=Math.max(4,Math.min(620-w,px-w/2)), by=6;
+    marker=`<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="8" fill="${color}" stroke="white" stroke-width="2"/>`+
+      `<polygon points="${px-9},${by+h-1} ${px+9},${by+h-1} ${px},${by+h+12}" fill="${color}"/>`+
+      svgText(bx+w/2,by+20,line1,{anchor:'middle',bold:true,fill:ink,size:15})+
+      svgText(bx+w/2,by+38,line2,{anchor:'middle',fill:ink,size:13})+
+      line(px,by+h+10,px,barBottom+2,'white',8)+line(px,by+h+10,px,barBottom+2,p.ink,4)+
+      `<circle cx="${px}" cy="${mid}" r="11" fill="${color}" stroke="white" stroke-width="3"/>`+
+      `<circle cx="${px}" cy="${mid}" r="14" fill="none" stroke="${p.ink}" stroke-width="2"/>`;
   }
-  return svg(624,181,IDN_TITLE+'. '+description,bars+ticks+expected+marker+levelLegend(130,IDN_RANGES));
+  return svg(624,222,IDN_TITLE+'. '+description,bars+ticks+expected+marker+levelLegend(172,IDN_RANGES));
 }
 function memorySvg(trials,p) {
   const x=i=>105+i*207, y=n=>127-10*n;
@@ -1771,7 +1788,7 @@ function collectState(){
     fields:Object.fromEntries(TEXT_FIELDS.map(id=>[id,val(id)])),
     controls:Object.fromEntries(captureControls.map(control=>[control.id,fieldValue(control)])),
     scores:Object.fromEntries([...draftRows].map(([key,row])=>[key,rowScore(row)])),
-    ageMode,band,customText,
+    ageMode,band,customText,chartName:$('p-chartname').value,
     interpretation:customText?val('interpretacion'):''
   };
 }
@@ -1808,12 +1825,13 @@ function validarAvance(obj){
     scores[key]=value;
   }
   return {app:APP_ID,tipo:'avance',version:1,guardado:obj.guardado,datos:{fields,controls,scores,
-    ageMode:d.ageMode,band:d.band,customText:d.customText,interpretation:d.customText?d.interpretation:''}};
+    ageMode:d.ageMode,band:d.band,customText:d.customText,chartName:typeof d.chartName==='string'?d.chartName:'',interpretation:d.customText?d.interpretation:''}};
 }
 let initialState;
 function applyState(state){
   resetTimers();
   for(const id of TEXT_FIELDS) guardarValor($(id),state.fields[id]);
+  refreshChartName(state.chartName||'');
   for(const control of captureControls){
     if(control.type==='checkbox') control.checked=state.controls[control.id];
     else control.value=state.controls[control.id];
@@ -2039,7 +2057,9 @@ function start(){
     if(timeId) updateTimeFromBoxes(timeId,true);
   });
   for(const id of ['FF','FS','LX','FE']) $('timer-'+id).addEventListener('click',()=>toggleTimer(id,id==='FF'||id==='FS'));
+  $('p-chartname').addEventListener('change',onChange);
   for(const id of TEXT_FIELDS) $(id).addEventListener(DATE_FIELDS.includes(id)?'change':'input',()=>{
+    if(id==='p-nombre') refreshChartName();
     if(!editingFicha) {
       if(DATE_FIELDS.includes(id)) updateNorms();
       else onChange();

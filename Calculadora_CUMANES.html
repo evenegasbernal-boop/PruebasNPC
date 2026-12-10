@@ -282,6 +282,13 @@ article, #report{scroll-margin-top:62px}
 .totals-box input,.measure input{width:88px}
 .auto-tag{font-size:12px;color:var(--accent);opacity:.8}.override summary{cursor:pointer;font-size:12px;color:#5b6b73}.override[open] summary{margin-bottom:6px}
 .measure{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.time-entry{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.time-entry-boxes{display:inline-flex;align-items:center;gap:8px}
+.time-entry label{white-space:nowrap}
+.time-entry input[data-time-part]{width:4.5em}
+.time-entry output{font-weight:bold;color:var(--accent);white-space:nowrap}
+.time-entry input[aria-invalid="true"]{border-color:var(--risk-ink)}
+.time-entry small{flex-basis:100%;font-size:11px;color:var(--risk-ink)}
 .fluency{display:grid;grid-template-rows:repeat(20,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px}
 .word{display:grid;grid-template-columns:minmax(65px,1fr) auto;align-items:center;gap:4px 8px}
 .word label:first-child{display:flex;align-items:center;gap:6px}
@@ -894,10 +901,10 @@ const PROTOCOL = [
   {id:'CIM',name:'Comprensión de imágenes', rows:split('Antena|Cohete|Pulmones|Volcán|Chaleco|Herradura|Cigüeña|Coliflor|Candado|Brújula|Libélula|Balanza|Escarabajo|Compás|Partitura|Timón|Microscopio|Trombón|Fuelle|Metrónomo'),literal:true,max:ones(20),stop:4,instructions:'Marca 1 para una respuesta correcta y 0 para una incorrecta. Detén la prueba tras 4 errores consecutivos.'},
   {id:'FF',name:'Fluidez fonológica',instructions:'Registra las palabras con M en un minuto. Excluye repeticiones, nombres propios, palabras sin M inicial e inventadas.'},
   {id:'FS',name:'Fluidez semántica',instructions:'Registra los animales en un minuto. El mismo animal en masculino y femenino cuenta una sola vez.'},
-  {id:'LX',name:'Leximetría',rows:numbered('Pregunta',8),refs:answersLX,literal:true,max:ones(8),instructions:'Registra la comprensión de la lectura y el tiempo de lectura en segundos.'},
+  {id:'LX',name:'Leximetría',rows:numbered('Pregunta',8),refs:answersLX,literal:true,max:ones(8),instructions:'Registra la comprensión de la lectura y el tiempo de lectura en minutos y segundos (se convierte solo a segundos).'},
   {id:'EA',name:'Escritura audiognósica',rows:itemsEA,literal:true,max:[1,1,1,1,1,1,2,2,3,3],hand:1,instructions:'Puntúa las palabras y las frases. En las frases puedes registrar los errores para calcular los puntos.'},
   {id:'VP',name:'Visopercepción',rows:[...numbered('Figura',10),'Figura 11 · De memoria'],max:[2,2,2,3,3,3,3,3,4,4,10],hand:2,instructions:'Asigna los puntos de cada figura según el protocolo. La figura 11 se reproduce de memoria.'},
-  {id:'FE',name:'Función ejecutiva',hand:3,instructions:'Registra el tiempo en segundos y los errores de secuencia y alternancia por separado.'},
+  {id:'FE',name:'Función ejecutiva',hand:3,instructions:'Registra el tiempo en minutos y segundos (se convierte solo a segundos) y los errores de secuencia y alternancia por separado.'},
   {id:'MVE',name:'Memoria verbal',instructions:'Marca las palabras recordadas y confirma cada ensayo. Un ensayo confirmado sin marcas puntúa 0.'},
   {id:'MVI',name:'Memoria visual',rows:split('Pájaro|Paraguas|Canguro|Palmera|Zapato|Reloj|Cangrejo|Cuchara|Grúa|Botella|Tijeras|Trompeta|Llave|Sillón|Jeringuilla'),max:ones(15),instructions:'Marca 1 para cada imagen recordada y 0 si no se recordó.'},
   {id:'RI',name:'Ritmo',rows:numbered('Serie',10),max:ones(10),weights:[1,1,1,2,2,2,2,3,3,3],stop:3,hand:4,instructions:'Marca 1 si la serie es correcta y 0 si es incorrecta. Detén la prueba tras 3 errores consecutivos.'},
@@ -953,6 +960,50 @@ function timerMarkup(id, countdown=false) {
   return `<span class="no-print"><button type="button" id="timer-${id}">${countdown?'Iniciar 60 s':'Iniciar cronómetro'}</button>
     <output id="clock-${id}">${countdown?'60 s':'0 s'}</output></span>`;
 }
+const TIME_IDS=['read-time','fe-time','override-FEt'];
+function timeMarkup(id,label) {
+  return `<span class="time-entry">
+    <label for="${id}-min" id="${id}-label">${label}:</label>
+    <input type="hidden" id="${id}">
+    <span class="time-entry-boxes">
+      <label><input id="${id}-min" type="text" inputmode="decimal" data-time-part="${id}" aria-labelledby="${id}-label ${id}-min-unit" aria-describedby="${id}-error" autocomplete="off"> <span id="${id}-min-unit">min</span></label>
+      <label><input id="${id}-sec" type="text" inputmode="numeric" data-time-part="${id}" aria-labelledby="${id}-label ${id}-sec-unit" aria-describedby="${id}-error" autocomplete="off" placeholder="0"> <span id="${id}-sec-unit">s</span></label>
+    </span>
+    <output id="${id}-result" for="${id}-min ${id}-sec">= — segundos</output>
+    <small id="${id}-error" role="status" hidden>Introduce un tiempo válido sin valores negativos.</small>
+  </span>`;
+}
+function showTimeResult(id,value,invalid=false) {
+  $(id+'-result').textContent=`= ${value===''?'—':value} segundos`;
+  $(id+'-error').hidden=!invalid;
+  for(const suffix of ['-min','-sec']){
+    if(invalid) $(id+suffix).setAttribute('aria-invalid','true');
+    else $(id+suffix).removeAttribute('aria-invalid');
+  }
+}
+function syncTimeBoxes(id) {
+  const value=$(id).value;
+  const seconds=Number(value);
+  const filled=value!==''&&validPD(seconds);
+  $(id+'-min').value=filled?Math.floor(seconds/60):'';
+  $(id+'-sec').value=filled?seconds%60:'';
+  showTimeResult(id,filled?seconds:'',value!==''&&!filled);
+}
+function updateTimeFromBoxes(id,commit) {
+  const minutes=$(id+'-min').value.trim();
+  const seconds=$(id+'-sec').value.trim();
+  const clock=/^(\d+):(\d+)$/.exec(minutes);
+  const minutesInSeconds=clock?Number(clock[1])*60+Number(clock[2]):
+    /^(?:\d+(?:[.,]\d*)?|[.,]\d+)?$/.test(minutes)?Number(minutes.replace(',','.'))*60:NaN;
+  const extraSeconds=/^\d*$/.test(seconds)?Number(seconds):NaN;
+  const total=Math.round(minutesInSeconds+extraSeconds);
+  const invalid=!validPD(total);
+  const canonical=$(id);
+  canonical.value=invalid||(!minutes&&!seconds)?'':String(total);
+  showTimeResult(id,canonical.value,invalid);
+  if(commit&&!invalid&&extraSeconds>=60) syncTimeBoxes(id);
+  for(const type of ['input','change']) canonical.dispatchEvent(new Event(type,{bubbles:true}));
+}
 function memory() {
   return `<div class="table-wrap"><table><thead><tr><th scope="col">Palabra</th>${range(3).map(n=>`<th scope="col">Ensayo ${n}</th>`).join('')}</tr></thead>
     <tbody>${wordsMVE.map((word,i)=>`<tr><th scope="row">${word}</th>${range(3).map(n=>`<td><input type="checkbox" id="memory-${n}-${i+1}" aria-label="${word}, ensayo ${n}"></td>`).join('')}</tr>`).join('')}</tbody>
@@ -975,9 +1026,9 @@ function buildProtocol() {
     if (id==='FF'||id==='FS') content = fluency(test);
     if (id==='MVE') content = memory();
     if (id==='LA') content = lateralProtocol();
-    if (id==='LX') content = `<div class="measure">${numeric('read-time','Tiempo de lectura (segundos)',1)}${timerMarkup('LX')}</div>
+    if (id==='LX') content = `<div class="measure">${timeMarkup('read-time','Tiempo de lectura')}${timerMarkup('LX')}</div>
       <label class="no-print"><input type="checkbox" id="subdomain-0" checked> Leximetría aplicada</label>${content}`;
-    if (id==='FE') content = `<div class="measure">${numeric('fe-time','Tiempo (segundos)',1)}${timerMarkup('FE')}
+    if (id==='FE') content = `<div class="measure">${timeMarkup('fe-time','Tiempo')}${timerMarkup('FE')}
       ${numeric('fe-sequence','Errores de secuencia')}${numeric('fe-alternation','Errores de alternancia')}</div>`;
     const totals = NORM_IDS.filter(key=>(TEST_TO_CARD[key]||key)===id);
     return `<article id="test-${id}"><section class="test-card"><h2>Prueba ${i+1}. ${name} (${id})
@@ -988,7 +1039,7 @@ function buildProtocol() {
       ${test.hand?`<p class="hand"><label for="hand-${id}">Mano usada</label> ${sideSelect('hand-'+id,'Mano usada en '+id)}</p>`:''}
       ${totals.map(key=>`<div class="totals-box"><strong>Puntuación total ${sig(key)} = <output id="total-${key}">—</output></strong>
       <span class="auto-tag">Calculada automáticamente</span>
-      <details class="override no-print" id="ovwrap-${key}"><summary>Corregir PD a mano</summary>${numeric('override-'+key,'PD '+sig(key),key==='FEt'?1:0)}</details>
+      <details class="override no-print" id="ovwrap-${key}"><summary>Corregir PD a mano</summary>${key==='FEt'?timeMarkup('override-FEt','PD '+sig(key)):numeric('override-'+key,'PD '+sig(key))}</details>
       <span id="reference-${key}" class="muted"></span></div>`).join('')}
       ${id==='LA'?'<div class="totals-box">Clasificación por modalidad <output id="total-LA"></output></div>':''}
       </fieldset></section></article>`;
@@ -1020,6 +1071,10 @@ function scoreAction(button, advance=false) {
 }
 function readNumber(id) {
   const input = $(id);
+  if (TIME_IDS.includes(id)) {
+    const seconds=Number(input.value);
+    return validPD(seconds)&&seconds>0?seconds:null;
+  }
   if (!input.value || !input.validity.valid || !validPD(input.valueAsNumber)) return null;
   return input.valueAsNumber;
 }
@@ -1688,7 +1743,7 @@ function validarAvance(obj){
     const value=d.controls[control.id];
     const valid=control.type==='checkbox'?typeof value==='boolean':typeof value==='string'&&
       (control.tagName!=='SELECT'||[...control.options].some(option=>option.value===value))&&
-      (control.type!=='number'||value===''||(Number.isFinite(Number(value))&&value.trim()!==''));
+      ((control.type!=='number'&&!TIME_IDS.includes(control.id))||value===''||(Number.isFinite(Number(value))&&value.trim()!==''));
     if(!valid) throw Error('El avance contiene valores de captura inválidos.');
     controls[control.id]=value;
   }
@@ -1709,6 +1764,7 @@ function applyState(state){
     if(control.type==='checkbox') control.checked=state.controls[control.id];
     else control.value=state.controls[control.id];
   }
+  TIME_IDS.forEach(syncTimeBoxes);
   for(const [key,row] of draftRows) setScore(row,state.scores[key]);
   ({ageMode,band,customText}=state);
   $('interpretacion').value=state.interpretation;
@@ -1753,7 +1809,9 @@ function toggleTimer(id,countdown){
     clock.textContent=(countdown?Math.max(0,60-elapsed):elapsed)+' s';
     button.textContent=countdown?'Reiniciar 60 s':'Iniciar cronómetro';
     if(!countdown){
-      $(id==='LX'?'read-time':'fe-time').value=elapsed;
+      const timeId=id==='LX'?'read-time':'fe-time';
+      $(timeId).value=String(elapsed);
+      syncTimeBoxes(timeId);
       onChange();
     }
     return;
@@ -1814,7 +1872,7 @@ function start(){
   buildProtocol();
   iniciarFechas();
   guardarValor($('p-fecha'),fechaLocal());
-  captureControls=[...$('tests').querySelectorAll('input:not(#subdomain-0),select'),$('printProtocol')];
+  captureControls=[...$('tests').querySelectorAll('input:not(#subdomain-0):not([data-time-part]),select'),$('printProtocol')];
   initialState=collectState();
   ultimaFirma=firmaCopia=firmaCaso();
   closeOnBackdrop($('copiasDialog'));
@@ -1909,6 +1967,11 @@ function start(){
     }
   });
   $('tests').addEventListener('input',event=>{
+    const timeId=event.target.dataset.timePart;
+    if(timeId){
+      updateTimeFromBoxes(timeId,false);
+      return;
+    }
     const id=event.target.id;
     if(!id||id==='subdomain-0') return;
     if(id.startsWith('errors-')){
@@ -1916,6 +1979,10 @@ function start(){
       setScore(row,count===null?null:Math.max(0,Number(row.dataset.limit)-count));
     }
     onChange();
+  });
+  $('tests').addEventListener('change',event=>{
+    const timeId=event.target.dataset.timePart;
+    if(timeId) updateTimeFromBoxes(timeId,true);
   });
   for(const id of ['FF','FS','LX','FE']) $('timer-'+id).addEventListener('click',()=>toggleTimer(id,id==='FF'||id==='FS'));
   for(const id of TEXT_FIELDS) $(id).addEventListener(DATE_FIELDS.includes(id)?'change':'input',()=>{

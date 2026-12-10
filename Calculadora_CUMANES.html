@@ -449,7 +449,17 @@ function lateralidad(izq, der, nItems) {
   return 'Ambiguo';
 }
 const LEVELS = ['Muy bajo','Bajo','Medio bajo','Medio','Medio alto','Alto','Muy alto'];
-const TONES = ['low','low','edge','medium','edge','high','high'];
+const LEVEL_COLORS = [
+  {fill:'#8e1b1b',soft:'#f6e7e7'},
+  {fill:'#d0583a',soft:'#fbece7'},
+  {fill:'#e3a33b',soft:'#fcf0d8'},
+  {fill:'#3f8f5e',soft:'#e1f0e5'},
+  {fill:'#5aa0c8',soft:'#e8f4fa'},
+  {fill:'#2f6ea6',soft:'#e4edf7'},
+  {fill:'#1f3f73',soft:'#e3e9f3'}
+];
+const DECATIPO_RANGES = ['1','2–3','4','5–6','7','8–9','10'];
+const IDN_RANGES = ['<70','70–84','85–89','90–110','111–115','116–130','>130'];
 const levelDec = value => value === 1 ? 0 : value <= 3 ? 1 : value === 4 ? 2 : value <= 6 ? 3 : value === 7 ? 4 : value <= 9 ? 5 : 6;
 const levelIdn = value => value < 70 ? 0 : value <= 84 ? 1 : value <= 89 ? 2 : value <= 110 ? 3 : value <= 115 ? 4 : value <= 130 ? 5 : 6;
 const SIG = {LXc:'LX-c', LXv:'LX-v', FEt:'FE-t', FEe:'FE-e'};
@@ -1188,6 +1198,7 @@ const NOTE='Los decatipos tienen media 5,5 y desviación típica 2; el IDN tiene
 const HEADERS=['Prueba','PD','P. transformación','Decatipo','Nivel'];
 const LA_HEADERS=['Modalidad','Izquierda','Derecha','Clasificación'];
 const PROFILE_TITLE='Perfil de decatipos — desarrollo esperado';
+const BARS_TITLE='Perfil de decatipos — barras';
 const IDN_TITLE='Índice de desarrollo neuropsicológico (IDN)';
 const MVE_TITLE='Curva de aprendizaje MVE';
 const OUTSIDE='Edad fuera del rango normativo del CUMANES (7 a 11 años)';
@@ -1239,7 +1250,7 @@ function updateNorms(restoring=false) {
   finally { syncBand=false; }
 }
 const cssColor=name=>getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim();
-const palette=()=>Object.fromEntries(['ink','line','line-soft','accent','accent-soft',...new Set(TONES),...new Set(TONES.map(name=>name+'-soft'))].map(name=>[name,cssColor(name)]));
+const palette=()=>Object.fromEntries(['ink','line','line-soft','accent','accent-soft'].map(name=>[name,cssColor(name)]));
 function svg(width,height,title,content) {
   return {width,height,markup:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}" font-family="Arial,sans-serif"><title>${esc(title)}</title><rect width="100%" height="100%" fill="white"/>${content}</svg>`};
 }
@@ -1247,15 +1258,22 @@ const svgText=(x,y,text,{size=13,fill='#1c2a33',anchor='start',bold=false}={})=>
   `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" font-weight="${bold?700:400}">${esc(text)}</text>`;
 const line=(x1,y1,x2,y2,stroke,width=1,dash='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}"${dash?' stroke-dasharray="'+dash+'"':''}/>`;
 const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+function levelLegend(y,ranges) {
+  return svgText(14,y,'Código de colores',{bold:true})+LEVELS.map((level,i)=>{
+    const left=14+(i%4)*152, baseline=y+20+Math.floor(i/4)*19;
+    return rect(left,baseline-10,11,11,LEVEL_COLORS[i].fill)+
+      svgText(left+16,baseline,level+' ('+ranges[i]+')',{size:12});
+  }).join('');
+}
 function profileSvg(m,p) {
   const width=624, left=231, step=39, x=value=>left+(value-1)*step;
   const groups=m.sections.map(([label,rows])=>[label,rows.filter(row=>row.applied)]).filter(([,rows])=>rows.length);
   const height=91+groups.reduce((h,[,rows])=>h+23+25*rows.length,0);
-  if (!groups.length) return svg(width,85,PROFILE_TITLE,svgText(15,45,'Sin pruebas aplicadas.'));
+  if (!groups.length) return svg(width,117,PROFILE_TITLE,svgText(15,28,'Sin pruebas aplicadas.')+levelLegend(57,DECATIPO_RANGES));
   const top=64, bottom=height-15;
   const base=svgText(14,20,'Desarrollo esperado para su edad · Decatipos 5–6',{bold:true,fill:p.accent})+
     svgText(14,40,'Banda ampliada · Decatipos 4–7'+(m.age.key?'  ·  Baremo de '+m.age.key+' años':''),{size:12})+
-    rect(x(3.5),top,4*step,bottom-top,p['accent-soft'])+rect(x(4.5),top,2*step,bottom-top,p['medium-soft'])+
+    rect(x(3.5),top,4*step,bottom-top,p['accent-soft'])+rect(x(4.5),top,2*step,bottom-top,LEVEL_COLORS[3].soft)+
     range(10).map(n=>svgText(x(n),57,n,{anchor:'middle',fill:p.accent,bold:true})+line(x(n),top,x(n),bottom,p.line)).join('');
   let y=top+5, labels='', path='', points='', hasPoint=false;
   const descriptions=[];
@@ -1266,12 +1284,12 @@ function profileSvg(m,p) {
       const value=row.decatipo;
       labels+=svgText(19,y+5,`${sig(row.id)} · ${row.id==='LXc'?'Comprensión lectora':row.id==='LXv'?'Velocidad lectora':row.name}`,{size:12});
       if (value!==null) {
-        const px=x(value), color=p[TONES[row.level]];
+        const px=x(value), color=LEVEL_COLORS[row.level].fill;
         path+=(hasPoint?' L':' M')+px+' '+y;
         hasPoint=true;
         const labelX=value===10?px-9:px+9;
         points+=`<circle cx="${px}" cy="${y}" r="5.5" fill="${color}" stroke="white" stroke-width="1.2"/>`+
-          `<g stroke="white" stroke-width="3" paint-order="stroke">${svgText(labelX,y+4,value,{fill:color,bold:true,anchor:value===10?'end':'start'})}</g>`;
+          `<g stroke="white" stroke-width="3" paint-order="stroke">${svgText(labelX,y+4,value,{fill:p.ink,bold:true,anchor:value===10?'end':'start'})}</g>`;
         descriptions.push(sig(row.id)+' '+value+' '+LEVELS[row.level]);
       } else {
         hasPoint=false;
@@ -1281,28 +1299,64 @@ function profileSvg(m,p) {
     }
   }
   const title=PROFILE_TITLE+(descriptions.length?'. '+descriptions.join(', '):'. Sin decatipos disponibles.');
-  return svg(width,height,title,base+labels+`<path d="${path}" fill="none" stroke="${p.accent}" stroke-width="1.8"/>`+points);
+  return svg(width,height+62,title,base+labels+`<path d="${path}" fill="none" stroke="${p.accent}" stroke-width="1.8"/>`+points+levelLegend(height+4,DECATIPO_RANGES));
+}
+function barsSvg(m,p) {
+  const width=624, left=184, step=31, x=value=>left+value*step;
+  const top=52;
+  const bottom=top+m.sections.reduce((h,[,rows])=>h+21+23*rows.length,0);
+  const grid=rect(x(3.5),top,4*step,bottom-top,'#f2f7f3')+
+    rect(x(4.5),top,2*step,bottom-top,LEVEL_COLORS[3].soft)+
+    range(10).map(n=>line(x(n),top,x(n),bottom,p.line)+
+      svgText(x(n),43,n,{anchor:'middle',size:12})).join('')+
+    line(x(5.5),top,x(5.5),bottom,LEVEL_COLORS[3].fill,1.5,'5 3')+
+    svgText(x(5.5),22,'Esperado',{anchor:'middle',bold:true,size:12});
+  let y=top, bars='';
+  const descriptions=[];
+  for (const [group,rows] of m.sections) {
+    bars+=line(14,y,x(10),y,p.line)+svgText(14,y+15,group,{bold:true,fill:p.accent,size:12});
+    y+=21;
+    for (const row of rows) {
+      const name=sig(row.id), value=row.decatipo;
+      bars+=svgText(20,y+15,name,{size:12});
+      if (!row.applied||value===null) {
+        bars+=svgText(left,y+15,'—',{size:12});
+        descriptions.push(name+' sin puntuación');
+      } else {
+        const label=value+' · '+LEVELS[row.level];
+        bars+=rect(left,y+3,x(value)-left,16,LEVEL_COLORS[row.level].fill)+
+          `<g stroke="white" stroke-width="3" paint-order="stroke">${svgText(x(value)+7,y+15,label,{bold:true,size:12})}</g>`;
+        descriptions.push(name+' '+label);
+      }
+      y+=23;
+    }
+  }
+  const note='Las barras muestran el decatipo de cada prueba; la franja verde marca el rango esperado para su edad (5–6).';
+  return svg(width,bottom+88,BARS_TITLE+'. '+descriptions.join(', ')+'. '+note,
+    grid+bars+levelLegend(bottom+19,DECATIPO_RANGES)+svgText(14,bottom+78,note,{size:11}));
 }
 function indexSvg(m,p) {
   const x=value=>32+(value-60)*7;
   const bands=[[60,69.5],[69.5,84.5],[84.5,89.5],[89.5,110.5],[110.5,115.5],[115.5,130.5],[130.5,140]];
-  const bars=bands.map(([start,end],i)=>rect(x(start),60,x(end)-x(start),24,p[TONES[i]+'-soft'])+
-    (i?line(x(start),60,x(start),84,'white'):'' )).join('');
-  const legend=LEVELS.map((level,i)=>{
-    const col=i%4, row=Math.floor(i/4), left=35+col*150, y=132+row*22;
-    const limits=['<70','70–84','85–89','90–110','111–115','116–130','>130'];
-    return rect(left,y-10,9,9,p[TONES[i]])+svgText(left+14,y,level+' · '+limits[i],{size:11});
-  }).join('');
+  const level=m.index?levelIdn(m.index.tipica):null;
+  const bars=bands.map(([start,end],i)=>rect(x(start),60,x(end)-x(start),24,
+    i===level?LEVEL_COLORS[i].fill:LEVEL_COLORS[i].soft)+
+    (i?line(x(start),60,x(start),84,'white'):'')).join('');
   const ticks=[60,70,80,90,100,110,120,130,140].map(n=>line(x(n),84,x(n),90,p.accent)+svgText(x(n),105,n,{anchor:'middle',size:11})).join('');
-  const expected=svgText(x(100),56,'Esperado',{anchor:'middle',fill:p.medium,bold:true,size:12})+
-    line(x(100),59,x(100),89,p.medium,1.5,'3 2');
-  const description=m.index?`${m.index.tipica} · Percentil ${m.index.percentil} · ${LEVELS[levelIdn(m.index.tipica)]}`:'IDN sin puntuación disponible';
-  let marker=svgText(312,22,description,{anchor:'middle',bold:true,fill:p.accent});
+  const px=m.index?x(m.index.tipica):null;
+  const expectedX=px!==null&&Math.abs(px-x(100))<48 ? x(100)+(px<x(100)?56:-56) : x(100);
+  const expected=svgText(expectedX,53,'Esperado',{anchor:'middle',fill:p.ink,bold:true,size:12})+
+    line(x(100),58,x(100),89,p.ink,1.5,'3 2');
+  const description=m.index?`Paciente: IDN ${m.index.tipica} · Pc ${m.index.percentil} · ${LEVELS[level]}`:'IDN sin puntuación disponible';
+  let marker=svgText(312,24,description,{anchor:'middle',bold:true,fill:p.ink});
   if (m.index) {
-    const px=x(m.index.tipica);
-    marker+=line(px,32,px,85,p.ink,2)+`<circle cx="${px}" cy="72" r="6" fill="${p.ink}" stroke="white" stroke-width="2"/>`;
+    const labelX=Math.max(158,Math.min(466,px));
+    const color=LEVEL_COLORS[level].fill;
+    marker=line(labelX,30,px,40,p.ink,2)+line(px,40,px,88,'white',7)+line(px,40,px,88,p.ink,4)+
+      `<circle cx="${px}" cy="72" r="9" fill="${color}" stroke="white" stroke-width="2.5"/>`+
+      `<g stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${svgText(labelX,24,description,{anchor:'middle',bold:true,fill:p.ink,size:14})}</g>`;
   }
-  return svg(624,165,IDN_TITLE+'. '+description,bars+ticks+expected+marker+legend);
+  return svg(624,181,IDN_TITLE+'. '+description,bars+ticks+expected+marker+levelLegend(130,IDN_RANGES));
 }
 function memorySvg(trials,p) {
   const x=i=>105+i*207, y=n=>127-10*n;
@@ -1354,7 +1408,7 @@ function reportModel(computed) {
   m.idnLine=m.index?`IDN: ${m.index.tipica} · Percentil: ${m.index.percentil} · Nivel: ${LEVELS[levelIdn(m.index.tipica)]}`:
     m.missing.length?'IDN incompleto (faltan: '+m.missing.join(', ')+')':'IDN: —';
   m.omission=m.omitted.length?'Pruebas no aplicadas: '+m.omitted.join(', ')+'.':'';
-  m.charts=[[PROFILE_TITLE,profileSvg(m,p)],[IDN_TITLE,indexSvg(m,p)]];
+  m.charts=[[PROFILE_TITLE,profileSvg(m,p)],[BARS_TITLE,barsSvg(m,p)],[IDN_TITLE,indexSvg(m,p)]];
   if ($('applied-MVE').checked) m.charts.push([MVE_TITLE,memorySvg(m.trials,p)]);
   m.text=customText?val('interpretacion'):interpretation(m);
   return m;
@@ -1379,8 +1433,7 @@ function refreshProtocol(m) {
       `PD manual activa · Total de ítems ${row.itemPD===null?'pendiente':num(row.itemPD)}${mismatch?' · Los valores difieren.':''}`:
       row.partial!==null?`Subtotal de ítems: ${num(row.partial)} · Captura incompleta`:'';
   }
-  const charts=m.charts;
-  $('memoryMini').innerHTML=charts[2]?.[1].markup||'';
+  $('memoryMini').innerHTML=m.charts.find(([title])=>title===MVE_TITLE)?.[1].markup||'';
   m.trials.forEach((trial,i)=>$('trial-'+(i+1)).textContent=trial.score);
   $('total-LA').textContent=m.la.map(row=>row.name+' · '+row.classification).join(' / ')||'—';
   const complete=m.la.filter(row=>row.classification!=='incompleta').length;
@@ -1394,8 +1447,8 @@ function refreshProtocol(m) {
   });
 }
 function levelChip(level) {
-  const tone=TONES[level];
-  return `<span class="cls" style="background:var(--${tone}-soft);color:var(--${tone})">${LEVELS[level]}</span>`;
+  const {fill,soft}=LEVEL_COLORS[level];
+  return `<span class="cls" style="background:${soft};color:var(--ink);border-left:4px solid ${fill}">${LEVELS[level]}</span>`;
 }
 function recalcAll() {
   currentReport=reportModel(computeAll(true));
@@ -1626,13 +1679,14 @@ async function exportDocx() {
       const borders=Object.fromEntries(['top','bottom','left','right','insideHorizontal','insideVertical'].map(side=>[side,border]));
       const makeRow=({values,group,level},head=false)=>new d.TableRow({
         tableHeader:head,cantSplit:true,children:values.map((value,i)=>{
-          const tone=i===4&&level!==null&&level!==undefined?TONES[level]:null;
+          const tone=i===4?LEVEL_COLORS[level]:undefined;
           return new d.TableCell({
             columnSpan:group?widths.length:undefined,width:{size:group?9360:widths[i],type:d.WidthType.DXA},
             margins:{top:55,bottom:55,left:90,right:90},
-            shading:head||group||tone?{fill:color(tone?tone+'-soft':'accent-soft')}:undefined,
+            shading:head||group||tone?{fill:tone?tone.soft.slice(1).toUpperCase():color('accent-soft')}:undefined,
+            borders:tone?{left:{...border,size:18,color:tone.fill.slice(1).toUpperCase()}}:undefined,
             children:[paragraph(head?String(value).toUpperCase():value,{
-              color:head||group?color('accent'):tone?color(tone):color('ink'),
+              color:head||group?color('accent'):color('ink'),
               bold:head||group,size:head?16:18,after:0,keepNext:group,
               align:i===0?d.AlignmentType.LEFT:d.AlignmentType.CENTER
             })]

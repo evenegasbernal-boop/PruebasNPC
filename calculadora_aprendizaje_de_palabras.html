@@ -117,18 +117,195 @@
   .fp-chip{background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:3px 9px;}
 
   .toolbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
-  button{
-    font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;
-    border:1px solid var(--accent);background:var(--panel);color:var(--accent);
-    padding:7px 14px;border-radius:3px;cursor:pointer;
-  }
-  button.primary{background:var(--accent);color:#fff;}
-  button.amber{border-color:var(--amber);color:var(--amber);}
-  button.amber.primary{background:var(--amber);color:#fff;}
-  button:hover{opacity:.85;}
-  button:disabled{opacity:.5;cursor:wait;}
-  .save-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#7a8890;margin-right:auto;}
-  .save-status b{color:var(--accent);font-weight:600;}
+/* ===== Núcleo compartido: botones, avisos, calendario estilo Apple, hoja de copias ===== */
+:root{
+  --np-ease-out: cubic-bezier(.23,1,.32,1);
+  --np-violeta:#6151c2; --np-rojo:#ad3024; --np-azul:#1b639f; --np-ambar:#9a5b0b; --np-turquesa:#0f766e;
+  --np-pizarra:#4a5568; --np-pdf:#8b5917; --np-word:#1d5fb8; --np-verde:#2f7d32; --np-indigo:#3f51b5;
+  --np-acento: var(--accent, #3d6b70);
+}
+.np-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* ---------- Botones: un color por acción ---------- */
+.np-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.03em;
+  text-transform:none;line-height:1;white-space:nowrap;
+  border:1px solid transparent;border-radius:8px;padding:9px 13px;min-height:36px;
+  color:#fff;background:var(--np-c,#4a5568);cursor:pointer;
+  transition: transform 140ms var(--np-ease-out), filter 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.np-btn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.np-btn:active{transform:scale(.97);}
+.np-btn:disabled{opacity:.6;cursor:default;transform:none;}
+.np-btn:focus-visible{outline:2px solid var(--np-c,#4a5568);outline-offset:2px;}
+@media (hover:hover) and (pointer:fine){ .np-btn:hover:not(:disabled){filter:brightness(1.1);} }
+.np-btn.c-violeta{--np-c:var(--np-violeta);} .np-btn.c-rojo{--np-c:var(--np-rojo);} .np-btn.c-azul{--np-c:var(--np-azul);}
+.np-btn.c-ambar{--np-c:var(--np-ambar);} .np-btn.c-turquesa{--np-c:var(--np-turquesa);} .np-btn.c-pizarra{--np-c:var(--np-pizarra);}
+.np-btn.c-pdf{--np-c:var(--np-pdf);} .np-btn.c-word{--np-c:var(--np-word);} .np-btn.c-verde{--np-c:var(--np-verde);}
+.np-btn.c-indigo{--np-c:var(--np-indigo);}
+.np-btn.c-peligro{--np-c:#ad3024;background:#fff;color:#ad3024;border-color:#ad3024;}
+.np-btn.c-claro{--np-c:#4a5568;background:#fff;color:#1c2a33;border-color:#d8dee2;}
+.np-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.np-guardado{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;min-height:14px;}
+
+/* ---------- Avisos (pila inferior) ---------- */
+.np-avisos{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;
+  width:min(600px, calc(100% - 32px));pointer-events:none;}
+.np-aviso{
+  pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#1c2a33;color:#fff;border-radius:12px;padding:11px 14px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.35;
+  box-shadow:0 8px 28px rgba(16,24,32,.22);
+  opacity:1;transform:translateY(0);
+  transition: opacity 220ms var(--np-ease-out), transform 220ms var(--np-ease-out);
+}
+@starting-style{ .np-aviso{opacity:0;transform:translateY(8px);} }
+.np-aviso.saliendo{opacity:0;transform:translateY(6px);transition-duration:160ms;}
+.np-aviso.error{background:#7d2219;}
+.np-aviso.ok{background:#1f5130;}
+.np-aviso .np-aviso-txt{flex:1 1 220px;}
+.np-aviso button{
+  font-family:inherit;font-size:12px;font-weight:600;border-radius:7px;padding:6px 10px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;
+  transition: transform 140ms var(--np-ease-out), filter 150ms ease;
+}
+.np-aviso button.principal{background:#fff;color:#1c2a33;border-color:#fff;}
+.np-aviso button:active{transform:scale(.97);}
+@media (hover:hover) and (pointer:fine){ .np-aviso button:hover{filter:brightness(1.15);} }
+@media (prefers-reduced-motion: reduce){
+  .np-aviso, .np-aviso.saliendo{transform:none !important;}
+  @starting-style{ .np-aviso{transform:none;} }
+}
+
+/* ---------- Zona para soltar archivos ---------- */
+.np-drop{position:fixed;inset:12px;z-index:70;border:2px dashed var(--np-acento);border-radius:18px;
+  background:rgba(251,250,247,.9);display:flex;align-items:center;justify-content:center;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:18px;font-weight:600;color:var(--np-acento);
+  opacity:0;pointer-events:none;transition:opacity 160ms ease;}
+.np-drop.visible{opacity:1;}
+
+/* ---------- Campo de fecha + edad ---------- */
+input.np-fecha-alt{cursor:pointer;}
+input[aria-invalid="true"]{border-bottom-color:#a5473a !important;}
+.np-edad{font-family:'Helvetica Neue',Arial,sans-serif;font-size:13.5px;color:var(--ink,#1c2a33);padding:3px 1px;border-bottom:1px solid var(--line,#d8dee2);min-height:26px;}
+.np-edad.vacio{color:#8a969c;font-style:italic;font-size:12px;}
+.np-edad.error{color:#a5473a;font-size:12px;}
+
+/* ---------- Calendario estilo Apple (flatpickr) ---------- */
+.flatpickr-calendar.np-cal{
+  width:308px;padding:12px 12px 10px;box-sizing:border-box;
+  background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+  border-radius:14px;border:1px solid rgba(28,42,51,.1);
+  box-shadow:0 12px 34px rgba(16,24,32,.16), 0 2px 6px rgba(16,24,32,.06);
+  font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;color:#1c2a33;
+  opacity:0;transform:scale(.96);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.flatpickr-calendar.np-cal.open{
+  opacity:1;transform:scale(1);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out);
+}
+@starting-style{ .flatpickr-calendar.np-cal.open{opacity:0;transform:scale(.96);} }
+.flatpickr-calendar.np-cal.np-cerrando{display:block;visibility:visible;pointer-events:none;opacity:0;transform:scale(.96);}
+.flatpickr-calendar.np-cal:before,.flatpickr-calendar.np-cal:after{display:none;}
+.np-cal .flatpickr-months{display:flex;align-items:center;gap:2px;padding:0 0 8px;position:relative;}
+.np-cal .flatpickr-months .flatpickr-month{order:0;flex:1;height:34px;color:#1c2a33;fill:#1c2a33;overflow:visible;text-align:left;}
+.np-cal .flatpickr-current-month{position:static;width:auto;left:0;padding:0;height:34px;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700;transform:none;}
+.np-cal .flatpickr-months .flatpickr-prev-month,.np-cal .flatpickr-months .flatpickr-next-month{
+  position:static;order:1;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  color:var(--np-acento);fill:var(--np-acento);transition: transform 120ms var(--np-ease-out);}
+.np-cal .flatpickr-months .flatpickr-next-month{order:2;}
+.np-cal .flatpickr-months .flatpickr-prev-month svg,.np-cal .flatpickr-months .flatpickr-next-month svg{width:12px;height:12px;}
+.np-cal .flatpickr-months .flatpickr-prev-month:active,.np-cal .flatpickr-months .flatpickr-next-month:active{transform:scale(.94);}
+.np-cal .flatpickr-disabled{opacity:.3;}
+.np-cal .np-sel{position:relative;display:inline-flex;align-items:center;}
+.np-cal .np-sel::after{content:'▾';position:absolute;right:6px;font-size:11px;color:var(--np-acento);pointer-events:none;}
+.np-cal .np-sel select, .np-cal .flatpickr-current-month .flatpickr-monthDropdown-months{
+  appearance:none;-webkit-appearance:none;margin:0;
+  font:inherit;font-weight:700;font-size:15px;color:#1c2a33;background:transparent;border:none;border-radius:7px;
+  padding:4px 20px 4px 6px;cursor:pointer;height:auto;line-height:1.2;}
+.np-cal .np-sel select:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-current-month .numInputWrapper{display:none;}
+@media (hover:hover) and (pointer:fine){
+  .np-cal .np-sel select:hover{background:rgba(61,107,112,.08);}
+  .np-cal .flatpickr-months .flatpickr-prev-month:hover,.np-cal .flatpickr-months .flatpickr-next-month:hover{background:rgba(61,107,112,.1);}
+  .np-cal .flatpickr-day:hover:not(.selected):not(.flatpickr-disabled){background:rgba(61,107,112,.1);border-color:transparent;}
+}
+.np-cal .flatpickr-innerContainer,.np-cal .flatpickr-rContainer{display:block;width:280px;margin:0 auto;}
+.np-cal .flatpickr-weekdays{height:auto;margin-bottom:2px;}
+.np-cal .flatpickr-weekdaycontainer{display:grid;grid-template-columns:repeat(7,40px);}
+.np-cal span.flatpickr-weekday{font-size:11px;font-weight:600;color:#8a969c;text-transform:uppercase;line-height:24px;}
+.np-cal .flatpickr-days{width:280px !important;border:none;}
+.np-cal .dayContainer{width:280px;min-width:280px;max-width:280px;display:grid;grid-template-columns:repeat(7,40px);grid-auto-rows:40px;padding:0;}
+.np-cal .flatpickr-day{
+  width:36px;height:36px;max-width:none;line-height:36px;margin:2px;flex-basis:auto;
+  border-radius:50%;border:none;font-size:14px;color:#1c2a33;
+  transition: transform 120ms var(--np-ease-out), background-color 120ms ease;
+}
+.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:scale(.94);}
+.np-cal .flatpickr-day.prevMonthDay,.np-cal .flatpickr-day.nextMonthDay{color:#b5bec3;}
+.np-cal .flatpickr-day.today{color:var(--np-acento);font-weight:700;border:none;}
+.np-cal .flatpickr-day.selected,.np-cal .flatpickr-day.selected:focus{background:var(--np-acento);color:#fff;font-weight:700;}
+.np-cal .flatpickr-day:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-day.flatpickr-disabled{color:#c9d0d4;}
+.np-cal .np-fp-pie{display:flex;justify-content:space-between;padding:8px 2px 0;border-top:1px solid rgba(28,42,51,.08);margin-top:6px;}
+.np-cal .np-fp-pie button{
+  font:inherit;font-size:13px;font-weight:600;color:var(--np-acento);background:transparent;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;
+  transition: transform 120ms var(--np-ease-out);}
+.np-cal .np-fp-pie button:active{transform:scale(.97);}
+.np-cal .np-fp-pie button:focus-visible{outline:2px solid var(--np-acento);}
+@media (hover:hover) and (pointer:fine){ .np-cal .np-fp-pie button:hover{background:rgba(61,107,112,.08);} }
+@media (prefers-reduced-motion: reduce){
+  .flatpickr-calendar.np-cal, .flatpickr-calendar.np-cal.open, .flatpickr-calendar.np-cal.np-cerrando{transform:none;}
+  @starting-style{ .flatpickr-calendar.np-cal.open{transform:none;} }
+  .np-cal .flatpickr-day:active{transform:none;}
+}
+
+/* ---------- Hoja de copias de seguridad (<dialog>) ---------- */
+dialog.np-hoja{
+  border:none;border-radius:16px;padding:0;width:min(760px, calc(100% - 32px));max-height:min(80vh, 720px);
+  background:rgba(255,255,255,.98);color:#1c2a33;box-shadow:0 24px 60px rgba(16,24,32,.25);
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  opacity:0;transform:scale(.96);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+dialog.np-hoja[open]{opacity:1;transform:scale(1);}
+@starting-style{ dialog.np-hoja[open]{opacity:0;transform:scale(.96);} }
+dialog.np-hoja::backdrop{background:rgba(16,24,32,0);transition: background-color 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;}
+dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
+@starting-style{ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,0);} }
+@media (prefers-reduced-motion: reduce){ dialog.np-hoja, dialog.np-hoja[open]{transform:none;} @starting-style{ dialog.np-hoja[open]{transform:none;} } }
+.np-hoja-cab{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #e9edf0;}
+.np-hoja-cab h2{margin:0;flex:1;font-size:16px;letter-spacing:0;text-transform:none;color:#1c2a33;border:none;padding:0;display:block;}
+.np-hoja-cuerpo{padding:6px 18px 18px;overflow:auto;max-height:calc(min(80vh,720px) - 70px);}
+.np-hoja table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.np-hoja th{background:#f4f6f5;color:#5b6b73;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px;border:none;border-bottom:1px solid #e9edf0;}
+.np-hoja td{padding:8px;border:none;border-bottom:1px solid #f0f2f3;text-align:left;vertical-align:middle;}
+.np-hoja td.acciones{white-space:nowrap;text-align:right;}
+.np-hoja td.acciones .np-btn{padding:6px 9px;min-height:30px;font-size:11px;margin-left:4px;}
+.np-hoja .vacio{padding:24px 4px;color:#7a8890;font-style:italic;}
+.np-tipo{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;background:#eef0ee;color:#4a5568;white-space:nowrap;}
+.np-tipo.manual{background:#e5efe5;color:#2f7d32;}
+
+  .toolbar-main{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    padding:10px 0;margin:0 0 14px;border-bottom:1px solid var(--line-soft);}
+  .toolbar-main .np-guardado{flex-basis:100%;order:-1;}
+  .aplicada{display:inline-flex;align-items:center;gap:6px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;
+    text-transform:none;letter-spacing:0;color:#5b6b73;font-weight:500;cursor:pointer;white-space:nowrap;}
+  .aplicada .tag-na{display:none;background:#eef0ee;color:#5b6b73;border-radius:10px;padding:1px 8px;font-size:10.5px;}
+  [data-test].no-aplicada > :not(h2):not(h3):not(.test-head){opacity:.42;}
+  [data-test].no-aplicada .tag-na{display:inline-block;}
+  .test-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .test-head h3{margin:14px 0 6px;}
+  .noaplicadas{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;margin-top:8px;}
+  .noaplicadas:empty{display:none;}
+  .baremo-box{position:relative;isolation:isolate;}
+  .baremo-box::before{content:'';position:absolute;inset:-6px -8px;border-radius:8px;background:var(--amber-soft);opacity:0;z-index:-1;transition:opacity 700ms ease;}
+  .baremo-box.destello::before{opacity:1;transition-duration:90ms;}
+  .baremo-label{font-weight:700;color:var(--ink);}
+  .cls{white-space:nowrap;}
   .note{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#8a969c;font-style:italic;margin-top:4px;}
   .expected-row{display:flex;flex-wrap:wrap;gap:10px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;}
   .expected-row div{display:flex;flex-direction:column;align-items:center;gap:3px;}
@@ -166,7 +343,8 @@
   .gemini-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .gemini-status.err{color:var(--danger);}
   @media print{
-    .toolbar,.cfg-grid,.no-print{display:none !important;}
+    .toolbar,.toolbar-main,.cfg-grid,.no-print,.np-avisos,.np-drop,.aplicada input{display:none !important;}
+    .toolbar-main{position:static;}
     body{padding:0;background:#fff;}
     section{break-inside:avoid;border:1px solid #999;}
   }
@@ -184,32 +362,39 @@
   <h1>Aprendizaje de Palabras — Batería Neuropsicológica en Español</h1>
   <div class="subtitle">Artiola i Fortuny (1999), a partir del California Verbal Learning Test · Calculadora de puntuación directa · Perfiles NEURONORMA</div>
 
-  <div class="toolbar">
-    <span class="save-status" id="saveStatus">Autoguardado activo</span>
-    <button onclick="downloadProgress()">Descargar avance (.json)</button>
-    <button onclick="document.getElementById('loadFile').click()">Cargar avance</button>
+  <div class="np-toolbar toolbar-main" role="toolbar" aria-label="Acciones del caso">
+    <span class="np-guardado" id="npGuardado" role="status" aria-live="polite">Guardado automático activo</span>
+    <button type="button" class="np-btn c-verde" id="btnGuardar" onclick="guardarAhora(true)" title="Guardar (Ctrl/Cmd+S)"><!--I:guardar-->Guardar</button>
+    <button type="button" class="np-btn c-azul" onclick="document.getElementById('loadFile').click()"><!--I:cargar-->Cargar avance o ficha</button>
     <input type="file" id="loadFile" accept=".json,application/json" style="display:none" data-nosave onchange="loadProgressFile(this)">
-    <button onclick="exportDocx()" id="btnDocx">Exportar a Word / Docs (.docx)</button>
-    <button onclick="window.print()">Imprimir</button>
-    <button class="primary" onclick="clearAll()">Limpiar todo</button>
+    <button type="button" class="np-btn c-turquesa" onclick="downloadProgress()"><!--I:descargar-->Descargar avance</button>
+    <button type="button" class="np-btn c-indigo" onclick="abrirCopias()"><!--I:copias-->Copias de seguridad</button>
+    <button type="button" class="np-btn c-word" onclick="exportDocx()" id="btnDocx"><!--I:word-->Exportar a Word</button>
+    <button type="button" class="np-btn c-pizarra" onclick="imprimir(false)"><!--I:imprimir-->Imprimir</button>
+    <button type="button" class="np-btn c-pdf" onclick="imprimir(true)"><!--I:pdf-->Guardar en PDF</button>
+    <a class="np-btn c-violeta" href="protocolo_aprendizaje_de_palabras.html" target="_blank" rel="noopener" style="text-decoration:none"><!--I:tablet-->Aplicar en tablet o PC</a>
+    <button type="button" class="np-btn c-rojo" onclick="clearAll()"><!--I:limpiar-->Limpiar caso</button>
+    <button type="button" class="np-btn c-peligro" onclick="borrarDatosGuardados()"><!--I:borrar-->Borrar datos guardados</button>
   </div>
 
   <section>
     <h2>Datos del paciente</h2>
     <div class="patient-grid">
-      <div><label>Nombre</label><input class="field-input" type="text" id="p-nombre"></div>
-      <div><label>Apellidos</label><input class="field-input" type="text" id="p-apellidos"></div>
-      <div><label>Expediente</label><input class="field-input" type="text" id="p-expediente"></div>
-      <div><label>Examinador(a)</label><input class="field-input" type="text" id="p-examinador"></div>
-      <div><label>Sexo</label><select id="p-sexo"><option value=""></option><option>Mujer</option><option>Hombre</option><option>Otro</option></select></div>
-      <div><label>Edad (años)</label><input type="number" min="0" max="120" id="p-edad"></div>
-      <div><label>Escolaridad (años)</label><input type="number" min="0" max="30" id="p-escolaridad"></div>
-      <div><label>Fecha de aplicación</label><input class="field-input" type="date" id="p-fecha"></div>
+      <div><label for="p-nombre">Nombre</label><input class="field-input" type="text" id="p-nombre"></div>
+      <div><label for="p-apellidos">Apellidos</label><input class="field-input" type="text" id="p-apellidos"></div>
+      <div><label for="p-expediente">Expediente</label><input class="field-input" type="text" id="p-expediente"></div>
+      <div><label for="p-examinador">Examinador(a)</label><input class="field-input" type="text" id="p-examinador"></div>
+      <div><label for="p-sexo">Sexo</label><select id="p-sexo"><option value=""></option><option>Mujer</option><option>Hombre</option><option>Otro</option></select></div>
+      <div><label for="p-nac">Fecha de nacimiento</label><input class="field-input" type="date" id="p-nac"></div>
+      <div><label for="p-fecha">Fecha de aplicación</label><input class="field-input" type="date" id="p-fecha"></div>
+      <div><label>Edad cronológica</label><div class="np-edad vacio" id="edadTexto" aria-live="polite">Se calcula con las fechas de nacimiento y de aplicación</div><input type="hidden" id="p-edad"></div>
+      <div><label for="p-escolaridad">Escolaridad (años)</label><input type="number" min="0" max="30" id="p-escolaridad"></div>
     </div>
     <div class="norm-bar">
-      <div>
-        <label>Grupo normativo NEURONORMA</label>
-        <select id="grupoNorma"></select>
+      <div class="baremo-box" id="baremoBox">
+        <label for="grupoNorma">Baremo NEURONORMA</label>
+        <select id="grupoNorma" aria-describedby="normInfo"></select>
+        <input type="hidden" id="grupoModo" value="auto">
       </div>
       <div class="norm-info" id="normInfo"></div>
     </div>
@@ -220,20 +405,20 @@
     <div class="summary-wrap">
     <table class="summary-table">
       <thead>
-        <tr><th></th><th>Lis1</th><th>LisE5</th><th>LisApr</th><th>LisB</th><th>LisCPLib</th><th>LisCPPist</th><th>LisLPLib</th><th>LisLPPist</th><th>LisDis</th></tr>
+        <tr><th></th><th data-col="Lis1">Lis1</th><th data-col="LisE5">LisE5</th><th data-col="LisApr">LisApr</th><th data-col="LisB">LisB</th><th data-col="LisCPLib">LisCPLib</th><th data-col="LisCPPist">LisCPPist</th><th data-col="LisLPLib">LisLPLib</th><th data-col="LisLPPist">LisLPPist</th><th data-col="LisDis">LisDis</th></tr>
       </thead>
       <tbody>
         <tr>
           <td class="word rowlabel">Puntuación directa</td>
-          <td class="direct" id="out-Lis1">0</td>
-          <td class="direct" id="out-LisE5">0</td>
-          <td class="direct" id="out-LisApr">0</td>
-          <td class="direct" id="out-LisB">0</td>
-          <td class="direct" id="out-LisCPLib">0</td>
-          <td class="direct" id="out-LisCPPist">0</td>
-          <td class="direct" id="out-LisLPLib">0</td>
-          <td class="direct" id="out-LisLPPist">0</td>
-          <td class="direct" id="out-LisDis">0.0</td>
+          <td class="direct" data-col="Lis1" id="out-Lis1">0</td>
+          <td class="direct" data-col="LisE5" id="out-LisE5">0</td>
+          <td class="direct" data-col="LisApr" id="out-LisApr">0</td>
+          <td class="direct" data-col="LisB" id="out-LisB">0</td>
+          <td class="direct" data-col="LisCPLib" id="out-LisCPLib">0</td>
+          <td class="direct" data-col="LisCPPist" id="out-LisCPPist">0</td>
+          <td class="direct" data-col="LisLPLib" id="out-LisLPLib">0</td>
+          <td class="direct" data-col="LisLPPist" id="out-LisLPPist">0</td>
+          <td class="direct" data-col="LisDis" id="out-LisDis">0.0</td>
         </tr>
         <tr id="row-pct"><td class="word rowlabel">Percentil NEURONORMA</td></tr>
         <tr id="row-cls"><td class="word rowlabel">Clasificación</td></tr>
@@ -242,24 +427,25 @@
       </tbody>
     </table>
     </div>
-    <div class="note">Percentil, clasificación, puntuación a escala y T se calculan automáticamente con las tablas NEURONORMA del grupo seleccionado (Inferior P≤20 · Límite P30 · Medio P40–70 · Superior P≥80). Escalar NEURONORMA: media 10, DE 3 (P6–10→6, P19–28→8, P29–40→9, P41–59→10, P60–71→11, P72–81→12, P90–94→14, P95–97→15); T = 50 + 10·(escalar − 10)/3. Como la tabla del Excel solo llega a P10 y P95, los extremos se muestran como ≤ / ≥. LisApr = suma de correctas de los 5 ensayos de Lista A; LisE5 = correctas del ensayo 5.</div>
+    <div class="noaplicadas" id="noAplicadas"></div>
+    <div class="note no-print">Percentil, clasificación, puntuación a escala y T se calculan automáticamente con las tablas NEURONORMA del grupo seleccionado (Inferior P≤20 · Límite P30 · Medio P40–70 · Superior P≥80). Escalar NEURONORMA: media 10, DE 3 (P6–10→6, P19–28→8, P29–40→9, P41–59→10, P60–71→11, P72–81→12, P90–94→14, P95–97→15); T = 50 + 10·(escalar − 10)/3. Como la tabla del Excel solo llega a P10 y P95, los extremos se muestran como ≤ / ≥. LisApr = suma de correctas de los 5 ensayos de Lista A; LisE5 = correctas del ensayo 5.</div>
   </section>
 
-  <section>
-    <h2>Lista A — 5 ensayos</h2>
+  <section data-test="A">
+    <h2>Lista A — 5 ensayos <label class="aplicada"><input type="checkbox" id="ap-A" checked aria-label="Lista A aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></h2>
     <div id="tableListaA"></div>
   </section>
 
-  <section>
-    <h2>Lista B — interferencia</h2>
+  <section data-test="B">
+    <h2>Lista B — interferencia <label class="aplicada"><input type="checkbox" id="ap-B" checked aria-label="Lista B aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></h2>
     <div id="tableListaB"></div>
   </section>
 
   <section>
     <h2>Recuerdo tras interferencia — corto plazo</h2>
     <div class="grid-two">
-      <div><h3>Recuerdo a corto plazo libre (RCPLib)</h3><div id="freeRCPL"></div></div>
-      <div><h3>Recuerdo a corto plazo facilitado por pistas (RCPPist)</h3><div id="cuedRCPP"></div></div>
+      <div data-test="RCPL"><div class="test-head"><h3>Recuerdo a corto plazo libre (RCPLib)</h3><label class="aplicada"><input type="checkbox" id="ap-RCPL" checked aria-label="Recuerdo a corto plazo libre aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></div><div id="freeRCPL"></div></div>
+      <div data-test="RCPP"><div class="test-head"><h3>Recuerdo a corto plazo facilitado por pistas (RCPPist)</h3><label class="aplicada"><input type="checkbox" id="ap-RCPP" checked aria-label="Recuerdo a corto plazo con pistas aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></div><div id="cuedRCPP"></div></div>
     </div>
   </section>
 
@@ -268,18 +454,18 @@
   <section>
     <h2>Recuerdo a largo plazo</h2>
     <div class="grid-two">
-      <div><h3>Recuerdo a largo plazo libre (RLPLib)</h3><div id="freeRLPL"></div></div>
-      <div><h3>Recuerdo a largo plazo facilitado por pistas (RLPPist)</h3><div id="cuedRLPP"></div></div>
+      <div data-test="RLPL"><div class="test-head"><h3>Recuerdo a largo plazo libre (RLPLib)</h3><label class="aplicada"><input type="checkbox" id="ap-RLPL" checked aria-label="Recuerdo a largo plazo libre aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></div><div id="freeRLPL"></div></div>
+      <div data-test="RLPP"><div class="test-head"><h3>Recuerdo a largo plazo facilitado por pistas (RLPPist)</h3><label class="aplicada"><input type="checkbox" id="ap-RLPP" checked aria-label="Recuerdo a largo plazo con pistas aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></div><div id="cuedRLPP"></div></div>
     </div>
   </section>
 
-  <section>
-    <h2>Reconocimiento (44 ítems)</h2>
+  <section data-test="REC">
+    <h2>Reconocimiento (44 ítems) <label class="aplicada"><input type="checkbox" id="ap-REC" checked aria-label="Reconocimiento aplicada"> Aplicada <span class="tag-na">No aplicada</span></label></h2>
     <div class="note" style="margin-bottom:10px;">Marque "Sí" cuando el paciente reconozca la palabra como perteneciente a la Lista A. La categoría de cada distractor viene precargada según el protocolo cuando está confirmada en el formulario original; los ítems 32, 33, 36–38, 40, 41, 43 y 44 no traían la columna de categoría legible en el original y deben asignarse manualmente con el menú desplegable, comparando contra su hoja impresa.</div>
     <div id="tableReconocimiento"></div>
   </section>
 
-  <section>
+  <section data-test-dep="REC" id="secDisc">
     <h2>Cálculo de discriminación</h2>
     <div class="disc-panel">
       <div class="disc-numbers">
@@ -325,8 +511,8 @@
     <div class="note no-print">La clave se usa solo desde su navegador para llamar a la API de Gemini u OpenAI y nunca se incluye en el archivo de avance ni en el .docx. Cada IA guarda su propia clave y modelo. A la IA se envían edad, sexo, escolaridad, puntuaciones y normas; no se envían nombre, apellidos ni expediente.</div>
 
     <div class="toolbar no-print" style="justify-content:flex-start;margin:12px 0 4px;">
-      <button class="amber primary" id="btnGemini" onclick="analyzeWithAI()">Analizar con Gemini</button>
-      <button class="amber" onclick="fillExpectedP50(true)">Rellenar con P50 NEURONORMA</button>
+      <button type="button" class="np-btn c-ambar" id="btnGemini" onclick="analyzeWithAI()">Analizar con Gemini</button>
+      <button type="button" class="np-btn c-claro" onclick="fillExpectedP50(true)">Rellenar con P50 NEURONORMA</button>
     </div>
     <div class="gemini-status no-print" id="geminiStatus"></div>
 
@@ -336,12 +522,12 @@
     <textarea class="analysis" id="geminiAnalisis" placeholder="Análisis de la curva de aprendizaje. Puede editarlo; se guarda con el avance y se incluye en el .docx."></textarea>
 
     <div class="toolbar" style="justify-content:center;margin-top:12px;">
-      <button onclick="exportChart('png')">Descargar PNG (alta resolución)</button>
-      <button class="primary" onclick="exportChart('jpg')">Descargar JPG (alta resolución)</button>
+      <button type="button" class="np-btn c-violeta" onclick="exportChart('png')"><!--I:descargar-->Guardar gráfica en PNG</button>
+      <button type="button" class="np-btn c-violeta" onclick="exportChart('jpg')"><!--I:descargar-->Guardar gráfica en JPG</button>
     </div>
   </section>
 
-  <section>
+  <section data-test-dep="A" id="secSerial">
     <h2>Efecto de primacía y recencia</h2>
     <div class="note" style="margin-bottom:10px;">
       Curva de posición serial de Lista A: porcentaje de recuerdo por posición de palabra (1 a 16), agrupado en primacía (posiciones 1-4), zona media (5-12) y recencia (13-16). Por convención se calcula sobre el Ensayo 1, pero puede promediarse sobre los 5 ensayos.
@@ -362,15 +548,457 @@
     <canvas id="serialCanvas" width="900" height="380" style="width:100%;max-width:900px;display:block;margin:14px auto;background:#fff;border:1px solid var(--line-soft);border-radius:3px;"></canvas>
 
     <div class="toolbar" style="justify-content:center;">
-      <button onclick="exportSerialChart('png')">Descargar PNG (alta resolución)</button>
-      <button class="primary" onclick="exportSerialChart('jpg')">Descargar JPG (alta resolución)</button>
+      <button type="button" class="np-btn c-violeta" onclick="exportSerialChart('png')"><!--I:descargar-->Guardar gráfica en PNG</button>
+      <button type="button" class="np-btn c-violeta" onclick="exportSerialChart('jpg')"><!--I:descargar-->Guardar gráfica en JPG</button>
     </div>
   </section>
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
+/* ===== Núcleo compartido ===== */
+/* ===================== NÚCLEO COMPARTIDO (calculadora y protocolo) ===================== */
+
+/* ---------- Almacenamiento local seguro ---------- */
+function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function storageDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+/* ---------- Fechas y edad cronológica ---------- */
+const NP_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// Cuenta los meses completos desde el nacimiento (si el día no existe en el mes,
+// cuenta el último día de ese mes) y después los días restantes.
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+function edadTexto(e){
+  if(!e) return '';
+  const p = (n, s, pl) => n + ' ' + (n === 1 ? s : pl);
+  return `${p(e.anios,'año','años')} ${p(e.meses,'mes','meses')} ${p(e.dias,'día','días')}`;
+}
+function isoValida(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if(!m) return false;
+  const d = new Date(+m[1], +m[2]-1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2]-1 && d.getDate() === +m[3];
+}
+function isoADate(s){ if(!isoValida(s)) return null; const [a,m,d] = s.split('-').map(Number); return new Date(a, m-1, d); }
+function dateAIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hoyIso(){ return dateAIso(new Date()); }
+function fechaLarga(iso){ const d = isoADate(iso); return d ? `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}` : ''; }
+function fechaCorta(iso){ const d = isoADate(iso); return d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : ''; }
+function sinAcentos(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/* Acepta dd/mm/aaaa (también con - o .), "14 de marzo de 2019" e ISO AAAA-MM-DD. Devuelve ISO o null. */
+function parseFechaFlexible(texto){
+  const s = sinAcentos(String(texto || '').trim().toLowerCase());
+  if(!s) return null;
+  let m, a, mes, d;
+  if((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))){ a = +m[1]; mes = +m[2]; d = +m[3]; }
+  else if((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))){ d = +m[1]; mes = +m[2]; a = +m[3]; }
+  else if((m = /^(\d{1,2})\s*(?:de\s+)?([a-z]+)\.?\s*(?:de(?:l)?\s+)?(\d{4})$/.exec(s))){
+    const idx = NP_MESES.findIndex(x => x === m[2] || (m[2].length >= 3 && x.startsWith(m[2])) || (m[2] === 'setiembre' && x === 'septiembre'));
+    if(idx < 0) return null;
+    d = +m[1]; mes = idx + 1; a = +m[3];
+  } else return null;
+  const iso = `${a}-${String(mes).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  return isoValida(iso) ? iso : null;
+}
+
+/* ---------- Nombres de archivo: {Paciente}_{Prueba}_{Documento}_{AAAA-MM-DD}.{ext} ---------- */
+function limpiarParaArchivo(s){
+  return sinAcentos(s)
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Za-z0-9_\-]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^[_\-]+|[_\-]+$/g, '');
+}
+function nombreArchivo(paciente, prueba, documento, fecha, ext){
+  let pac = limpiarParaArchivo(paciente).slice(0, 60).replace(/[_\-]+$/,'');
+  if(!pac) pac = 'Sin_nombre';
+  const f = fecha || hoyIso();
+  const base = [pac, prueba, documento, f].filter(Boolean).join('_');
+  return ext ? `${base}.${ext}` : base;
+}
+function fechaHoraArchivo(d){
+  d = d || new Date();
+  return `${dateAIso(d)}_${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function descargarBlob(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function descargarJSON(obj, nombre){ descargarBlob(new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'}), nombre); }
+/* Imprimir / Guardar en PDF proponiendo el nombre de archivo correcto */
+function imprimirConNombre(nombreSinExt){
+  const anterior = document.title;
+  document.title = nombreSinExt;
+  window.addEventListener('afterprint', ()=>{ document.title = anterior; }, {once:true});
+  window.print();
+}
+
+/* ---------- Avisos con aria-live (sin alert) ---------- */
+function npContenedorAvisos(){
+  let c = document.getElementById('npAvisos');
+  if(!c){ c = document.createElement('div'); c.id = 'npAvisos'; c.className = 'np-avisos'; c.setAttribute('role','status'); c.setAttribute('aria-live','polite'); document.body.appendChild(c); }
+  return c;
+}
+/* npAviso(texto, {tipo:'info'|'ok'|'error', acciones:[{texto, fn, principal}], duracion:ms, id}) */
+function npAviso(texto, opt = {}){
+  const c = npContenedorAvisos();
+  if(opt.id){ const prev = document.getElementById(opt.id); if(prev) prev.remove(); }
+  const el = document.createElement('div');
+  el.className = 'np-aviso' + (opt.tipo ? ' ' + opt.tipo : '');
+  if(opt.id) el.id = opt.id;
+  const t = document.createElement('span'); t.className = 'np-aviso-txt'; t.textContent = texto; el.appendChild(t);
+  const cerrar = ()=>{ if(!el.isConnected) return; el.classList.add('saliendo'); setTimeout(()=>el.remove(), 170); };
+  (opt.acciones || []).forEach(a=>{
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = a.texto;
+    if(a.principal) b.className = 'principal';
+    b.addEventListener('click', ()=>{ cerrar(); a.fn && a.fn(); });
+    el.appendChild(b);
+  });
+  if(opt.cerrable !== false && (opt.acciones || []).length === 0 && !opt.duracion){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Cerrar'; b.addEventListener('click', cerrar); el.appendChild(b);
+  }
+  c.appendChild(el);
+  const dur = opt.duracion === undefined ? ((opt.acciones || []).length ? 0 : 5000) : opt.duracion;
+  if(dur) setTimeout(cerrar, dur);
+  el.cerrar = cerrar;
+  return el;
+}
+function npAnunciar(texto){
+  let r = document.getElementById('npAnuncio');
+  if(!r){ r = document.createElement('div'); r.id = 'npAnuncio'; r.className = 'np-sr'; r.setAttribute('aria-live','assertive'); document.body.appendChild(r); }
+  r.textContent = ''; setTimeout(()=>{ r.textContent = texto; }, 30);
+}
+
+/* ---------- Carga de librerías externas ---------- */
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function ensureDocxLib(){
+  if(window.docx && window.docx.Document) return;
+  for(const src of ['https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js', 'https://unpkg.com/docx@9.7.1/dist/index.iife.js']){
+    try{ await loadScript(src); if(window.docx && window.docx.Document) return; }catch(e){}
+  }
+  throw new Error('No se pudo cargar la librería para generar el Word. Revise su conexión a internet e intente de nuevo.');
+}
+
+/* ---------- Calendario estilo Apple (flatpickr 4.6.13) ---------- */
+function npFechaInit(input, opt = {}){
+  const etiqueta = opt.etiqueta || 'Fecha';
+  const notificar = ()=>{ input.dispatchEvent(new Event('input', {bubbles:true})); input.dispatchEvent(new Event('change', {bubbles:true})); };
+  if(!window.flatpickr){
+    // Respaldo: campo nativo <input type="date">
+    input.type = 'date';
+    if(opt.maxHoy) input.max = hoyIso();
+    return null;
+  }
+  input.type = 'text';
+  const locale = Object.assign({}, (flatpickr.l10ns && flatpickr.l10ns.es) || {}, {firstDayOfWeek: 1});
+  const anioMax = new Date().getFullYear() + (opt.maxHoy ? 0 : 1);
+  let selAnio = null;
+  const sincronizar = (fp)=>{
+    if(!selAnio) return;
+    const y = String(fp.currentYear);
+    if(![...selAnio.options].some(o=>o.value === y)){ const o = document.createElement('option'); o.value = o.textContent = y; selAnio.appendChild(o); }
+    selAnio.value = y;
+  };
+  const fp = flatpickr(input, {
+    locale, dateFormat: 'Y-m-d', altInput: true, altFormat: 'larga', altInputClass: (input.className || '') + ' np-fecha-alt',
+    allowInput: true, disableMobile: true, monthSelectorType: 'dropdown', animate: false,
+    maxDate: opt.maxHoy ? 'today' : null,
+    ariaDateFormat: 'larga',
+    formatDate: (d, f)=> f === 'Y-m-d' ? dateAIso(d) : `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}`,
+    parseDate: (s)=>{ const iso = parseFechaFlexible(s); return iso ? isoADate(iso) : undefined; },
+    onReady: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cal');
+      cal.setAttribute('aria-label', 'Calendario: ' + etiqueta);
+      // Mes: desplegable con flechita
+      const mesSel = fp.monthsDropdownContainer;
+      if(mesSel){
+        mesSel.setAttribute('aria-label', 'Mes');
+        const envMes = document.createElement('span'); envMes.className = 'np-sel';
+        mesSel.parentNode.insertBefore(envMes, mesSel); envMes.appendChild(mesSel);
+      }
+      // Año: desplegable propio (año actual + 1 → 1920)
+      const wrap = fp.currentYearElement && fp.currentYearElement.parentNode;
+      selAnio = document.createElement('select');
+      selAnio.className = 'selector-anio'; selAnio.setAttribute('aria-label', 'Año');
+      for(let y = anioMax; y >= 1920; y--){ const o = document.createElement('option'); o.value = o.textContent = String(y); selAnio.appendChild(o); }
+      selAnio.addEventListener('change', ()=> fp.changeYear(+selAnio.value));
+      const envAnio = document.createElement('span'); envAnio.className = 'np-sel'; envAnio.appendChild(selAnio);
+      if(wrap && wrap.parentNode) wrap.parentNode.insertBefore(envAnio, wrap.nextSibling);
+      sincronizar(fp);
+      // Pie: Hoy / Borrar
+      const pie = document.createElement('div'); pie.className = 'np-fp-pie';
+      const bHoy = document.createElement('button'); bHoy.type = 'button'; bHoy.textContent = 'Hoy';
+      bHoy.addEventListener('click', ()=>{ fp.setDate(new Date(), true); fp.close(); });
+      const bBorrar = document.createElement('button'); bBorrar.type = 'button'; bBorrar.textContent = 'Borrar';
+      bBorrar.addEventListener('click', ()=>{ fp.clear(); fp.close(); notificar(); });
+      pie.appendChild(bHoy); pie.appendChild(bBorrar); cal.appendChild(pie);
+      // Normaliza lo escrito al salir del campo
+      const alt = fp.altInput;
+      if(alt){
+        alt.setAttribute('aria-label', etiqueta + ' (dd/mm/aaaa)');
+        alt.placeholder = opt.placeholder || 'dd/mm/aaaa';
+        alt.addEventListener('blur', ()=>{
+          const txt = alt.value.trim();
+          if(!txt){ alt.removeAttribute('aria-invalid'); if(input.value){ fp.clear(); notificar(); } return; }
+          const iso = parseFechaFlexible(txt);
+          if(!iso || (opt.maxHoy && iso > hoyIso())){
+            alt.setAttribute('aria-invalid','true');
+            npAviso(`${etiqueta}: "${txt}" no es una fecha válida${iso ? ' (no puede ser futura)' : ''}. Escriba dd/mm/aaaa o "14 de marzo de 2019".`, {tipo:'error', id:'aviso-fecha-' + input.id});
+            return;
+          }
+          alt.removeAttribute('aria-invalid');
+          if(iso !== input.value){ fp.setDate(iso, true); }
+          else alt.value = fechaLarga(iso);
+        });
+      }
+    },
+    onOpen: (sel, str, fp)=>{
+      sincronizar(fp);
+      const cal = fp.calendarContainer;
+      cal.classList.remove('np-cerrando');
+      const arriba = cal.classList.contains('arrowBottom');
+      const derecha = cal.classList.contains('arrowRight');
+      cal.style.transformOrigin = `${derecha ? 'right' : 'left'} ${arriba ? 'bottom' : 'top'}`;
+    },
+    onClose: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cerrando');
+      clearTimeout(cal._npT); cal._npT = setTimeout(()=>cal.classList.remove('np-cerrando'), 160);
+    },
+    onYearChange: (s, t, fp)=> sincronizar(fp),
+    onMonthChange: (s, t, fp)=> sincronizar(fp),
+    onChange: (sel, str, fp)=>{
+      sincronizar(fp);
+      if(fp.altInput) fp.altInput.removeAttribute('aria-invalid');
+      if(sel[0]) npAnunciar(`${etiqueta}: ${fechaLarga(dateAIso(sel[0]))}`);
+      notificar();
+    }
+  });
+  input._fp = fp;
+  return fp;
+}
+/* Asigna una fecha ISO a un campo (con o sin flatpickr) sin disparar eventos */
+function npFechaSet(input, iso){
+  if(input._fp){ if(iso && isoValida(iso)) input._fp.setDate(iso, false); else input._fp.clear(false); }
+  else input.value = (iso && isoValida(iso)) ? iso : '';
+}
+function npCargarFlatpickr(){
+  return new Promise((res)=>{
+    if(window.flatpickr) return res(true);
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css';
+    document.head.insertBefore(css, document.head.firstChild);
+    const t = setTimeout(()=>res(!!window.flatpickr), 6000);
+    loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js')
+      .then(()=>loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js'))
+      .then(()=>{ clearTimeout(t); res(!!window.flatpickr); })
+      .catch(()=>{ clearTimeout(t); res(false); });
+  });
+}
+
+/* ---------- Copias de seguridad en IndexedDB ---------- */
+const NPCopias = {
+  _db: null,
+  abrir(){
+    if(this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej)=>{
+      if(!window.indexedDB) return rej(new Error('Este navegador no permite copias de seguridad (IndexedDB).'));
+      const r = indexedDB.open('np_copias_seguridad', 1);
+      r.onupgradeneeded = ()=>{ const s = r.result.createObjectStore('copias', {keyPath:'id', autoIncrement:true}); s.createIndex('app', 'app'); };
+      r.onsuccess = ()=>{ this._db = r.result; res(this._db); };
+      r.onerror = ()=> rej(r.error);
+    });
+  },
+  async _tx(modo, fn){
+    const db = await this.abrir();
+    return new Promise((res, rej)=>{
+      const tx = db.transaction('copias', modo); const st = tx.objectStore('copias');
+      let out; const p = fn(st); if(p) p.onsuccess = ()=>{ out = p.result; };
+      tx.oncomplete = ()=>res(out); tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error);
+    });
+  },
+  async agregar(app, tipo, paciente, datos, fecha){
+    const reg = {app, tipo, paciente: paciente || '', fecha: fecha || new Date().toISOString(), datos};
+    reg.tamano = new Blob([JSON.stringify(datos)]).size;
+    const id = await this._tx('readwrite', st=>st.add(reg));
+    await this.podar(app, 30);
+    return id;
+  },
+  async listar(app){
+    const todas = await this._tx('readonly', st=>st.index('app').getAll(app));
+    return (todas || []).sort((a,b)=> b.fecha.localeCompare(a.fecha));
+  },
+  obtener(id){ return this._tx('readonly', st=>st.get(id)); },
+  borrar(id){ return this._tx('readwrite', st=>st.delete(id)); },
+  async podar(app, max){
+    const autos = (await this.listar(app)).filter(c=>c.tipo !== 'Manual');
+    for(const c of autos.slice(max)) await this.borrar(c.id);
+  }
+};
+function npTamano(b){ return b < 1024 ? b + ' B' : (b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB'); }
+function npHoraHHMM(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function npFechaHoraLegible(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return fechaCorta(dateAIso(d)) + ' ' + npHoraHHMM(d); }
+
+/* Panel de copias. cfg = {app, prueba, restaurar(datos), antesDeRestaurar()} */
+async function npAbrirCopias(cfg){
+  let dlg = document.getElementById('npHojaCopias');
+  if(!dlg){
+    dlg = document.createElement('dialog');
+    dlg.id = 'npHojaCopias'; dlg.className = 'np-hoja';
+    dlg.setAttribute('aria-labelledby', 'npHojaCopiasTit');
+    dlg.innerHTML = `<div class="np-hoja-cab"><h2 id="npHojaCopiasTit">Copias de seguridad</h2>
+      <button type="button" class="np-btn c-turquesa" id="npCopiasTodas">${NP_ICON.descargar}Descargar todas</button>
+      <button type="button" class="np-btn c-claro" id="npCopiasCerrar" aria-label="Cerrar">Cerrar</button></div>
+      <div class="np-hoja-cuerpo" id="npCopiasCuerpo"></div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e=>{ if(e.target === dlg) dlg.close(); });
+    dlg.querySelector('#npCopiasCerrar').addEventListener('click', ()=>dlg.close());
+  }
+  const pintar = async ()=>{
+    const cuerpo = dlg.querySelector('#npCopiasCuerpo');
+    let lista = [];
+    try{ lista = await NPCopias.listar(cfg.app); }catch(e){ cuerpo.innerHTML = `<div class="vacio">${e.message}</div>`; return; }
+    if(!lista.length){ cuerpo.innerHTML = '<div class="vacio">Todavía no hay copias. Se crean solas cada 5 minutos si hubo cambios, y antes de limpiar, cargar o restaurar.</div>'; return; }
+    cuerpo.innerHTML = `<table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th></th></tr></thead><tbody>${
+      lista.map(c=>`<tr data-id="${c.id}"><td>${npFechaHoraLegible(c.fecha)}</td><td>${(c.paciente || 'Sin nombre').replace(/</g,'&lt;')}</td>
+        <td><span class="np-tipo${c.tipo === 'Manual' ? ' manual' : ''}">${c.tipo}</span></td><td>${npTamano(c.tamano || 0)}</td>
+        <td class="acciones"><button type="button" class="np-btn c-verde" data-acc="restaurar">Restaurar</button><button type="button" class="np-btn c-turquesa" data-acc="descargar">Descargar</button><button type="button" class="np-btn c-peligro" data-acc="eliminar">Eliminar</button></td></tr>`).join('')
+    }</tbody></table>`;
+  };
+  dlg.onclick = async (e)=>{
+    const b = e.target.closest('button[data-acc]'); if(!b) return;
+    const id = +b.closest('tr').dataset.id;
+    const c = await NPCopias.obtener(id); if(!c) return;
+    if(b.dataset.acc === 'restaurar'){
+      if(!confirm(`¿Restaurar la copia del ${npFechaHoraLegible(c.fecha)} (${c.paciente || 'sin nombre'})? Antes se guardará una copia del estado actual.`)) return;
+      await cfg.antesDeRestaurar();
+      cfg.restaurar(c.datos);
+      dlg.close();
+      npAviso('Copia restaurada (' + npFechaHoraLegible(c.fecha) + ').', {tipo:'ok'});
+    } else if(b.dataset.acc === 'descargar'){
+      descargarJSON({app: cfg.app, tipo: 'avance', version: cfg.version, guardado: c.fecha, datos: c.datos},
+        nombreArchivo(c.paciente, cfg.prueba, 'Copia_de_seguridad', fechaHoraArchivo(new Date(c.fecha)), 'json'));
+    } else if(b.dataset.acc === 'eliminar'){
+      if(!confirm('¿Eliminar esta copia de seguridad?')) return;
+      await NPCopias.borrar(id); pintar();
+    }
+  };
+  dlg.querySelector('#npCopiasTodas').onclick = async ()=>{
+    const lista = await NPCopias.listar(cfg.app);
+    if(!lista.length){ npAviso('No hay copias para descargar.'); return; }
+    descargarJSON({app: cfg.app, tipo: 'copias', version: cfg.version, guardado: new Date().toISOString(), copias: lista.map(({id, ...r})=>r)},
+      nombreArchivo(cfg.pacienteActual ? cfg.pacienteActual() : '', cfg.prueba, 'Copias_de_seguridad', fechaHoraArchivo(), 'json'));
+  };
+  await pintar();
+  if(!dlg.open) dlg.showModal();
+}
+async function npImportarPaqueteCopias(app, paquete){
+  let n = 0;
+  for(const c of (paquete.copias || [])){
+    if(!c || typeof c !== 'object' || !c.datos) continue;
+    await NPCopias.agregar(app, c.tipo === 'Manual' ? 'Manual' : (c.tipo || 'Importada'), c.paciente || '', c.datos, c.fecha);
+    n++;
+  }
+  return n;
+}
+
+/* ---------- Ficha de paciente (np-ficha-paciente v1) ---------- */
+function npValidarFicha(f){
+  if(!f || typeof f !== 'object' || f.formato !== 'np-ficha-paciente' || !f.paciente || typeof f.paciente !== 'object') return null;
+  const p = f.paciente, out = {};
+  ['nombre','sexo','edad','escolaridad','escuela','lateralidad','evaluador','motivo'].forEach(k=>{ out[k] = typeof p[k] === 'string' ? p[k].trim() : ''; });
+  ['fechaNacimiento','fechaEvaluacion'].forEach(k=>{ out[k] = (typeof p[k] === 'string' && isoValida(p[k])) ? p[k] : ''; });
+  return {formato: f.formato, version: f.version, exportado: typeof f.exportado === 'string' ? f.exportado : '', origen: typeof f.origen === 'string' ? f.origen : '', paciente: out};
+}
+function npMapearSexo(s, opciones){
+  const v = sinAcentos(s).toLowerCase();
+  if(!v) return '';
+  const fem = /^(f|femenino|mujer)$/.test(v), mas = /^(m|masculino|hombre|varon)$/.test(v);
+  const buscar = (cands)=> opciones.find(o=> cands.includes(sinAcentos(o).toLowerCase())) || '';
+  if(fem) return buscar(['mujer','f','femenino']);
+  if(mas) return buscar(['hombre','varon','m','masculino']);
+  return buscar([v]);
+}
+/* Escucha la ficha que deja el reporte, archivos arrastrados y pegados.
+   cfg = {app, alRecibirJSON(obj, origen), revisarPendiente()} */
+function npConfigurarEntradas(cfg){
+  // Arrastrar y soltar
+  let zona = document.getElementById('npDrop');
+  if(!zona){ zona = document.createElement('div'); zona.id = 'npDrop'; zona.className = 'np-drop'; zona.textContent = 'Suelta la ficha o el avance aquí'; document.body.appendChild(zona); }
+  let cont = 0;
+  const esArchivo = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  window.addEventListener('dragenter', e=>{ if(!esArchivo(e)) return; e.preventDefault(); cont++; zona.classList.add('visible'); });
+  window.addEventListener('dragover', e=>{ if(esArchivo(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', e=>{ if(!esArchivo(e)) return; cont = Math.max(0, cont-1); if(!cont) zona.classList.remove('visible'); });
+  window.addEventListener('drop', e=>{
+    if(!esArchivo(e)) return;
+    e.preventDefault(); cont = 0; zona.classList.remove('visible');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) npLeerArchivoJSON(f).then(obj=>cfg.alRecibirJSON(obj, 'archivo')).catch(err=>npAviso(err.message, {tipo:'error'}));
+  });
+  // Pegar (fuera de campos de texto)
+  document.addEventListener('paste', e=>{
+    const t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const txt = e.clipboardData && e.clipboardData.getData('text');
+    if(!txt || !/^\s*\{/.test(txt)) return;
+    try{ cfg.alRecibirJSON(JSON.parse(txt), 'pegado'); e.preventDefault(); }
+    catch(err){ npAviso('Lo pegado no es una ficha ni un avance válido.', {tipo:'error'}); }
+  });
+  // Ficha enviada desde el reporte
+  const revisar = ()=>{ try{ cfg.revisarPendiente(); }catch(e){} };
+  window.addEventListener('focus', revisar);
+  window.addEventListener('storage', e=>{ if(!e.key || cfg.clavesVigiladas.includes(e.key)) revisar(); });
+  revisar();
+}
+function npLeerArchivoJSON(file){
+  return new Promise((res, rej)=>{
+    const r = new FileReader();
+    r.onload = ()=>{ try{ res(JSON.parse(r.result)); }catch(e){ rej(new Error('El archivo "' + file.name + '" no es un JSON válido.')); } };
+    r.onerror = ()=>rej(new Error('No se pudo leer el archivo.'));
+    r.readAsText(file);
+  });
+}
+
+/* ---------- Íconos SVG ---------- */
+const NP_ICON = {
+  guardar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3z"/><path d="M7 3v6h9V3M7 21v-7h10v7"/></svg>',
+  cargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M12 17v-6M9 14l3-3 3 3"/></svg>',
+  descargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>',
+  copias:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>',
+  word:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11l1.3 6 1.7-4 1.7 4 1.3-6"/></svg>',
+  imprimir:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/></svg>',
+  limpiar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  borrar:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+  tablet:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+  enviar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
+  ejemplo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>'
+};
+
+/* ===== Aplicación ===== */
 /* ================== DATOS DEL PROTOCOLO ================== */
 const LISTA_A = ["Abuelo","Jirafa","Pierna","Cama","Hipopótamo","Sofá","Ojo","Madre","Sillón","Cebra","Tío","Mano","Armario","Pantera","Primo","Nariz"];
 const LISTA_B = ["Piano","Elefante","Camisa","Cabeza","Leopardo","Violín","Pie","Falda","Dedo","Oso","Vestido","Trompeta","Rinoceronte","Abrigo","Oreja","Tambor"];
@@ -487,48 +1115,123 @@ function valueAtPct(row, idx=4){
   return null;
 }
 
-function currentGroup(){
-  const id = document.getElementById('grupoNorma').value;
-  return NORMAS.find(g=>g.id === id) || null;
-}
-function groupForAge(age){
-  if(age === null || isNaN(age)) return null;
-  if(age < 18) return null;
+/* ---------- Pruebas aplicadas ---------- */
+const PRUEBA = 'BNE_Aprendizaje_de_Palabras';
+const APP = 'bne-aprendizaje-palabras';
+const TESTS = {A:'Lista A (ensayos 1–5)', B:'Lista B', RCPL:'Recuerdo a corto plazo libre', RCPP:'Recuerdo a corto plazo con pistas',
+               RLPL:'Recuerdo a largo plazo libre', RLPP:'Recuerdo a largo plazo con pistas', REC:'Reconocimiento'};
+const SCORE_TEST = {Lis1:'A', LisE5:'A', LisApr:'A', LisB:'B', LisCPLib:'RCPL', LisCPPist:'RCPP', LisLPLib:'RLPL', LisLPPist:'RLPP', LisDis:'REC'};
+const CURVE_TEST = ['A','A','A','A','A','B','RCPL','RCPP','RLPL','RLPP'];
+function aplicada(t){ const el = document.getElementById('ap-' + t); return !el || el.checked; }
+function pruebasNoAplicadas(){ return Object.keys(TESTS).filter(k=>!aplicada(k)).map(k=>TESTS[k]); }
+function scoreKeysAplicadas(){ return SCORE_KEYS.filter(k=>aplicada(SCORE_TEST[k])); }
+
+/* ---------- Edad y baremo ---------- */
+const EDAD_MIN = 18, EDAD_MAX = 91;   // años cumplidos; G9 (76-82) y G10 (83-91) se evalúan con G8 según la nota del archivo
+let edadActual = null, aplicandoBaremo = false;
+function rangoTxt(g){ return g.rango.replace('-', '–') + ' años'; }
+function grupoParaEdad(e){
+  if(!e) return null;
+  if(e.anios < EDAD_MIN || e.anios > EDAD_MAX) return {fuera: true};
   for(const g of NORMAS){
     const [a,b] = g.rango.split('-').map(Number);
-    if(age >= a && age <= b) return g.id;
+    if(e.anios >= a && e.anios <= b) return {id: g.id};
   }
-  return age > 75 ? 'G8' : null;
+  return {id: 'G8', extendido: true};
+}
+function baremoBloqueado(){ return !!(edadActual && (edadActual.anios < EDAD_MIN || edadActual.anios > EDAD_MAX)); }
+function grupoSeleccionado(){ const id = document.getElementById('grupoNorma').value; return NORMAS.find(g=>g.id === id) || null; }
+function currentGroup(){ return baremoBloqueado() ? null : grupoSeleccionado(); }
+function modoBaremo(){ return document.getElementById('grupoModo').value === 'manual' ? 'manual' : 'automático'; }
+function baremoEtiqueta(){
+  const g = grupoSeleccionado();
+  if(!g) return 'Baremo: sin seleccionar';
+  return `Baremo: ${g.id} · ${rangoTxt(g)} (${modoBaremo()})${baremoBloqueado() ? ' · edad fuera de rango, sin puntuaciones normativas' : ''}`;
+}
+
+function actualizarEdad(){
+  const nac = document.getElementById('p-nac').value, ev = document.getElementById('p-fecha').value;
+  const box = document.getElementById('edadTexto'), hid = document.getElementById('p-edad');
+  box.className = 'np-edad';
+  if(nac && ev && isoValida(nac) && isoValida(ev)){
+    const e = edadCronologica(isoADate(nac), isoADate(ev));
+    if(!e){ edadActual = null; hid.value = ''; box.classList.add('error'); box.textContent = 'La fecha de evaluación es anterior al nacimiento'; return; }
+    edadActual = e; hid.value = e.anios; box.textContent = edadTexto(e);
+    return;
+  }
+  edadActual = null;
+  if(!nac && hid.value !== ''){ box.textContent = hid.value + ' años (capturada sin fecha de nacimiento)'; return; }
+  hid.value = '';
+  box.classList.add('vacio');
+  box.textContent = 'Se calcula con las fechas de nacimiento y de aplicación';
+}
+
+function destacarBaremo(){
+  const b = document.getElementById('baremoBox');
+  b.classList.add('destello');
+  clearTimeout(b._t); b._t = setTimeout(()=>b.classList.remove('destello'), 450);
+}
+/* Selecciona el baremo según la edad exacta. forzar = una fecha cambió (se vuelve a modo automático). */
+function aplicarBaremoAuto(forzar){
+  const modo = document.getElementById('grupoModo');
+  if(!forzar && modo.value === 'manual') return;
+  modo.value = 'auto';
+  const r = grupoParaEdad(edadActual);
+  const sel = document.getElementById('grupoNorma');
+  if(r && r.id && sel.value !== r.id){
+    aplicandoBaremo = true;
+    sel.value = r.id;
+    sel.dispatchEvent(new Event('change', {bubbles:true}));
+    aplicandoBaremo = false;
+    destacarBaremo();
+  }
+  actualizarEtiquetasBaremo();
+}
+function actualizarEtiquetasBaremo(){
+  const sel = document.getElementById('grupoNorma');
+  const auto = document.getElementById('grupoModo').value !== 'manual';
+  [...sel.options].forEach(o=>{
+    if(!o.dataset.base) o.dataset.base = o.textContent;
+    o.textContent = o.dataset.base;
+    if(o.selected && o.value) o.textContent = o.dataset.base + (auto ? ' · Automático' + (edadActual ? ' · ' + edadActual.anios + ' años' : '') : ' · Manual');
+  });
 }
 
 function buildGroupSelect(){
   const sel = document.getElementById('grupoNorma');
   sel.innerHTML = '<option value="">— seleccionar —</option>' + NORMAS.map(g=>
-    `<option value="${g.id}">${g.id} · ${g.rango} años${g.n ? ' (n=' + g.n + ')' : ''}${g.id==='G8' ? ' · incluye ≥76' : ''}</option>`
+    `<option value="${g.id}">${g.id} · ${rangoTxt(g)}${g.n ? ' (n=' + g.n + ')' : ''}${g.id==='G8' ? ' · incluye 76–91' : ''}</option>`
   ).join('');
 }
 
 function updateNormInfo(){
-  const g = currentGroup();
+  actualizarEtiquetasBaremo();
+  const gs = grupoSeleccionado();
   const box = document.getElementById('normInfo');
-  const age = parseFloat(document.getElementById('p-edad').value);
   const esc = parseFloat(document.getElementById('p-escolaridad').value);
-  if(!g){
-    box.innerHTML = (!isNaN(age) && age < 18)
-      ? '<span class="norm-warn">NEURONORMA no tiene normas para menores de 18 años.</span>'
-      : 'Capture la edad para seleccionar automáticamente el grupo.';
+  const warns = [];
+  let html = `<span class="baremo-label">${baremoEtiqueta()}</span>`;
+  if(edadActual && baremoBloqueado()){
+    warns.push(`La edad (${edadTexto(edadActual)}) está fuera del rango de NEURONORMA para esta prueba: de ${EDAD_MIN} años 0 meses 0 días a ${EDAD_MAX} años 11 meses 30 días. No se calculan puntuaciones normativas.`);
+  }
+  if(!gs){
+    if(!edadActual) html += '<br>Capture las fechas de nacimiento y de aplicación para elegir el baremo automáticamente.';
+    if(warns.length) html += '<br><span class="norm-warn">' + warns.join(' ') + '</span>';
+    box.innerHTML = html;
     return;
   }
-  let html = `Muestra del grupo: edad <b>${g.edadM} (±${g.edadDE})</b> · escolaridad <b>${g.escM} (±${g.escDE})</b> años${g.n ? ' · n=' + g.n : ''}.`;
-  const warns = [];
-  const [a,b] = g.rango.split('-').map(Number);
-  if(!isNaN(age) && (age < a || age > b)){
-    warns.push(age > 75 && g.id === 'G8'
-      ? 'Edad ≥76: los grupos 9 y 10 aún no tienen normas propias; se usa G8, que ya incluye esos casos.'
-      : `La edad (${age}) está fuera del rango del grupo seleccionado.`);
+  html += `<br>Muestra del grupo: edad <b>${gs.edadM} (±${gs.edadDE})</b> · escolaridad <b>${gs.escM} (±${gs.escDE})</b> años${gs.n ? ' · n=' + gs.n : ''}.`;
+  if(edadActual && !baremoBloqueado()){
+    const r = grupoParaEdad(edadActual);
+    if(r && r.id && r.id !== gs.id){
+      const gc = NORMAS.find(g=>g.id === r.id);
+      warns.push(`El baremo elegido a mano (${gs.id} · ${rangoTxt(gs)}) no coincide con la edad (${edadTexto(edadActual)}), que corresponde a ${gc.id} · ${rangoTxt(gc)}.`);
+    } else if(r && r.extendido){
+      warns.push('Edad de 76 años o más: los grupos 9 y 10 aún no tienen normas propias; se usa G8, que incluye esos casos.');
+    }
   }
   if(!isNaN(esc)){
-    const z = (esc - g.escM) / g.escDE;
+    const z = (esc - gs.escM) / gs.escDE;
     if(Math.abs(z) > 1) warns.push(`La escolaridad (${esc} años) está a ${z>0?'+':''}${z.toFixed(1)} DE de la media del grupo; interprete los percentiles con cautela${z<0 ? ' (posible subestimación del rendimiento)' : ''}.`);
   }
   if(warns.length) html += '<br><span class="norm-warn">' + warns.join(' ') + '</span>';
@@ -542,10 +1245,10 @@ function buildSummaryRows(){
   const esc = document.getElementById('row-escala');
   const T = document.getElementById('row-T');
   SCORE_KEYS.forEach(k=>{
-    pct.insertAdjacentHTML('beforeend', `<td class="pct" id="pct-${k}">—</td>`);
-    cls.insertAdjacentHTML('beforeend', `<td id="cls-${k}"></td>`);
-    esc.insertAdjacentHTML('beforeend', `<td class="pct" id="esc-${k}">—</td>`);
-    T.insertAdjacentHTML('beforeend', `<td class="pct" id="T-${k}">—</td>`);
+    pct.insertAdjacentHTML('beforeend', `<td class="pct" data-col="${k}" id="pct-${k}">—</td>`);
+    cls.insertAdjacentHTML('beforeend', `<td data-col="${k}" id="cls-${k}"></td>`);
+    esc.insertAdjacentHTML('beforeend', `<td class="pct" data-col="${k}" id="esc-${k}">—</td>`);
+    T.insertAdjacentHTML('beforeend', `<td class="pct" data-col="${k}" id="T-${k}">—</td>`);
   });
 }
 
@@ -744,6 +1447,12 @@ function recalcAll(){
   });
   const g = currentGroup();
   lastNorm = {};
+  // Pruebas aplicadas: atenúa secciones, oculta columnas y lista lo no aplicado
+  document.querySelectorAll('[data-test]').forEach(el=> el.classList.toggle('no-aplicada', !aplicada(el.dataset.test)));
+  document.querySelectorAll('[data-test-dep]').forEach(el=> el.classList.toggle('no-print', !aplicada(el.dataset.testDep)));
+  SCORE_KEYS.forEach(k=> document.querySelectorAll(`[data-col="${k}"]`).forEach(c=> c.style.display = aplicada(SCORE_TEST[k]) ? '' : 'none'));
+  const na = pruebasNoAplicadas();
+  document.getElementById('noAplicadas').textContent = na.length ? 'Pruebas no aplicadas: ' + na.join(', ') + '.' : '';
   SCORE_KEYS.forEach(k=>{
     const p = g ? percentileFor(g.tabla[k], s[k]) : null;
     const c = classify(p);
@@ -810,7 +1519,7 @@ function setExpected(arr){
 
 function fillExpectedP50(ask){
   const g = currentGroup();
-  if(!g){ alert('Seleccione primero un grupo normativo (capture la edad).'); return; }
+  if(!g){ npAviso(baremoBloqueado() ? 'La edad está fuera del rango normativo; no hay valores esperados.' : 'Primero capture las fechas o elija un baremo.', {tipo:'error'}); return; }
   const hasData = getExpectedCurve().some(v=>v!==null);
   if(ask && hasData && !confirm('¿Reemplazar los valores esperados actuales por la mediana (P50) del grupo ' + g.id + '?')) return;
   setExpected(p50Curve(g));
@@ -885,9 +1594,24 @@ function renderChart(ctx, w, h, obtained, expected, labels){
   ctx.fillText('Esperado', w-116, legendY+4);
 }
 
+function curvaAplicada(){
+  const idx = CURVE_LABELS.map((_,i)=>i).filter(i=>aplicada(CURVE_TEST[i]));
+  const o = getObtainedCurve(), e = getExpectedCurve();
+  return {idx, labels: idx.map(i=>CURVE_LABELS[i]), obt: idx.map(i=>o[i]), exp: idx.map(i=>e[i])};
+}
+function renderCurva(ctx, w, h){
+  const c = curvaAplicada();
+  if(c.labels.length < 2){ renderVacio(ctx, w, h, 'Curva de aprendizaje — Aprendizaje de Palabras', 'No hay suficientes pruebas aplicadas para dibujar la curva.'); return; }
+  renderChart(ctx, w, h, c.obt, c.exp, c.labels);
+}
+function renderVacio(ctx, w, h, titulo, msg){
+  ctx.clearRect(0,0,w,h); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = '#1c2a33'; ctx.font = '600 15px Georgia, serif'; ctx.textAlign = 'left'; ctx.fillText(titulo, 46, 22);
+  ctx.fillStyle = '#7a8890'; ctx.font = 'italic 13px Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg, w/2, h/2);
+}
 function drawScreenChart(){
   const canvas = document.getElementById('learningCanvas');
-  renderChart(canvas.getContext('2d'), canvas.width, canvas.height, getObtainedCurve(), getExpectedCurve(), CURVE_LABELS);
+  renderCurva(canvas.getContext('2d'), canvas.width, canvas.height);
 }
 
 function chartToCanvas(kind, scale){
@@ -897,8 +1621,11 @@ function chartToCanvas(kind, scale){
   c.width = w * scale; c.height = h * scale;
   const ctx = c.getContext('2d');
   ctx.scale(scale, scale);
-  if(isSerial) renderSerialChart(ctx, w, h, computeSerialPosition(getSerialMode()));
-  else renderChart(ctx, w, h, getObtainedCurve(), getExpectedCurve(), CURVE_LABELS);
+  if(isSerial){
+    if(aplicada('A')) renderSerialChart(ctx, w, h, computeSerialPosition(getSerialMode()));
+    else renderVacio(ctx, w, h, 'Curva de posición serial — Lista A', 'Lista A no aplicada.');
+  }
+  else renderCurva(ctx, w, h);
   return c;
 }
 
@@ -911,7 +1638,7 @@ function downloadDataUrl(dataUrl, name){
 function exportChart(format){
   const c = chartToCanvas('learning', 3);
   downloadDataUrl(c.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', format === 'jpg' ? 0.98 : undefined),
-    `curva_aprendizaje_palabras.${format === 'png' ? 'png' : 'jpg'}`);
+    nombreArchivo(nombrePaciente(), PRUEBA, 'Curva_de_aprendizaje', fechaEvaluacion(), format === 'png' ? 'png' : 'jpg'));
 }
 
 /* ================== POSICIÓN SERIAL ================== */
@@ -1023,21 +1750,29 @@ function drawScreenSerialChart(){
   document.getElementById('zone-delta-p').textContent = z.dP;
   document.getElementById('zone-delta-r').textContent = z.dR;
   const canvas = document.getElementById('serialCanvas');
+  if(!aplicada('A')){
+    ['zone-primacia','zone-media','zone-recencia','zone-delta-p','zone-delta-r'].forEach(id=>document.getElementById(id).textContent = '—');
+    renderVacio(canvas.getContext('2d'), canvas.width, canvas.height, 'Curva de posición serial — Lista A', 'Lista A no aplicada.');
+    return;
+  }
   renderSerialChart(canvas.getContext('2d'), canvas.width, canvas.height, computeSerialPosition(getSerialMode()));
 }
 
 function exportSerialChart(format){
   const c = chartToCanvas('serial', 3);
   downloadDataUrl(c.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', format === 'jpg' ? 0.98 : undefined),
-    `posicion_serial_primacia_recencia.${format === 'png' ? 'png' : 'jpg'}`);
+    nombreArchivo(nombrePaciente(), PRUEBA, 'Posicion_serial', fechaEvaluacion(), format === 'png' ? 'png' : 'jpg'));
 }
 
-/* ================== AUTOGUARDADO / AVANCES ================== */
+/* ================== AUTOGUARDADO / AVANCES / COPIAS ================== */
 const STORAGE_KEY = 'bne_aprendizaje_palabras_v2';
+const VERSION_AVANCE = 3;
+const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
+const CLAVE_PROTOCOLO = 'np_protocolo_aprendizaje_palabras', CLAVE_PROTOCOLO_APLICADO = APP + '_protocolo_aplicado';
 
 function saveableControls(){
   return [...document.querySelectorAll('.wrap input, .wrap select, .wrap textarea')]
-    .filter(el => !el.hasAttribute('data-nosave') && el.type !== 'file');
+    .filter(el => !el.hasAttribute('data-nosave') && el.type !== 'file' && !el.classList.contains('np-fecha-alt'));
 }
 function assignKeys(){
   saveableControls().forEach((el,i)=>{
@@ -1045,89 +1780,262 @@ function assignKeys(){
     else el.dataset.k = el.id || ('f' + i);
   });
 }
-function collectState(){
+function collectFields(){
   const fields = {};
   saveableControls().forEach(el=>{
-    const k = el.dataset.k;
+    const k = el.dataset.k; if(!k) return;
     if(el.type === 'radio'){ if(el.checked) fields[k] = el.value; }
     else if(el.type === 'checkbox') fields[k] = el.checked;
     else fields[k] = el.value;
   });
-  return {app:'bne-aprendizaje-palabras', version:2, savedAt:new Date().toISOString(), fields};
+  return fields;
 }
-function applyState(state){
-  if(!state || !state.fields) return false;
-  const f = state.fields;
+function collectState(){ return {app: APP, tipo: 'avance', version: VERSION_AVANCE, guardado: new Date().toISOString(), datos: {fields: collectFields()}}; }
+function camposDeEstado(st){
+  if(!st || typeof st !== 'object') return null;
+  if(st.datos && st.datos.fields) return st.datos.fields;   // v3
+  if(st.fields) return st.fields;                           // v2
+  return null;
+}
+function applyFields(f){
   saveableControls().forEach(el=>{
     const k = el.dataset.k;
     if(!(k in f)) return;
     if(el.type === 'radio') el.checked = (el.value === f[k]);
     else if(el.type === 'checkbox') el.checked = !!f[k];
+    else if(el.id === 'p-nac' || el.id === 'p-fecha') npFechaSet(el, f[k]);
     else el.value = f[k];
   });
+  // Avances antiguos sin modo de baremo: si no hay fechas, se respeta el grupo guardado como elección manual
+  if(!('grupoModo' in f)) document.getElementById('grupoModo').value = (f['p-nac'] ? 'auto' : (f.grupoNorma ? 'manual' : 'auto'));
   return true;
-}
-function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
-function storageDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
-
-let saveTimer = null;
-function scheduleSave(){
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{
-    const ok = storageSet(STORAGE_KEY, JSON.stringify(collectState()));
-    const t = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    document.getElementById('saveStatus').innerHTML = ok
-      ? `Autoguardado · <b>${t}</b>`
-      : '<span style="color:#a5473a">No se pudo autoguardar en este navegador; use "Descargar avance".</span>';
-  }, 400);
-}
-
-function fileSafe(s){ return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,''); }
-function baseFileName(){
-  const parts = [document.getElementById('p-expediente').value, document.getElementById('p-apellidos').value, document.getElementById('p-nombre').value].map(fileSafe).filter(Boolean);
-  const d = document.getElementById('p-fecha').value || new Date().toISOString().slice(0,10);
-  return 'aprendizaje_palabras_' + (parts.length ? parts.join('_') + '_' : '') + d;
-}
-function downloadProgress(){
-  const blob = new Blob([JSON.stringify(collectState(), null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  downloadDataUrl(url, baseFileName() + '.json');
-  setTimeout(()=>URL.revokeObjectURL(url), 2000);
-}
-function loadProgressFile(input){
-  const file = input.files && input.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ()=>{
-    try{
-      const state = JSON.parse(reader.result);
-      if(state.app !== 'bne-aprendizaje-palabras') throw new Error('El archivo no es un avance de esta calculadora.');
-      resetControls();
-      applyState(state);
-      onAnyChange();
-      alert('Avance cargado (guardado el ' + new Date(state.savedAt).toLocaleString('es-MX') + ').');
-    }catch(e){ alert('No se pudo cargar el avance: ' + e.message); }
-    input.value = '';
-  };
-  reader.readAsText(file);
 }
 function resetControls(){
   saveableControls().forEach(el=>{
     if(el.type === 'radio') el.checked = el.defaultChecked;
-    else if(el.type === 'checkbox') el.checked = false;
+    else if(el.type === 'checkbox') el.checked = el.defaultChecked;
     else if(el.tagName === 'SELECT'){
       const def = [...el.options].find(o=>o.defaultSelected);
       el.value = def ? def.value : '';
-    } else el.value = '';
+    } else if(el.id === 'p-nac' || el.id === 'p-fecha') npFechaSet(el, '');
+    else if(el.id === 'grupoModo') el.value = 'auto';
+    else el.value = '';
   });
 }
-function clearAll(){
-  if(!confirm('¿Borrar todos los datos capturados? Se eliminará también el autoguardado. (Descargue antes el avance si quiere conservarlo.)')) return;
-  storageDel(STORAGE_KEY);
+let camposVacios = null;
+function casoTieneDatos(){ return JSON.stringify(collectFields()) !== camposVacios; }
+function pacienteVacio(){ return !nombrePaciente() && !document.getElementById('p-nac').value && !document.getElementById('p-expediente').value; }
+function nombrePaciente(){ return [document.getElementById('p-nombre').value, document.getElementById('p-apellidos').value].map(s=>s.trim()).filter(Boolean).join(' '); }
+function fechaEvaluacion(){ const v = document.getElementById('p-fecha').value; return isoValida(v) ? v : hoyIso(); }
+
+/* Tras cargar datos: recalcula edad y valida el baremo (automático: por edad; manual: se conserva y se avisa) */
+function revalidarBaremo(){
+  actualizarEdad();
+  if(document.getElementById('grupoModo').value !== 'manual') aplicarBaremoAuto(false);
+  else updateNormInfo();
+  document.getElementById('grupoNorma').dispatchEvent(new Event('change', {bubbles:true}));
+}
+
+let saveTimer = null, cambiosSinCopia = false;
+function marcaGuardado(){
+  const hh = npHoraHHMM(new Date());
+  document.getElementById('npGuardado').textContent = 'Guardado automáticamente · ' + hh;
+}
+function guardarLocal(){
+  clearTimeout(saveTimer); saveTimer = null;
+  const ok = storageSet(STORAGE_KEY, JSON.stringify(collectState()));
+  if(ok) marcaGuardado();
+  else document.getElementById('npGuardado').textContent = 'No se pudo guardar en este navegador; use "Descargar avance".';
+  return ok;
+}
+function scheduleSave(){
+  cambiosSinCopia = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(guardarLocal, 800);
+}
+async function crearCopia(tipo){
+  if(tipo !== 'Manual' && !casoTieneDatos()) return;
+  try{ await NPCopias.agregar(APP, tipo, nombrePaciente(), {fields: collectFields()}); if(tipo === 'Automática' || tipo === 'Manual') cambiosSinCopia = false; }
+  catch(e){ if(tipo === 'Manual') npAviso('No se pudo crear la copia de seguridad: ' + e.message, {tipo:'error'}); }
+}
+async function guardarAhora(manual){
+  guardarLocal();
+  if(manual){ await crearCopia('Manual'); npAviso('Guardado. Se creó una copia de seguridad manual.', {tipo:'ok', duracion:3000}); }
+}
+function downloadProgress(){
+  guardarLocal();
+  descargarJSON(collectState(), nombreArchivo(nombrePaciente(), PRUEBA, 'Avance', fechaEvaluacion(), 'json'));
+}
+function restaurarCampos(fields){
+  resetControls();
+  applyFields(fields);
+  revalidarBaremo();
+  onAnyChange();
+  guardarLocal();
+}
+async function cargarAvance(st){
+  await crearCopia('Antes de cargar avance');
+  restaurarCampos(camposDeEstado(st));
+  npAviso('Avance cargado' + (st.guardado || st.savedAt ? ' (guardado el ' + npFechaHoraLegible(st.guardado || st.savedAt) + ')' : '') + '.', {tipo:'ok'});
+}
+/* Punto único para cualquier JSON recibido: avance, ficha, paquete de copias o protocolo aplicado */
+async function recibirJSON(obj, origen){
+  if(obj && obj.formato === 'np-ficha-paciente'){ aplicarFicha(obj, {origen}); return; }
+  if(obj && obj.formato === 'np-protocolo-aprendizaje-palabras'){ aplicarProtocolo(obj, {origen}); return; }
+  if(obj && obj.app === APP && obj.tipo === 'copias'){
+    try{ const n = await npImportarPaqueteCopias(APP, obj); npAviso(`Se importaron ${n} copias de seguridad. Ábralas en "Copias de seguridad".`, {tipo:'ok'}); }
+    catch(e){ npAviso('No se pudieron importar las copias: ' + e.message, {tipo:'error'}); }
+    return;
+  }
+  if(obj && obj.app === APP && camposDeEstado(obj)){ await cargarAvance(obj); return; }
+  npAviso('El archivo no es un avance de esta calculadora, una ficha de paciente ni un protocolo aplicado.', {tipo:'error'});
+}
+function loadProgressFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  npLeerArchivoJSON(file).then(obj=>recibirJSON(obj, 'archivo')).catch(e=>npAviso(e.message, {tipo:'error'})).finally(()=>{ input.value = ''; });
+}
+async function clearAll(){
+  if(casoTieneDatos() && !confirm('¿Limpiar el caso? Se borrarán los datos capturados en pantalla. Antes se guardará una copia de seguridad.')) return;
+  await crearCopia('Antes de limpiar');
   resetControls();
   setGeminiStatus('');
+  actualizarEdad();
   onAnyChange();
+  guardarLocal();
+  npAviso('Caso limpio. Puede recuperarlo en "Copias de seguridad".', {tipo:'ok'});
+}
+async function borrarDatosGuardados(){
+  if(!confirm('¿Borrar TODOS los datos de esta calculadora guardados en este navegador? Se eliminan el guardado automático, las claves de IA recordadas y todas las copias de seguridad. Esta acción no se puede deshacer.')) return;
+  storageDel(STORAGE_KEY);
+  ['gemini','openai'].forEach(p=>{ storageDel('bne_ai_key_' + p); storageDel('bne_ai_model_' + p); });
+  try{ for(const c of await NPCopias.listar(APP)) await NPCopias.borrar(c.id); }catch(e){}
+  resetControls(); actualizarEdad(); onAnyChange(); storageDel(STORAGE_KEY);
+  document.getElementById('npGuardado').textContent = 'Datos guardados borrados';
+  npAviso('Se borraron los datos guardados en este navegador.', {tipo:'ok'});
+}
+function abrirCopias(){
+  guardarLocal();
+  npAbrirCopias({app: APP, prueba: PRUEBA, version: VERSION_AVANCE, pacienteActual: nombrePaciente,
+    antesDeRestaurar: ()=>crearCopia('Antes de restaurar'),
+    restaurar: (datos)=>restaurarCampos(datos.fields || {})}).catch(e=>npAviso(e.message, {tipo:'error'}));
+}
+function imprimir(pdf){
+  recalcAll();
+  if(pdf) npAviso('En el cuadro de impresión elija "Guardar como PDF".', {duracion:4000});
+  setTimeout(()=>imprimirConNombre(nombreArchivo(nombrePaciente(), PRUEBA, 'Tablas_y_graficas', fechaEvaluacion(), '')), pdf ? 300 : 0);
+}
+
+/* ---------- Ficha de paciente enviada por el reporte ---------- */
+function asignar(id, valor){
+  const el = document.getElementById(id); if(!el) return;
+  if(id === 'p-nac' || id === 'p-fecha') npFechaSet(el, valor); else el.value = valor;
+  el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+const CAMPOS_PACIENTE = ['p-nombre','p-apellidos','p-expediente','p-examinador','p-sexo','p-nac','p-fecha','p-escolaridad'];
+function fotoPaciente(){ const o = {}; CAMPOS_PACIENTE.forEach(id=>o[id] = document.getElementById(id).value); o.grupoModo = document.getElementById('grupoModo').value; o.grupoNorma = document.getElementById('grupoNorma').value; return o; }
+function restaurarFotoPaciente(o){
+  CAMPOS_PACIENTE.forEach(id=>{ const el = document.getElementById(id); if(id === 'p-nac' || id === 'p-fecha') npFechaSet(el, o[id]); else el.value = o[id]; });
+  document.getElementById('grupoModo').value = o.grupoModo; document.getElementById('grupoNorma').value = o.grupoNorma;
+  revalidarBaremo(); onAnyChange();
+}
+async function datosDePaciente(p, origenTxt, opt){
+  const nuevo = p.nombre || 'Sin nombre', actual = nombrePaciente();
+  const otro = actual && sinAcentos(actual).toLowerCase() !== sinAcentos(nuevo).toLowerCase();
+  if(otro && !opt.auto && !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? Las puntuaciones se conservan.`)) return false;
+  if(!pacienteVacio()) await crearCopia('Antes de importar ' + origenTxt);
+  const antes = fotoPaciente();
+  if(otro){ asignar('p-apellidos', ''); asignar('p-expediente', ''); }
+  if(p.nombre) asignar('p-nombre', p.nombre);
+  const sexo = npMapearSexo(p.sexo, [...document.getElementById('p-sexo').options].map(o=>o.value).filter(Boolean));
+  if(sexo) asignar('p-sexo', sexo);
+  if(p.fechaNacimiento) asignar('p-nac', p.fechaNacimiento);
+  if(p.fechaEvaluacion) asignar('p-fecha', p.fechaEvaluacion);
+  const esc = /(\d+(?:[.,]\d+)?)/.exec(p.escolaridad || '');
+  if(esc) asignar('p-escolaridad', esc[1].replace(',', '.'));
+  if(p.evaluador) asignar('p-examinador', p.evaluador);
+  actualizarEdad(); aplicarBaremoAuto(true); onAnyChange(); guardarLocal();
+  return antes;
+}
+async function aplicarFicha(ficha, opt = {}){
+  const f = npValidarFicha(ficha);
+  if(!f){ npAviso('La ficha no tiene el formato np-ficha-paciente.', {tipo:'error'}); return false; }
+  const antes = await datosDePaciente(f.paciente, 'ficha', opt);
+  storageSet(CLAVE_FICHA_APLICADA, f.exportado || JSON.stringify(f.paciente));
+  if(antes === false) return false;
+  npAviso(`Se cargaron los datos de ${f.paciente.nombre || 'sin nombre'}${f.origen ? ' desde ' + f.origen : ''}.`, {tipo:'ok', id:'aviso-ficha', duracion:10000,
+    acciones:[{texto:'Deshacer', fn:()=>{ restaurarFotoPaciente(antes); npAviso('Se deshizo la carga de la ficha.'); }}, {texto:'Cerrar', fn:()=>{}}]});
+  return true;
+}
+function revisarPendientes(){
+  // Ficha del reporte
+  let ficha = null; try{ ficha = npValidarFicha(JSON.parse(storageGet(CLAVE_FICHA) || 'null')); }catch(e){}
+  if(ficha){
+    const marca = ficha.exportado || JSON.stringify(ficha.paciente);
+    if(storageGet(CLAVE_FICHA_APLICADA) !== marca && !document.getElementById('aviso-ficha')){
+      if(pacienteVacio()) aplicarFicha(ficha, {auto:true, origen:'reporte'});
+      else {
+        const fecha = fechaCorta(ficha.paciente.fechaEvaluacion) || (ficha.exportado ? new Date(ficha.exportado).toLocaleDateString('es-MX') : '');
+        npAviso(`Hay datos de ${ficha.paciente.nombre || 'un paciente'}${fecha ? ' (' + fecha + ')' : ''} enviados desde el reporte.`, {id:'aviso-ficha',
+          acciones:[{texto:'Usar datos', principal:true, fn:()=>aplicarFicha(ficha, {origen:'reporte'})},
+                    {texto:'Ignorar', fn:()=>storageSet(CLAVE_FICHA_APLICADA, marca)}]});
+      }
+    }
+  }
+  // Protocolo aplicado en tablet o PC
+  let prot = null; try{ prot = JSON.parse(storageGet(CLAVE_PROTOCOLO) || 'null'); }catch(e){}
+  if(prot && prot.formato === 'np-protocolo-aprendizaje-palabras' && storageGet(CLAVE_PROTOCOLO_APLICADO) !== prot.exportado && !document.getElementById('aviso-protocolo')){
+    const nom = (prot.paciente && prot.paciente.nombre) || 'un paciente';
+    const fecha = fechaCorta(prot.paciente && prot.paciente.fechaEvaluacion);
+    npAviso(`Hay un protocolo aplicado de ${nom}${fecha ? ' (' + fecha + ')' : ''} listo para calificar.`, {id:'aviso-protocolo',
+      acciones:[{texto:'Usar datos', principal:true, fn:()=>aplicarProtocolo(prot, {origen:'protocolo'})},
+                {texto:'Ignorar', fn:()=>storageSet(CLAVE_PROTOCOLO_APLICADO, prot.exportado)}]});
+  }
+}
+
+/* ---------- Protocolo aplicado en tablet o PC (np-protocolo-aprendizaje-palabras v1) ---------- */
+async function aplicarProtocolo(prot, opt = {}){
+  const r = prot && prot.resultados;
+  if(!prot || prot.formato !== 'np-protocolo-aprendizaje-palabras' || !r || typeof r !== 'object'){ npAviso('El protocolo no tiene un formato válido.', {tipo:'error'}); return; }
+  const nuevo = (prot.paciente && prot.paciente.nombre) || 'Sin nombre', actual = nombrePaciente();
+  const tienePuntajes = casoTieneDatos() && !pacienteVacio();
+  if(tienePuntajes && !confirm(`¿Reemplazar las respuestas capturadas${actual ? ' de ' + actual : ''} por las del protocolo de ${nuevo}? Antes se guardará una copia de seguridad.`)) return;
+  await crearCopia('Antes de importar protocolo');
+  const snapshot = collectFields();
+  resetControls();
+  const num = v => (Number.isFinite(+v) && +v >= 0) ? String(Math.round(+v)) : '';
+  const setVal = (sel, v)=>{ const el = document.querySelector(sel); if(el) el.value = v; };
+  const ensayos = (pref, arr, n)=>{
+    (Array.isArray(arr) ? arr : []).slice(0, n).forEach((ens, e)=>{
+      if(!ens) return;
+      (ens.orden || []).slice(0,16).forEach((o, i)=>{ const v = num(o); setVal(`.order-input[data-block="${pref}"][data-col="${e+1}"][data-row="${i}"]`, v && +v >= 1 && +v <= 16 ? v : ''); });
+      setVal(`input[data-block="${pref}"][data-perse="${e+1}"]`, num(ens.perseveraciones));
+      setVal(`input[data-block="${pref}"][data-intr="${e+1}"]`, num(ens.intrusiones));
+    });
+  };
+  ensayos('A', r.A, 5); ensayos('B', r.B, 1);
+  ['RCPL','RCPP','RLPL','RLPP'].forEach(pref=>{
+    const x = r[pref]; if(!x) return;
+    (x.marcadas || []).forEach(w=>{ const el = document.querySelector(`input[type=checkbox][data-block="${pref}"][data-word="${String(w).replace(/"/g,'')}"]`); if(el) el.checked = true; });
+    setVal(`input[data-persetotal="${pref}"]`, num(x.perseveraciones));
+    setVal(`input[data-intrtotal="${pref}"]`, num(x.intrusiones));
+  });
+  if(r.REC && r.REC.respuestas){ Object.keys(r.REC.respuestas).forEach(n=>{ const el = document.querySelector(`.recon-si[data-n="${+n}"]`); if(el) el.checked = r.REC.respuestas[n] === true; }); }
+  Object.keys(TESTS).forEach(k=>{ const el = document.getElementById('ap-' + k); if(el) el.checked = !(prot.aplicadas && prot.aplicadas[k] === false); });
+  // Conserva lo que no viene en el protocolo (expediente, apellidos, esperados, análisis)
+  ['p-apellidos','p-expediente','geminiAnalisis', ...CURVE_LABELS.map((_,i)=>'exp-'+i)].forEach(id=>{ const el = document.getElementById(id); if(el && snapshot[id] !== undefined && sinAcentos(snapshot['p-nombre']||'').toLowerCase() === sinAcentos(nuevo).toLowerCase()) el.value = snapshot[id]; });
+  const p = prot.paciente || {};
+  if(p.nombre) document.getElementById('p-nombre').value = p.nombre;
+  const sexo = npMapearSexo(p.sexo || '', [...document.getElementById('p-sexo').options].map(o=>o.value).filter(Boolean)); if(sexo) document.getElementById('p-sexo').value = sexo;
+  if(isoValida(p.fechaNacimiento)) npFechaSet(document.getElementById('p-nac'), p.fechaNacimiento);
+  if(isoValida(p.fechaEvaluacion)) npFechaSet(document.getElementById('p-fecha'), p.fechaEvaluacion);
+  const esc = /(\d+(?:[.,]\d+)?)/.exec(p.escolaridad || ''); if(esc) document.getElementById('p-escolaridad').value = esc[1].replace(',', '.');
+  if(p.evaluador) document.getElementById('p-examinador').value = p.evaluador;
+  if(p.expediente) document.getElementById('p-expediente').value = p.expediente;
+  actualizarEdad(); aplicarBaremoAuto(true); onAnyChange(); guardarLocal();
+  storageSet(CLAVE_PROTOCOLO_APLICADO, prot.exportado || '');
+  npAviso(`Se cargó el protocolo aplicado de ${nuevo}.`, {tipo:'ok', id:'aviso-protocolo', duracion:10000,
+    acciones:[{texto:'Deshacer', fn:()=>{ restaurarCampos(snapshot); npAviso('Se deshizo la carga del protocolo.'); }}, {texto:'Cerrar', fn:()=>{}}]});
 }
 
 /* ================== GEMINI ================== */
@@ -1139,8 +2047,9 @@ function setGeminiStatus(msg, isErr){
 
 function buildGeminiPrompt(g){
   const s = getScores();
-  const obtained = getObtainedCurve();
+  const obtained = getObtainedCurve().map((v,i)=> aplicada(CURVE_TEST[i]) ? v : null);
   const z = getZones();
+  const noAp = pruebasNoAplicadas();
   const p50 = p50Curve(g);
   const rows = {
     Lis1:'Ensayo 1 correctas', LisE5:'Ensayo 5 correctas', LisApr:'Total correctas ensayos 1-5', LisB:'Lista B correctas',
@@ -1148,7 +2057,7 @@ function buildGeminiPrompt(g){
     LisLPPist:'Recuerdo largo plazo con pistas', LisDis:'Porcentaje discriminación (reconocimiento)'
   };
   const normTxt = Object.keys(rows).map(k=> `- ${rows[k]} (${k}): ` + g.tabla[k].map((v,i)=>`P${PCTS[i]}=${v===null?'·':v}`).join(', ')).join('\n');
-  const scoreTxt = SCORE_KEYS.map(k=> `- ${rows[k]}: ${s[k]} → ${lastNorm[k] ? lastNorm[k].label + ' (' + lastNorm[k].cls + ')' : 'sin percentil'}`).join('\n');
+  const scoreTxt = scoreKeysAplicadas().map(k=> `- ${rows[k]}: ${s[k]} → ${lastNorm[k] ? lastNorm[k].label + ' (' + lastNorm[k].cls + ')' : 'sin percentil'}`).join('\n');
   const edad = document.getElementById('p-edad').value || 'no indicada';
   const esc = document.getElementById('p-escolaridad').value || 'no indicada';
   const sexo = document.getElementById('p-sexo').value || 'no indicado';
@@ -1180,6 +2089,7 @@ ${seqs}
 Reconocimiento: aciertos ${lastRecon.hits}/16, falsos positivos ${lastRecon.fpTotal}/28 (${Object.keys(FP_CHIPS).map(k=>FP_CHIPS[k][0]+': '+lastRecon.fpByCat[k]).join('; ')}).
 Posición serial (${getSerialMode()==='1'?'Ensayo 1':'promedio 5 ensayos'}): primacía ${z.primacia.toFixed(0)}%, zona media ${z.media.toFixed(0)}%, recencia ${z.recencia.toFixed(0)}%.
 
+${noAp.length ? 'Pruebas NO aplicadas (su valor obtenido es null; no las describas ni las menciones en el análisis): ' + noAp.join(', ') + '.\n' : ''}
 Responde SOLO con JSON válido con esta forma exacta:
 {"esperado":[10 números],"justificacion":"1 frase sobre el criterio de la curva esperada","analisis":"texto del análisis clínico"}`;
 }
@@ -1311,7 +2221,7 @@ async function callOpenAI(key, model, prompt){
 async function analyzeWithAI(){
   const cfg = AI[curProv];
   const g = currentGroup();
-  if(!g){ setGeminiStatus('Seleccione primero un grupo normativo (capture la edad del paciente).', true); return; }
+  if(!g){ setGeminiStatus(baremoBloqueado() ? 'La edad está fuera del rango normativo de NEURONORMA; no se puede estimar la curva esperada.' : 'Primero capture las fechas de nacimiento y de aplicación (o elija un baremo).', true); return; }
   const key = document.getElementById('geminiKey').value.trim();
   if(!key){ setGeminiStatus('Escriba su ' + cfg.keyLabel.charAt(0).toLowerCase() + cfg.keyLabel.slice(1) + ' (' + cfg.keyHelp + ').', true); document.getElementById('geminiKey').focus(); return; }
   const model = document.getElementById('geminiModel').value.trim() || cfg.defaultModel;
@@ -1371,20 +2281,6 @@ function dataUrlToBytes(url){
   return out;
 }
 
-function loadScript(src){
-  return new Promise((res, rej)=>{
-    const s = document.createElement('script');
-    s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src));
-    document.head.appendChild(s);
-  });
-}
-async function ensureDocxLib(){
-  if(window.docx) return;
-  for(const src of ['https://unpkg.com/docx@8.5.0/build/index.umd.js', 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js']){
-    try{ await loadScript(src); if(window.docx) return; }catch(e){}
-  }
-  throw new Error('No se pudo cargar la librería para generar .docx. Revise su conexión a internet e intente de nuevo.');
-}
 async function exportDocx(){
   const btn = document.getElementById('btnDocx');
   btn.disabled = true;
@@ -1392,6 +2288,7 @@ async function exportDocx(){
     await ensureDocxLib();
     recalcAll();
     const D = window.docx;
+    const AP = k => aplicada(k);
     const T = (text, o={}) => new D.TextRun({
       text: String(text), font: o.font || SERIF, size: Math.round((o.size || 10) * 2),
       bold: !!o.bold, italics: !!o.italic, color: o.color || C.ink, allCaps: !!o.caps,
@@ -1401,7 +2298,7 @@ async function exportDocx(){
       children: Array.isArray(runs) ? runs : [runs],
       alignment: o.align === 'left' ? D.AlignmentType.LEFT : o.align === 'right' ? D.AlignmentType.RIGHT : o.align === 'center' ? D.AlignmentType.CENTER : D.AlignmentType.LEFT,
       spacing: {before: o.before || 0, after: o.after === undefined ? 0 : o.after, line: o.line},
-      border: o.border, shading: o.shading, tabStops: o.tabStops
+      border: o.border, shading: o.shading, tabStops: o.tabStops, pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext
     });
     const bSoft = {style: D.BorderStyle.SINGLE, size: 4, color: C.lineSoft};
     const bNone = {style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF'};
@@ -1413,17 +2310,18 @@ async function exportDocx(){
       shading: o.fill ? {fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto'} : undefined,
       borders: o.noBorder ? noBorders : cellBorders,
       margins: {top: o.pad || 50, bottom: o.pad || 50, left: 90, right: 90},
-      verticalAlign: D.VerticalAlign.CENTER,
+      verticalAlign: D.VerticalAlignTable ? D.VerticalAlignTable.CENTER : D.VerticalAlign.CENTER,
       width: o.dxa ? {size: o.dxa, type: D.WidthType.DXA} : (o.width ? {size: o.width, type: D.WidthType.PERCENTAGE} : undefined),
       columnSpan: o.span
     });
     const TH = (t, o={}) => Cell(t, Object.assign({fill: C.accentSoft, font: SANS, size: 7.5, caps: true, bold: true, color: C.accent}, o));
     const Table = (rows, o={}) => new D.Table({rows, width: o.cols ? {size: o.cols.reduce((a,b)=>a+b,0), type: D.WidthType.DXA} : {size: o.width || 100, type: D.WidthType.PERCENTAGE}, columnWidths: o.cols, layout: o.cols ? D.TableLayoutType.FIXED : undefined, borders: o.noBorder ? Object.assign({insideHorizontal:bNone, insideVertical:bNone}, noBorders) : undefined});
     const Row = (cells, header) => new D.TableRow({children: cells, cantSplit: true, tableHeader: !!header});
-    const FULL = 10240;
-    const H2 = t => P([T(t, {font: SANS, size: 9.5, caps: true, bold: true, color: C.accent, spacing: 16})],
-      {before: 280, after: 120, border: {bottom: {style: D.BorderStyle.SINGLE, size: 6, color: C.line, space: 4}}});
-    const H3 = t => P([T(t, {font: SANS, size: 8, caps: true, bold: true, color: C.gray, spacing: 10})], {before: 140, after: 60});
+    const FULL = 9360;                      // carta vertical, márgenes de 1 in → 6.5 in
+    const repartir = (n, total) => { const b = Math.floor(total / n); return Array.from({length:n}, (_,i)=> i === n-1 ? total - b*(n-1) : b); };
+    const H2 = (t, salto) => P([T(t, {font: SANS, size: 9.5, caps: true, bold: true, color: C.accent, spacing: 16})],
+      {before: salto ? 0 : 280, after: 120, pageBreakBefore: !!salto, keepNext: true, border: {bottom: {style: D.BorderStyle.SINGLE, size: 6, color: C.line, space: 4}}});
+    const H3 = t => P([T(t, {font: SANS, size: 8, caps: true, bold: true, color: C.gray, spacing: 10})], {before: 140, after: 60, keepNext: true});
     const Note = t => P([T(t, {font: SANS, size: 7.5, italic: true, color: '8A969C'})], {before: 60, after: 60});
     const check = v => v ? '☒' : '☐';
     const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
@@ -1436,40 +2334,48 @@ async function exportDocx(){
     /* Datos del paciente */
     body.push(H2('Datos del paciente'));
     const pf = [['Nombre','p-nombre'],['Apellidos','p-apellidos'],['Expediente','p-expediente'],['Examinador(a)','p-examinador'],
-                ['Sexo','p-sexo'],['Edad','p-edad'],['Escolaridad','p-escolaridad'],['Fecha de aplicación','p-fecha']];
+                ['Sexo','p-sexo'],['Fecha de nacimiento','p-nac'],['Fecha de aplicación','p-fecha'],['Edad cronológica','edad'],
+                ['Escolaridad','p-escolaridad'],null,null,null];
+    const valorCampo = id => id === 'edad' ? (edadActual ? edadTexto(edadActual) : (val('p-edad') ? val('p-edad') + ' años' : ''))
+      : (id === 'p-nac' || id === 'p-fecha') ? fechaLarga(val(id))
+      : id === 'p-escolaridad' ? (val(id) ? val(id) + ' años' : '') : val(id);
     const pRows = [];
-    for(let r=0;r<2;r++){
-      pRows.push(Row(pf.slice(r*4, r*4+4).map(([l,id])=> Cell([
-        P([T(l, {font: SANS, size: 7, caps: true, color: C.light})], {align: 'left'}),
-        P([T(val(id) + (id==='p-edad' && val(id) ? ' años' : '') + (id==='p-escolaridad' && val(id) ? ' años' : ''), {size: 10.5})], {align: 'left', border: {bottom: {style: D.BorderStyle.SINGLE, size: 4, color: C.line, space: 1}}})
-      ], {noBorder: true, width: 25, pad: 70}))));
+    for(let r=0;r<3;r++){
+      pRows.push(Row(pf.slice(r*4, r*4+4).map(f=> f ? Cell([
+        P([T(f[0], {font: SANS, size: 7, caps: true, color: C.light})], {align: 'left'}),
+        P([T(valorCampo(f[1]), {size: 10.5})], {align: 'left', border: {bottom: {style: D.BorderStyle.SINGLE, size: 4, color: C.line, space: 1}}})
+      ], {noBorder: true, dxa: 2340, pad: 70}) : Cell('', {noBorder: true, dxa: 2340}))));
     }
-    body.push(Table(pRows, {noBorder: true}));
+    body.push(Table(pRows, {noBorder: true, cols: [2340,2340,2340,2340]}));
     const g = currentGroup();
-    body.push(P([T('Grupo normativo NEURONORMA: ', {font: SANS, size: 8.5, color: C.light}),
-                 T(g ? `${g.id} · ${g.rango} años${g.n ? ' (n=' + g.n + ')' : ''} — edad ${g.edadM} (±${g.edadDE}), escolaridad ${g.escM} (±${g.escDE}) años` : 'no seleccionado', {font: SANS, size: 8.5, bold: true})], {before: 120}));
+    const gs = grupoSeleccionado();
+    body.push(P([T(baremoEtiqueta(), {font: SANS, size: 8.5, bold: true}),
+                 T(gs ? ` — muestra: edad ${gs.edadM} (±${gs.edadDE}), escolaridad ${gs.escM} (±${gs.escDE}) años${gs.n ? ', n=' + gs.n : ''}` : '', {font: SANS, size: 8.5, color: C.light})], {before: 120}));
     const warn = document.querySelector('#normInfo .norm-warn');
     if(warn) body.push(P([T(warn.textContent, {font: SANS, size: 8, italic: true, color: C.danger})], {before: 40}));
 
     /* Resumen */
     body.push(H2('Resumen de puntuaciones'));
     const s = getScores();
-    const lbl = t => Cell(t, {font: SANS, size: 7, caps: true, color: C.gray, align: 'right', dxa: 2140});
-    const SUMCOLS = [2140, ...SCORE_KEYS.map(()=>900)];
-    const sumRows = [Row([TH('', {dxa: 2140}), ...SCORE_KEYS.map(k=>TH(k, {size: 6.5, dxa: 900}))], true)];
-    sumRows.push(Row([lbl('Puntuación directa'), ...SCORE_KEYS.map(k=>Cell(k==='LisDis' ? s[k].toFixed(1) : s[k], {fill: C.accentSoft, bold: true, color: C.accent, size: 11}))]));
-    sumRows.push(Row([lbl('Percentil NEURONORMA'), ...SCORE_KEYS.map(k=>Cell(g ? lastNorm[k].label : '—', {font: SANS, size: 9, bold: true}))]));
-    sumRows.push(Row([lbl('Clasificación'), ...SCORE_KEYS.map(k=>{
+    const KS = scoreKeysAplicadas();
+    const SUMCOLS = [1620, ...repartir(KS.length, FULL - 1620)];
+    const lbl = t => Cell(t, {font: SANS, size: 7, caps: true, color: C.gray, align: 'right', dxa: 1620});
+    const sumRows = [Row([TH('', {dxa: 1620}), ...KS.map((k,i)=>TH(k, {size: 6.5, dxa: SUMCOLS[i+1]}))], true)];
+    sumRows.push(Row([lbl('Puntuación directa'), ...KS.map(k=>Cell(k==='LisDis' ? s[k].toFixed(1) : s[k], {fill: C.accentSoft, bold: true, color: C.accent, size: 11}))]));
+    sumRows.push(Row([lbl('Percentil NEURONORMA'), ...KS.map(k=>Cell(g ? lastNorm[k].label : '—', {font: SANS, size: 9, bold: true}))]));
+    sumRows.push(Row([lbl('Clasificación'), ...KS.map(k=>{
       const c = lastNorm[k] && lastNorm[k].cls;
       return c ? Cell(c, {fill: CLS_COLORS[c][0], color: CLS_COLORS[c][1], font: SANS, size: 7, caps: true, bold: true}) : Cell('');
     })]));
-    sumRows.push(Row([lbl('Puntuación a escala'), ...SCORE_KEYS.map(k=>Cell(lastNorm[k].se, {font: SANS, size: 9, bold: true}))]));
-    sumRows.push(Row([lbl('Puntuación corregida (T)'), ...SCORE_KEYS.map(k=>Cell(lastNorm[k].T, {font: SANS, size: 9, bold: true}))]));
+    sumRows.push(Row([lbl('Puntuación a escala'), ...KS.map(k=>Cell(lastNorm[k].se, {font: SANS, size: 9, bold: true}))]));
+    sumRows.push(Row([lbl('Puntuación corregida (T)'), ...KS.map(k=>Cell(lastNorm[k].T, {font: SANS, size: 9, bold: true}))]));
     body.push(Table(sumRows, {cols: SUMCOLS}));
+    const noAp = pruebasNoAplicadas();
+    if(noAp.length) body.push(P([T('Pruebas no aplicadas: ' + noAp.join(', ') + '.', {font: SANS, size: 8.5, color: C.gray})], {before: 80}));
 
     /* Tablas de ensayos */
     function ensayosTable(prefix, palabras, num){
-      const wc = num === 1 ? 5120 : 3040, ec = num === 1 ? 5120 : 1440;
+      const wc = num === 1 ? 4680 : 2860, ec = num === 1 ? 4680 : 1300;
       const rows = [Row([TH('Lista', {align: 'left', dxa: wc}), ...Array.from({length:num},(_,i)=>TH('Ens ' + (i+1), {dxa: ec}))], true)];
       palabras.forEach((p,i)=>{
         rows.push(Row([Cell(`${i+1}. ${p}`, {align: 'left', size: 10}),
@@ -1486,15 +2392,13 @@ async function exportDocx(){
       });
       body.push(Table(rows, {cols: [wc, ...Array.from({length:num},()=>ec)]}));
       const seq = getSequences(prefix, palabras, num);
-      body.push(new D.Table({width: {size:100, type: D.WidthType.PERCENTAGE}, rows: [Row([Cell(seq.map(x=>
+      body.push(new D.Table({width: {size: FULL, type: D.WidthType.DXA}, columnWidths: [FULL], layout: D.TableLayoutType.FIXED, rows: [Row([Cell(seq.map(x=>
         P([T('Ens ' + x.e + ': ', {font: SANS, size: 8.5, bold: true, color: C.accent}), T(x.text, {font: SANS, size: 8.5}),
            ...(x.hasDup ? [T(' · hay números de orden repetidos', {font: SANS, size: 8.5, italic: true, color: C.danger})] : [])], {after: 30})
-      ), {fill: C.totals, noBorder: true, pad: 110})])]}));
+      ), {fill: C.totals, noBorder: true, pad: 110, dxa: FULL})])]}));
     }
-    body.push(H2('Lista A — 5 ensayos'));
-    ensayosTable('A', LISTA_A, 5);
-    body.push(H2('Lista B — interferencia'));
-    ensayosTable('B', LISTA_B, 1);
+    if(AP('A')){ body.push(H2('Lista A — 5 ensayos')); ensayosTable('A', LISTA_A, 5); }
+    if(AP('B')){ body.push(H2('Lista B — interferencia')); ensayosTable('B', LISTA_B, 1); }
 
     /* Recuerdos */
     function recallParas(prefix, cued){
@@ -1516,23 +2420,30 @@ async function exportDocx(){
       return out;
     }
     function recallSection(title, freeTitle, freeP, cuedTitle, cuedP){
+      const cols = [];
+      if(AP(freeP)) cols.push([freeTitle, freeP, false]);
+      if(AP(cuedP)) cols.push([cuedTitle, cuedP, true]);
+      if(!cols.length) return false;
       body.push(H2(title));
-      body.push(Table([Row([
-        Cell([H3(freeTitle), ...recallParas(freeP, false)], {noBorder: true, width: 50, pad: 40}),
-        Cell([H3(cuedTitle), ...recallParas(cuedP, true)], {noBorder: true, width: 50, pad: 40})
-      ])], {noBorder: true}));
+      const w = cols.length === 2 ? [4680, 4680] : [FULL];
+      body.push(Table([Row(cols.map((c,i)=> Cell([H3(c[0]), ...recallParas(c[1], c[2])], {noBorder: true, dxa: w[i], pad: 40})))], {noBorder: true, cols: w}));
+      return true;
     }
-    recallSection('Recuerdo tras interferencia — corto plazo', 'Recuerdo a corto plazo libre (RCPLib)', 'RCPL', 'Recuerdo a corto plazo facilitado por pistas (RCPPist)', 'RCPP');
+    const hayCP = recallSection('Recuerdo tras interferencia — corto plazo', 'Recuerdo a corto plazo libre (RCPLib)', 'RCPL', 'Recuerdo a corto plazo facilitado por pistas (RCPPist)', 'RCPP');
+    if(hayCP && (AP('RLPL') || AP('RLPP'))){
     body.push(P([T('', {size: 4})], {before: 120}));
-    body.push(new D.Table({width: {size:100, type: D.WidthType.PERCENTAGE}, rows: [Row([new D.TableCell({
+    body.push(new D.Table({width: {size: FULL, type: D.WidthType.DXA}, columnWidths: [FULL], layout: D.TableLayoutType.FIXED, rows: [Row([new D.TableCell({
+      width: {size: FULL, type: D.WidthType.DXA},
       children: [P([T('Esperar 20 minutos antes del recuerdo a largo plazo', {font: SANS, size: 8.5, caps: true, color: '7A5420', spacing: 10})], {align: 'center'})],
       shading: {fill: C.amberSoft, type: D.ShadingType.CLEAR, color: 'auto'},
       borders: {top:{style: D.BorderStyle.DASHED, size: 6, color: 'C79A56'}, bottom:{style: D.BorderStyle.DASHED, size: 6, color: 'C79A56'}, left:{style: D.BorderStyle.DASHED, size: 6, color: 'C79A56'}, right:{style: D.BorderStyle.DASHED, size: 6, color: 'C79A56'}},
       margins: {top: 100, bottom: 100, left: 100, right: 100}
     })])]}));
+    }
     recallSection('Recuerdo a largo plazo', 'Recuerdo a largo plazo libre (RLPLib)', 'RLPL', 'Recuerdo a largo plazo facilitado por pistas (RLPPist)', 'RLPP');
 
     /* Reconocimiento */
+    if(AP('REC')){
     body.push(H2('Reconocimiento (44 ítems)'));
     const rRows = [Row([TH('Ítem'), TH('Palabra', {align: 'left'}), TH('Sí'), TH('Categoría')], true)];
     RECON_ITEMS.forEach(it=>{
@@ -1542,7 +2453,7 @@ async function exportDocx(){
         Cell(check(si), {font: 'Segoe UI Symbol', size: 11, color: C.accent}),
         Cell(cat ? CAT_LABELS[cat] : '— sin asignar —', {font: SANS, size: 8, color: cat ? C.ink : C.danger})]));
     });
-    body.push(Table(rRows, {cols: [1000, 3600, 1000, 4640]}));
+    body.push(Table(rRows, {cols: [900, 3200, 900, 4360]}));
 
     /* Discriminación */
     body.push(H2('Cálculo de discriminación'));
@@ -1554,63 +2465,65 @@ async function exportDocx(){
         dl('Fallos = 16 − aciertos', R.fallos),
         dl('Total de falsos positivos (de 28)', R.fpTotal),
         P(Object.keys(FP_CHIPS).map((k,i)=>T((i?'   ':'') + `${FP_CHIPS[k][0]}: ${R.fpByCat[k]}/${FP_CHIPS[k][1]}`, {font: SANS, size: 8, color: C.danger})), {before: 80})
-      ], {noBorder: true, width: 56, pad: 60}),
+      ], {noBorder: true, dxa: 5240, pad: 60}),
       Cell([
         P([T('1 − [(Falsos positivos + Fallos) ÷ 44] × 100', {font: SANS, size: 9})], {align: 'left'}),
         P([T(R.discriminacion.toFixed(1), {font: SANS, size: 21, bold: true, color: C.accent})], {align: 'left', before: 60})
-      ], {fill: C.totals, noBorder: true, width: 44, pad: 140})
-    ])], {noBorder: true}));
+      ], {fill: C.totals, noBorder: true, dxa: 4120, pad: 140})
+    ])], {noBorder: true, cols: [5240, 4120]}));
+    }
 
-    /* Curva de aprendizaje */
-    body.push(H2('Curva de aprendizaje'));
-    const exp = getExpectedCurve(), obt = getObtainedCurve();
+    /* Curva de aprendizaje (página propia) */
+    const cv = curvaAplicada();
+    body.push(H2('Curva de aprendizaje', true));
+    const CCOLS = [1260, ...repartir(cv.labels.length, FULL - 1260)];
     body.push(Table([
-      Row([TH(''), ...CURVE_LABELS.map(l=>TH(l, {size: 6}))], true),
-      Row([Cell('Obtenido', {font: SANS, size: 7.5, caps: true, color: C.accent, bold: true, align: 'right'}), ...obt.map(v=>Cell(v, {fill: C.accentSoft, bold: true, color: C.accent, size: 9.5}))]),
-      Row([Cell('Esperado', {font: SANS, size: 7.5, caps: true, color: C.amber, bold: true, align: 'right'}), ...exp.map(v=>Cell(v === null ? '' : v, {fill: C.amberSoft, bold: true, color: C.amber, size: 9.5}))])
-    ], {cols: [1240, ...CURVE_LABELS.map(()=>900)]}));
-    const W = 640;
+      Row([TH('', {dxa: 1260}), ...cv.labels.map((l,i)=>TH(l, {size: 6, dxa: CCOLS[i+1]}))], true),
+      Row([Cell('Obtenido', {font: SANS, size: 7.5, caps: true, color: C.accent, bold: true, align: 'right'}), ...cv.obt.map(v=>Cell(v, {fill: C.accentSoft, bold: true, color: C.accent, size: 9.5}))]),
+      Row([Cell('Esperado', {font: SANS, size: 7.5, caps: true, color: C.amber, bold: true, align: 'right'}), ...cv.exp.map(v=>Cell(v === null ? '' : v, {fill: C.amberSoft, bold: true, color: C.amber, size: 9.5}))])
+    ], {cols: CCOLS}));
+    const W = 624;                          // 6.5 in a 96 ppp
     const lc = chartToCanvas('learning', 3).toDataURL('image/png');
-    body.push(P([new D.ImageRun({data: dataUrlToBytes(lc), transformation: {width: W, height: Math.round(W*420/900)}})], {align: 'center', before: 160, after: 80}));
+    body.push(P([new D.ImageRun({type: 'png', data: dataUrlToBytes(lc), transformation: {width: W, height: Math.round(W*420/900)}})], {align: 'center', before: 160, after: 80}));
     const analisis = cleanReportText(val('geminiAnalisis'));
     if(analisis){
       body.push(H3('Análisis de la curva'));
       analisis.split(/\n+/).forEach(par=> body.push(P([T(par, {size: 10.5})], {after: 100, line: 300})));
     }
 
-    /* Posición serial */
-    body.push(H2('Efecto de primacía y recencia'));
+    /* Posición serial (página propia) */
+    if(AP('A')){
+    body.push(H2('Efecto de primacía y recencia', true));
     const z = getZones();
     const chip = (label, value, fill, color) => Cell([
       P([T(label, {font: SANS, size: 7, caps: true, color})], {align: 'left'}),
       P([T(value, {font: SANS, size: 14, bold: true, color})], {align: 'left', before: 30})
-    ], {fill, noBorder: true, width: 20, pad: 110});
+    ], {fill, noBorder: true, dxa: 1872, pad: 110});
     body.push(Table([Row([
       chip('Primacía (1-4)', z.primacia.toFixed(0) + '%', C.accentSoft, C.accent),
       chip('Zona media (5-12)', z.media.toFixed(0) + '%', C.mediaSoft, C.gray),
       chip('Recencia (13-16)', z.recencia.toFixed(0) + '%', C.amberSoft, C.amber),
       chip('Δ primacía − media', z.dP, C.totals, C.ink),
       chip('Δ recencia − media', z.dR, C.totals, C.ink)
-    ])], {noBorder: true}));
+    ])], {noBorder: true, cols: [1872,1872,1872,1872,1872]}));
     const sc = chartToCanvas('serial', 3).toDataURL('image/png');
-    body.push(P([new D.ImageRun({data: dataUrlToBytes(sc), transformation: {width: W, height: Math.round(W*380/900)}})], {align: 'center', before: 160}));
+    body.push(P([new D.ImageRun({type: 'png', data: dataUrlToBytes(sc), transformation: {width: W, height: Math.round(W*380/900)}})], {align: 'center', before: 160}));
+    }
 
     const doc = new D.Document({
       creator: 'Calculadora Aprendizaje de Palabras',
       title: 'Aprendizaje de Palabras',
       styles: {default: {document: {run: {font: SERIF, size: 20, color: C.ink}}}},
       sections: [{
-        properties: {page: {size: {width: 12240, height: 15840}, margin: {top: 1000, right: 1000, bottom: 1000, left: 1000}}},
+        properties: {page: {size: {width: 12240, height: 15840, orientation: D.PageOrientation ? D.PageOrientation.PORTRAIT : undefined}, margin: {top: 1440, right: 1440, bottom: 1440, left: 1440}}},
         children: body
       }]
     });
     const blob = await D.Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    downloadDataUrl(url, baseFileName() + '.docx');
-    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    descargarBlob(blob, nombreArchivo(nombrePaciente(), PRUEBA, 'Tablas_y_graficas', fechaEvaluacion(), 'docx'));
   }catch(e){
     console.error(e);
-    alert('No se pudo generar el .docx: ' + e.message);
+    npAviso('No se pudo generar el Word: ' + e.message, {tipo:'error'});
   }finally{
     btn.disabled = false;
   }
@@ -1631,10 +2544,8 @@ document.addEventListener('input', ev=>{
     else if(t.id === 'geminiModel' || t.id === 'geminiRemember' || t.id === 'geminiKey') rememberGemini();
     return;
   }
-  if(t.id === 'p-edad'){
-    const gid = groupForAge(parseFloat(t.value));
-    document.getElementById('grupoNorma').value = gid || '';
-  }
+  if(t.classList && t.classList.contains('np-fecha-alt')) return;
+  if(t.id === 'p-nac' || t.id === 'p-fecha'){ actualizarEdad(); aplicarBaremoAuto(true); }
   onAnyChange();
 });
 document.addEventListener('change', ev=>{
@@ -1644,24 +2555,46 @@ document.addEventListener('change', ev=>{
     else if(t.id !== 'loadFile') rememberGemini();
     return;
   }
+  if(t.classList && t.classList.contains('np-fecha-alt')) return;
+  if(t.id === 'grupoNorma' && !aplicandoBaremo){ document.getElementById('grupoModo').value = t.value ? 'manual' : 'auto'; }
+  if(t.id === 'p-nac' || t.id === 'p-fecha'){ actualizarEdad(); aplicarBaremoAuto(true); }
   onAnyChange();
 });
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')){ e.preventDefault(); guardarAhora(true); }
+});
+window.addEventListener('pagehide', ()=>{ if(saveTimer) guardarLocal(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden' && saveTimer) guardarLocal(); });
+setInterval(()=>{ if(cambiosSinCopia) crearCopia('Automática'); }, 5 * 60 * 1000);
 
+document.querySelectorAll('.np-btn').forEach(b=>{ b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m, k)=> NP_ICON[k] || ''); });
 assignKeys();
+camposVacios = JSON.stringify(collectFields());
 restoreGemini();
 (function restore(){
   const raw = storageGet(STORAGE_KEY);
   if(!raw) return;
   try{
     const st = JSON.parse(raw);
-    if(applyState(st)){
-      document.getElementById('saveStatus').innerHTML = 'Avance restaurado · <b>' + new Date(st.savedAt).toLocaleString('es-MX') + '</b>';
+    const f = camposDeEstado(st);
+    if(f && applyFields(f) && JSON.stringify(collectFields()) !== camposVacios){
+      const cuando = npFechaHoraLegible(st.guardado || st.savedAt);
+      document.getElementById('npGuardado').textContent = 'Se recuperó el avance guardado el ' + cuando;
+      npAviso('Se recuperó el avance guardado el ' + cuando + '.', {id:'aviso-recuperado', duracion:15000,
+        acciones:[{texto:'Descartar', fn: async ()=>{ await crearCopia('Antes de descartar'); resetControls(); actualizarEdad(); onAnyChange(); guardarLocal(); npAviso('Avance descartado. Queda una copia en "Copias de seguridad".'); }},
+                  {texto:'Cerrar', fn:()=>{}}]});
     }
   }catch(e){}
 })();
+revalidarBaremo();
 recalcAll();
 drawScreenChart();
 drawScreenSerialChart();
+npConfigurarEntradas({app: APP, alRecibirJSON: recibirJSON, revisarPendiente: revisarPendientes, clavesVigiladas: [CLAVE_FICHA, CLAVE_PROTOCOLO]});
+npCargarFlatpickr().then(ok=>{
+  npFechaInit(document.getElementById('p-nac'), {maxHoy: true, etiqueta: 'Fecha de nacimiento'});
+  npFechaInit(document.getElementById('p-fecha'), {etiqueta: 'Fecha de aplicación'});
+});
 </script>
 </body>
 </html>

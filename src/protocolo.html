@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf7">
+<meta name="format-detection" content="telephone=no">
+<title>Aprendizaje de Palabras · Protocolo de aplicación</title>
+<style>
+  :root{
+    --ink:#1c2a33; --gray:#5b6b73; --light:#8a969c;
+    --paper:#fbfaf7; --panel:#ffffff; --line:#d8dee2; --line-soft:#e9edf0;
+    --accent:#3d6b70; --accent-soft:#e4eeee; --accent-ink:#2c5156;
+    --amber:#9a5b0b; --amber-soft:#f6ecdc;
+    --danger:#a5473a; --danger-soft:#f6e6e3;
+    --ok:#2f7d32; --ok-soft:#e3f1e4;
+    --ease-out: cubic-bezier(.23,1,.32,1);
+    --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+    --serif: 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  }
+/*@CORE_CSS*/
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;
+    min-height:100dvh;-webkit-tap-highlight-color:transparent;}
+  button{font-family:inherit;}
+  button, .tile, .seg label{touch-action:manipulation;}
+  .tile, .rec-btn, .stepper button, .contador button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  /* ---------- Barra superior ---------- */
+  .top{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.92);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line-soft);padding:10px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));}
+  .top-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto;}
+  .top h1{font-family:var(--serif);font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em;flex:1 1 220px;}
+  .top h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--light);}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 11px;background:var(--panel);border:1px solid var(--line);color:var(--gray);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .chip[hidden]{display:none;}
+  .chip.demora{background:var(--amber-soft);border-color:#ecd7b6;color:var(--amber);}
+  .chip.demora.lista{background:var(--ok-soft);border-color:#bcdcbf;color:var(--ok);}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+  .acciones-top{display:flex;gap:6px;flex-wrap:wrap;}
+  .acciones-top .np-btn{min-height:34px;padding:7px 10px;font-size:11.5px;}
+  .np-guardado{max-width:1100px;margin:4px auto 0;}
+
+  /* Pasos */
+  .stepper{max-width:1100px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;overscroll-behavior-x:contain;}
+  .stepper::-webkit-scrollbar{display:none;}
+  .stepper button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--gray);
+    border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:36px;
+    transition: transform 140ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;}
+  .stepper button:active{transform:scale(.97);}
+  .stepper button .n{font-variant-numeric:tabular-nums;}
+  .stepper button.hecho{color:var(--accent-ink);border-color:#c5d8d9;}
+  .stepper button.hecho::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);}
+  .stepper button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .stepper button[aria-current="step"]::before{background:#fff;}
+  .stepper button.na{opacity:.45;text-decoration:line-through;}
+  @media (hover:hover) and (pointer:fine){ .stepper button:not([aria-current="step"]):hover{border-color:var(--accent);color:var(--accent-ink);} }
+
+  /* ---------- Contenido ---------- */
+  main{max-width:1100px;margin:0 auto;padding:18px max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));}
+  .paso.entra{animation: pasoEntra 220ms var(--ease-out) both;}
+  .paso.entra.atras{animation-name: pasoEntraAtras;}
+  @keyframes pasoEntra{from{opacity:0;transform:translateX(10px);}to{opacity:1;transform:none;}}
+  @keyframes pasoEntraAtras{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+  .paso-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .paso-cab h2{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.015em;margin:0;line-height:1.15;}
+  .paso-cab .sub{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+  .marcador{font-size:15px;color:var(--gray);font-variant-numeric:tabular-nums;}
+  .marcador b{font-size:28px;color:var(--ink);font-family:var(--serif);}
+  .card{background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(16,24,32,.04);}
+  .card + .card{margin-top:12px;}
+  .guia{font-size:13.5px;color:var(--gray);background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;}
+  .guia b{color:var(--accent-ink);}
+  .na-aviso{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:12px 14px;font-weight:600;margin-bottom:12px;}
+
+  /* Datos del paciente */
+  .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 18px;}
+  .campo label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--light);margin-bottom:5px;}
+  .campo input, .campo select{width:100%;font-family:var(--sans);font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;}
+  .campo input:focus, .campo select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,107,112,.16);}
+  .campo .np-edad{border:none;padding:10px 0;font-size:16px;}
+  .aplicadas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px;}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:48px;}
+  .switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:#cfd6da;position:relative;flex:none;cursor:pointer;margin:0;
+    transition: background-color 180ms ease;}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);
+    transition: transform 200ms var(--ease-out);}
+  .switch input:checked{background:var(--ok);}
+  .switch input:checked::after{transform:translateX(18px);}
+  .h3{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray);margin:18px 0 8px;}
+
+  /* Lectura de la lista */
+  .lectura{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .lectura-palabra{flex:1 1 260px;min-height:86px;border-radius:14px;background:var(--paper);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-size:38px;font-weight:600;letter-spacing:-.01em;color:var(--ink);text-align:center;padding:8px;}
+  .lectura-palabra.vacia{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--light);}
+  .lectura-palabra .w{display:inline-block;}
+  .lectura-palabra .w.nueva{animation: palabraEntra 180ms var(--ease-out);}
+  @keyframes palabraEntra{from{opacity:.25;transform:translateY(3px);}to{opacity:1;transform:none;}}
+  .progreso{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;}
+  .progreso i{width:14px;height:5px;border-radius:3px;background:var(--line);transition: background-color 150ms ease;}
+  .progreso i.leida{background:var(--accent);}
+
+  /* Fichas de palabras */
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  @media (max-width:720px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  .tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;
+    min-height:70px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+    font-size:19px;font-weight:600;letter-spacing:-.005em;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;}
+  .tile .idx{font-size:11px;font-weight:600;color:var(--light);letter-spacing:.04em;}
+  .tile:active{transform:scale(.97);}
+  .tile[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);}
+  .tile .orden{position:absolute;top:8px;right:8px;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:var(--accent);color:#fff;
+    font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;
+    transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);}
+  @starting-style{ .tile .orden{transform:scale(.6);opacity:0;} }
+  .tile .rep{position:absolute;bottom:8px;right:10px;font-size:11.5px;font-weight:700;color:var(--amber);}
+  @media (hover:hover) and (pointer:fine){ .tile:hover:not([aria-pressed="true"]){border-color:#a9bfc1;} }
+  .cat-grupo + .cat-grupo{margin-top:14px;}
+  .cat-grupo h4{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray);}
+
+  /* Menú contextual de una ficha */
+  .menu{position:fixed;z-index:40;min-width:240px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    border:1px solid var(--line-soft);border-radius:14px;box-shadow:0 14px 40px rgba(16,24,32,.2);padding:6px;
+    opacity:1;transform:scale(1);transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);}
+  @starting-style{ .menu{opacity:0;transform:scale(.96);} }
+  .menu.saliendo{opacity:0;transform:scale(.97);transition-duration:130ms;}
+  .menu button{display:flex;width:100%;align-items:center;gap:10px;border:none;background:none;border-radius:9px;padding:12px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;min-height:46px;
+    transition: background-color 120ms ease, transform 120ms var(--ease-out);}
+  .menu button:active{transform:scale(.98);background:var(--line-soft);}
+  .menu button.peligro{color:var(--danger);}
+  .menu .t{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--light);padding:6px 12px 4px;}
+  @media (hover:hover) and (pointer:fine){ .menu button:hover{background:var(--line-soft);} }
+
+  /* Contadores */
+  .contadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px;}
+  .contador{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line-soft);border-radius:14px;padding:10px 12px;background:#fff;}
+  .contador .lbl{font-size:13px;font-weight:700;color:var(--gray);}
+  .contador .lbl kbd{font-family:var(--sans);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--light);margin-left:4px;}
+  .contador .ctl{display:flex;align-items:center;gap:8px;}
+  .contador button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:22px;font-weight:600;color:var(--ink);cursor:pointer;line-height:1;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease;}
+  .contador button:active{transform:scale(.94);}
+  .contador output{min-width:34px;text-align:center;font-family:var(--serif);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .notas{width:100%;margin-top:12px;font-family:var(--sans);font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;resize:vertical;color:var(--ink);}
+  .notas:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,107,112,.16);}
+
+  /* Demora */
+  .reloj{font-family:var(--serif);font-size:min(22vw,120px);font-weight:600;letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums;line-height:1;margin:14px 0 6px;color:var(--ink);}
+  .reloj.lista{color:var(--ok);}
+  .reloj-sub{text-align:center;color:var(--gray);font-size:14px;}
+  .centro{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px;}
+
+  /* Reconocimiento */
+  .rec-card{text-align:center;padding:26px 16px;}
+  .rec-n{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--light);}
+  .rec-palabra{font-family:var(--serif);font-size:min(14vw,64px);font-weight:600;letter-spacing:-.015em;margin:10px 0 22px;min-height:1.2em;}
+  .rec-palabra.nueva{animation: palabraEntra 160ms var(--ease-out);}
+  .rec-botones{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px;margin:0 auto;}
+  .rec-btn{min-height:88px;border-radius:18px;border:2px solid transparent;font-size:26px;font-weight:700;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    transition: transform 120ms var(--ease-out), filter 150ms ease, box-shadow 150ms ease;}
+  .rec-btn small{font-size:11px;font-weight:600;opacity:.8;letter-spacing:.06em;}
+  .rec-btn.si{background:var(--ok);}
+  .rec-btn.no{background:#4a5568;}
+  .rec-btn[aria-pressed="true"]{box-shadow:0 0 0 4px #fff, 0 0 0 7px currentColor;}
+  .rec-btn.si[aria-pressed="true"]{color:#fff;box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--ok);}
+  .rec-btn.no[aria-pressed="true"]{box-shadow:0 0 0 4px #fff, 0 0 0 7px #4a5568;}
+  .rec-btn:active{transform:scale(.97);}
+  @media (hover:hover) and (pointer:fine){ .rec-btn:hover{filter:brightness(1.08);} }
+  .rec-barra{height:6px;border-radius:3px;background:var(--line-soft);overflow:hidden;margin:18px auto 0;max-width:560px;}
+  .rec-barra i{display:block;height:100%;background:var(--accent);transform-origin:left;transition: transform 200ms var(--ease-out);}
+  .rec-mapa{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:14px;}
+  @media (max-width:560px){ .rec-mapa{grid-template-columns:repeat(8,minmax(0,1fr));} }
+  .rec-mapa button{min-height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:600;color:var(--gray);cursor:pointer;font-variant-numeric:tabular-nums;
+    transition: transform 120ms var(--ease-out);}
+  .rec-mapa button:active{transform:scale(.95);}
+  .rec-mapa button.si{background:var(--ok-soft);border-color:#9fcaa2;color:var(--ok);}
+  .rec-mapa button.no{background:#eef0f2;color:#4a5568;}
+  .rec-mapa button.actual{outline:2px solid var(--accent);outline-offset:1px;}
+
+  /* Resumen */
+  table.res{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;}
+  table.res th{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray);text-align:center;padding:8px 6px;border-bottom:1px solid var(--line);}
+  table.res th:first-child, table.res td:first-child{text-align:left;}
+  table.res td{text-align:center;padding:9px 6px;border-bottom:1px solid var(--line-soft);}
+  table.res tr.na td{color:var(--light);}
+  table.res td b{font-family:var(--serif);font-size:17px;}
+  .res-wrap{overflow-x:auto;}
+
+  /* Barra inferior */
+  .pie{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(251,250,247,.94);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);
+    border-top:1px solid var(--line-soft);padding:10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));}
+  .pie-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px;}
+  .pie .esp{flex:1;}
+  .nav-btn{min-height:50px;padding:0 20px;border-radius:14px;font-size:16px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+    transition: transform 140ms var(--ease-out), filter 150ms ease;}
+  .nav-btn.prim{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .nav-btn:active{transform:scale(.97);}
+  .nav-btn:disabled{opacity:.45;cursor:default;transform:none;}
+  .nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  @media (hover:hover) and (pointer:fine){ .nav-btn:hover:not(:disabled){filter:brightness(1.06);} }
+  .atajos{font-size:11.5px;color:var(--light);}
+  .np-avisos{bottom:calc(84px + env(safe-area-inset-bottom));}
+  .pie-in > *{min-width:0;}
+  @media (max-width:720px){
+    .atajos{display:none;} .nav-btn{padding:0 14px;}
+    #btnDeshacer span{display:none;}
+    .top{padding-top:8px;}
+    .top h1{font-size:16px;flex:1 1 auto;}
+    .top h1 small{font-size:10px;}
+    .acciones-top .np-btn .tx{display:none;}
+    .acciones-top .np-btn{padding:0;width:38px;justify-content:center;}
+    .acciones-top .np-btn svg{width:17px;height:17px;}
+    .np-guardado{display:none;}
+    .stepper{margin-top:6px;padding-bottom:8px;}
+    .stepper button{min-height:34px;padding:6px 11px;}
+    .paso-cab h2{font-size:22px;}
+    .chip{font-size:11.5px;padding:4px 9px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .paso.entra, .paso.entra.atras{animation-name: soloFade;}
+    @keyframes soloFade{from{opacity:0;}to{opacity:1;}}
+    .lectura-palabra .w.nueva, .rec-palabra.nueva{animation:none;}
+    .menu, .menu.saliendo{transform:none !important;}
+    @starting-style{ .menu{transform:none;} .tile .orden{transform:none;} }
+    .tile, .np-btn, .nav-btn, .rec-btn, .stepper button, .contador button{transition-property: background-color, border-color, color, filter;}
+    .tile:active, .nav-btn:active, .rec-btn:active, .contador button:active, .stepper button:active{transform:none;}
+  }
+  @media print{
+    .top, .pie, .np-avisos, .np-drop, .no-print{display:none !important;}
+    main{padding:0;}
+    body{background:#fff;}
+    .card{border:none;box-shadow:none;padding:0;}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1><small>BNE · Aprendizaje de Palabras</small>Protocolo de aplicación</h1>
+    <span class="chip" id="chipPaciente" hidden></span>
+    <span class="chip demora" id="chipDemora" hidden role="timer" aria-live="off"><span class="dot"></span><span id="chipDemoraTxt"></span></span>
+    <div class="acciones-top">
+      <button type="button" class="np-btn c-verde" onclick="guardarAhora(true)" title="Guardar ahora (Ctrl/Cmd+S)" aria-label="Guardar"><!--I:guardar--><span class="tx">Guardar</span></button>
+      <label class="np-btn c-azul" tabindex="0" aria-label="Cargar ficha o protocolo" title="Cargar ficha o protocolo" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.querySelector('input').click();}"><!--I:cargar--><span class="tx">Cargar</span>
+        <input type="file" accept=".json,application/json" hidden onchange="cargarArchivo(this)"></label>
+      <button type="button" class="np-btn c-indigo" onclick="abrirCopias()" aria-label="Copias de seguridad" title="Copias de seguridad"><!--I:copias--><span class="tx">Copias</span></button>
+      <button type="button" class="np-btn c-rojo" onclick="nuevaAplicacion()" aria-label="Nueva aplicación" title="Nueva aplicación"><!--I:limpiar--><span class="tx">Nueva aplicación</span></button>
+    </div>
+  </div>
+  <div class="np-guardado" id="npGuardado" role="status" aria-live="polite"></div>
+  <nav class="stepper" id="stepper" aria-label="Pasos de la aplicación"></nav>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="pie">
+  <div class="pie-in">
+    <button type="button" class="nav-btn" id="btnAnterior" onclick="irRelativo(-1)" aria-label="Paso anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Anterior</span></button>
+    <button type="button" class="nav-btn" id="btnDeshacer" onclick="deshacer()" aria-label="Deshacer la última acción">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span>Deshacer</span></button>
+    <span class="esp"></span>
+    <span class="atajos" id="atajos"></span>
+    <button type="button" class="nav-btn prim" id="btnSiguiente" onclick="irRelativo(1)" aria-label="Paso siguiente">
+      <span>Siguiente</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</footer>
+
+<script>
+/*@LISTAS*/
+
+/* ================== CONFIGURACIÓN ================== */
+const APP = 'bne-aprendizaje-palabras-protocolo';
+const PRUEBA = 'BNE_Aprendizaje_de_Palabras';
+const STORAGE_KEY = 'bne_aprendizaje_palabras_protocolo_v1';
+const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
+const CLAVE_ENVIO = 'np_protocolo_aprendizaje_palabras';
+const CALCULADORA = 'calculadora_aprendizaje_de_palabras.html';
+const DEMORA_MIN = 20;
+const SEG_POR_PALABRA = 1;
+
+const PRUEBAS = {
+  A:   'Lista A · 5 ensayos',
+  B:   'Lista B · interferencia',
+  RCPL:'Recuerdo a corto plazo libre',
+  RCPP:'Recuerdo a corto plazo con pistas',
+  RLPL:'Recuerdo a largo plazo libre',
+  RLPP:'Recuerdo a largo plazo con pistas',
+  REC: 'Reconocimiento'
+};
+const PASOS = [
+  {id:'paciente', corto:'Paciente', titulo:'Datos del paciente'},
+  ...[1,2,3,4,5].map(n=>({id:'A'+n, test:'A', tipo:'ensayo', lista:'A', corto:'A' + n, titulo:'Lista A · ensayo ' + n})),
+  {id:'B',    test:'B',    tipo:'ensayo', lista:'B', corto:'Lista B', titulo:'Lista B · interferencia'},
+  {id:'RCPL', test:'RCPL', tipo:'libre',  corto:'CP libre',  titulo:'Recuerdo a corto plazo libre'},
+  {id:'RCPP', test:'RCPP', tipo:'pistas', corto:'CP pistas', titulo:'Recuerdo a corto plazo con pistas'},
+  {id:'espera', tipo:'espera', corto:'Demora', titulo:'Intervalo de demora'},
+  {id:'RLPL', test:'RLPL', tipo:'libre',  corto:'LP libre',  titulo:'Recuerdo a largo plazo libre'},
+  {id:'RLPP', test:'RLPP', tipo:'pistas', corto:'LP pistas', titulo:'Recuerdo a largo plazo con pistas'},
+  {id:'REC',  test:'REC',  tipo:'rec',    corto:'Reconocimiento', titulo:'Reconocimiento'},
+  {id:'resumen', tipo:'resumen', corto:'Resumen', titulo:'Resumen y envío'}
+];
+const PASOS_REGISTRO = PASOS.filter(p=>p.tipo === 'ensayo' || p.tipo === 'libre' || p.tipo === 'pistas').map(p=>p.id);
+
+/* ================== ESTADO ================== */
+function estadoVacio(){
+  const datos = {};
+  PASOS_REGISTRO.forEach(id=> datos[id] = {orden:[], rep:{}, perse:0, intr:0, notas:''});
+  return {app: APP, version: 1, paso: 'paciente',
+    paciente: {nombre:'', expediente:'', sexo:'', fechaNacimiento:'', fechaEvaluacion: hoyIso(), escolaridad:'', evaluador:''},
+    aplicadas: Object.fromEntries(Object.keys(PRUEBAS).map(k=>[k, true])),
+    datos, rec: {}, recPos: 0, demora: {inicio: null}, visitados: {}};
+}
+let S = estadoVacio();
+let VACIO = JSON.stringify(estadoVacio());
+const pila = [];                    // deshacer (en memoria)
+let saveTimer = null, cambiosSinCopia = false;
+
+function nombrePaciente(){ return (S.paciente.nombre || '').trim(); }
+function fechaEval(){ return isoValida(S.paciente.fechaEvaluacion) ? S.paciente.fechaEvaluacion : hoyIso(); }
+function casoTieneDatos(){ const a = JSON.parse(JSON.stringify(S)); const b = JSON.parse(VACIO); a.paso = b.paso; a.visitados = b.visitados; a.paciente.fechaEvaluacion = b.paciente.fechaEvaluacion; return JSON.stringify(a) !== JSON.stringify(b); }
+function pasosActivos(){ return PASOS.filter(p=> !p.test || S.aplicadas[p.test] || p.id === S.paso).filter(p=> p.tipo !== 'espera' || S.aplicadas.RLPL || S.aplicadas.RLPP || S.aplicadas.REC); }
+function pasoActual(){ return PASOS.find(p=>p.id === S.paso) || PASOS[0]; }
+
+/* ================== GUARDADO ================== */
+function marcaGuardado(){ document.getElementById('npGuardado').textContent = 'Guardado automáticamente · ' + npHoraHHMM(new Date()); }
+function guardarLocal(){
+  clearTimeout(saveTimer); saveTimer = null;
+  const ok = storageSet(STORAGE_KEY, JSON.stringify({app: APP, tipo: 'avance', version: 1, guardado: new Date().toISOString(), datos: S}));
+  if(ok) marcaGuardado(); else document.getElementById('npGuardado').textContent = 'No se pudo guardar en este navegador; use "Descargar protocolo" en el resumen.';
+}
+function cambio(){ cambiosSinCopia = true; clearTimeout(saveTimer); saveTimer = setTimeout(guardarLocal, 800); pintarCabecera(); }
+async function crearCopia(tipo){
+  if(tipo !== 'Manual' && !casoTieneDatos()) return;
+  try{ await NPCopias.agregar(APP, tipo, nombrePaciente(), S); if(tipo === 'Automática' || tipo === 'Manual') cambiosSinCopia = false; }
+  catch(e){ if(tipo === 'Manual') npAviso('No se pudo crear la copia de seguridad: ' + e.message, {tipo:'error'}); }
+}
+async function guardarAhora(manual){
+  guardarLocal();
+  if(manual){ await crearCopia('Manual'); npAviso('Guardado. Se creó una copia de seguridad manual.', {tipo:'ok', duracion:3000}); }
+}
+function normalizarEstado(x){
+  const base = estadoVacio();
+  if(!x || typeof x !== 'object') return base;
+  const out = Object.assign(base, {paso: x.paso, recPos: +x.recPos || 0, visitados: x.visitados || {}});
+  Object.assign(out.paciente, x.paciente || {});
+  Object.assign(out.aplicadas, x.aplicadas || {});
+  PASOS_REGISTRO.forEach(id=>{ const d = x.datos && x.datos[id]; if(d) out.datos[id] = {orden: (d.orden || []).filter(n=>Number.isInteger(n) && n >= 0 && n < 16), rep: d.rep || {}, perse: Math.max(0, +d.perse || 0), intr: Math.max(0, +d.intr || 0), notas: String(d.notas || '')}; });
+  if(x.rec && typeof x.rec === 'object') Object.keys(x.rec).forEach(n=>{ if(typeof x.rec[n] === 'boolean') out.rec[n] = x.rec[n]; });
+  if(x.demora && x.demora.inicio) out.demora.inicio = +x.demora.inicio;
+  if(!PASOS.some(p=>p.id === out.paso)) out.paso = 'paciente';
+  return out;
+}
+function restaurarEstado(x){ S = normalizarEstado(x); pila.length = 0; render(false); guardarLocal(); }
+function abrirCopias(){
+  guardarLocal();
+  npAbrirCopias({app: APP, prueba: PRUEBA + '_Protocolo', version: 1, pacienteActual: nombrePaciente,
+    antesDeRestaurar: ()=>crearCopia('Antes de restaurar'), restaurar: restaurarEstado}).catch(e=>npAviso(e.message, {tipo:'error'}));
+}
+async function nuevaAplicacion(){
+  if(casoTieneDatos() && !confirm('¿Empezar una aplicación nueva? Se borran las respuestas en pantalla. Antes se guardará una copia de seguridad.')) return;
+  await crearCopia('Antes de limpiar');
+  restaurarEstado(null);
+  npAviso('Aplicación nueva. La anterior quedó en "Copias".', {tipo:'ok'});
+}
+
+/* ================== EXPORTACIÓN ================== */
+function resultados(){
+  const ensayo = id => { const d = S.datos[id]; const orden16 = Array(16).fill(''); d.orden.forEach((wi, k)=> orden16[wi] = k + 1); return {orden: orden16, perseveraciones: d.perse, intrusiones: d.intr, notas: d.notas}; };
+  const libre = (id, lista) => { const d = S.datos[id]; return {marcadas: d.orden.map(i=>lista[i]), perseveraciones: d.perse, intrusiones: d.intr, notas: d.notas}; };
+  return {
+    A: [1,2,3,4,5].map(n=>ensayo('A' + n)),
+    B: [ensayo('B')],
+    RCPL: libre('RCPL', LISTA_A), RCPP: libre('RCPP', LISTA_A),
+    RLPL: libre('RLPL', LISTA_A), RLPP: libre('RLPP', LISTA_A),
+    REC: {respuestas: Object.assign({}, S.rec)}
+  };
+}
+function paqueteProtocolo(){
+  const p = S.paciente;
+  return {formato: 'np-protocolo-aprendizaje-palabras', version: 1, exportado: new Date().toISOString(), origen: 'protocolo',
+    paciente: {nombre: p.nombre, expediente: p.expediente, sexo: p.sexo, fechaNacimiento: p.fechaNacimiento, fechaEvaluacion: p.fechaEvaluacion,
+      edad: edadActualTxt(), escolaridad: p.escolaridad ? p.escolaridad + ' años' : '', evaluador: p.evaluador},
+    aplicadas: Object.assign({}, S.aplicadas), resultados: resultados(), estado: S};
+}
+function descargarProtocolo(){
+  guardarLocal();
+  descargarJSON(paqueteProtocolo(), nombreArchivo(nombrePaciente(), PRUEBA, 'Protocolo', fechaEval(), 'json'));
+}
+function enviarACalculadora(){
+  guardarLocal();
+  const ok = storageSet(CLAVE_ENVIO, JSON.stringify(paqueteProtocolo()));
+  if(!ok){ npAviso('No se pudo enviar en este navegador. Use "Descargar protocolo" y cárguelo en la calculadora.', {tipo:'error'}); return; }
+  const w = window.open(CALCULADORA, 'calculadora_bne_palabras');
+  npAviso(w ? 'Enviado. La calculadora mostrará "Usar datos" para cargar las respuestas.' :
+    'Enviado. Abra la calculadora (en esta misma carpeta y navegador) y pulse "Usar datos".', {tipo:'ok', duracion:7000});
+}
+function imprimirResumen(){ imprimirConNombre(nombreArchivo(nombrePaciente(), PRUEBA, 'Protocolo', fechaEval(), '')); }
+
+/* ================== RECEPCIÓN DE ARCHIVOS Y FICHA ================== */
+async function recibirJSON(obj, origen){
+  if(obj && obj.formato === 'np-ficha-paciente'){ aplicarFicha(obj, {}); return; }
+  if(obj && obj.formato === 'np-protocolo-aprendizaje-palabras' && obj.estado){
+    if(casoTieneDatos() && !confirm('¿Reemplazar la aplicación en pantalla por la del archivo? Antes se guardará una copia de seguridad.')) return;
+    await crearCopia('Antes de cargar avance'); restaurarEstado(obj.estado);
+    npAviso('Protocolo cargado' + (obj.paciente && obj.paciente.nombre ? ' de ' + obj.paciente.nombre : '') + '.', {tipo:'ok'}); return;
+  }
+  if(obj && obj.app === APP && obj.tipo === 'avance' && obj.datos){
+    if(casoTieneDatos() && !confirm('¿Reemplazar la aplicación en pantalla por el avance? Antes se guardará una copia de seguridad.')) return;
+    await crearCopia('Antes de cargar avance'); restaurarEstado(obj.datos); npAviso('Avance cargado.', {tipo:'ok'}); return;
+  }
+  if(obj && obj.app === APP && obj.tipo === 'copias'){
+    try{ const n = await npImportarPaqueteCopias(APP, obj); npAviso(`Se importaron ${n} copias de seguridad.`, {tipo:'ok'}); }
+    catch(e){ npAviso('No se pudieron importar las copias: ' + e.message, {tipo:'error'}); }
+    return;
+  }
+  npAviso('El archivo no es una ficha de paciente ni un protocolo de esta prueba.', {tipo:'error'});
+}
+function cargarArchivo(input){
+  const f = input.files && input.files[0]; if(!f) return;
+  npLeerArchivoJSON(f).then(o=>recibirJSON(o, 'archivo')).catch(e=>npAviso(e.message, {tipo:'error'})).finally(()=>{ input.value = ''; });
+}
+function pacienteVacio(){ return !S.paciente.nombre && !S.paciente.fechaNacimiento; }
+async function aplicarFicha(ficha, opt){
+  const f = npValidarFicha(ficha);
+  if(!f){ npAviso('La ficha no tiene el formato np-ficha-paciente.', {tipo:'error'}); return; }
+  const p = f.paciente, actual = nombrePaciente();
+  const otro = actual && sinAcentos(actual).toLowerCase() !== sinAcentos(p.nombre).toLowerCase();
+  if(otro && !opt.auto && !confirm(`¿Reemplazar los datos de ${actual} por los de ${p.nombre || 'Sin nombre'}? Las respuestas se conservan.`)) return;
+  if(!pacienteVacio()) await crearCopia('Antes de importar ficha');
+  const antes = JSON.parse(JSON.stringify(S.paciente));
+  if(otro) S.paciente.expediente = '';
+  if(p.nombre) S.paciente.nombre = p.nombre;
+  const sx = npMapearSexo(p.sexo, ['Mujer','Hombre','Otro']); if(sx) S.paciente.sexo = sx;
+  if(p.fechaNacimiento) S.paciente.fechaNacimiento = p.fechaNacimiento;
+  if(p.fechaEvaluacion) S.paciente.fechaEvaluacion = p.fechaEvaluacion;
+  const esc = /(\d+(?:[.,]\d+)?)/.exec(p.escolaridad || ''); if(esc) S.paciente.escolaridad = esc[1].replace(',', '.');
+  if(p.evaluador) S.paciente.evaluador = p.evaluador;
+  storageSet(CLAVE_FICHA_APLICADA, f.exportado || JSON.stringify(p));
+  cambio(); render(false); guardarLocal();
+  npAviso(`Se cargaron los datos de ${p.nombre || 'sin nombre'}.`, {tipo:'ok', id:'aviso-ficha', duracion:10000,
+    acciones:[{texto:'Deshacer', fn:()=>{ S.paciente = antes; cambio(); render(false); }}, {texto:'Cerrar', fn:()=>{}}]});
+}
+function revisarPendientes(){
+  let ficha = null; try{ ficha = npValidarFicha(JSON.parse(storageGet(CLAVE_FICHA) || 'null')); }catch(e){}
+  if(!ficha) return;
+  const marca = ficha.exportado || JSON.stringify(ficha.paciente);
+  if(storageGet(CLAVE_FICHA_APLICADA) === marca || document.getElementById('aviso-ficha')) return;
+  if(pacienteVacio()){ aplicarFicha(ficha, {auto:true}); return; }
+  const fecha = fechaCorta(ficha.paciente.fechaEvaluacion);
+  npAviso(`Hay datos de ${ficha.paciente.nombre || 'un paciente'}${fecha ? ' (' + fecha + ')' : ''} enviados desde el reporte.`, {id:'aviso-ficha',
+    acciones:[{texto:'Usar datos', principal:true, fn:()=>aplicarFicha(ficha, {})}, {texto:'Ignorar', fn:()=>storageSet(CLAVE_FICHA_APLICADA, marca)}]});
+}
+
+/* ================== DESHACER ================== */
+function recordar(){ pila.push(JSON.stringify({datos: S.datos, rec: S.rec, recPos: S.recPos, paso: S.paso})); if(pila.length > 80) pila.shift(); actualizarPie(); }
+function deshacer(){
+  const x = pila.pop(); if(!x) return;
+  const o = JSON.parse(x); S.datos = o.datos; S.rec = o.rec; S.recPos = o.recPos;
+  cambio(); render(false); npAnunciar('Se deshizo la última acción');
+}
+
+/* ================== NAVEGACIÓN ================== */
+let porTeclado = false;
+function irA(id, opt = {}){
+  const act = pasosActivos(), i0 = act.findIndex(p=>p.id === S.paso), i1 = act.findIndex(p=>p.id === id);
+  cerrarMenu(); detenerLectura();
+  if(S.paso === 'RCPP' && id !== 'RCPP' && i1 > i0 && !S.demora.inicio && (S.aplicadas.RLPL || S.aplicadas.RLPP || S.aplicadas.REC)) S.demora.inicio = Date.now();
+  S.visitados[S.paso] = true;
+  S.paso = id;
+  cambio();
+  render(!opt.sinAnimacion, i1 < i0);
+  const main = document.getElementById('main'); main.focus({preventScroll:true});
+  window.scrollTo({top:0});
+  const b = document.querySelector('#stepper [aria-current="step"]'); if(b) b.scrollIntoView({block:'nearest', inline:'center'});
+}
+function irRelativo(d, opt = {}){
+  const act = pasosActivos(), i = act.findIndex(p=>p.id === S.paso), j = Math.min(act.length - 1, Math.max(0, i + d));
+  if(j !== i) irA(act[j].id, opt);
+}
+
+/* ================== RENDER ================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function edadActualTxt(){
+  const p = S.paciente;
+  if(!isoValida(p.fechaNacimiento) || !isoValida(p.fechaEvaluacion)) return '';
+  const e = edadCronologica(isoADate(p.fechaNacimiento), isoADate(p.fechaEvaluacion));
+  return e ? edadTexto(e) : '';
+}
+function correctas(id){ return S.datos[id] ? S.datos[id].orden.length : 0; }
+function pintarCabecera(){
+  const chip = $('#chipPaciente'), nom = nombrePaciente();
+  chip.hidden = !nom; chip.textContent = nom + (edadActualTxt() ? ' · ' + edadActualTxt().split(' ').slice(0,2).join(' ') : '');
+  pintarDemora();
+}
+function render(animar, atras){
+  pintarCabecera();
+  // Pasos
+  const act = pasosActivos();
+  document.getElementById('stepper').innerHTML = PASOS.map(p=>{
+    const activo = act.includes(p);
+    if(!activo) return '';
+    const hecho = (PASOS_REGISTRO.includes(p.id) && correctas(p.id) > 0) || (p.id === 'REC' && Object.keys(S.rec).length === RECON_ITEMS.length) || (p.id === 'paciente' && nombrePaciente());
+    const na = p.test && !S.aplicadas[p.test];
+    return `<button type="button" data-paso="${p.id}" class="${hecho ? 'hecho' : ''} ${na ? 'na' : ''}" ${p.id === S.paso ? 'aria-current="step"' : ''}>${esc(p.corto)}${PASOS_REGISTRO.includes(p.id) && correctas(p.id) ? ` <span class="n">${correctas(p.id)}</span>` : ''}</button>`;
+  }).join('');
+  const p = pasoActual();
+  const main = document.getElementById('main');
+  let html = '';
+  if(p.id === 'paciente') html = vistaPaciente();
+  else if(p.tipo === 'ensayo' || p.tipo === 'libre' || p.tipo === 'pistas') html = vistaRecuerdo(p);
+  else if(p.tipo === 'espera') html = vistaEspera();
+  else if(p.tipo === 'rec') html = vistaRec();
+  else html = vistaResumen();
+  main.querySelectorAll('input').forEach(i=>{ if(i._fp){ try{ i._fp.destroy(); }catch(e){} } });
+  main.innerHTML = `<section class="paso" aria-labelledby="tituloPaso">${html}</section>`;
+  const sec = main.firstElementChild;
+  if(animar){ sec.classList.add('entra'); if(atras) sec.classList.add('atras'); }
+  document.querySelectorAll('.np-btn').forEach(b=>{ b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m,k)=>NP_ICON[k] || ''); });
+  if(p.id === 'paciente') montarPaciente();
+  actualizarPie();
+}
+function actualizarPie(){
+  const act = pasosActivos(), i = act.findIndex(x=>x.id === S.paso), p = pasoActual();
+  $('#btnAnterior').disabled = i <= 0;
+  $('#btnSiguiente').disabled = i >= act.length - 1;
+  $('#btnSiguiente span').textContent = i < act.length - 1 ? (act[i+1].id === 'resumen' ? 'Resumen' : 'Siguiente') : 'Siguiente';
+  $('#btnDeshacer').disabled = !pila.length;
+  $('#atajos').textContent = p.tipo === 'rec' ? 'Teclas: S = sí · N = no · ← anterior' :
+    (PASOS_REGISTRO.includes(p.id) ? 'Teclas: P perseveración · I intrusión · Ctrl+Z deshacer · ←/→ pasos' : '←/→ cambiar de paso');
+}
+function cabecera(p, sub, extra){
+  return `<div class="paso-cab"><div><div class="sub">${esc(sub)}</div><h2 id="tituloPaso">${esc(p.titulo)}</h2></div>${extra || ''}</div>`;
+}
+
+/* ---------- Paso: paciente ---------- */
+function vistaPaciente(){
+  const p = S.paciente;
+  return cabecera(pasoActual(), 'Antes de empezar') + `
+  <div class="guia">Puede cargar una <b>ficha de paciente</b> enviada desde el reporte con el botón <b>Cargar</b>, arrastrándola a la ventana o pegándola (Ctrl/Cmd+V).</div>
+  <div class="card">
+    <div class="campos">
+      <div class="campo"><label for="pp-nombre">Nombre completo</label><input id="pp-nombre" data-c="nombre" autocomplete="off" value="${esc(p.nombre)}"></div>
+      <div class="campo"><label for="pp-expediente">Expediente</label><input id="pp-expediente" data-c="expediente" autocomplete="off" value="${esc(p.expediente)}"></div>
+      <div class="campo"><label for="pp-sexo">Sexo</label><select id="pp-sexo" data-c="sexo"><option value=""></option>${['Mujer','Hombre','Otro'].map(s=>`<option ${p.sexo === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="campo"><label for="pp-nac">Fecha de nacimiento</label><input id="pp-nac" data-c="fechaNacimiento" type="date" value="${esc(p.fechaNacimiento)}"></div>
+      <div class="campo"><label for="pp-fecha">Fecha de aplicación</label><input id="pp-fecha" data-c="fechaEvaluacion" type="date" value="${esc(p.fechaEvaluacion)}"></div>
+      <div class="campo"><label>Edad cronológica</label><div class="np-edad" id="pp-edad" aria-live="polite"></div></div>
+      <div class="campo"><label for="pp-esc">Escolaridad (años)</label><input id="pp-esc" data-c="escolaridad" type="number" inputmode="decimal" min="0" max="30" value="${esc(p.escolaridad)}"></div>
+      <div class="campo"><label for="pp-eval">Examinador(a)</label><input id="pp-eval" data-c="evaluador" autocomplete="off" value="${esc(p.evaluador)}"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h3" style="margin-top:0">Pruebas que se aplicarán</div>
+    <div class="aplicadas">${Object.keys(PRUEBAS).map(k=>`<label class="switch"><span>${esc(PRUEBAS[k])}</span><input type="checkbox" data-ap="${k}" ${S.aplicadas[k] ? 'checked' : ''} aria-label="Aplicar ${esc(PRUEBAS[k])}"></label>`).join('')}</div>
+    <p class="atajos" style="display:block;margin:10px 0 0">Las pruebas desmarcadas se omiten en los pasos y se envían a la calculadora como "No aplicada".</p>
+  </div>`;
+}
+function pintarEdad(){
+  const box = $('#pp-edad'); if(!box) return;
+  const p = S.paciente;
+  box.className = 'np-edad';
+  if(isoValida(p.fechaNacimiento) && isoValida(p.fechaEvaluacion)){
+    const e = edadCronologica(isoADate(p.fechaNacimiento), isoADate(p.fechaEvaluacion));
+    if(e) box.textContent = edadTexto(e); else { box.classList.add('error'); box.textContent = 'La fecha de evaluación es anterior al nacimiento'; }
+  } else { box.classList.add('vacio'); box.textContent = 'Se calcula con las fechas'; }
+}
+function montarPaciente(){
+  pintarEdad();
+  const nac = $('#pp-nac'), fec = $('#pp-fecha');
+  if(window.flatpickr){
+    npFechaInit(nac, {maxHoy: true, etiqueta: 'Fecha de nacimiento'});
+    npFechaInit(fec, {etiqueta: 'Fecha de aplicación'});
+  } else { nac.max = hoyIso(); }
+}
+
+/* ---------- Pasos de recuerdo ---------- */
+function vistaRecuerdo(p){
+  const d = S.datos[p.id];
+  const lista = p.lista === 'B' ? LISTA_B : LISTA_A;
+  const na = !S.aplicadas[p.test];
+  const sub = p.tipo === 'ensayo' ? (p.lista === 'B' ? 'Interferencia' : 'Aprendizaje') : (p.id.startsWith('RC') ? 'Corto plazo' : 'Largo plazo');
+  const marcador = `<div class="marcador" aria-live="polite"><b>${d.orden.length}</b> / 16 correctas</div>`;
+  let guia = '';
+  if(p.tipo === 'ensayo') guia = `<b>Guía:</b> lea la lista en voz alta${p.id === 'A1' || p.id === 'B' ? ' tras dar la consigna' : ''} y toque cada palabra en el orden en que el paciente la diga. Si repite una ya dicha, tóquela de nuevo y elija <b>Repetida</b>. La consigna literal y las reglas de puntuación están en el manual de la prueba.`;
+  else if(p.tipo === 'libre') guia = `<b>Guía:</b> pida el recuerdo libre de la Lista A${p.id === 'RLPL' ? ' tras la demora' : ''}, sin leerla. Toque cada palabra que diga, en orden. Consigna literal: consulte el manual.`;
+  else guia = `<b>Guía:</b> dé la pista de cada categoría (consigna literal en el manual) y toque las palabras que diga dentro de esa categoría.`;
+  let tiles = '';
+  const tile = (wi)=>{
+    const pos = d.orden.indexOf(wi), rep = d.rep[wi] || 0;
+    return `<button type="button" class="tile" data-w="${wi}" aria-pressed="${pos >= 0}" aria-label="${esc(lista[wi])}${pos >= 0 ? ', dicha en posición ' + (pos+1) : ''}">
+      <span class="idx">${wi + 1}</span>${esc(lista[wi])}${pos >= 0 ? `<span class="orden">${pos + 1}</span>` : ''}${rep ? `<span class="rep">↻ ${rep}</span>` : ''}</button>`;
+  };
+  if(p.tipo === 'pistas'){
+    tiles = CATEGORIAS_A.map(c=>`<div class="cat-grupo"><h4>${esc(c.nombre)}</h4><div class="tiles">${c.palabras.map(w=>tile(LISTA_A.indexOf(w))).join('')}</div></div>`).join('');
+  } else tiles = `<div class="tiles">${lista.map((w,i)=>tile(i)).join('')}</div>`;
+  const lectura = p.tipo === 'ensayo' ? `
+    <div class="card no-print">
+      <div class="lectura">
+        <div class="lectura-palabra vacia" id="lecturaPalabra" aria-live="off">Pulse "Leer lista" para ver las palabras al ritmo de ${SEG_POR_PALABRA === 1 ? 'una por segundo' : SEG_POR_PALABRA + ' s por palabra'}</div>
+        <button type="button" class="np-btn c-violeta" id="btnLectura" data-accion="leer" style="min-height:48px;font-size:13px">▶ Leer lista</button>
+      </div>
+      <div class="progreso" id="lecturaProgreso" aria-hidden="true">${lista.map(()=>'<i></i>').join('')}</div>
+    </div>` : '';
+  return cabecera(p, sub, marcador) + (na ? `<div class="na-aviso">Esta prueba está marcada como no aplicada. Puede activarla en "Paciente".</div>` : '') +
+    `<div class="guia">${guia}</div>` + lectura +
+    `<div class="card">${tiles}
+      <div class="contadores">
+        <div class="contador"><span class="lbl">Perseveraciones<kbd>P</kbd></span><span class="ctl"><button type="button" data-accion="perse-" aria-label="Restar perseveración">−</button><output id="out-perse">${d.perse}</output><button type="button" data-accion="perse+" aria-label="Sumar perseveración">+</button></span></div>
+        <div class="contador"><span class="lbl">Intrusiones<kbd>I</kbd></span><span class="ctl"><button type="button" data-accion="intr-" aria-label="Restar intrusión">−</button><output id="out-intr">${d.intr}</output><button type="button" data-accion="intr+" aria-label="Sumar intrusión">+</button></span></div>
+      </div>
+      <textarea class="notas" id="notas" placeholder="Intrusiones y observaciones (opcional)" aria-label="Intrusiones y observaciones">${esc(d.notas)}</textarea>
+    </div>`;
+}
+function marcar(wi){
+  const d = S.datos[S.paso]; if(!d) return;
+  recordar();
+  d.orden.push(wi);
+  cambio(); refrescarRecuerdo();
+  const lista = pasoActual().lista === 'B' ? LISTA_B : LISTA_A;
+  npAnunciar(`${lista[wi]}, posición ${d.orden.length}`);
+}
+function repetida(wi){ const d = S.datos[S.paso]; recordar(); d.perse++; d.rep[wi] = (d.rep[wi] || 0) + 1; cambio(); refrescarRecuerdo(); npAnunciar('Perseveración registrada'); }
+function quitar(wi){ const d = S.datos[S.paso]; recordar(); d.orden = d.orden.filter(x=>x !== wi); if(d.rep[wi]){ d.perse = Math.max(0, d.perse - d.rep[wi]); delete d.rep[wi]; } cambio(); refrescarRecuerdo(); npAnunciar('Palabra quitada'); }
+function contar(campo, delta){
+  const d = S.datos[S.paso]; if(!d) return;
+  const nuevo = Math.max(0, d[campo] + delta); if(nuevo === d[campo]) return;
+  recordar(); d[campo] = nuevo; cambio(); refrescarRecuerdo();
+}
+/* Repinta sólo las fichas y contadores (sin reconstruir la vista ni animar la entrada) */
+function refrescarRecuerdo(){
+  const p = pasoActual(), d = S.datos[p.id]; if(!d) return;
+  const lista = p.lista === 'B' ? LISTA_B : LISTA_A;
+  document.querySelectorAll('.tile').forEach(t=>{
+    const wi = +t.dataset.w, pos = d.orden.indexOf(wi), rep = d.rep[wi] || 0;
+    t.setAttribute('aria-pressed', pos >= 0);
+    t.setAttribute('aria-label', lista[wi] + (pos >= 0 ? ', dicha en posición ' + (pos+1) : ''));
+    let o = t.querySelector('.orden');
+    if(pos >= 0){ if(!o){ o = document.createElement('span'); o.className = 'orden'; t.appendChild(o); } o.textContent = pos + 1; }
+    else if(o) o.remove();
+    let r = t.querySelector('.rep');
+    if(rep){ if(!r){ r = document.createElement('span'); r.className = 'rep'; t.appendChild(r); } r.textContent = '↻ ' + rep; }
+    else if(r) r.remove();
+  });
+  $('#out-perse').textContent = d.perse; $('#out-intr').textContent = d.intr;
+  $('.marcador b').textContent = d.orden.length;
+  const b = document.querySelector(`#stepper [data-paso="${p.id}"]`);
+  if(b){ b.classList.toggle('hecho', d.orden.length > 0); let n = b.querySelector('.n'); if(d.orden.length){ if(!n){ n = document.createElement('span'); n.className = 'n'; b.append(' ', n); } n.textContent = d.orden.length; } else if(n) n.remove(); }
+  actualizarPie();
+}
+
+/* Menú de una ficha ya marcada (origen en la ficha) */
+let menuAbierto = null;
+function abrirMenu(tile){
+  cerrarMenu(true);
+  const wi = +tile.dataset.w, lista = pasoActual().lista === 'B' ? LISTA_B : LISTA_A;
+  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Opciones para ' + lista[wi]);
+  m.innerHTML = `<div class="t">${esc(lista[wi])}</div>
+    <button type="button" role="menuitem" data-m="rep">↻ Repetida (+1 perseveración)</button>
+    <button type="button" role="menuitem" class="peligro" data-m="quitar">✕ Quitar de la lista dicha</button>`;
+  document.body.appendChild(m);
+  const r = tile.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+  const abajo = r.bottom + 6 + mh < window.innerHeight - 80;
+  const top = abajo ? r.bottom + 6 : Math.max(8, r.top - mh - 6);
+  m.style.left = left + 'px'; m.style.top = top + 'px';
+  m.style.transformOrigin = `${Math.round(r.left + r.width/2 - left)}px ${abajo ? 'top' : 'bottom'}`;
+  m.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    cerrarMenu(); if(b.dataset.m === 'rep') repetida(wi); else quitar(wi);
+    tile.focus();
+  });
+  menuAbierto = {el: m, tile};
+  m.querySelector('button').focus({preventScroll:true});
+}
+function cerrarMenu(inmediato){
+  if(!menuAbierto) return;
+  const {el} = menuAbierto; menuAbierto = null;
+  if(inmediato || porTeclado){ el.remove(); return; }
+  el.classList.add('saliendo'); setTimeout(()=>el.remove(), 140);
+}
+
+/* Lectura de la lista a ritmo fijo */
+let lectura = null;
+function leerLista(){
+  if(lectura){ detenerLectura(); return; }
+  const lista = pasoActual().lista === 'B' ? LISTA_B : LISTA_A;
+  const box = $('#lecturaPalabra'), prog = [...document.querySelectorAll('#lecturaProgreso i')], btn = $('#btnLectura');
+  prog.forEach(i=>i.classList.remove('leida'));
+  let i = 0;
+  const paso = ()=>{
+    if(i >= lista.length){ box.className = 'lectura-palabra vacia'; box.textContent = 'Lectura terminada. Registre el recuerdo.'; detenerLectura(); return; }
+    box.className = 'lectura-palabra';
+    box.innerHTML = `<span class="w${porTeclado ? '' : ' nueva'}">${esc(lista[i])}</span>`;
+    prog[i] && prog[i].classList.add('leida');
+    i++;
+  };
+  btn.textContent = '■ Detener';
+  paso();
+  lectura = setInterval(paso, SEG_POR_PALABRA * 1000);
+}
+function detenerLectura(){
+  if(!lectura) return;
+  clearInterval(lectura); lectura = null;
+  const btn = $('#btnLectura'); if(btn) btn.textContent = '▶ Leer lista';
+}
+
+/* ---------- Demora ---------- */
+function restanteDemora(){ if(!S.demora.inicio) return null; return DEMORA_MIN * 60000 - (Date.now() - S.demora.inicio); }
+function mmss(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function vistaEspera(){
+  const r = restanteDemora();
+  return cabecera(pasoActual(), 'Entre el recuerdo a corto y a largo plazo') + `
+    <div class="guia"><b>Guía:</b> durante el intervalo aplique tareas que no sean verbales, según el manual. El reloj sigue corriendo aunque cambie de paso o cierre la página.</div>
+    <div class="card">
+      <div class="reloj ${r !== null && r <= 0 ? 'lista' : ''}" id="reloj">${r === null ? mmss(DEMORA_MIN * 60000) : mmss(r)}</div>
+      <div class="reloj-sub" id="relojSub">${r === null ? 'La demora empieza al terminar el recuerdo a corto plazo con pistas, o al pulsar "Iniciar".' : (r <= 0 ? 'Demora cumplida. Puede continuar con el recuerdo a largo plazo.' : 'Inició a las ' + npHoraHHMM(new Date(S.demora.inicio)) + '.')}</div>
+      <div class="centro">
+        <button type="button" class="np-btn c-ambar" data-accion="demora-iniciar" style="min-height:46px;font-size:13px">${S.demora.inicio ? 'Reiniciar demora' : 'Iniciar demora'}</button>
+      </div>
+    </div>`;
+}
+let avisoDemoraDado = false;
+function pintarDemora(){
+  const chip = $('#chipDemora'), r = restanteDemora();
+  if(r === null || !(S.aplicadas.RLPL || S.aplicadas.RLPP || S.aplicadas.REC)){ chip.hidden = true; return; }
+  chip.hidden = false;
+  chip.classList.toggle('lista', r <= 0);
+  $('#chipDemoraTxt').textContent = r > 0 ? 'Demora ' + mmss(r) : 'Demora cumplida';
+  const reloj = $('#reloj');
+  if(reloj){ reloj.textContent = mmss(r); reloj.classList.toggle('lista', r <= 0); const sub = $('#relojSub'); if(sub) sub.textContent = r <= 0 ? 'Demora cumplida. Puede continuar con el recuerdo a largo plazo.' : 'Inició a las ' + npHoraHHMM(new Date(S.demora.inicio)) + '.'; }
+  if(r <= 0 && !avisoDemoraDado && r > -60000){ avisoDemoraDado = true; npAviso(`Se cumplieron los ${DEMORA_MIN} minutos de demora.`, {tipo:'ok', id:'aviso-demora', acciones:[{texto:'Ir al recuerdo a largo plazo', principal:true, fn:()=>irA(S.aplicadas.RLPL ? 'RLPL' : (S.aplicadas.RLPP ? 'RLPP' : 'REC'))}, {texto:'Cerrar', fn:()=>{}}]}); }
+}
+
+/* ---------- Reconocimiento ---------- */
+function vistaRec(){
+  const i = Math.min(S.recPos, RECON_ITEMS.length - 1), it = RECON_ITEMS[i], resp = S.rec[it.n];
+  const hechos = Object.keys(S.rec).length;
+  const na = !S.aplicadas.REC;
+  return cabecera(pasoActual(), 'Sí / No', `<div class="marcador"><b>${hechos}</b> / ${RECON_ITEMS.length} respondidos</div>`) +
+    (na ? `<div class="na-aviso">Esta prueba está marcada como no aplicada. Puede activarla en "Paciente".</div>` : '') + `
+    <div class="guia"><b>Guía:</b> lea cada palabra y registre si el paciente dice que estaba en la Lista A. Consigna literal en el manual.</div>
+    <div class="card rec-card">
+      <div class="rec-n" id="recN">Ítem ${it.n} de ${RECON_ITEMS.length}</div>
+      <div class="rec-palabra" id="recPalabra" aria-live="polite">${esc(it.w)}</div>
+      <div class="rec-botones">
+        <button type="button" class="rec-btn si" data-accion="rec-si" aria-pressed="${resp === true}">Sí<small>TECLA S</small></button>
+        <button type="button" class="rec-btn no" data-accion="rec-no" aria-pressed="${resp === false}">No<small>TECLA N</small></button>
+      </div>
+      <div class="rec-barra" aria-hidden="true"><i style="transform:scaleX(${hechos / RECON_ITEMS.length})"></i></div>
+      <div class="centro"><button type="button" class="np-btn c-claro" data-accion="rec-atras" ${i === 0 ? 'disabled' : ''}>← Ítem anterior</button></div>
+    </div>
+    <div class="card"><div class="h3" style="margin-top:0">Todos los ítems</div>
+      <div class="rec-mapa">${RECON_ITEMS.map((x,k)=>`<button type="button" data-rec="${k}" class="${S.rec[x.n] === true ? 'si' : S.rec[x.n] === false ? 'no' : ''} ${k === i ? 'actual' : ''}" aria-label="Ítem ${x.n}, ${esc(x.w)}${S.rec[x.n] === true ? ', sí' : S.rec[x.n] === false ? ', no' : ''}">${x.n}</button>`).join('')}</div>
+    </div>`;
+}
+function responderRec(v){
+  const i = Math.min(S.recPos, RECON_ITEMS.length - 1);
+  recordar();
+  S.rec[RECON_ITEMS[i].n] = v;
+  if(i < RECON_ITEMS.length - 1) S.recPos = i + 1;
+  cambio(); pintarRec(true);
+  if(Object.keys(S.rec).length === RECON_ITEMS.length && i === RECON_ITEMS.length - 1) npAviso('Reconocimiento completo.', {tipo:'ok', duracion:3000});
+}
+function pintarRec(nueva){
+  const i = Math.min(S.recPos, RECON_ITEMS.length - 1), it = RECON_ITEMS[i], resp = S.rec[it.n];
+  const hechos = Object.keys(S.rec).length;
+  $('#recN').textContent = `Ítem ${it.n} de ${RECON_ITEMS.length}`;
+  const w = $('#recPalabra'); w.textContent = it.w;
+  w.classList.remove('nueva'); if(nueva && !porTeclado){ void w.offsetWidth; w.classList.add('nueva'); }
+  document.querySelector('[data-accion="rec-si"]').setAttribute('aria-pressed', resp === true);
+  document.querySelector('[data-accion="rec-no"]').setAttribute('aria-pressed', resp === false);
+  document.querySelector('[data-accion="rec-atras"]').disabled = i === 0;
+  document.querySelector('.rec-barra i').style.transform = `scaleX(${hechos / RECON_ITEMS.length})`;
+  $('.marcador b').textContent = hechos;
+  document.querySelectorAll('.rec-mapa button').forEach((b,k)=>{
+    const x = RECON_ITEMS[k];
+    b.className = (S.rec[x.n] === true ? 'si' : S.rec[x.n] === false ? 'no' : '') + (k === i ? ' actual' : '');
+  });
+  actualizarPie();
+}
+
+/* ---------- Resumen ---------- */
+function vistaResumen(){
+  const fila = (id, etiqueta, test) => {
+    const d = S.datos[id], na = !S.aplicadas[test];
+    return `<tr class="${na ? 'na' : ''}"><td>${esc(etiqueta)}</td><td>${na ? 'No aplicada' : `<b>${d.orden.length}</b>`}</td><td>${na ? '' : d.perse}</td><td>${na ? '' : d.intr}</td></tr>`;
+  };
+  const totalA = [1,2,3,4,5].reduce((s,n)=>s + correctas('A' + n), 0);
+  const dianas = RECON_ITEMS.filter(x=>x.c === 'Diana'), noDianas = RECON_ITEMS.filter(x=>x.c !== 'Diana');
+  const aciertos = dianas.filter(x=>S.rec[x.n] === true).length, fp = noDianas.filter(x=>S.rec[x.n] === true).length;
+  const sinResp = RECON_ITEMS.filter(x=>typeof S.rec[x.n] !== 'boolean').length;
+  const faltan = [];
+  if(!nombrePaciente()) faltan.push('nombre del paciente');
+  if(!isoValida(S.paciente.fechaNacimiento)) faltan.push('fecha de nacimiento');
+  if(S.aplicadas.REC && sinResp) faltan.push(`${sinResp} ítems de reconocimiento sin responder`);
+  const noAp = Object.keys(PRUEBAS).filter(k=>!S.aplicadas[k]).map(k=>PRUEBAS[k]);
+  return cabecera(pasoActual(), 'Revise antes de enviar') +
+    (faltan.length ? `<div class="na-aviso">Falta: ${esc(faltan.join(' · '))}.</div>` : '') + `
+    <div class="card"><div class="res-wrap"><table class="res">
+      <thead><tr><th>Prueba</th><th>Correctas</th><th>Perseveraciones</th><th>Intrusiones</th></tr></thead>
+      <tbody>
+        ${[1,2,3,4,5].map(n=>fila('A' + n, 'Lista A · ensayo ' + n, 'A')).join('')}
+        <tr class="${S.aplicadas.A ? '' : 'na'}"><td><b style="font-family:var(--sans);font-size:14px">Total ensayos 1–5</b></td><td>${S.aplicadas.A ? `<b>${totalA}</b>` : 'No aplicada'}</td><td></td><td></td></tr>
+        ${fila('B', 'Lista B', 'B')}
+        ${fila('RCPL', 'Corto plazo libre', 'RCPL')}
+        ${fila('RCPP', 'Corto plazo con pistas', 'RCPP')}
+        ${fila('RLPL', 'Largo plazo libre', 'RLPL')}
+        ${fila('RLPP', 'Largo plazo con pistas', 'RLPP')}
+        <tr class="${S.aplicadas.REC ? '' : 'na'}"><td>Reconocimiento</td><td colspan="3">${S.aplicadas.REC ? `Aciertos <b>${aciertos}</b> / ${dianas.length} · falsos positivos <b>${fp}</b> / ${noDianas.length}` : 'No aplicada'}</td></tr>
+      </tbody></table></div>
+      ${noAp.length ? `<p class="atajos" style="display:block;margin:10px 0 0">Pruebas no aplicadas: ${esc(noAp.join(', '))}.</p>` : ''}
+    </div>
+    <div class="card no-print">
+      <div class="np-toolbar">
+        <button type="button" class="np-btn c-azul" data-accion="enviar" style="min-height:46px;font-size:13px"><!--I:enviar-->Enviar a la calculadora</button>
+        <button type="button" class="np-btn c-turquesa" data-accion="descargar" style="min-height:46px;font-size:13px"><!--I:descargar-->Descargar protocolo</button>
+        <button type="button" class="np-btn c-pizarra" data-accion="imprimir" style="min-height:46px;font-size:13px"><!--I:imprimir-->Imprimir resumen</button>
+      </div>
+      <p class="atajos" style="display:block;margin:10px 0 0">La calculadora debe estar en la misma carpeta y abrirse en el mismo navegador. Si no, descargue el protocolo y cárguelo con "Cargar avance o ficha".</p>
+    </div>`;
+}
+
+/* ================== EVENTOS ================== */
+document.addEventListener('pointerdown', ()=>{ porTeclado = false; }, true);
+document.addEventListener('click', e=>{
+  const t = e.target;
+  if(menuAbierto && !menuAbierto.el.contains(t) && !t.closest('.tile')) cerrarMenu();
+  const st = t.closest('#stepper button'); if(st){ irA(st.dataset.paso); return; }
+  const tile = t.closest('.tile');
+  if(tile){
+    const wi = +tile.dataset.w, d = S.datos[S.paso];
+    if(d.orden.includes(wi)){ if(menuAbierto && menuAbierto.tile === tile) cerrarMenu(); else abrirMenu(tile); }
+    else marcar(wi);
+    return;
+  }
+  const rm = t.closest('[data-rec]'); if(rm){ S.recPos = +rm.dataset.rec; cambio(); pintarRec(true); return; }
+  const a = t.closest('[data-accion]'); if(!a) return;
+  switch(a.dataset.accion){
+    case 'leer': leerLista(); break;
+    case 'perse+': contar('perse', 1); break;
+    case 'perse-': contar('perse', -1); break;
+    case 'intr+': contar('intr', 1); break;
+    case 'intr-': contar('intr', -1); break;
+    case 'rec-si': responderRec(true); break;
+    case 'rec-no': responderRec(false); break;
+    case 'rec-atras': S.recPos = Math.max(0, S.recPos - 1); cambio(); pintarRec(true); break;
+    case 'demora-iniciar':
+      if(S.demora.inicio && !confirm('¿Reiniciar la demora desde cero?')) break;
+      S.demora.inicio = Date.now(); avisoDemoraDado = false; cambio(); render(false); break;
+    case 'enviar': enviarACalculadora(); break;
+    case 'descargar': descargarProtocolo(); break;
+    case 'imprimir': imprimirResumen(); break;
+  }
+});
+document.addEventListener('input', e=>{
+  const t = e.target;
+  if(t.id === 'notas'){ S.datos[S.paso].notas = t.value; cambio(); return; }
+  if(t.dataset && t.dataset.c){ S.paciente[t.dataset.c] = t.value; pintarEdad(); cambio(); return; }
+});
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset && t.dataset.c){ S.paciente[t.dataset.c] = t.value; pintarEdad(); cambio(); return; }
+  if(t.dataset && t.dataset.ap){ S.aplicadas[t.dataset.ap] = t.checked; cambio(); render(false); const el = document.querySelector(`[data-ap="${t.dataset.ap}"]`); if(el) el.focus(); }
+});
+document.addEventListener('keydown', e=>{
+  porTeclado = true;
+  if((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')){ e.preventDefault(); guardarAhora(true); return; }
+  const enCampo = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
+  if(e.key === 'Escape' && menuAbierto){ const tl = menuAbierto.tile; cerrarMenu(true); tl.focus(); return; }
+  if(enCampo) return;
+  if((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); deshacer(); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const p = pasoActual();
+  if(p.tipo === 'rec'){
+    if(e.key === 's' || e.key === 'S'){ e.preventDefault(); responderRec(true); return; }
+    if(e.key === 'n' || e.key === 'N'){ e.preventDefault(); responderRec(false); return; }
+    if(e.key === 'ArrowLeft' && S.recPos > 0){ e.preventDefault(); S.recPos--; cambio(); pintarRec(false); return; }
+    if(e.key === 'ArrowRight' && S.recPos < RECON_ITEMS.length - 1){ e.preventDefault(); S.recPos++; cambio(); pintarRec(false); return; }
+  }
+  if(PASOS_REGISTRO.includes(p.id) && !menuAbierto){
+    if(e.key === 'p' || e.key === 'P'){ e.preventDefault(); contar('perse', 1); return; }
+    if(e.key === 'i' || e.key === 'I'){ e.preventDefault(); contar('intr', 1); return; }
+  }
+  if(menuAbierto) return;
+  if(e.key === 'ArrowRight' && p.tipo !== 'rec'){ e.preventDefault(); irRelativo(1, {sinAnimacion:true}); }
+  if(e.key === 'ArrowLeft' && p.tipo !== 'rec'){ e.preventDefault(); irRelativo(-1, {sinAnimacion:true}); }
+});
+window.addEventListener('pagehide', ()=>{ if(saveTimer) guardarLocal(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden' && saveTimer) guardarLocal(); });
+window.addEventListener('resize', ()=>cerrarMenu(true));
+window.addEventListener('scroll', ()=>cerrarMenu(true), {passive:true});
+setInterval(pintarDemora, 1000);
+setInterval(()=>{ if(cambiosSinCopia) crearCopia('Automática'); }, 5 * 60 * 1000);
+
+/* ================== INICIO ================== */
+document.querySelectorAll('.np-btn').forEach(b=>{ b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m,k)=>NP_ICON[k] || ''); });
+(function restaurar(){
+  const raw = storageGet(STORAGE_KEY); if(!raw) return;
+  try{
+    const st = JSON.parse(raw);
+    if(st && st.app === APP && st.datos){
+      S = normalizarEstado(st.datos);
+      if(casoTieneDatos()){
+        const cuando = npFechaHoraLegible(st.guardado);
+        document.getElementById('npGuardado').textContent = 'Se recuperó el avance guardado el ' + cuando;
+        npAviso('Se recuperó el avance guardado el ' + cuando + '.', {id:'aviso-recuperado', duracion:15000,
+          acciones:[{texto:'Descartar', fn: async ()=>{ await crearCopia('Antes de descartar'); restaurarEstado(null); npAviso('Avance descartado. Queda una copia en "Copias".'); }}, {texto:'Cerrar', fn:()=>{}}]});
+      }
+    }
+  }catch(e){}
+})();
+render(false);
+npConfigurarEntradas({app: APP, alRecibirJSON: recibirJSON, revisarPendiente: revisarPendientes, clavesVigiladas: [CLAVE_FICHA]});
+npCargarFlatpickr().then(()=>{ if(S.paso === 'paciente') render(false); });
+</script>
+</body>
+</html>

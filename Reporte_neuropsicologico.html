@@ -216,6 +216,39 @@
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
+    /* ---------- Botones: un color por acción ---------- */
+    .acc { --c: #475569; --bs-btn-color: #fff; --bs-btn-bg: var(--c); --bs-btn-border-color: var(--c);
+      --bs-btn-hover-color: var(--bs-btn-color); --bs-btn-hover-bg: var(--bs-btn-bg); --bs-btn-hover-border-color: var(--bs-btn-border-color);
+      --bs-btn-active-color: #fff; --bs-btn-active-bg: color-mix(in srgb, var(--c) 72%, #000); --bs-btn-active-border-color: color-mix(in srgb, var(--c) 72%, #000);
+      --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--c); --bs-btn-disabled-border-color: var(--c);
+      --bs-btn-focus-shadow-rgb: 71, 85, 105; font-weight: 500; }
+    .acc.suave { --bs-btn-color: var(--c); --bs-btn-bg: color-mix(in srgb, var(--c) 10%, #fff); --bs-btn-border-color: color-mix(in srgb, var(--c) 35%, #fff);
+      --bs-btn-disabled-color: var(--c); --bs-btn-disabled-bg: color-mix(in srgb, var(--c) 10%, #fff);
+      --bs-btn-disabled-border-color: color-mix(in srgb, var(--c) 35%, #fff); }
+    .acc-nuevo     { --c: #64748B; }  /* Nuevo reporte: gris */
+    .acc-guardar   { --c: #2563EB; }  /* Guardar en el navegador: azul */
+    .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
+    .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
+    .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
+    .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
+    .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
+    .acc-agregar   { --c: #0369A1; }  /* Agregar elementos: azul cielo */
+    .acc-imagen    { --c: #BE185D; }  /* Insertar imagen: rosa */
+    .acc-mover     { --c: #475569; }  /* Mover / recalcular: pizarra */
+    .acc-eliminar  { --c: #DC2626; }  /* Eliminar / descartar: rojo */
+    .leyenda-acciones { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: #5a6b80; }
+    .leyenda-acciones i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+
+    @media (hover:hover) and (pointer:fine) {
+      .acc { --bs-btn-hover-color: #fff; --bs-btn-hover-bg: color-mix(in srgb, var(--c) 84%, #000);
+        --bs-btn-hover-border-color: color-mix(in srgb, var(--c) 84%, #000); }
+    }
+    @media not all and (hover:hover) and (pointer:fine) {
+      .action-bar .btn-outline-primary { --bs-btn-hover-color: var(--bs-btn-color); --bs-btn-hover-bg: var(--bs-btn-bg);
+        --bs-btn-hover-border-color: var(--bs-btn-border-color); }
+    }
+
     .avance-tab { font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: #e8edf4; color: #5a6b80; vertical-align: 1px; }
     .avance-tab.completo { background: #dcfce7; color: #15803D; }
     .avance-tab.parcial { background: #fef3c7; color: #92400E; }
@@ -238,6 +271,10 @@
     tr.no-evaluado td { opacity: .55; }
     .toast-container { z-index: 1100; }
     .restore-banner { border-left: 4px solid var(--gold); }
+
+    #listaCopias td { vertical-align: middle; font-size: .88rem; }
+    #listaCopias .motivo { font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: #ede9fe; color: #5B21B6; white-space: nowrap; }
+    #listaCopias .motivo.manual { background: #dbeafe; color: #1D4ED8; }
 
     /* ---------- Selector de fechas (flatpickr) ---------- */
     input.campo-fecha { cursor: pointer; background-color: #fff;
@@ -361,17 +398,19 @@
     <!-- Barra de acciones -->
     <div class="action-bar d-flex flex-wrap gap-2 justify-content-between align-items-center">
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="nuevoReporte()">🗒️ Nuevo</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="guardarProgreso()">💾 Guardar avance (JSON)</button>
-        <button type="button" class="btn btn-outline-success btn-sm" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('importFile').click()">📂 Cargar avance</button>
+        <button type="button" class="btn btn-sm acc acc-nuevo" onclick="nuevoReporte()" title="Empieza un reporte en blanco (antes se crea una copia de seguridad)">🗒️ Nuevo</button>
+        <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
+        <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
+        <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-3">
         <span class="avance-global" title="Campos con información respecto al total"><span>Capturado</span><span class="pista"><span class="relleno" id="avanceRelleno"></span></span><b id="avanceTexto">0%</b></span>
         <span id="autosaveStatus" class="form-text-hint" role="status"></span>
-        <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
+        <button type="button" id="btnExportar" class="btn btn-sm acc acc-exportar" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
     </div>
 
@@ -380,8 +419,9 @@
       <div id="restoreBanner" class="alert alert-light restore-banner d-none d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span>Se encontró un avance guardado automáticamente <b id="restoreFecha"></b>. ¿Deseas recuperarlo?</span>
         <span>
-          <button type="button" class="btn btn-sm btn-primary" onclick="restaurarAutoguardado()">Recuperar</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="descartarAutoguardado()">Descartar</button>
+          <button type="button" class="btn btn-sm acc acc-restaurar" onclick="restaurarAutoguardado()">↩️ Recuperar</button>
+          <button type="button" class="btn btn-sm acc acc-copia suave" onclick="abrirPanelCopias()">🛟 Ver copias</button>
+          <button type="button" class="btn btn-sm acc acc-eliminar suave" onclick="descartarAutoguardado()">Descartar</button>
         </span>
       </div>
 
@@ -591,6 +631,33 @@
   </div>
 </div>
 
+<div class="modal fade" id="modalCopias" tabindex="-1" aria-labelledby="modalCopiasTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="modalCopiasTitulo">🛟 Copias de seguridad</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+      <p class="form-text-hint mb-2">Se crea una copia automática cada 5 minutos si hubo cambios, y también antes de iniciar un reporte nuevo, antes de abrir un archivo, antes de restaurar otra copia y al exportar a Word.
+        Las copias se guardan en este navegador: para llevarlas a otro equipo, usa «Descargar todas» y ábrelas allá con «Abrir avance».</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-sm acc acc-copia" onclick="crearCopia('Manual', { forzar: true })">🛟 Crear copia ahora</button>
+        <button type="button" class="btn btn-sm acc acc-descargar" onclick="descargarTodasCopias()">⬇️ Descargar todas</button>
+        <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()">📂 Importar copias</button>
+      </div>
+      <div id="listaCopias" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer justify-content-start">
+      <div class="leyenda-acciones" aria-label="Color de cada acción">
+        <span><i style="--c:#2563EB"></i>Guardar</span><span><i style="--c:#7C3AED"></i>Copias</span>
+        <span><i style="--c:#B45309"></i>Restaurar</span><span><i style="--c:#4338CA"></i>Descargar</span>
+        <span><i style="--c:#0F766E"></i>Abrir</span><span><i style="--c:#15803D"></i>Exportar</span>
+        <span><i style="--c:#0369A1"></i>Agregar</span><span><i style="--c:#DC2626"></i>Eliminar</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
   <div id="toast" class="toast align-items-center border-0" role="status"><div class="d-flex"><div class="toast-body" id="toastBody"></div>
     <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button></div></div>
@@ -688,6 +755,7 @@
     form.addEventListener("change", programarAutoguardado);
     revisarAutoguardado();
     actualizarAvance();
+    iniciarCopias();
   });
 
 
@@ -1214,26 +1282,34 @@
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
+      event.target.value = "";
+      let contenido;
+      try { contenido = JSON.parse(e.target.result); }
+      catch (err) { avisar("No se pudo leer el archivo. Verifica que sea un avance (.json) generado por esta herramienta.", "danger"); return; }
+      if (contenido && contenido.tipo === TIPO_PAQUETE_COPIAS) { importarCopias(contenido); return; }
       try {
-        importarAvance(JSON.parse(e.target.result));
+        await crearCopia("Antes de abrir un archivo", { silenciosa: true });
+        importarAvance(contenido);
       } catch (err) {
         avisar("No se pudo leer el archivo. Verifica que sea un avance (.json) generado por esta herramienta.", "danger");
       }
-      event.target.value = "";
     };
     reader.readAsText(file);
   }
 
-  function nuevoReporte() {
-    if (!confirm("¿Iniciar un reporte nuevo? Se borrarán los datos capturados (descarga el avance si deseas conservarlo).")) return;
+  async function nuevoReporte() {
+    if (!confirm("¿Iniciar un reporte nuevo? Antes de borrar el formulario se guardará una copia de seguridad del reporte actual.")) return;
+    await crearCopia("Antes de un reporte nuevo", { silenciosa: true });
     clearTimeout(timerAutoguardado);
+    timerAutoguardado = null;
     document.getElementById("reporteForm").reset();
     delete document.getElementById("reporteForm").elements["expedienteNo"].dataset.manual; // el siguiente expediente se vuelve a generar solo
     cargarTablaAreas();
     filasDSMPorDefecto();
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
+    document.getElementById("restoreBanner").classList.add("d-none");
     document.getElementById("autosaveStatus").textContent = "";
     actualizarAvance();
     avisar("Formulario listo para un nuevo reporte.", "secondary");
@@ -1275,13 +1351,16 @@
   }
   function autoguardar() {
     clearTimeout(timerAutoguardado);
+    timerAutoguardado = null;
     try {
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ poblacion: POBLACION, fecha: new Date().toISOString(), data: obtenerDatos() }));
       document.getElementById("autosaveStatus").textContent = "Guardado automático " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+      return true;
     } catch (e) {
       document.getElementById("autosaveStatus").textContent = e.name === "QuotaExceededError"
-        ? "Almacenamiento lleno. Usa «Guardar avance (JSON)» para conservar los cambios."
-        : "Autoguardado no disponible. Usa «Guardar avance (JSON)».";
+        ? "Almacenamiento lleno. Usa «Descargar avance» para conservar los cambios."
+        : "Autoguardado no disponible. Usa «Descargar avance».";
+      return false;
     }
   }
   function revisarAutoguardado() {
@@ -1296,11 +1375,13 @@
       document.getElementById("restoreBanner").classList.remove("d-none");
     } catch (e) {}
   }
-  function restaurarAutoguardado() {
+  async function restaurarAutoguardado() {
     try {
       const { poblacion, data } = JSON.parse(localStorage.getItem(AUTOSAVE_KEY));
       if (poblacion !== POBLACION || data?.poblacion !== POBLACION) throw new Error("Población incompatible");
+      await crearCopia("Antes de recuperar el autoguardado", { silenciosa: true });
       aplicarDatos(data);
+      autoguardar();
       avisar("Avance recuperado.", "success");
     } catch (e) { avisar("No se pudo recuperar el avance.", "danger"); }
     document.getElementById("restoreBanner").classList.add("d-none");
@@ -1308,6 +1389,215 @@
   function descartarAutoguardado() {
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("restoreBanner").classList.add("d-none");
+  }
+
+  // ---------- Guardar ahora (botón y Ctrl+S) ----------
+  async function guardarAhora() {
+    await Promise.all(insercionesResultados);
+    const guardado = autoguardar();
+    const copia = await crearCopia("Manual", { silenciosa: true });
+    if (guardado) avisar(copia ? "Avance guardado en este navegador y copia de seguridad creada." : "Avance guardado en este navegador.", "primary");
+    else if (copia) avisar("Copia de seguridad creada.", "success");
+    else avisar("No se pudo guardar el avance. Usa «Descargar avance».", "danger");
+  }
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); guardarAhora(); }
+  });
+  // Al cerrar o cambiar de pestaña se guarda lo pendiente.
+  addEventListener("pagehide", () => { if (timerAutoguardado) autoguardar(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && timerAutoguardado) autoguardar(); });
+
+  // ================================================================
+  //  COPIAS DE SEGURIDAD (IndexedDB del navegador)
+  // ================================================================
+  const COPIAS_DB = "reporteNeuropsicologico_copias";
+  const COPIAS_MAX_AUTOMATICAS = 30;
+  const COPIAS_INTERVALO_MS = 5 * 60 * 1000;
+  const TIPO_PAQUETE_COPIAS = "reporteNeuropsicologico:copias";
+  let promesaDBCopias = null;
+  let firmaUltimaCopia = "";
+
+  function abrirDBCopias() {
+    if (!promesaDBCopias) promesaDBCopias = new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB no disponible"));
+      const req = indexedDB.open(COPIAS_DB, 1);
+      req.onupgradeneeded = () => {
+        const almacen = req.result.createObjectStore("copias", { keyPath: "id", autoIncrement: true });
+        almacen.createIndex("poblacion", "poblacion");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    promesaDBCopias.catch(() => { promesaDBCopias = null; });
+    return promesaDBCopias;
+  }
+  function pedirIDB(req) {
+    return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+  }
+  async function almacenCopias(modo) {
+    const db = await abrirDBCopias();
+    return db.transaction("copias", modo).objectStore("copias");
+  }
+  async function listarCopias() {
+    const almacen = await almacenCopias("readonly");
+    const copias = await pedirIDB(almacen.index("poblacion").getAll(POBLACION));
+    return copias.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+  }
+  async function podarCopias() {
+    const automaticas = (await listarCopias()).filter(c => c.motivo !== "Manual");
+    const sobrantes = automaticas.slice(COPIAS_MAX_AUTOMATICAS);
+    if (!sobrantes.length) return;
+    const almacen = await almacenCopias("readwrite");
+    await Promise.all(sobrantes.map(c => pedirIDB(almacen.delete(c.id))));
+  }
+
+  // Devuelve true si se guardó una copia nueva.
+  async function crearCopia(motivo, { silenciosa = false, forzar = false } = {}) {
+    try {
+      await Promise.all(insercionesResultados);
+      const data = obtenerDatos();
+      const firma = JSON.stringify(data);
+      if (!forzar && (firma === firmaUltimaCopia || firma === JSON.stringify(estadoInicial))) return false;
+      const almacen = await almacenCopias("readwrite");
+      await pedirIDB(almacen.add({
+        poblacion: POBLACION, fecha: new Date().toISOString(), motivo,
+        paciente: data.pacienteNombre || "", expediente: data.expedienteNo || "", tamano: firma.length, data
+      }));
+      firmaUltimaCopia = firma;
+      await podarCopias();
+      if (!silenciosa) avisar("Copia de seguridad creada.", "success");
+      if (document.getElementById("modalCopias").classList.contains("show")) pintarCopias();
+      return true;
+    } catch (e) {
+      console.error(e);
+      if (!silenciosa) avisar("No se pudo crear la copia en este navegador. Usa «Descargar avance» para conservar el reporte.", "danger");
+      return false;
+    }
+  }
+
+  function iniciarCopias() {
+    setInterval(() => crearCopia("Automática", { silenciosa: true }), COPIAS_INTERVALO_MS);
+  }
+
+  function abrirPanelCopias() {
+    pintarCopias();
+    const modal = document.getElementById("modalCopias");
+    if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+    else avisar("El panel de copias necesita conexión a internet para mostrarse.", "warning");
+  }
+
+  function formatoTamano(n) {
+    return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  }
+
+  async function pintarCopias() {
+    const lista = document.getElementById("listaCopias");
+    let copias;
+    try { copias = await listarCopias(); }
+    catch (e) {
+      lista.innerHTML = '<div class="alert alert-warning mb-0">Este navegador no permite guardar copias de seguridad (por ejemplo, en modo privado). Usa «Descargar avance».</div>';
+      return;
+    }
+    if (!copias.length) {
+      lista.innerHTML = '<p class="text-muted mb-0">Todavía no hay copias. Se creará la primera en cuanto captures información.</p>';
+      return;
+    }
+    const tabla = document.createElement("table");
+    tabla.className = "table table-sm align-middle mb-0";
+    tabla.innerHTML = '<thead class="table-light"><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th class="text-end">Acciones</th></tr></thead><tbody></tbody>';
+    const cuerpo = tabla.tBodies[0];
+    copias.forEach(copia => {
+      const tr = document.createElement("tr");
+      const celda = (texto) => { const td = document.createElement("td"); td.textContent = texto; tr.append(td); return td; };
+      celda(new Date(copia.fecha).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }));
+      const pac = celda(copia.paciente || "Sin nombre");
+      if (copia.expediente) { const s = document.createElement("div"); s.className = "form-text-hint"; s.textContent = copia.expediente; pac.append(s); }
+      const tipo = celda("");
+      const chip = document.createElement("span");
+      chip.className = "motivo" + (copia.motivo === "Manual" ? " manual" : "");
+      chip.textContent = copia.motivo;
+      tipo.append(chip);
+      celda(formatoTamano(copia.tamano || 0));
+      const acciones = celda("");
+      acciones.className = "text-end text-nowrap";
+      acciones.innerHTML = '<button type="button" class="btn btn-sm acc acc-restaurar" data-a="restaurar">↩️ Restaurar</button> '
+        + '<button type="button" class="btn btn-sm acc acc-descargar suave" data-a="descargar" title="Descargar esta copia" aria-label="Descargar esta copia">⬇️</button> '
+        + '<button type="button" class="btn btn-sm acc acc-eliminar suave" data-a="eliminar" title="Eliminar esta copia" aria-label="Eliminar esta copia">🗑️</button>';
+      acciones.querySelector('[data-a="restaurar"]').onclick = () => restaurarCopia(copia);
+      acciones.querySelector('[data-a="descargar"]').onclick = () => {
+        descargarArchivo(JSON.stringify(copia.data, null, 2), `reporte_copia_${nombreSeguro(copia.paciente)}_${copia.fecha.slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json");
+      };
+      acciones.querySelector('[data-a="eliminar"]').onclick = () => eliminarCopia(copia);
+      cuerpo.append(tr);
+    });
+    lista.replaceChildren(tabla);
+  }
+
+  async function restaurarCopia(copia) {
+    if (copia.poblacion !== POBLACION || (copia.data?.poblacion && copia.data.poblacion !== POBLACION)) return;
+    const cuando = new Date(copia.fecha).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+    if (!confirm(`¿Restaurar la copia del ${cuando}? El contenido actual se guardará antes como copia de seguridad.`)) return;
+    await crearCopia("Antes de restaurar una copia", { silenciosa: true });
+    try {
+      aplicarDatos(copia.data);
+      document.getElementById("restoreBanner").classList.add("d-none");
+      firmaUltimaCopia = JSON.stringify(obtenerDatos());
+      autoguardar();
+      if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById("modalCopias")).hide();
+      avisar("Copia restaurada.", "success");
+    } catch (e) {
+      avisar("No se pudo restaurar la copia.", "danger");
+    }
+  }
+
+  async function eliminarCopia(copia) {
+    if (!confirm("¿Eliminar esta copia de seguridad? Esta acción no se puede deshacer.")) return;
+    try {
+      const almacen = await almacenCopias("readwrite");
+      await pedirIDB(almacen.delete(copia.id));
+      pintarCopias();
+    } catch (e) { avisar("No se pudo eliminar la copia.", "danger"); }
+  }
+
+  async function descargarTodasCopias() {
+    try {
+      const copias = await listarCopias();
+      if (!copias.length) { avisar("No hay copias para descargar.", "secondary"); return; }
+      const paquete = { tipo: TIPO_PAQUETE_COPIAS, poblacion: POBLACION, exportado: new Date().toISOString(),
+        copias: copias.map(({ id, ...resto }) => resto) };
+      const hoy = new Date().toISOString().slice(0, 10);
+      descargarArchivo(JSON.stringify(paquete), `copias_seguridad_infantil_${hoy}.json`, "application/json");
+      avisar(`Se descargaron ${copias.length} copias.`, "success");
+    } catch (e) { avisar("No se pudieron descargar las copias.", "danger"); }
+  }
+
+  async function importarCopias(paquete) {
+    const validas = (Array.isArray(paquete.copias) ? paquete.copias : []).filter(c =>
+      c && typeof c === "object" && c.data && typeof c.data === "object" && (c.data.poblacion || c.poblacion) === POBLACION && typeof c.fecha === "string")
+      .map(c => {
+        // Solo se importan campos del reporte y datos de los bloques de resultados.
+        const data = Object.fromEntries(Object.entries(c.data).filter(([campo, valor]) =>
+          Object.hasOwn(estadoInicial, campo) && (typeof valor === "string" ||
+            (campo.endsWith("[]") && Array.isArray(valor) && valor.every(v => typeof v === "string")))));
+        if (Array.isArray(c.data.resultados)) {
+          data.resultados = c.data.resultados.filter(r => r && typeof r === "object").map(r =>
+            Object.fromEntries(["titulo", "html", "nota"].filter(campo => typeof r[campo] === "string").map(campo => [campo, r[campo]])));
+        }
+        return { ...c, data: { ...data, poblacion: POBLACION } };
+      });
+    if (!validas.length) { avisar("El archivo no contiene copias de esta población.", "warning"); return; }
+    try {
+      const existentes = new Set((await listarCopias()).map(c => c.fecha + "|" + JSON.stringify(c.data).length));
+      const nuevas = validas.filter(c => !existentes.has(c.fecha + "|" + JSON.stringify(c.data).length));
+      const almacen = await almacenCopias("readwrite");
+      await Promise.all(nuevas.map(c => pedirIDB(almacen.add({
+        poblacion: POBLACION, fecha: c.fecha, motivo: String(c.motivo || "Importada"), paciente: String(c.paciente || c.data.pacienteNombre || ""),
+        expediente: String(c.expediente || c.data.expedienteNo || ""), tamano: JSON.stringify(c.data).length, data: c.data
+      }))));
+      await podarCopias();
+      avisar(nuevas.length ? `Se importaron ${nuevas.length} copias. Elige cuál restaurar.` : "Esas copias ya estaban en este navegador.", "success");
+      abrirPanelCopias();
+    } catch (e) { avisar("No se pudieron importar las copias.", "danger"); }
   }
 
   // ================================================================
@@ -1429,6 +1719,7 @@
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
       avisar("Reporte generado.", "success");
+      crearCopia("Al exportar a Word", { silenciosa: true });
     } catch (err) {
       console.error(err);
       avisar(err.message || "Ocurrió un error al generar el reporte.", "danger");
@@ -6827,6 +7118,39 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
+    /* ---------- Botones: un color por acción ---------- */
+    .acc { --c: #475569; --bs-btn-color: #fff; --bs-btn-bg: var(--c); --bs-btn-border-color: var(--c);
+      --bs-btn-hover-color: var(--bs-btn-color); --bs-btn-hover-bg: var(--bs-btn-bg); --bs-btn-hover-border-color: var(--bs-btn-border-color);
+      --bs-btn-active-color: #fff; --bs-btn-active-bg: color-mix(in srgb, var(--c) 72%, #000); --bs-btn-active-border-color: color-mix(in srgb, var(--c) 72%, #000);
+      --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--c); --bs-btn-disabled-border-color: var(--c);
+      --bs-btn-focus-shadow-rgb: 71, 85, 105; font-weight: 500; }
+    .acc.suave { --bs-btn-color: var(--c); --bs-btn-bg: color-mix(in srgb, var(--c) 10%, #fff); --bs-btn-border-color: color-mix(in srgb, var(--c) 35%, #fff);
+      --bs-btn-disabled-color: var(--c); --bs-btn-disabled-bg: color-mix(in srgb, var(--c) 10%, #fff);
+      --bs-btn-disabled-border-color: color-mix(in srgb, var(--c) 35%, #fff); }
+    .acc-nuevo     { --c: #64748B; }  /* Nuevo reporte: gris */
+    .acc-guardar   { --c: #2563EB; }  /* Guardar en el navegador: azul */
+    .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
+    .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
+    .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
+    .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
+    .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
+    .acc-agregar   { --c: #0369A1; }  /* Agregar elementos: azul cielo */
+    .acc-imagen    { --c: #BE185D; }  /* Insertar imagen: rosa */
+    .acc-mover     { --c: #475569; }  /* Mover / recalcular: pizarra */
+    .acc-eliminar  { --c: #DC2626; }  /* Eliminar / descartar: rojo */
+    .leyenda-acciones { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: #5a6b80; }
+    .leyenda-acciones i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+
+    @media (hover:hover) and (pointer:fine) {
+      .acc { --bs-btn-hover-color: #fff; --bs-btn-hover-bg: color-mix(in srgb, var(--c) 84%, #000);
+        --bs-btn-hover-border-color: color-mix(in srgb, var(--c) 84%, #000); }
+    }
+    @media not all and (hover:hover) and (pointer:fine) {
+      .action-bar .btn-outline-primary { --bs-btn-hover-color: var(--bs-btn-color); --bs-btn-hover-bg: var(--bs-btn-bg);
+        --bs-btn-hover-border-color: var(--bs-btn-border-color); }
+    }
+
     .avance-tab { font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: #e8edf4; color: #5a6b80; vertical-align: 1px; }
     .avance-tab.completo { background: #dcfce7; color: #15803D; }
     .avance-tab.parcial { background: #fef3c7; color: #92400E; }
@@ -6849,6 +7173,10 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     tr.no-evaluado td { opacity: .55; }
     .toast-container { z-index: 1100; }
     .restore-banner { border-left: 4px solid var(--gold); }
+
+    #listaCopias td { vertical-align: middle; font-size: .88rem; }
+    #listaCopias .motivo { font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: #ede9fe; color: #5B21B6; white-space: nowrap; }
+    #listaCopias .motivo.manual { background: #dbeafe; color: #1D4ED8; }
 
     /* ---------- Selector de fechas (flatpickr) ---------- */
     input.campo-fecha { cursor: pointer; background-color: #fff;
@@ -6972,19 +7300,21 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     <!-- Barra de acciones -->
     <div class="action-bar d-flex flex-wrap gap-2 justify-content-between align-items-center">
       <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-outline-danger btn-sm" onclick="nuevoPaciente()" title="Borra todos los datos del paciente actual para empezar uno nuevo">🆕 Nuevo paciente</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="guardarProgreso()">💾 Guardar avance (JSON)</button>
-        <button type="button" class="btn btn-outline-success btn-sm" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('importFile').click()">📂 Cargar avance</button>
-        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resumenNeurologia">🧠 Resumen para neurología</button>
+        <button type="button" class="btn btn-sm acc acc-nuevo" onclick="nuevoPaciente()" title="Empieza con otro paciente y conserva los datos del evaluador (antes se crea una copia de seguridad)">🆕 Nuevo paciente</button>
+        <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
+        <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
+        <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resumenNeurologia">🧠 Resumen para neurología</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#recomendacionesIA">💡 Proponer recomendaciones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-3">
         <span class="avance-global" title="Campos con información respecto al total"><span>Capturado</span><span class="pista"><span class="relleno" id="avanceRelleno"></span></span><b id="avanceTexto">0%</b></span>
         <span id="autosaveStatus" class="form-text-hint" role="status"></span>
-        <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
+        <button type="button" id="btnExportar" class="btn btn-sm acc acc-exportar" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
     </div>
 
@@ -6993,8 +7323,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       <div id="restoreBanner" class="alert alert-light restore-banner d-none d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span>Se encontró un avance guardado automáticamente <b id="restoreFecha"></b>. ¿Deseas recuperarlo?</span>
         <span>
-          <button type="button" class="btn btn-sm btn-primary" onclick="restaurarAutoguardado()">Recuperar</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="descartarAutoguardado()">Descartar</button>
+          <button type="button" class="btn btn-sm acc acc-restaurar" onclick="restaurarAutoguardado()">↩️ Recuperar</button>
+          <button type="button" class="btn btn-sm acc acc-copia suave" onclick="abrirPanelCopias()">🛟 Ver copias</button>
+          <button type="button" class="btn btn-sm acc acc-eliminar suave" onclick="descartarAutoguardado()">Descartar</button>
         </span>
       </div>
 
@@ -7215,6 +7546,33 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   </div>
 </div>
 
+<div class="modal fade" id="modalCopias" tabindex="-1" aria-labelledby="modalCopiasTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="modalCopiasTitulo">🛟 Copias de seguridad</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+      <p class="form-text-hint mb-2">Se crea una copia automática cada 5 minutos si hubo cambios, y también antes de iniciar un reporte nuevo, antes de abrir un archivo, antes de restaurar otra copia y al exportar a Word.
+        Las copias se guardan en este navegador: para llevarlas a otro equipo, usa «Descargar todas» y ábrelas allá con «Abrir avance».</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-sm acc acc-copia" onclick="crearCopia('Manual', { forzar: true })">🛟 Crear copia ahora</button>
+        <button type="button" class="btn btn-sm acc acc-descargar" onclick="descargarTodasCopias()">⬇️ Descargar todas</button>
+        <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()">📂 Importar copias</button>
+      </div>
+      <div id="listaCopias" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer justify-content-start">
+      <div class="leyenda-acciones" aria-label="Color de cada acción">
+        <span><i style="--c:#2563EB"></i>Guardar</span><span><i style="--c:#7C3AED"></i>Copias</span>
+        <span><i style="--c:#B45309"></i>Restaurar</span><span><i style="--c:#4338CA"></i>Descargar</span>
+        <span><i style="--c:#0F766E"></i>Abrir</span><span><i style="--c:#15803D"></i>Exportar</span>
+        <span><i style="--c:#0369A1"></i>Agregar</span><span><i style="--c:#DC2626"></i>Eliminar</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
   <div id="toast" class="toast align-items-center border-0" role="status"><div class="d-flex"><div class="toast-body" id="toastBody"></div>
     <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button></div></div>
@@ -7313,6 +7671,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     form.addEventListener("change", programarAutoguardado);
     revisarAutoguardado();
     actualizarAvance();
+    iniciarCopias();
   });
 
 
@@ -7842,13 +8201,18 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
+      event.target.value = "";
+      let contenido;
+      try { contenido = JSON.parse(e.target.result); }
+      catch (err) { avisar("No se pudo leer el archivo. Verifica que sea un avance (.json) generado por esta herramienta.", "danger"); return; }
+      if (contenido && contenido.tipo === TIPO_PAQUETE_COPIAS) { importarCopias(contenido); return; }
       try {
-        importarAvance(JSON.parse(e.target.result));
+        await crearCopia("Antes de abrir un archivo", { silenciosa: true });
+        importarAvance(contenido);
       } catch (err) {
         avisar("No se pudo leer el archivo. Verifica que sea un avance (.json) generado por esta herramienta.", "danger");
       }
-      event.target.value = "";
     };
     reader.readAsText(file);
   }
@@ -7856,9 +8220,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // Borra todo lo del paciente anterior. Conserva solo los datos del evaluador
   // (nombre, título y cédula) y la opción de marca de agua.
   const CAMPOS_QUE_SE_CONSERVAN = ["evaluadorNombre", "evaluadorTitulo", "evaluadorCedula", "incluirMarcaAgua"];
-  function nuevoPaciente() {
-    if (!confirm("Se borrarán todos los datos del paciente actual para empezar uno nuevo.\n\nSi quieres conservarlos, cancela y usa primero «Guardar avance».\n\n¿Borrar y empezar un paciente nuevo?")) return;
-    clearTimeout(timerAutoguardado); // que un autoguardado pendiente no vuelva a guardar al paciente anterior
+  async function nuevoPaciente() {
+    if (!confirm("¿Empezar un paciente nuevo? Antes de borrar los datos del paciente actual se guardará una copia de seguridad.")) return;
+    await crearCopia("Antes de un paciente nuevo", { silenciosa: true });
+    clearTimeout(timerAutoguardado);
+    timerAutoguardado = null;
     const form = document.getElementById("reporteForm");
     const conservar = {};
     CAMPOS_QUE_SE_CONSERVAN.forEach(n => { if (form.elements[n]) conservar[n] = form.elements[n].value; });
@@ -7888,9 +8254,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     avisar("Listo: formato limpio para un paciente nuevo. Se conservaron tus datos como evaluador.", "secondary");
   }
 
-  function nuevoReporte() {
-    if (!confirm("¿Restaurar los datos iniciales del caso? Se perderán los cambios que hayas hecho.")) return;
+  async function nuevoReporte() {
+    if (!confirm("¿Restaurar los datos iniciales del caso? Antes se guardará una copia de seguridad del reporte actual.")) return;
+    await crearCopia("Antes de restaurar los datos iniciales", { silenciosa: true });
     clearTimeout(timerAutoguardado);
+    timerAutoguardado = null;
     document.getElementById("reporteForm").reset();
     cargarTablaAreas();
     filasDSMPorDefecto();
@@ -7937,13 +8305,16 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   }
   function autoguardar() {
     clearTimeout(timerAutoguardado);
+    timerAutoguardado = null;
     try {
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ poblacion: POBLACION, fecha: new Date().toISOString(), data: obtenerDatos() }));
       document.getElementById("autosaveStatus").textContent = "Guardado automático " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+      return true;
     } catch (e) {
       document.getElementById("autosaveStatus").textContent = e.name === "QuotaExceededError"
-        ? "Almacenamiento lleno. Usa «Guardar avance (JSON)» para conservar los cambios."
-        : "Autoguardado no disponible. Usa «Guardar avance (JSON)».";
+        ? "Almacenamiento lleno. Usa «Descargar avance» para conservar los cambios."
+        : "Autoguardado no disponible. Usa «Descargar avance».";
+      return false;
     }
   }
   function revisarAutoguardado() {
@@ -7958,11 +8329,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       document.getElementById("restoreBanner").classList.remove("d-none");
     } catch (e) {}
   }
-  function restaurarAutoguardado() {
+  async function restaurarAutoguardado() {
     try {
       const { poblacion, data } = JSON.parse(localStorage.getItem(AUTOSAVE_KEY));
       if (poblacion !== POBLACION || data?.poblacion !== POBLACION) throw new Error("Población incompatible");
+      await crearCopia("Antes de recuperar el autoguardado", { silenciosa: true });
       aplicarDatos(data);
+      autoguardar();
       avisar("Avance recuperado.", "success");
     } catch (e) { avisar("No se pudo recuperar el avance.", "danger"); }
     document.getElementById("restoreBanner").classList.add("d-none");
@@ -7970,6 +8343,215 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   function descartarAutoguardado() {
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("restoreBanner").classList.add("d-none");
+  }
+
+  // ---------- Guardar ahora (botón y Ctrl+S) ----------
+  async function guardarAhora() {
+    await Promise.all(insercionesResultados);
+    const guardado = autoguardar();
+    const copia = await crearCopia("Manual", { silenciosa: true });
+    if (guardado) avisar(copia ? "Avance guardado en este navegador y copia de seguridad creada." : "Avance guardado en este navegador.", "primary");
+    else if (copia) avisar("Copia de seguridad creada.", "success");
+    else avisar("No se pudo guardar el avance. Usa «Descargar avance».", "danger");
+  }
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); guardarAhora(); }
+  });
+  // Al cerrar o cambiar de pestaña se guarda lo pendiente.
+  addEventListener("pagehide", () => { if (timerAutoguardado) autoguardar(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && timerAutoguardado) autoguardar(); });
+
+  // ================================================================
+  //  COPIAS DE SEGURIDAD (IndexedDB del navegador)
+  // ================================================================
+  const COPIAS_DB = "reporteNeuropsicologico_copias";
+  const COPIAS_MAX_AUTOMATICAS = 30;
+  const COPIAS_INTERVALO_MS = 5 * 60 * 1000;
+  const TIPO_PAQUETE_COPIAS = "reporteNeuropsicologico:copias";
+  let promesaDBCopias = null;
+  let firmaUltimaCopia = "";
+
+  function abrirDBCopias() {
+    if (!promesaDBCopias) promesaDBCopias = new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB no disponible"));
+      const req = indexedDB.open(COPIAS_DB, 1);
+      req.onupgradeneeded = () => {
+        const almacen = req.result.createObjectStore("copias", { keyPath: "id", autoIncrement: true });
+        almacen.createIndex("poblacion", "poblacion");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    promesaDBCopias.catch(() => { promesaDBCopias = null; });
+    return promesaDBCopias;
+  }
+  function pedirIDB(req) {
+    return new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+  }
+  async function almacenCopias(modo) {
+    const db = await abrirDBCopias();
+    return db.transaction("copias", modo).objectStore("copias");
+  }
+  async function listarCopias() {
+    const almacen = await almacenCopias("readonly");
+    const copias = await pedirIDB(almacen.index("poblacion").getAll(POBLACION));
+    return copias.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+  }
+  async function podarCopias() {
+    const automaticas = (await listarCopias()).filter(c => c.motivo !== "Manual");
+    const sobrantes = automaticas.slice(COPIAS_MAX_AUTOMATICAS);
+    if (!sobrantes.length) return;
+    const almacen = await almacenCopias("readwrite");
+    await Promise.all(sobrantes.map(c => pedirIDB(almacen.delete(c.id))));
+  }
+
+  // Devuelve true si se guardó una copia nueva.
+  async function crearCopia(motivo, { silenciosa = false, forzar = false } = {}) {
+    try {
+      await Promise.all(insercionesResultados);
+      const data = obtenerDatos();
+      const firma = JSON.stringify(data);
+      if (!forzar && (firma === firmaUltimaCopia || firma === JSON.stringify(estadoInicial))) return false;
+      const almacen = await almacenCopias("readwrite");
+      await pedirIDB(almacen.add({
+        poblacion: POBLACION, fecha: new Date().toISOString(), motivo,
+        paciente: data.pacienteNombre || "", expediente: data.expedienteNo || "", tamano: firma.length, data
+      }));
+      firmaUltimaCopia = firma;
+      await podarCopias();
+      if (!silenciosa) avisar("Copia de seguridad creada.", "success");
+      if (document.getElementById("modalCopias").classList.contains("show")) pintarCopias();
+      return true;
+    } catch (e) {
+      console.error(e);
+      if (!silenciosa) avisar("No se pudo crear la copia en este navegador. Usa «Descargar avance» para conservar el reporte.", "danger");
+      return false;
+    }
+  }
+
+  function iniciarCopias() {
+    setInterval(() => crearCopia("Automática", { silenciosa: true }), COPIAS_INTERVALO_MS);
+  }
+
+  function abrirPanelCopias() {
+    pintarCopias();
+    const modal = document.getElementById("modalCopias");
+    if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+    else avisar("El panel de copias necesita conexión a internet para mostrarse.", "warning");
+  }
+
+  function formatoTamano(n) {
+    return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  }
+
+  async function pintarCopias() {
+    const lista = document.getElementById("listaCopias");
+    let copias;
+    try { copias = await listarCopias(); }
+    catch (e) {
+      lista.innerHTML = '<div class="alert alert-warning mb-0">Este navegador no permite guardar copias de seguridad (por ejemplo, en modo privado). Usa «Descargar avance».</div>';
+      return;
+    }
+    if (!copias.length) {
+      lista.innerHTML = '<p class="text-muted mb-0">Todavía no hay copias. Se creará la primera en cuanto captures información.</p>';
+      return;
+    }
+    const tabla = document.createElement("table");
+    tabla.className = "table table-sm align-middle mb-0";
+    tabla.innerHTML = '<thead class="table-light"><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th class="text-end">Acciones</th></tr></thead><tbody></tbody>';
+    const cuerpo = tabla.tBodies[0];
+    copias.forEach(copia => {
+      const tr = document.createElement("tr");
+      const celda = (texto) => { const td = document.createElement("td"); td.textContent = texto; tr.append(td); return td; };
+      celda(new Date(copia.fecha).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }));
+      const pac = celda(copia.paciente || "Sin nombre");
+      if (copia.expediente) { const s = document.createElement("div"); s.className = "form-text-hint"; s.textContent = copia.expediente; pac.append(s); }
+      const tipo = celda("");
+      const chip = document.createElement("span");
+      chip.className = "motivo" + (copia.motivo === "Manual" ? " manual" : "");
+      chip.textContent = copia.motivo;
+      tipo.append(chip);
+      celda(formatoTamano(copia.tamano || 0));
+      const acciones = celda("");
+      acciones.className = "text-end text-nowrap";
+      acciones.innerHTML = '<button type="button" class="btn btn-sm acc acc-restaurar" data-a="restaurar">↩️ Restaurar</button> '
+        + '<button type="button" class="btn btn-sm acc acc-descargar suave" data-a="descargar" title="Descargar esta copia" aria-label="Descargar esta copia">⬇️</button> '
+        + '<button type="button" class="btn btn-sm acc acc-eliminar suave" data-a="eliminar" title="Eliminar esta copia" aria-label="Eliminar esta copia">🗑️</button>';
+      acciones.querySelector('[data-a="restaurar"]').onclick = () => restaurarCopia(copia);
+      acciones.querySelector('[data-a="descargar"]').onclick = () => {
+        descargarArchivo(JSON.stringify(copia.data, null, 2), `reporte_copia_${nombreSeguro(copia.paciente)}_${copia.fecha.slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json");
+      };
+      acciones.querySelector('[data-a="eliminar"]').onclick = () => eliminarCopia(copia);
+      cuerpo.append(tr);
+    });
+    lista.replaceChildren(tabla);
+  }
+
+  async function restaurarCopia(copia) {
+    if (copia.poblacion !== POBLACION || (copia.data?.poblacion && copia.data.poblacion !== POBLACION)) return;
+    const cuando = new Date(copia.fecha).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+    if (!confirm(`¿Restaurar la copia del ${cuando}? El contenido actual se guardará antes como copia de seguridad.`)) return;
+    await crearCopia("Antes de restaurar una copia", { silenciosa: true });
+    try {
+      aplicarDatos(copia.data);
+      document.getElementById("restoreBanner").classList.add("d-none");
+      firmaUltimaCopia = JSON.stringify(obtenerDatos());
+      autoguardar();
+      if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById("modalCopias")).hide();
+      avisar("Copia restaurada.", "success");
+    } catch (e) {
+      avisar("No se pudo restaurar la copia.", "danger");
+    }
+  }
+
+  async function eliminarCopia(copia) {
+    if (!confirm("¿Eliminar esta copia de seguridad? Esta acción no se puede deshacer.")) return;
+    try {
+      const almacen = await almacenCopias("readwrite");
+      await pedirIDB(almacen.delete(copia.id));
+      pintarCopias();
+    } catch (e) { avisar("No se pudo eliminar la copia.", "danger"); }
+  }
+
+  async function descargarTodasCopias() {
+    try {
+      const copias = await listarCopias();
+      if (!copias.length) { avisar("No hay copias para descargar.", "secondary"); return; }
+      const paquete = { tipo: TIPO_PAQUETE_COPIAS, poblacion: POBLACION, exportado: new Date().toISOString(),
+        copias: copias.map(({ id, ...resto }) => resto) };
+      const hoy = new Date().toISOString().slice(0, 10);
+      descargarArchivo(JSON.stringify(paquete), `copias_seguridad_adulto_mayor_${hoy}.json`, "application/json");
+      avisar(`Se descargaron ${copias.length} copias.`, "success");
+    } catch (e) { avisar("No se pudieron descargar las copias.", "danger"); }
+  }
+
+  async function importarCopias(paquete) {
+    const validas = (Array.isArray(paquete.copias) ? paquete.copias : []).filter(c =>
+      c && typeof c === "object" && c.data && typeof c.data === "object" && (c.data.poblacion || c.poblacion) === POBLACION && typeof c.fecha === "string")
+      .map(c => {
+        // Solo se importan campos del reporte y datos de los bloques de resultados.
+        const data = Object.fromEntries(Object.entries(c.data).filter(([campo, valor]) =>
+          Object.hasOwn(estadoInicial, campo) && (typeof valor === "string" ||
+            (campo.endsWith("[]") && Array.isArray(valor) && valor.every(v => typeof v === "string")))));
+        if (Array.isArray(c.data.resultados)) {
+          data.resultados = c.data.resultados.filter(r => r && typeof r === "object").map(r =>
+            Object.fromEntries(["titulo", "html", "nota"].filter(campo => typeof r[campo] === "string").map(campo => [campo, r[campo]])));
+        }
+        return { ...c, data: { ...data, poblacion: POBLACION } };
+      });
+    if (!validas.length) { avisar("El archivo no contiene copias de esta población.", "warning"); return; }
+    try {
+      const existentes = new Set((await listarCopias()).map(c => c.fecha + "|" + JSON.stringify(c.data).length));
+      const nuevas = validas.filter(c => !existentes.has(c.fecha + "|" + JSON.stringify(c.data).length));
+      const almacen = await almacenCopias("readwrite");
+      await Promise.all(nuevas.map(c => pedirIDB(almacen.add({
+        poblacion: POBLACION, fecha: c.fecha, motivo: String(c.motivo || "Importada"), paciente: String(c.paciente || c.data.pacienteNombre || ""),
+        expediente: String(c.expediente || c.data.expedienteNo || ""), tamano: JSON.stringify(c.data).length, data: c.data
+      }))));
+      await podarCopias();
+      avisar(nuevas.length ? `Se importaron ${nuevas.length} copias. Elige cuál restaurar.` : "Esas copias ya estaban en este navegador.", "success");
+      abrirPanelCopias();
+    } catch (e) { avisar("No se pudieron importar las copias.", "danger"); }
   }
 
   // ================================================================
@@ -8083,6 +8665,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
       avisar("Reporte generado.", "success");
+      crearCopia("Al exportar a Word", { silenciosa: true });
     } catch (err) {
       console.error(err);
       avisar(err.message || "Ocurrió un error al generar el reporte.", "danger");

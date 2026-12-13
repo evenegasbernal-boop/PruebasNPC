@@ -216,6 +216,12 @@
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
+    .avance-tab { font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: #e8edf4; color: #5a6b80; vertical-align: 1px; }
+    .avance-tab.completo { background: #dcfce7; color: #15803D; }
+    .avance-tab.parcial { background: #fef3c7; color: #92400E; }
+    .avance-global { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: #5a6b80; }
+    .avance-global .pista { width: 90px; height: 8px; border-radius: 99px; background: #e4e8ee; overflow: hidden; }
+    .avance-global .relleno { height: 100%; width: 0; background: #15803D; border-radius: 99px; transition: width .3s ease; }
     .card { border: none; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
     .form-section-title { color: var(--navy2); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; font-weight: 600; }
     .form-label { font-size: .88rem; font-weight: 500; color: #4a5568; margin-bottom: 4px; }
@@ -269,7 +275,7 @@
     .flatpickr-current-month input.cur-year {
       background: transparent; color: inherit; font: inherit; padding: 2px 4px;
     }
-    .flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
     .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
     .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
     .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
@@ -363,6 +369,7 @@
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
       <div class="d-flex align-items-center gap-2">
+        <span class="avance-global" title="Campos con información respecto al total"><span>Capturado</span><span class="pista"><span class="relleno" id="avanceRelleno"></span></span><b id="avanceTexto">0%</b></span>
         <span id="autosaveStatus" class="form-text-hint" role="status"></span>
         <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
@@ -680,6 +687,7 @@
     form.addEventListener("input", programarAutoguardado);
     form.addEventListener("change", programarAutoguardado);
     revisarAutoguardado();
+    actualizarAvance();
   });
 
 
@@ -749,7 +757,7 @@
         maxDate: inp.name === "fechaEvaluacion" ? undefined : "today",
         formatDate: (d) => formatoFechaLarga(d),
         parseDate: (txt) => leerFechaLarga(txt),
-        onReady: (_sel, _str, fp) => { /* selector de año: saltar directo al año */ (function(fp){var w=fp.yearElements&&fp.yearElements[0]&&fp.yearElements[0].parentNode;if(!w||w.parentNode.querySelector('.selector-anio'))return;var s=document.createElement('select');s.className='flatpickr-monthDropdown-months selector-anio';s.setAttribute('aria-label','Año');var tope=new Date().getFullYear()+1;for(var y=tope;y>=1920;y--){var o=document.createElement('option');o.value=o.textContent=String(y);s.appendChild(o);}var sync=function(){var a=String(fp.currentYear);if(!s.querySelector('option[value="'+a+'"]')){var o=document.createElement('option');o.value=o.textContent=a;s.appendChild(o);}s.value=a;};s.addEventListener('change',function(){fp.changeYear(Number(s.value));});w.style.display='none';w.parentNode.insertBefore(s,w.nextSibling);['onYearChange','onMonthChange','onOpen','onChange'].forEach(function(k){fp.config[k].push(sync);});sync();})(fp);
+        onReady: (_sel, _str, fp) => {
           const pie = document.createElement("div");
           pie.className = "fp-pie";
           pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
@@ -1188,6 +1196,7 @@
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
     ajustarExpedienteTrasCargar();
+    actualizarAvance();
   }
 
   function nombreSeguro(t) {
@@ -1226,14 +1235,43 @@
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("autosaveStatus").textContent = "";
+    actualizarAvance();
     avisar("Formulario listo para un nuevo reporte.", "secondary");
   }
 
+  // ---------- Avance de captura (lo que ya se tiene, por pestaña) ----------
+  function actualizarAvance() {
+    let total = 0, llenos = 0;
+    document.querySelectorAll("#reportTabs [data-bs-target]").forEach(boton => {
+      const panel = document.querySelector(boton.dataset.bsTarget);
+      if (!panel) return;
+      let t = 0, l = 0;
+      if (panel.id === "tab-resultados") {
+        t = 1;
+        l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
+      } else {
+        const campos = panel.querySelectorAll('input[type="text"][name], textarea[name]');
+        campos.forEach(c => { t++; if (c.value.trim()) l++; });
+      }
+      total += t; llenos += l;
+      let chip = boton.querySelector(".avance-tab");
+      if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
+      const pct = t ? Math.round(100 * l / t) : 0;
+      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.classList.toggle("completo", t > 0 && l === t);
+      chip.classList.toggle("parcial", l > 0 && l < t);
+    });
+    const pct = total ? Math.round(100 * llenos / total) : 0;
+    const relleno = document.getElementById("avanceRelleno");
+    if (relleno) { relleno.style.width = pct + "%"; document.getElementById("avanceTexto").textContent = pct + "%"; }
+  }
   // ---------- Autoguardado en el navegador ----------
   let timerAutoguardado = null;
   function programarAutoguardado() {
     clearTimeout(timerAutoguardado);
     timerAutoguardado = setTimeout(autoguardar, 800);
+    actualizarAvance();
   }
   function autoguardar() {
     clearTimeout(timerAutoguardado);
@@ -1424,7 +1462,7 @@
     };
     const PAGE_W = 12240, MARGIN = 1134;
     const W = PAGE_W - 2 * MARGIN; // ancho útil: 9972 DXA
-    const FONT = "Calibri";
+    const FONT = "Times New Roman";
 
     // ---------- Utilidades de texto ----------
     const val = (k) => (D[k] == null ? "" : String(D[k])).trim();
@@ -2078,14 +2116,14 @@
       creator: val("evaluadorNombre") || centro.nombre,
       title: "Reporte Neuropsicológico Infantil" + (nombre ? " – " + nombre : ""),
       styles: {
-        default: { document: { run: { font: FONT, size: 21, color: C.text } } },
+        default: { document: { run: { font: FONT, size: 22, color: C.text } } },
         paragraphStyles: [
           { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
             run: { font: FONT, size: 24, bold: true, color: C.navy, characterSpacing: 10 },
             paragraph: { spacing: { before: 420, after: 160 }, keepNext: true, outlineLevel: 0,
               border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: C.line, space: 4 } } } },
           { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true,
-            run: { font: FONT, size: 21, bold: true, color: C.navy2 },
+            run: { font: FONT, size: 22, bold: true, color: C.navy2 },
             paragraph: { spacing: { before: 220, after: 80 }, keepNext: true, outlineLevel: 1 } }
         ]
       },
@@ -2140,10 +2178,17 @@
             <button type="button" id="diagnosticoIAVerModelos" class="btn btn-outline-primary btn-sm mt-2">Ver modelos disponibles</button>
             <select id="diagnosticoIAModelos" class="form-select mt-2" aria-label="Modelos disponibles" hidden></select>
           </div>
+          <div class="col-md-6">
+            <label for="diagnosticoIAProfundidad" class="form-label">Profundidad del análisis</label>
+            <select id="diagnosticoIAProfundidad" class="form-select">
+              <option value="medium">Estándar (más rápida, recomendada)</option>
+              <option value="high">Máxima (más lenta)</option>
+            </select>
+          </div>
           <div class="col-12">
             <div class="form-check">
-              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input" checked>
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11)</label>
+              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -2208,6 +2253,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" id="diagnosticoIACancelar" class="btn btn-outline-danger" hidden>Cancelar</button>
         <button type="button" id="diagnosticoIAAplicar" class="btn btn-primary" hidden>Aplicar al reporte</button>
       </div>
     </div>
@@ -2283,6 +2329,8 @@ En explicacionHallazgos incluye una fila por cada proceso Comprometido o Limítr
 
 Integra las funciones preservadas e indica qué hipótesis apoyan o permiten debilitar o descartar. Por ejemplo, el reconocimiento preservado puede debilitar la hipótesis de una falla de almacenamiento o consolidación. Si el diagnóstico principal no explica todo el perfil, considera comorbilidades de forma rigurosa. Incluye en criterios filas identificadas por diagnóstico, con evidencia para cada criterio de cada comorbilidad. En diagNombre escribe primero el diagnóstico principal y luego las comorbilidades sustentadas con sus especificadores, separados por «; ». En diagDSM5 y diagCIE11 usa el mismo orden y separador. Si falta algún código, conserva su posición vacía para mantener la correspondencia.
 
+En revisionInstrumentos, revisionProcesos, explicacionHallazgos e integracion, usa celdas breves. En resultado conserva los datos tal como se registraron. Limita interpretacion, uso, hallazgo, fuente, argumento, datos y peso a unas 25 palabras por celda, con redacción telegráfica y precisa. Agrupa en una sola fila las subpruebas del mismo instrumento e índice cuando compartan interpretación. Incluye todas sus puntuaciones en resultado.
+
 En sindromeNeuro escribe de 2 a 4 párrafos. Empieza por el mecanismo central, conecta cada dominio afectado con su explicación, integra las funciones preservadas y su significado clínico, y cierra con el impacto funcional y el curso según los datos. Nombra explícitamente cada proceso Comprometido o Limítrofe de revisionProcesos. Usa el nombre de pila, oraciones cortas y términos técnicos explicados.
 En diagJustificacion escribe de 3 a 5 párrafos. Vincula historia, curso, informes y resultados con los criterios. Explica por qué el diagnóstico o conjunto de diagnósticos da cuenta del perfil completo mejor que las alternativas, aclara cómo se explican los hallazgos restantes y especifica qué sigue incierto.
 En formulacionGlobal escribe un párrafo breve que resuma en una idea integradora cómo se explica el perfil completo. Incluye esa misma idea en sindromeNeuro y diagJustificacion.
@@ -2316,6 +2364,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const modeloIA = obtener("Modelo");
     const listaModelos = obtener("Modelos");
     const buscar = obtener("Buscar");
+    const profundidad = obtener("Profundidad");
+    const cancelarIA = obtener("Cancelar");
     const archivos = obtener("Archivos");
     const generarIA = obtener("Generar");
     const aplicar = obtener("Aplicar");
@@ -2706,6 +2756,141 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       return carga;
     }
 
+    function describirErrorOpenAI(error) {
+      const { estadoHTTP, codigo, message = "" } = error;
+      if (estadoHTTP === 401 || codigo === "invalid_api_key") return "La clave API de OpenAI es inválida.";
+      if (estadoHTTP === 403 || /must be verified/i.test(message)) {
+        return "La organización de OpenAI está sin verificar o no tiene acceso al modelo.";
+      }
+      if (estadoHTTP === 404 && /model_not_found|model.*(does not exist|access)/i.test(codigo + " " + message)) {
+        return "El modelo de OpenAI no está disponible para tu clave.";
+      }
+      if (codigo === "insufficient_quota" || /insufficient.quota|exceeded your current quota/i.test(message)) {
+        return "La cuenta de OpenAI no tiene saldo disponible.";
+      }
+      if (estadoHTTP === 429 || codigo === "rate_limit_exceeded") {
+        return "Se alcanzó el límite de solicitudes de OpenAI. Espera y reintenta.";
+      }
+      if (error.red) return "Se perdió la conexión con OpenAI.";
+      return "";
+    }
+
+    async function solicitarDiagnosticoOpenAI(body, signal, indicarFase) {
+      const endpoint = `${baseOpenAI}/responses`;
+      const headers = { Authorization: `Bearer ${claveIA.value.trim()}`, "Content-Type": "application/json" };
+
+      async function solicitar(url, datos) {
+        signal.throwIfAborted();
+        let respuesta;
+        try {
+          respuesta = await fetch(url, {
+            headers, signal, ...(datos ? { method: "POST", body: JSON.stringify(datos) } : {})
+          });
+        } catch (error) {
+          signal.throwIfAborted();
+          throw Object.assign(new Error(error.message), { red: true });
+        }
+        const carga = await respuesta.json().catch(error => {
+          signal.throwIfAborted();
+          if (error instanceof TypeError && respuesta.ok) throw Object.assign(error, { red: true });
+          return null;
+        });
+        if (!respuesta.ok || !carga) {
+          const detalle = carga?.error?.message || respuesta.statusText || "Respuesta no válida del proveedor.";
+          const espera = respuesta.headers.get("Retry-After");
+          const reintentarEn = espera === null ? 0 : /^\d+(\.\d+)?$/.test(espera)
+            ? Number(espera) * 1000 : Date.parse(espera) - Date.now();
+          throw Object.assign(new Error(`HTTP ${respuesta.status}: ${detalle}`), {
+            estadoHTTP: respuesta.status, codigo: carga?.error?.code, reintentarEn
+          });
+        }
+        return carga;
+      }
+
+      let carga;
+      for (;;) {
+        try {
+          carga = await solicitar(endpoint, body);
+          break;
+        } catch (error) {
+          if (error.estadoHTTP !== 400) throw error;
+          if (body.background && /\b(background|store)\b|zero[ _-]data[ _-]retention/i.test(error.message)) {
+            delete body.background;
+            delete body.store;
+            indicarFase("Analizando el caso");
+          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+              /web[ _-]?search/i.test(error.message)) {
+            delete body.text;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (carga.status === "queued" || carga.status === "in_progress") {
+        if (!carga.id) throw new Error("OpenAI no devolvió el identificador de la respuesta.");
+        const recurso = `${endpoint}/${encodeURIComponent(carga.id)}`;
+        const cancelar = () => { void fetch(`${recurso}/cancel`, { method: "POST", headers }).catch(() => {}); };
+        function esperar(ms) {
+          signal.throwIfAborted();
+          return new Promise((resolver, rechazar) => {
+            const interrumpir = () => {
+              clearTimeout(timer);
+              rechazar(signal.reason);
+            };
+            const timer = setTimeout(() => {
+              signal.removeEventListener("abort", interrumpir);
+              resolver();
+            }, ms);
+            signal.addEventListener("abort", interrumpir, { once: true });
+          });
+        }
+
+        signal.addEventListener("abort", cancelar, { once: true });
+        try {
+          if (signal.aborted) cancelar();
+          let fallos = 0;
+          let demora = 2500;
+          const inicio = Date.now();
+          while (carga.status === "queued" || carga.status === "in_progress") {
+            if (!fallos) indicarFase(carga.status === "queued" ? "En cola" :
+              body.tools ? "Analizando el caso · Buscando fuentes" : "Analizando el caso");
+            await esperar(demora);
+            try {
+              carga = await solicitar(recurso);
+              fallos = 0;
+              demora = Date.now() - inicio >= 10000 ? 4000 : 2500;
+            } catch (error) {
+              if (!(error.red || [429, 500, 502, 503, 504].includes(error.estadoHTTP)) || ++fallos > 6) throw error;
+              demora = Math.max(error.reintentarEn || 0, Math.min(20000, 2500 * 2 ** (fallos - 1)));
+              indicarFase(error.red ? "Se perdió la conexión; se reintentará…" : "OpenAI solicitó una pausa; se reintentará…");
+            }
+          }
+        } finally {
+          signal.removeEventListener("abort", cancelar);
+        }
+      }
+
+      if (carga.status !== "completed") {
+        const motivo = carga.incomplete_details?.reason;
+        const mensajes = {
+          failed: "OpenAI no pudo completar el análisis.",
+          incomplete: "OpenAI devolvió un análisis incompleto.",
+          cancelled: "OpenAI canceló el análisis."
+        };
+        const razones = {
+          max_output_tokens: " Se alcanzó el límite de extensión de la respuesta.",
+          content_filter: " El filtro de contenido detuvo la respuesta."
+        };
+        const detalle = carga.error?.message || motivo || carga.status;
+        throw Object.assign(new Error(detalle || "Estado de respuesta desconocido."), {
+          codigo: carga.error?.code,
+          mensajeUsuario: (mensajes[carga.status] || "OpenAI devolvió un estado inesperado.") + (razones[motivo] || "")
+        });
+      }
+      return carga;
+    }
+
     async function listarModelosIA(signal) {
       const openai = esOpenAI();
       const lista = [];
@@ -2779,37 +2964,29 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       };
     }
 
-    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes = []) {
-      const instrucciones = sistemaDiagnostico;
+    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
+      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const instrucciones = sistemaDiagnostico + limiteBusqueda;
       let salida, fuentes = [], motivo;
-      if (openai && web) {
-        const carga = await consultarIA(`${baseOpenAI}/responses`, signal, {
+      if (openai) {
+        // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
+        mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
+        const carga = await solicitarDiagnosticoOpenAI({
           model: modeloElegido, instructions: instrucciones, input: imagenes.length ? [{
             role: "user", content: [{ type: "input_text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
-          }] : mensaje, tools: [{ type: "web_search" }],
-          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: "high" } } : {})
-        });
+          }] : mensaje,
+          background: true, store: true,
+          text: { format: { type: "json_object" } },
+          tools: web ? [{ type: "web_search" }] : undefined,
+          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
+        }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
-        if (carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
-      } else if (openai) {
-        const carga = await consultarIA(`${baseOpenAI}/chat/completions`, signal, {
-          model: modeloElegido,
-          messages: [{ role: "system", content: instrucciones }, {
-            role: "user", content: imagenes.length ? [{ type: "text", text: mensaje },
-              ...imagenes.map(({ url }) => ({ type: "image_url", image_url: { url } }))] : mensaje
-          }],
-          response_format: { type: "json_object" },
-          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning_effort: "high" } : {})
-        });
-        const opcion = carga.choices?.[0];
-        salida = opcion?.message?.content;
-        if (opcion?.finish_reason !== "stop") motivo = opcion?.finish_reason;
       } else {
         const modeloGemini = encodeURIComponent(modeloElegido.replace(/^models\//, ""));
         const carga = await consultarIA(`${baseGemini}/models/${modeloGemini}:generateContent`, signal, {
@@ -2826,6 +3003,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           .map(({ web: { title, uri } }) => ({ titulo: title, url: uri }));
         if (candidato?.finishReason !== "STOP") motivo = candidato?.finishReason || carga.promptFeedback?.blockReason;
       }
+      indicarFase?.("Procesando la respuesta");
       if (!salida || motivo) {
         throw new Error(`El proveedor no devolvió una propuesta completa${motivo ? ` (${motivo})` : ""}.`);
       }
@@ -2960,7 +3138,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       revisionIA.scrollIntoView({ block: "start" });
     }
 
-    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false) {
+    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false, generarDiagnostico = false) {
       if (operacion) return;
       if (!claveIA.value.trim()) {
         estadoDiagnostico("Ingresa la clave API del proveedor.");
@@ -2972,20 +3150,76 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       operacion = solicitudIA;
       opciones.disabled = aplicar.disabled = true;
       estadoDiagnostico(mensaje, "info");
+      let reloj, indicarFase;
+      if (generarDiagnostico) {
+        const inicio = Date.now();
+        const gemini = !esOpenAI();
+        generarIA.disabled = true;
+        cancelarIA.hidden = false;
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm me-2";
+        spinner.setAttribute("aria-hidden", "true");
+        const fase = document.createElement("span");
+        const tiempo = document.createElement("span");
+        tiempo.setAttribute("aria-hidden", "true");
+        const aviso = document.createElement("div");
+        aviso.hidden = true;
+        aviso.textContent = "Gemini sigue procesando; puedes esperar o cancelar.";
+        estadoIA.replaceChildren(spinner, fase, tiempo, aviso);
+        indicarFase = texto => { fase.textContent = texto; };
+        indicarFase(gemini ? "Analizando el caso" : "En cola");
+        const actualizarTiempo = () => {
+          const segundos = Math.floor((Date.now() - inicio) / 1000);
+          const mm = String(Math.floor(segundos / 60)).padStart(2, "0");
+          const ss = String(segundos % 60).padStart(2, "0");
+          tiempo.textContent = ` · ${mm}:${ss}`;
+          aviso.hidden = !gemini || segundos < 360;
+        };
+        actualizarTiempo();
+        reloj = setInterval(actualizarTiempo, 1000);
+      }
       try {
-        await tarea(solicitudIA.signal);
+        await tarea(solicitudIA.signal, indicarFase);
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
           const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
-          estadoDiagnostico((error.message || "No se pudo completar la solicitud.") + sugerencia);
+          const mensajeOpenAI = generarDiagnostico && esOpenAI()
+            ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
+            : "";
+          estadoDiagnostico((mensajeOpenAI || error.message || "No se pudo completar la solicitud.") + sugerencia);
+          if (mensajeOpenAI && error.message) {
+            const detalles = document.createElement("details");
+            const titulo = document.createElement("summary");
+            titulo.textContent = "Detalle del proveedor";
+            const texto = document.createElement("div");
+            texto.textContent = error.message;
+            detalles.append(titulo, texto);
+            estadoIA.append(detalles);
+          }
         }
       } finally {
+        if (generarDiagnostico) {
+          clearInterval(reloj);
+          cancelarIA.hidden = true;
+          generarIA.disabled = false;
+          if (solicitudIA.signal.aborted) estadoDiagnostico("");
+        }
         operacion = undefined;
         opciones.disabled = aplicar.disabled = false;
       }
     }
 
+    if (profundidad) {
+      const preferenciasDiagnostico = "diagnosticoIA.infantil";
+      dialogo.addEventListener("show.bs.modal", () => {
+        profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+      });
+      profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
+      buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
+      cancelarIA.addEventListener("click", () => operacion?.abort());
+    }
     dialogo.addEventListener("show.bs.modal", cargarPreferenciasIA);
     dialogo.addEventListener("hide.bs.modal", () => operacion?.abort());
     dialogo.addEventListener("hidden.bs.modal", () => {
@@ -2994,7 +3228,6 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       claveIA.value = archivos.value = "";
       obtener("Lectura").replaceChildren();
       generarIA.disabled = false;
-      buscar.checked = true;
       limpiarRevisionIA();
       estadoDiagnostico("");
     });
@@ -3063,7 +3296,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         modeloIA.focus();
         return;
       }
-      ejecutarIA(async signal => {
+      ejecutarIA(async (signal, indicarFase) => {
         guardarModeloIA();
         limpiarRevisionIA();
         const datosCaso = obtenerDatos();
@@ -3075,12 +3308,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           mensaje += "\n\nImágenes recibidas (en el orden de envío):\n" +
             imagenes.map(({ etiqueta }, i) => `${i + 1}. ${etiqueta}`).join("\n");
         }
-        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes);
+        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase);
         if (signal.aborted) return;
         verificarPropuestaDiagnostico(resultado, datosCaso, revision, imagenes, alertas);
         casoRevisado = JSON.stringify(datosCaso);
         mostrarRevisionIA(resultado);
-      }, "Generando propuesta…", buscar.checked);
+      }, "Generando propuesta…", buscar.checked, true);
     });
 
     obtener("AgregarCriterio")?.addEventListener("click", () => filaRevision());
@@ -3232,7 +3465,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .flatpickr-current-month input.cur-year {
       background: transparent; color: inherit; font: inherit; padding: 2px 4px;
     }
-    .flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
     .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
     .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
     .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
@@ -3755,7 +3988,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         maxDate: inp.name === "fechaEvaluacion" ? undefined : "today",
         formatDate: (d) => formatoFechaLarga(d),
         parseDate: (txt) => leerFechaLarga(txt),
-        onReady: (_sel, _str, fp) => { /* selector de año: saltar directo al año */ (function(fp){var w=fp.yearElements&&fp.yearElements[0]&&fp.yearElements[0].parentNode;if(!w||w.parentNode.querySelector('.selector-anio'))return;var s=document.createElement('select');s.className='flatpickr-monthDropdown-months selector-anio';s.setAttribute('aria-label','Año');var tope=new Date().getFullYear()+1;for(var y=tope;y>=1920;y--){var o=document.createElement('option');o.value=o.textContent=String(y);s.appendChild(o);}var sync=function(){var a=String(fp.currentYear);if(!s.querySelector('option[value="'+a+'"]')){var o=document.createElement('option');o.value=o.textContent=a;s.appendChild(o);}s.value=a;};s.addEventListener('change',function(){fp.changeYear(Number(s.value));});w.style.display='none';w.parentNode.insertBefore(s,w.nextSibling);['onYearChange','onMonthChange','onOpen','onChange'].forEach(function(k){fp.config[k].push(sync);});sync();})(fp);
+        onReady: (_sel, _str, fp) => {
           const pie = document.createElement("div");
           pie.className = "fp-pie";
           pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
@@ -4657,7 +4890,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     };
     const PAGE_W = 12240, MARGIN = 1134;
     const W = PAGE_W - 2 * MARGIN; // ancho útil: 9972 DXA
-    const FONT = "Calibri";
+    const FONT = "Times New Roman";
 
     // ---------- Utilidades de texto ----------
     const val = (k) => (D[k] == null ? "" : String(D[k])).trim();
@@ -5320,14 +5553,14 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       creator: val("evaluadorNombre") || centro.nombre,
       title: "Reporte Neuropsicológico del Adolescente" + (nombre ? " – " + nombre : ""),
       styles: {
-        default: { document: { run: { font: FONT, size: 21, color: C.text } } },
+        default: { document: { run: { font: FONT, size: 22, color: C.text } } },
         paragraphStyles: [
           { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
             run: { font: FONT, size: 24, bold: true, color: C.navy, characterSpacing: 10 },
             paragraph: { spacing: { before: 420, after: 160 }, keepNext: true, outlineLevel: 0,
               border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: C.line, space: 4 } } } },
           { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true,
-            run: { font: FONT, size: 21, bold: true, color: C.navy2 },
+            run: { font: FONT, size: 22, bold: true, color: C.navy2 },
             paragraph: { spacing: { before: 220, after: 80 }, keepNext: true, outlineLevel: 1 } }
         ]
       },
@@ -5382,10 +5615,17 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             <button type="button" id="diagnosticoIAVerModelos" class="btn btn-outline-primary btn-sm mt-2">Ver modelos disponibles</button>
             <select id="diagnosticoIAModelos" class="form-select mt-2" aria-label="Modelos disponibles" hidden></select>
           </div>
+          <div class="col-md-6">
+            <label for="diagnosticoIAProfundidad" class="form-label">Profundidad del análisis</label>
+            <select id="diagnosticoIAProfundidad" class="form-select">
+              <option value="medium">Estándar (más rápida, recomendada)</option>
+              <option value="high">Máxima (más lenta)</option>
+            </select>
+          </div>
           <div class="col-12">
             <div class="form-check">
-              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input" checked>
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11)</label>
+              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -5450,6 +5690,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" id="diagnosticoIACancelar" class="btn btn-outline-danger" hidden>Cancelar</button>
         <button type="button" id="diagnosticoIAAplicar" class="btn btn-primary" hidden>Aplicar al reporte</button>
       </div>
     </div>
@@ -5526,6 +5767,8 @@ En explicacionHallazgos incluye una fila por cada proceso Comprometido o Limítr
 
 Integra las funciones preservadas e indica qué hipótesis apoyan o permiten debilitar o descartar. Por ejemplo, el reconocimiento preservado puede debilitar la hipótesis de una falla de almacenamiento o consolidación. Si el diagnóstico principal no explica todo el perfil, considera comorbilidades de forma rigurosa. Incluye en criterios filas identificadas por diagnóstico, con evidencia para cada criterio de cada comorbilidad. En diagNombre escribe primero el diagnóstico principal y luego las comorbilidades sustentadas con sus especificadores, separados por «; ». En diagDSM5 y diagCIE11 usa el mismo orden y separador. Si falta algún código, conserva su posición vacía para mantener la correspondencia.
 
+En revisionInstrumentos, revisionProcesos, explicacionHallazgos e integracion, usa celdas breves. En resultado conserva los datos tal como se registraron. Limita interpretacion, uso, hallazgo, fuente, argumento, datos y peso a unas 25 palabras por celda, con redacción telegráfica y precisa. Agrupa en una sola fila las subpruebas del mismo instrumento e índice cuando compartan interpretación. Incluye todas sus puntuaciones en resultado.
+
 En sindromeNeuro escribe de 2 a 4 párrafos. Empieza por el mecanismo central, conecta cada dominio afectado con su explicación, integra las funciones preservadas y su significado clínico, y cierra con el impacto funcional y el curso según los datos. Nombra explícitamente cada proceso Comprometido o Limítrofe de revisionProcesos. Usa el nombre de pila, oraciones cortas y términos técnicos explicados.
 En diagJustificacion escribe de 3 a 5 párrafos. Vincula historia, curso, informes y resultados con los criterios. Explica por qué el diagnóstico o conjunto de diagnósticos da cuenta del perfil completo mejor que las alternativas, aclara cómo se explican los hallazgos restantes y especifica qué sigue incierto.
 En formulacionGlobal escribe un párrafo breve que resuma en una idea integradora cómo se explica el perfil completo. Incluye esa misma idea en sindromeNeuro y diagJustificacion.
@@ -5559,6 +5802,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const modeloIA = obtener("Modelo");
     const listaModelos = obtener("Modelos");
     const buscar = obtener("Buscar");
+    const profundidad = obtener("Profundidad");
+    const cancelarIA = obtener("Cancelar");
     const archivos = obtener("Archivos");
     const generarIA = obtener("Generar");
     const aplicar = obtener("Aplicar");
@@ -5961,6 +6206,141 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       return carga;
     }
 
+    function describirErrorOpenAI(error) {
+      const { estadoHTTP, codigo, message = "" } = error;
+      if (estadoHTTP === 401 || codigo === "invalid_api_key") return "La clave API de OpenAI es inválida.";
+      if (estadoHTTP === 403 || /must be verified/i.test(message)) {
+        return "La organización de OpenAI está sin verificar o no tiene acceso al modelo.";
+      }
+      if (estadoHTTP === 404 && /model_not_found|model.*(does not exist|access)/i.test(codigo + " " + message)) {
+        return "El modelo de OpenAI no está disponible para tu clave.";
+      }
+      if (codigo === "insufficient_quota" || /insufficient.quota|exceeded your current quota/i.test(message)) {
+        return "La cuenta de OpenAI no tiene saldo disponible.";
+      }
+      if (estadoHTTP === 429 || codigo === "rate_limit_exceeded") {
+        return "Se alcanzó el límite de solicitudes de OpenAI. Espera y reintenta.";
+      }
+      if (error.red) return "Se perdió la conexión con OpenAI.";
+      return "";
+    }
+
+    async function solicitarDiagnosticoOpenAI(body, signal, indicarFase) {
+      const endpoint = `${baseOpenAI}/responses`;
+      const headers = { Authorization: `Bearer ${claveIA.value.trim()}`, "Content-Type": "application/json" };
+
+      async function solicitar(url, datos) {
+        signal.throwIfAborted();
+        let respuesta;
+        try {
+          respuesta = await fetch(url, {
+            headers, signal, ...(datos ? { method: "POST", body: JSON.stringify(datos) } : {})
+          });
+        } catch (error) {
+          signal.throwIfAborted();
+          throw Object.assign(new Error(error.message), { red: true });
+        }
+        const carga = await respuesta.json().catch(error => {
+          signal.throwIfAborted();
+          if (error instanceof TypeError && respuesta.ok) throw Object.assign(error, { red: true });
+          return null;
+        });
+        if (!respuesta.ok || !carga) {
+          const detalle = carga?.error?.message || respuesta.statusText || "Respuesta no válida del proveedor.";
+          const espera = respuesta.headers.get("Retry-After");
+          const reintentarEn = espera === null ? 0 : /^\d+(\.\d+)?$/.test(espera)
+            ? Number(espera) * 1000 : Date.parse(espera) - Date.now();
+          throw Object.assign(new Error(`HTTP ${respuesta.status}: ${detalle}`), {
+            estadoHTTP: respuesta.status, codigo: carga?.error?.code, reintentarEn
+          });
+        }
+        return carga;
+      }
+
+      let carga;
+      for (;;) {
+        try {
+          carga = await solicitar(endpoint, body);
+          break;
+        } catch (error) {
+          if (error.estadoHTTP !== 400) throw error;
+          if (body.background && /\b(background|store)\b|zero[ _-]data[ _-]retention/i.test(error.message)) {
+            delete body.background;
+            delete body.store;
+            indicarFase("Analizando el caso");
+          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+              /web[ _-]?search/i.test(error.message)) {
+            delete body.text;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (carga.status === "queued" || carga.status === "in_progress") {
+        if (!carga.id) throw new Error("OpenAI no devolvió el identificador de la respuesta.");
+        const recurso = `${endpoint}/${encodeURIComponent(carga.id)}`;
+        const cancelar = () => { void fetch(`${recurso}/cancel`, { method: "POST", headers }).catch(() => {}); };
+        function esperar(ms) {
+          signal.throwIfAborted();
+          return new Promise((resolver, rechazar) => {
+            const interrumpir = () => {
+              clearTimeout(timer);
+              rechazar(signal.reason);
+            };
+            const timer = setTimeout(() => {
+              signal.removeEventListener("abort", interrumpir);
+              resolver();
+            }, ms);
+            signal.addEventListener("abort", interrumpir, { once: true });
+          });
+        }
+
+        signal.addEventListener("abort", cancelar, { once: true });
+        try {
+          if (signal.aborted) cancelar();
+          let fallos = 0;
+          let demora = 2500;
+          const inicio = Date.now();
+          while (carga.status === "queued" || carga.status === "in_progress") {
+            if (!fallos) indicarFase(carga.status === "queued" ? "En cola" :
+              body.tools ? "Analizando el caso · Buscando fuentes" : "Analizando el caso");
+            await esperar(demora);
+            try {
+              carga = await solicitar(recurso);
+              fallos = 0;
+              demora = Date.now() - inicio >= 10000 ? 4000 : 2500;
+            } catch (error) {
+              if (!(error.red || [429, 500, 502, 503, 504].includes(error.estadoHTTP)) || ++fallos > 6) throw error;
+              demora = Math.max(error.reintentarEn || 0, Math.min(20000, 2500 * 2 ** (fallos - 1)));
+              indicarFase(error.red ? "Se perdió la conexión; se reintentará…" : "OpenAI solicitó una pausa; se reintentará…");
+            }
+          }
+        } finally {
+          signal.removeEventListener("abort", cancelar);
+        }
+      }
+
+      if (carga.status !== "completed") {
+        const motivo = carga.incomplete_details?.reason;
+        const mensajes = {
+          failed: "OpenAI no pudo completar el análisis.",
+          incomplete: "OpenAI devolvió un análisis incompleto.",
+          cancelled: "OpenAI canceló el análisis."
+        };
+        const razones = {
+          max_output_tokens: " Se alcanzó el límite de extensión de la respuesta.",
+          content_filter: " El filtro de contenido detuvo la respuesta."
+        };
+        const detalle = carga.error?.message || motivo || carga.status;
+        throw Object.assign(new Error(detalle || "Estado de respuesta desconocido."), {
+          codigo: carga.error?.code,
+          mensajeUsuario: (mensajes[carga.status] || "OpenAI devolvió un estado inesperado.") + (razones[motivo] || "")
+        });
+      }
+      return carga;
+    }
+
     async function listarModelosIA(signal) {
       const openai = esOpenAI();
       const lista = [];
@@ -6034,37 +6414,29 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       };
     }
 
-    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes = []) {
-      const instrucciones = sistemaDiagnostico;
+    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
+      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const instrucciones = sistemaDiagnostico + limiteBusqueda;
       let salida, fuentes = [], motivo;
-      if (openai && web) {
-        const carga = await consultarIA(`${baseOpenAI}/responses`, signal, {
+      if (openai) {
+        // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
+        mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
+        const carga = await solicitarDiagnosticoOpenAI({
           model: modeloElegido, instructions: instrucciones, input: imagenes.length ? [{
             role: "user", content: [{ type: "input_text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
-          }] : mensaje, tools: [{ type: "web_search" }],
-          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: "high" } } : {})
-        });
+          }] : mensaje,
+          background: true, store: true,
+          text: { format: { type: "json_object" } },
+          tools: web ? [{ type: "web_search" }] : undefined,
+          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
+        }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
-        if (carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
-      } else if (openai) {
-        const carga = await consultarIA(`${baseOpenAI}/chat/completions`, signal, {
-          model: modeloElegido,
-          messages: [{ role: "system", content: instrucciones }, {
-            role: "user", content: imagenes.length ? [{ type: "text", text: mensaje },
-              ...imagenes.map(({ url }) => ({ type: "image_url", image_url: { url } }))] : mensaje
-          }],
-          response_format: { type: "json_object" },
-          ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning_effort: "high" } : {})
-        });
-        const opcion = carga.choices?.[0];
-        salida = opcion?.message?.content;
-        if (opcion?.finish_reason !== "stop") motivo = opcion?.finish_reason;
       } else {
         const modeloGemini = encodeURIComponent(modeloElegido.replace(/^models\//, ""));
         const carga = await consultarIA(`${baseGemini}/models/${modeloGemini}:generateContent`, signal, {
@@ -6081,6 +6453,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           .map(({ web: { title, uri } }) => ({ titulo: title, url: uri }));
         if (candidato?.finishReason !== "STOP") motivo = candidato?.finishReason || carga.promptFeedback?.blockReason;
       }
+      indicarFase?.("Procesando la respuesta");
       if (!salida || motivo) {
         throw new Error(`El proveedor no devolvió una propuesta completa${motivo ? ` (${motivo})` : ""}.`);
       }
@@ -6215,7 +6588,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       revisionIA.scrollIntoView({ block: "start" });
     }
 
-    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false) {
+    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false, generarDiagnostico = false) {
       if (operacion) return;
       if (!claveIA.value.trim()) {
         estadoDiagnostico("Ingresa la clave API del proveedor.");
@@ -6227,20 +6600,76 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       operacion = solicitudIA;
       opciones.disabled = aplicar.disabled = true;
       estadoDiagnostico(mensaje, "info");
+      let reloj, indicarFase;
+      if (generarDiagnostico) {
+        const inicio = Date.now();
+        const gemini = !esOpenAI();
+        generarIA.disabled = true;
+        cancelarIA.hidden = false;
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm me-2";
+        spinner.setAttribute("aria-hidden", "true");
+        const fase = document.createElement("span");
+        const tiempo = document.createElement("span");
+        tiempo.setAttribute("aria-hidden", "true");
+        const aviso = document.createElement("div");
+        aviso.hidden = true;
+        aviso.textContent = "Gemini sigue procesando; puedes esperar o cancelar.";
+        estadoIA.replaceChildren(spinner, fase, tiempo, aviso);
+        indicarFase = texto => { fase.textContent = texto; };
+        indicarFase(gemini ? "Analizando el caso" : "En cola");
+        const actualizarTiempo = () => {
+          const segundos = Math.floor((Date.now() - inicio) / 1000);
+          const mm = String(Math.floor(segundos / 60)).padStart(2, "0");
+          const ss = String(segundos % 60).padStart(2, "0");
+          tiempo.textContent = ` · ${mm}:${ss}`;
+          aviso.hidden = !gemini || segundos < 360;
+        };
+        actualizarTiempo();
+        reloj = setInterval(actualizarTiempo, 1000);
+      }
       try {
-        await tarea(solicitudIA.signal);
+        await tarea(solicitudIA.signal, indicarFase);
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
           const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
-          estadoDiagnostico((error.message || "No se pudo completar la solicitud.") + sugerencia);
+          const mensajeOpenAI = generarDiagnostico && esOpenAI()
+            ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
+            : "";
+          estadoDiagnostico((mensajeOpenAI || error.message || "No se pudo completar la solicitud.") + sugerencia);
+          if (mensajeOpenAI && error.message) {
+            const detalles = document.createElement("details");
+            const titulo = document.createElement("summary");
+            titulo.textContent = "Detalle del proveedor";
+            const texto = document.createElement("div");
+            texto.textContent = error.message;
+            detalles.append(titulo, texto);
+            estadoIA.append(detalles);
+          }
         }
       } finally {
+        if (generarDiagnostico) {
+          clearInterval(reloj);
+          cancelarIA.hidden = true;
+          generarIA.disabled = false;
+          if (solicitudIA.signal.aborted) estadoDiagnostico("");
+        }
         operacion = undefined;
         opciones.disabled = aplicar.disabled = false;
       }
     }
 
+    if (profundidad) {
+      const preferenciasDiagnostico = "diagnosticoIA.adolescente";
+      dialogo.addEventListener("show.bs.modal", () => {
+        profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+      });
+      profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
+      buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
+      cancelarIA.addEventListener("click", () => operacion?.abort());
+    }
     dialogo.addEventListener("show.bs.modal", cargarPreferenciasIA);
     dialogo.addEventListener("hide.bs.modal", () => operacion?.abort());
     dialogo.addEventListener("hidden.bs.modal", () => {
@@ -6249,7 +6678,6 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       claveIA.value = archivos.value = "";
       obtener("Lectura").replaceChildren();
       generarIA.disabled = false;
-      buscar.checked = true;
       limpiarRevisionIA();
       estadoDiagnostico("");
     });
@@ -6318,7 +6746,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         modeloIA.focus();
         return;
       }
-      ejecutarIA(async signal => {
+      ejecutarIA(async (signal, indicarFase) => {
         guardarModeloIA();
         limpiarRevisionIA();
         const datosCaso = obtenerDatos();
@@ -6330,12 +6758,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           mensaje += "\n\nImágenes recibidas (en el orden de envío):\n" +
             imagenes.map(({ etiqueta }, i) => `${i + 1}. ${etiqueta}`).join("\n");
         }
-        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes);
+        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase);
         if (signal.aborted) return;
         verificarPropuestaDiagnostico(resultado, datosCaso, revision, imagenes, alertas);
         casoRevisado = JSON.stringify(datosCaso);
         mostrarRevisionIA(resultado);
-      }, "Generando propuesta…", buscar.checked);
+      }, "Generando propuesta…", buscar.checked, true);
     });
 
     obtener("AgregarCriterio")?.addEventListener("click", () => filaRevision());
@@ -6399,6 +6827,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
+    .avance-tab { font-size: .68rem; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-left: 6px; background: #e8edf4; color: #5a6b80; vertical-align: 1px; }
+    .avance-tab.completo { background: #dcfce7; color: #15803D; }
+    .avance-tab.parcial { background: #fef3c7; color: #92400E; }
+    .avance-global { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: #5a6b80; }
+    .avance-global .pista { width: 90px; height: 8px; border-radius: 99px; background: #e4e8ee; overflow: hidden; }
+    .avance-global .relleno { height: 100%; width: 0; background: #15803D; border-radius: 99px; transition: width .3s ease; }
     .card { border: none; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
     .form-section-title { color: var(--navy2); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; font-weight: 600; }
     .form-label { font-size: .88rem; font-weight: 500; color: #4a5568; margin-bottom: 4px; }
@@ -6452,7 +6886,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .flatpickr-current-month input.cur-year {
       background: transparent; color: inherit; font: inherit; padding: 2px 4px;
     }
-    .flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month .selector-anio { margin-left: 6px; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+    .flatpickr-current-month .numInputWrapper { width: 7ch; }
     .flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
     .flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
     .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
@@ -6548,6 +6982,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
       </div>
       <div class="d-flex align-items-center gap-2">
+        <span class="avance-global" title="Campos con información respecto al total"><span>Capturado</span><span class="pista"><span class="relleno" id="avanceRelleno"></span></span><b id="avanceTexto">0%</b></span>
         <span id="autosaveStatus" class="form-text-hint" role="status"></span>
         <button type="button" id="btnExportar" class="btn btn-success btn-sm" onclick="exportarWord()">📄 Exportar a Word (.docx)</button>
       </div>
@@ -6877,6 +7312,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     form.addEventListener("input", programarAutoguardado);
     form.addEventListener("change", programarAutoguardado);
     revisarAutoguardado();
+    actualizarAvance();
   });
 
 
@@ -6947,7 +7383,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         formatDate: (d) => formatoFechaLarga(d),
         parseDate: (txt) => leerFechaLarga(txt),
         onOpen: (sel, _str, fp) => { if (esNacimiento && !sel.length) fp.jumpToDate(new Date(1950, 0, 1)); },
-        onReady: (_sel, _str, fp) => { /* selector de año: saltar directo al año */ (function(fp){var w=fp.yearElements&&fp.yearElements[0]&&fp.yearElements[0].parentNode;if(!w||w.parentNode.querySelector('.selector-anio'))return;var s=document.createElement('select');s.className='flatpickr-monthDropdown-months selector-anio';s.setAttribute('aria-label','Año');var tope=new Date().getFullYear()+1;for(var y=tope;y>=1920;y--){var o=document.createElement('option');o.value=o.textContent=String(y);s.appendChild(o);}var sync=function(){var a=String(fp.currentYear);if(!s.querySelector('option[value="'+a+'"]')){var o=document.createElement('option');o.value=o.textContent=a;s.appendChild(o);}s.value=a;};s.addEventListener('change',function(){fp.changeYear(Number(s.value));});w.style.display='none';w.parentNode.insertBefore(s,w.nextSibling);['onYearChange','onMonthChange','onOpen','onChange'].forEach(function(k){fp.config[k].push(sync);});sync();})(fp);
+        onReady: (_sel, _str, fp) => {
           const pie = document.createElement("div");
           pie.className = "fp-pie";
           pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
@@ -7388,6 +7824,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
     ajustarExpedienteTrasCargar();
+    actualizarAvance();
   }
 
   function nombreSeguro(t) {
@@ -7446,6 +7883,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const fechaBanner = document.getElementById("restoreFecha"); if (fechaBanner) fechaBanner.textContent = "";
     const exp = form.elements["expedienteNo"]; if (exp) delete exp.dataset.manual; // el siguiente expediente se vuelve a generar solo
     document.getElementById("autosaveStatus").textContent = "";
+    actualizarAvance();
     window.scrollTo(0, 0);
     avisar("Listo: formato limpio para un paciente nuevo. Se conservaron tus datos como evaluador.", "secondary");
   }
@@ -7459,14 +7897,43 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("autosaveStatus").textContent = "";
+    actualizarAvance();
     avisar("Se restauraron los datos iniciales del caso.", "secondary");
   }
 
+  // ---------- Avance de captura (lo que ya se tiene, por pestaña) ----------
+  function actualizarAvance() {
+    let total = 0, llenos = 0;
+    document.querySelectorAll("#reportTabs [data-bs-target]").forEach(boton => {
+      const panel = document.querySelector(boton.dataset.bsTarget);
+      if (!panel) return;
+      let t = 0, l = 0;
+      if (panel.id === "tab-resultados") {
+        t = 1;
+        l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
+      } else {
+        const campos = panel.querySelectorAll('input[type="text"][name], textarea[name]');
+        campos.forEach(c => { t++; if (c.value.trim()) l++; });
+      }
+      total += t; llenos += l;
+      let chip = boton.querySelector(".avance-tab");
+      if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
+      const pct = t ? Math.round(100 * l / t) : 0;
+      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.classList.toggle("completo", t > 0 && l === t);
+      chip.classList.toggle("parcial", l > 0 && l < t);
+    });
+    const pct = total ? Math.round(100 * llenos / total) : 0;
+    const relleno = document.getElementById("avanceRelleno");
+    if (relleno) { relleno.style.width = pct + "%"; document.getElementById("avanceTexto").textContent = pct + "%"; }
+  }
   // ---------- Autoguardado en el navegador ----------
   let timerAutoguardado = null;
   function programarAutoguardado() {
     clearTimeout(timerAutoguardado);
     timerAutoguardado = setTimeout(autoguardar, 800);
+    actualizarAvance();
   }
   function autoguardar() {
     clearTimeout(timerAutoguardado);
@@ -8457,10 +8924,17 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             <button type="button" id="diagnosticoIAVerModelos" class="btn btn-outline-primary btn-sm mt-2">Ver modelos disponibles</button>
             <select id="diagnosticoIAModelos" class="form-select mt-2" aria-label="Modelos disponibles" hidden></select>
           </div>
+          <div class="col-md-6">
+            <label for="diagnosticoIAProfundidad" class="form-label">Profundidad del análisis</label>
+            <select id="diagnosticoIAProfundidad" class="form-select">
+              <option value="medium">Estándar (más rápida, recomendada)</option>
+              <option value="high">Máxima (más lenta)</option>
+            </select>
+          </div>
           <div class="col-12">
             <div class="form-check">
-              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input" checked>
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11)</label>
+              <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -8525,6 +8999,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" id="diagnosticoIACancelar" class="btn btn-outline-danger" hidden>Cancelar</button>
         <button type="button" id="diagnosticoIAAplicar" class="btn btn-primary" hidden>Aplicar al reporte</button>
       </div>
     </div>
@@ -9305,6 +9780,8 @@ En explicacionHallazgos incluye una fila por cada proceso Comprometido o Limítr
 
 Integra las funciones preservadas e indica qué hipótesis apoyan o permiten debilitar o descartar. Por ejemplo, el reconocimiento preservado puede debilitar la hipótesis de una falla de almacenamiento o consolidación. Si el diagnóstico principal no explica todo el perfil, considera comorbilidades de forma rigurosa. Incluye en criterios filas identificadas por diagnóstico, con evidencia para cada criterio de cada comorbilidad. En diagNombre escribe primero el diagnóstico principal y luego las comorbilidades sustentadas con sus especificadores, separados por «; ». En diagDSM5 y diagCIE11 usa el mismo orden y separador. Si falta algún código, conserva su posición vacía para mantener la correspondencia.
 
+En revisionInstrumentos, revisionProcesos, explicacionHallazgos e integracion, usa celdas breves. En resultado conserva los datos tal como se registraron. Limita interpretacion, uso, hallazgo, fuente, argumento, datos y peso a unas 25 palabras por celda, con redacción telegráfica y precisa. Agrupa en una sola fila las subpruebas del mismo instrumento e índice cuando compartan interpretación. Incluye todas sus puntuaciones en resultado.
+
 En sindromeNeuro escribe de 2 a 4 párrafos. Empieza por el mecanismo central, conecta cada dominio afectado con su explicación, integra las funciones preservadas y su significado clínico, y cierra con el impacto funcional y el curso según los datos. Nombra explícitamente cada proceso Comprometido o Limítrofe de revisionProcesos. Usa el nombre de pila, oraciones cortas y términos técnicos explicados.
 En diagJustificacion escribe de 3 a 5 párrafos. Vincula historia, curso, informes y resultados con los criterios. Explica por qué el diagnóstico o conjunto de diagnósticos da cuenta del perfil completo mejor que las alternativas, aclara cómo se explican los hallazgos restantes y especifica qué sigue incierto.
 En formulacionGlobal escribe un párrafo breve que resuma en una idea integradora cómo se explica el perfil completo. Incluye esa misma idea en sindromeNeuro y diagJustificacion.
@@ -9339,6 +9816,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const modeloIA = obtener("Modelo");
     const listaModelos = obtener("Modelos");
     const buscar = obtener("Buscar");
+    const profundidad = obtener("Profundidad");
+    const cancelarIA = obtener("Cancelar");
     const archivos = obtener("Archivos");
     const generarIA = obtener("Generar");
     const aplicar = obtener("Aplicar");
@@ -9788,6 +10267,141 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       return carga;
     }
 
+    function describirErrorOpenAI(error) {
+      const { estadoHTTP, codigo, message = "" } = error;
+      if (estadoHTTP === 401 || codigo === "invalid_api_key") return "La clave API de OpenAI es inválida.";
+      if (estadoHTTP === 403 || /must be verified/i.test(message)) {
+        return "La organización de OpenAI está sin verificar o no tiene acceso al modelo.";
+      }
+      if (estadoHTTP === 404 && /model_not_found|model.*(does not exist|access)/i.test(codigo + " " + message)) {
+        return "El modelo de OpenAI no está disponible para tu clave.";
+      }
+      if (codigo === "insufficient_quota" || /insufficient.quota|exceeded your current quota/i.test(message)) {
+        return "La cuenta de OpenAI no tiene saldo disponible.";
+      }
+      if (estadoHTTP === 429 || codigo === "rate_limit_exceeded") {
+        return "Se alcanzó el límite de solicitudes de OpenAI. Espera y reintenta.";
+      }
+      if (error.red) return "Se perdió la conexión con OpenAI.";
+      return "";
+    }
+
+    async function solicitarDiagnosticoOpenAI(body, signal, indicarFase) {
+      const endpoint = `${baseOpenAI}/responses`;
+      const headers = { Authorization: `Bearer ${claveIA.value.trim()}`, "Content-Type": "application/json" };
+
+      async function solicitar(url, datos) {
+        signal.throwIfAborted();
+        let respuesta;
+        try {
+          respuesta = await fetch(url, {
+            headers, signal, ...(datos ? { method: "POST", body: JSON.stringify(datos) } : {})
+          });
+        } catch (error) {
+          signal.throwIfAborted();
+          throw Object.assign(new Error(error.message), { red: true });
+        }
+        const carga = await respuesta.json().catch(error => {
+          signal.throwIfAborted();
+          if (error instanceof TypeError && respuesta.ok) throw Object.assign(error, { red: true });
+          return null;
+        });
+        if (!respuesta.ok || !carga) {
+          const detalle = carga?.error?.message || respuesta.statusText || "Respuesta no válida del proveedor.";
+          const espera = respuesta.headers.get("Retry-After");
+          const reintentarEn = espera === null ? 0 : /^\d+(\.\d+)?$/.test(espera)
+            ? Number(espera) * 1000 : Date.parse(espera) - Date.now();
+          throw Object.assign(new Error(`HTTP ${respuesta.status}: ${detalle}`), {
+            estadoHTTP: respuesta.status, codigo: carga?.error?.code, reintentarEn
+          });
+        }
+        return carga;
+      }
+
+      let carga;
+      for (;;) {
+        try {
+          carga = await solicitar(endpoint, body);
+          break;
+        } catch (error) {
+          if (error.estadoHTTP !== 400) throw error;
+          if (body.background && /\b(background|store)\b|zero[ _-]data[ _-]retention/i.test(error.message)) {
+            delete body.background;
+            delete body.store;
+            indicarFase("Analizando el caso");
+          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+              /web[ _-]?search/i.test(error.message)) {
+            delete body.text;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (carga.status === "queued" || carga.status === "in_progress") {
+        if (!carga.id) throw new Error("OpenAI no devolvió el identificador de la respuesta.");
+        const recurso = `${endpoint}/${encodeURIComponent(carga.id)}`;
+        const cancelar = () => { void fetch(`${recurso}/cancel`, { method: "POST", headers }).catch(() => {}); };
+        function esperar(ms) {
+          signal.throwIfAborted();
+          return new Promise((resolver, rechazar) => {
+            const interrumpir = () => {
+              clearTimeout(timer);
+              rechazar(signal.reason);
+            };
+            const timer = setTimeout(() => {
+              signal.removeEventListener("abort", interrumpir);
+              resolver();
+            }, ms);
+            signal.addEventListener("abort", interrumpir, { once: true });
+          });
+        }
+
+        signal.addEventListener("abort", cancelar, { once: true });
+        try {
+          if (signal.aborted) cancelar();
+          let fallos = 0;
+          let demora = 2500;
+          const inicio = Date.now();
+          while (carga.status === "queued" || carga.status === "in_progress") {
+            if (!fallos) indicarFase(carga.status === "queued" ? "En cola" :
+              body.tools ? "Analizando el caso · Buscando fuentes" : "Analizando el caso");
+            await esperar(demora);
+            try {
+              carga = await solicitar(recurso);
+              fallos = 0;
+              demora = Date.now() - inicio >= 10000 ? 4000 : 2500;
+            } catch (error) {
+              if (!(error.red || [429, 500, 502, 503, 504].includes(error.estadoHTTP)) || ++fallos > 6) throw error;
+              demora = Math.max(error.reintentarEn || 0, Math.min(20000, 2500 * 2 ** (fallos - 1)));
+              indicarFase(error.red ? "Se perdió la conexión; se reintentará…" : "OpenAI solicitó una pausa; se reintentará…");
+            }
+          }
+        } finally {
+          signal.removeEventListener("abort", cancelar);
+        }
+      }
+
+      if (carga.status !== "completed") {
+        const motivo = carga.incomplete_details?.reason;
+        const mensajes = {
+          failed: "OpenAI no pudo completar el análisis.",
+          incomplete: "OpenAI devolvió un análisis incompleto.",
+          cancelled: "OpenAI canceló el análisis."
+        };
+        const razones = {
+          max_output_tokens: " Se alcanzó el límite de extensión de la respuesta.",
+          content_filter: " El filtro de contenido detuvo la respuesta."
+        };
+        const detalle = carga.error?.message || motivo || carga.status;
+        throw Object.assign(new Error(detalle || "Estado de respuesta desconocido."), {
+          codigo: carga.error?.code,
+          mensajeUsuario: (mensajes[carga.status] || "OpenAI devolvió un estado inesperado.") + (razones[motivo] || "")
+        });
+      }
+      return carga;
+    }
+
     async function listarModelosIA(signal) {
       const openai = esOpenAI();
       const lista = [];
@@ -9861,24 +10475,34 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       };
     }
 
-    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes = []) {
-      const instrucciones = esRecomendaciones ? sistemaRecomendaciones : sistemaDiagnostico;
+    async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
+      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const instrucciones = esRecomendaciones ? sistemaRecomendaciones : sistemaDiagnostico + limiteBusqueda;
       let salida, fuentes = [], motivo;
-      if (openai && web) {
-        const carga = await consultarIA(`${baseOpenAI}/responses`, signal, {
+      if (openai && (!esRecomendaciones || web)) {
+        // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
+        if (!esRecomendaciones) mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
+        const body = {
           model: modeloElegido, instructions: instrucciones, input: imagenes.length ? [{
             role: "user", content: [{ type: "input_text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
-          }] : mensaje, tools: [{ type: "web_search" }],
-          ...(!esRecomendaciones && /^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: "high" } } : {})
-        });
+          }] : mensaje,
+          tools: web ? [{ type: "web_search" }] : undefined
+        };
+        const carga = esRecomendaciones
+          ? await consultarIA(`${baseOpenAI}/responses`, signal, body)
+          : await solicitarDiagnosticoOpenAI({
+              ...body, background: true, store: true,
+              text: { format: { type: "json_object" } },
+              ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
+            }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
-        if (carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
+        if (esRecomendaciones && carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
       } else if (openai) {
         const carga = await consultarIA(`${baseOpenAI}/chat/completions`, signal, {
           model: modeloElegido,
@@ -9886,8 +10510,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             role: "user", content: imagenes.length ? [{ type: "text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "image_url", image_url: { url } }))] : mensaje
           }],
-          response_format: { type: "json_object" },
-          ...(!esRecomendaciones && /^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning_effort: "high" } : {})
+          response_format: { type: "json_object" }
         });
         const opcion = carga.choices?.[0];
         salida = opcion?.message?.content;
@@ -9908,6 +10531,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           .map(({ web: { title, uri } }) => ({ titulo: title, url: uri }));
         if (candidato?.finishReason !== "STOP") motivo = candidato?.finishReason || carga.promptFeedback?.blockReason;
       }
+      indicarFase?.("Procesando la respuesta");
       if (!salida || motivo) {
         throw new Error(`El proveedor no devolvió una propuesta completa${motivo ? ` (${motivo})` : ""}.`);
       }
@@ -10047,7 +10671,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       revisionIA.scrollIntoView({ block: "start" });
     }
 
-    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false) {
+    async function ejecutarIA(tarea, mensaje, sugerirSinBusqueda = false, generarDiagnostico = false) {
       if (operacion) return;
       if (!claveIA.value.trim()) {
         estadoDiagnostico("Ingresa la clave API del proveedor.");
@@ -10059,20 +10683,76 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       operacion = solicitudIA;
       opciones.disabled = aplicar.disabled = true;
       estadoDiagnostico(mensaje, "info");
+      let reloj, indicarFase;
+      if (generarDiagnostico) {
+        const inicio = Date.now();
+        const gemini = !esOpenAI();
+        generarIA.disabled = true;
+        cancelarIA.hidden = false;
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm me-2";
+        spinner.setAttribute("aria-hidden", "true");
+        const fase = document.createElement("span");
+        const tiempo = document.createElement("span");
+        tiempo.setAttribute("aria-hidden", "true");
+        const aviso = document.createElement("div");
+        aviso.hidden = true;
+        aviso.textContent = "Gemini sigue procesando; puedes esperar o cancelar.";
+        estadoIA.replaceChildren(spinner, fase, tiempo, aviso);
+        indicarFase = texto => { fase.textContent = texto; };
+        indicarFase(gemini ? "Analizando el caso" : "En cola");
+        const actualizarTiempo = () => {
+          const segundos = Math.floor((Date.now() - inicio) / 1000);
+          const mm = String(Math.floor(segundos / 60)).padStart(2, "0");
+          const ss = String(segundos % 60).padStart(2, "0");
+          tiempo.textContent = ` · ${mm}:${ss}`;
+          aviso.hidden = !gemini || segundos < 360;
+        };
+        actualizarTiempo();
+        reloj = setInterval(actualizarTiempo, 1000);
+      }
       try {
-        await tarea(solicitudIA.signal);
+        await tarea(solicitudIA.signal, indicarFase);
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
           const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
-          estadoDiagnostico((error.message || "No se pudo completar la solicitud.") + sugerencia);
+          const mensajeOpenAI = generarDiagnostico && esOpenAI()
+            ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
+            : "";
+          estadoDiagnostico((mensajeOpenAI || error.message || "No se pudo completar la solicitud.") + sugerencia);
+          if (mensajeOpenAI && error.message) {
+            const detalles = document.createElement("details");
+            const titulo = document.createElement("summary");
+            titulo.textContent = "Detalle del proveedor";
+            const texto = document.createElement("div");
+            texto.textContent = error.message;
+            detalles.append(titulo, texto);
+            estadoIA.append(detalles);
+          }
         }
       } finally {
+        if (generarDiagnostico) {
+          clearInterval(reloj);
+          cancelarIA.hidden = true;
+          generarIA.disabled = false;
+          if (solicitudIA.signal.aborted) estadoDiagnostico("");
+        }
         operacion = undefined;
         opciones.disabled = aplicar.disabled = false;
       }
     }
 
+    if (profundidad) {
+      const preferenciasDiagnostico = "diagnosticoIA.adulto_mayor";
+      dialogo.addEventListener("show.bs.modal", () => {
+        profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+      });
+      profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
+      buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
+      cancelarIA.addEventListener("click", () => operacion?.abort());
+    }
     dialogo.addEventListener("show.bs.modal", cargarPreferenciasIA);
     dialogo.addEventListener("hide.bs.modal", () => operacion?.abort());
     dialogo.addEventListener("hidden.bs.modal", () => {
@@ -10081,7 +10761,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       claveIA.value = archivos.value = "";
       obtener("Lectura").replaceChildren();
       generarIA.disabled = false;
-      buscar.checked = true;
+      if (esRecomendaciones) buscar.checked = true;
       limpiarRevisionIA();
       estadoDiagnostico("");
     });
@@ -10150,7 +10830,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         modeloIA.focus();
         return;
       }
-      ejecutarIA(async signal => {
+      ejecutarIA(async (signal, indicarFase) => {
         guardarModeloIA();
         limpiarRevisionIA();
         const datosCaso = obtenerDatos();
@@ -10162,7 +10842,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           mensaje += "\n\nImágenes recibidas (en el orden de envío):\n" +
             imagenes.map(({ etiqueta }, i) => `${i + 1}. ${etiqueta}`).join("\n");
         }
-        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes);
+        const resultado = await solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase);
         if (signal.aborted) return;
         if (revision) verificarPropuestaDiagnostico(resultado, datosCaso, revision, imagenes, alertas);
         casoRevisado = JSON.stringify(datosCaso);
@@ -10173,7 +10853,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         } else {
           mostrarRevisionIA(resultado);
         }
-      }, "Generando propuesta…", buscar.checked);
+      }, "Generando propuesta…", buscar.checked, !esRecomendaciones);
     });
 
     obtener("AgregarCriterio")?.addEventListener("click", () => filaRevision());

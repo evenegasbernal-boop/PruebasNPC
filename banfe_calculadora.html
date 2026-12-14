@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora BANFE — Perfiles 8-9, 16-30 (BANFE-3), 31-55 y 66-80 años</title>
 <style>
   :root{
@@ -109,13 +110,11 @@
     padding:8px 14px;
     cursor:pointer;
   }
-  button:hover{background:#eef2f8;}
   button.primary{
     background:var(--navy);
     border-color:var(--navy);
     color:#fff;
   }
-  button.primary:hover{background:var(--navy-dark);}
 
   .domain{
     background:var(--card);
@@ -185,7 +184,7 @@
 
   .tabbar{position:sticky;top:0;z-index:50;display:flex;gap:6px;flex-wrap:wrap;background:var(--paper);padding:10px 0 10px 0;margin-bottom:14px;border-bottom:2px solid var(--line);}
   .tabbar button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:13.5px;}
-  .tabbar button:hover{border-color:var(--navy);}
+
   .tabbar button.on{background:var(--navy);border-color:var(--navy);color:#fff;}
   .tabbar .pst{margin-left:7px;font-size:12px;}
   .tabpanel[hidden]{display:none!important;}
@@ -202,7 +201,7 @@
   .passacts{display:flex;gap:8px;flex-wrap:wrap;}
   .proto-frame{width:100%;border:1px solid var(--line);border-radius:10px;min-height:600px;display:block;background:#fff;}
   .proto-open{margin-top:4px;border:1px solid var(--line);background:#eef3f9;color:var(--navy);border-radius:6px;padding:3px 9px;font-size:11.5px;font-weight:600;cursor:pointer;}
-  .proto-open:hover{background:var(--navy);color:#fff;}
+
   tr.flash td{animation:flashrow 2.2s ease-out;}
   @keyframes flashrow{0%,40%{background:#fff3c4;}100%{background:transparent;}}
 
@@ -230,26 +229,16 @@
 
   /* Un color por botón */
   #btnSave{background:#1F3864;border-color:#1F3864;color:#fff;}
-  #btnSave:hover{background:#16294a;}
   #btnExportJson{background:#e3f1e7;border-color:#9fd0ae;color:#22663a;}
-  #btnExportJson:hover{background:#cfe8d7;}
   #btnImportJson{background:#e2eefb;border-color:#9fc2ea;color:#1d5a9e;}
-  #btnImportJson:hover{background:#cde0f6;}
   #btnVersions{background:#efe7fa;border-color:#c7b2ea;color:#5b3a99;}
-  #btnVersions:hover{background:#e2d4f5;}
   #btnNew{background:#fdeedd;border-color:#f0c48f;color:#9a5a12;}
-  #btnNew:hover{background:#fae0c2;}
   #btnNone{background:#f9e3e1;border-color:#e6aaa5;color:#9b3a34;}
-  #btnNone:hover{background:#f3cfcb;}
   #btnAll{background:#e0f3f3;border-color:#97d0d0;color:#1f6f70;}
-  #btnAll:hover{background:#cbeaea;}
   #btnRefresh{background:#1F3864;border-color:#1F3864;color:#fff;}
   #btnPNG{background:#e2eefb;border-color:#9fc2ea;color:#1d5a9e;}
-  #btnPNG:hover{background:#cde0f6;}
   #btnJPG{background:#efe7fa;border-color:#c7b2ea;color:#5b3a99;}
-  #btnJPG:hover{background:#e2d4f5;}
   #btnWord{background:#dfe9f7;border-color:#7fa3d6;color:#1b4e94;}
-  #btnWord:hover{background:#cbdcf2;}
   .school-wrap{display:flex;flex-direction:column;gap:4px;}
   .patient-card .school-diff{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);text-transform:none;letter-spacing:0;cursor:pointer;}
   .school-diff input{width:15px;height:15px;margin:0;}
@@ -287,7 +276,6 @@
   .missing .mlist{display:flex;flex-wrap:wrap;gap:6px;}
   .missing .mlist button{font-size:12px;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid #e3c28f;color:#7a4a0e;font-weight:600;}
   .missing .mlist button.noscore{border-style:dashed;}
-  .missing .mlist button:hover{background:#fde9c8;}
   .missing .mhint{font-size:11.5px;color:#8a6a3a;margin-top:8px;}
   .missing.flash{animation:missflash 1.6s ease-out;}
   @keyframes missflash{0%,35%{box-shadow:0 0 0 4px #f5b14a;}100%{box-shadow:0 0 0 0 transparent;}}
@@ -346,9 +334,113 @@
     color:var(--muted);
     padding:16px 0 4px;
   }
+  .patient-card .field{min-width:0}
+  .patient-card .field input:not([type=checkbox]),.patient-card .field select{width:100%;min-width:0;box-sizing:border-box}
+  @media (max-width:1100px){
+    .domain{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .domain > h2{position:sticky;left:0}
+    .patient-card{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)) !important;}
+  }
+  @media (pointer:coarse){
+    input,select,textarea{font-size:16px !important}
+  }
   @media (max-width:760px){
-    .patient-card{grid-template-columns:1fr 1fr;}
+    .patient-card{grid-template-columns:1fr 1fr !important;}
     table.tests, .range-cell, .band-cell{font-size:11.5px;}
+  }
+  .tabbar{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;padding:7px 4px}
+  .tabbar button{flex:none;min-height:44px;scroll-snap-align:center;touch-action:manipulation;
+    transition:transform 160ms cubic-bezier(.23,1,.32,1),opacity 160ms cubic-bezier(.23,1,.32,1)}
+  .bn-panel{color:var(--ink);min-width:0}
+  .bn-panel h2{margin:0 0 12px}
+  .bn-panel section{margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .bn-panel h3,.bn-panel h4{margin:0 0 8px}
+  .bn-panel button,.bn-clock button,.bn-prevnext button,.proto-open,.passacts button,#tab_refr .ropt,#refrClear,#refrCopy{
+    min-height:44px;min-width:44px;touch-action:manipulation;
+    transition:transform 160ms cubic-bezier(.23,1,.32,1),opacity 160ms cubic-bezier(.23,1,.32,1)
+  }
+  .tabbar button:active,.bn-panel button:active,.bn-clock button:active,.bn-prevnext button:active,
+  .proto-open:active,.passacts button:active,#tab_refr .ropt:active{transform:scale(.97)}
+  .bn-panel button:focus-visible,.bn-clock button:focus-visible,.tabbar button:focus-visible,.bn-prevnext button:focus-visible{
+    outline:3px solid #265e92;outline-offset:-3px
+  }
+  .bn-panel button{padding:5px 8px;white-space:normal}
+  .bn-panel button[aria-pressed="true"]{background:#dcebf8;border-color:#245780;color:#153d5d}
+  .bn-panel button:disabled,.bn-clock button:disabled{opacity:.5;cursor:default}
+  .bn-panel input,.bn-panel select,.bn-panel textarea,.bn-clock select,#refrTime,#pName,#pAge,#pSchool{
+    font-size:16px;min-height:44px;box-sizing:border-box
+  }
+  .bn-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-weight:600}
+  .bn-field input,.bn-field select,.bn-field textarea{
+    width:100%;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);padding:8px
+  }
+  .bn-field textarea{min-height:90px;resize:vertical}
+  #tab_notas textarea{min-height:55vh}
+  #tab_main input:not([type="checkbox"]){font-size:16px}
+  .bn-fields,.bn-actions,.bn-stats{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin:8px 0}
+  .bn-fields>.bn-field,.bn-fields>.bn-check{flex:1 1 205px}
+  .bn-check,.passitem{min-height:44px;display:flex;align-items:center;gap:8px;touch-action:manipulation}
+  .bn-check input,.passitem input{width:20px;height:20px;flex:none}
+  .bn-stats div{padding:5px 9px;background:#eef2f6;border-radius:7px}
+  .bn-stats dt{font-size:13px}
+  .bn-stats dd{margin:0;font-size:18px;font-weight:700}
+  .bn-clock{position:sticky;top:var(--bn-tab-height,65px);z-index:35;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;
+    background:#edf4fa;border:1px solid #b8cddd;border-radius:10px;padding:5px 8px;margin:8px 0 12px}
+  .bn-clock .bn-actions{margin:0;gap:4px}
+  .bn-clock output{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bn-clock [data-clock-limit]{font-size:13px}
+  .bn-clock.bn-warn,.bn-age.bn-warn{background:#fff1d2;color:#754100}
+  .bn-age{padding:5px 8px;border-radius:7px;background:#eff4f7}
+  .bn-count div{display:flex;align-items:center;gap:5px}
+  .bn-count output{min-width:2ch;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bn-grid{display:grid;gap:4px}
+  .bn-five{grid-template-columns:repeat(5,minmax(44px,1fr))}
+  .bn-seven{grid-template-columns:repeat(7,minmax(44px,1fr))}
+  .bn-numbers{grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}
+  .bn-grid button{min-width:0;padding:4px 1px;overflow-wrap:anywhere}
+  .bn-grid small{display:block;font-size:12px}
+  .bn-grid .bn-under{background:#e3f2df;color:#153725}
+  .bn-grid [data-value="2"],.bn-grid [data-action="stroop"][data-value="1"]{background:#fae1d5;color:#702a19;border-color:#a44f32}
+  .bn-card-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .bn-trial,.bn-turn{min-width:0;padding:4px;margin:0 0 7px;border:1px solid var(--line);border-radius:7px}
+  .bn-trial legend,.bn-turn legend{font-weight:700}
+  .bn-choice{display:flex;gap:2px;flex-wrap:wrap;margin:3px 0}
+  .bn-choice button{flex:1}
+  .bn-game{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .bn-turn{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:2px}
+  .bn-fluency>div{display:flex;gap:6px;align-items:end;margin-bottom:6px}
+  .bn-fluency .bn-field{flex:1}
+  .bn-lab,.bn-summary{width:100%;border-collapse:collapse}
+  .bn-lab td,.bn-lab th,.bn-summary td,.bn-summary th{padding:5px;border-bottom:1px solid var(--line);text-align:left}
+  .bn-lab .bn-count>span{display:none}
+  .bn-prevnext{display:flex;justify-content:space-between;gap:8px;margin:18px 0}
+  .bn-prevnext button{flex:0 1 220px;font-size:16px}
+  @media (min-width:900px){
+    .bn-card-columns{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .bn-game{grid-template-columns:repeat(27,minmax(48px,1fr));overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+    .bn-turn{grid-template-columns:1fr;justify-items:center;scroll-snap-align:start;padding:2px}
+    .bn-turn button{padding:4px}
+  }
+  @media (max-width:580px){
+    .bn-lab,.bn-lab tbody,.bn-lab tfoot{display:block}
+    .bn-lab thead{display:none}
+    .bn-lab tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+    .bn-lab th,.bn-lab td{border:0}
+    .bn-lab th,.bn-lab tfoot td,.bn-lab td:last-child{grid-column:1/-1}
+    .bn-lab .bn-count>span{display:block}
+    .bn-panel section{padding:6px}
+    body{padding:10px}
+    .bn-grid button{font-size:12px}
+    .bn-seven{gap:1px}
+  }
+    .tabbar button:hover,.bn-panel button:hover,.bn-prevnext button:hover{border-color:var(--navy)}
+    .proto-open:hover{background:var(--navy);color:#fff}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .tabbar button,.bn-panel button,.bn-clock button,.bn-prevnext button,.proto-open,.passacts button,#tab_refr .ropt{
+      transition:none;transform:none!important
+    }
+    tr.flash td{animation:none}
   }
 </style>
 </head>
@@ -414,7 +506,8 @@
     <div class="field"><label>Diagnóstico</label><input id="pDx" type="text" placeholder="Diagnóstico / motivo"></div>
   </div>
 
-  <div class="tabbar" id="tabbar" role="tablist">
+  <div id="bn_tab_start"></div>
+  <div class="tabbar" id="tabbar" role="tablist" aria-label="Protocolo BANFE">
     <button type="button" data-tab="main" class="on">Puntajes y perfil</button>
     <button type="button" data-tab="clasif">Clasificaciones semánticas<span class="pst" id="pst_clasif"></span></button>
     <button type="button" data-tab="meta">Metamemoria<span class="pst" id="pst_meta"></span></button>
@@ -554,7 +647,7 @@
         <label>Tiempo (segundos, o minutos como 2:35)<input id="refrTime" type="text" inputmode="decimal" placeholder="p. ej. 145 o 2:25"></label>
         <div class="rtot">Aciertos (máximo 5):<b id="refrTot">—</b></div>
         <div class="rtot">Tiempo:<b id="refrSec">—</b></div>
-        <button type="button" id="refrClear">Limpiar refranes</button>
+        <button type="button" id="refrClear">Limpiar esta prueba</button>
       </div>
       <div class="rwarn" id="refrWarn"></div>
       <textarea class="rout" id="refrOut" readonly></textarea>
@@ -2355,6 +2448,7 @@ function saveNow(){
     const patient = {};
     PATIENT_IDS.forEach(id=>{ patient[id] = document.getElementById(id).value; });
     const obj = {app: 'banfe_calculadora', version: 1, profile: currentProfile, patient, byProfile, savedAt: Date.now()};
+    obj.nativeProtocols = banfeRecords;
     memStore = obj;
     localStorage.setItem(SAVE_KEY, JSON.stringify(obj));
     const t = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -2431,6 +2525,7 @@ document.getElementById('btnNew').addEventListener('click', ()=>{
 function exportJson(){
   saveNow();
   const store = Object.assign({}, readStore() || {app:'banfe_calculadora', version:1, profile: currentProfile, patient:{}, byProfile:{}});
+  store.nativeProtocols = banfeRecords;
   store.protocolos = {};
   for(const k in PROTO_STORE){ try{ const v = localStorage.getItem(PROTO_STORE[k]); if(v) store.protocolos[k] = JSON.parse(v); }catch(e){} }
   const blob = new Blob([JSON.stringify(store, null, 2)], {type:'application/json'});
@@ -2445,6 +2540,7 @@ function cleanImported(obj){
   if(!obj.profile || !PROFILES[obj.profile]) throw new Error('El perfil del archivo no existe en esta versión.');
   const out = {app:'banfe_calculadora', version:1, profile: obj.profile, patient:{}, byProfile:{}, savedAt: Date.now()};
   PATIENT_IDS.forEach(id=>{ if(obj.patient && obj.patient[id] != null) out.patient[id] = String(obj.patient[id]).slice(0,500); });
+  if(out.patient.pSchoolDiff===undefined && out.patient.pSchool?.trim()) out.patient.pSchoolDiff = '1';
   const bp = (obj.byProfile && typeof obj.byProfile === 'object') ? obj.byProfile : {};
   for(const pk in bp){
     if(!PROFILES[pk]) continue;
@@ -2462,6 +2558,7 @@ function cleanImported(obj){
     }
     out.byProfile[pk] = {state: st, manual};
   }
+  out.nativeProtocols = banfeCleanRecords(obj.nativeProtocols);
   return out;
 }
 function importJsonText(text, opts){
@@ -2478,10 +2575,14 @@ function importJsonText(text, opts){
   finally{ restoring = false; }
   document.getElementById('profileSelect').value = obj.profile;
   loadProfile(obj.profile);
-  if(protos && typeof protos === 'object'){
-    for(const k in PROTO_STORE){ try{ if(protos[k]) localStorage.setItem(PROTO_STORE[k], JSON.stringify(protos[k])); else localStorage.removeItem(PROTO_STORE[k]); }catch(e){} }
+  {
+    for(const k in PROTO_STORE){ try{ if(protos && protos[k]) localStorage.setItem(PROTO_STORE[k], JSON.stringify(protos[k])); else localStorage.removeItem(PROTO_STORE[k]); }catch(e){} }
+    for(const k in PROTO_STORE) delete PROTO_LAST[k];
     for(const k in PROTO_FRAMES){ PROTO_FRAMES[k].srcdoc = protoHtml(k); }
+    for(const k in PROTO_STORE) protoRenderPass(k);
   }
+  clearTimeout(autoProfileTimer);
+  banfeRestore(obj.nativeProtocols);
   el.textContent = 'Avance cargado'; el.className = 'save-status ok';
   return true;
 }
@@ -2551,7 +2652,17 @@ function protoEnsureFrame(id){
   PROTO_FRAMES[id] = fr;
 }
 function showTab(tab){
-  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  const bar = document.getElementById('tabbar');
+  let active;
+  bar.querySelectorAll('button').forEach(b=>{
+    const selected = b.dataset.tab===tab;
+    b.classList.toggle('on',selected);
+    b.setAttribute('aria-selected',String(selected));
+    b.tabIndex = selected ? 0 : -1;
+    if(selected) active = b;
+  });
+  document.documentElement.style.setProperty('--bn-tab-height',bar.offsetHeight+'px');
+  if(active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth-active.offsetWidth)/2;
   document.querySelectorAll('.tabpanel').forEach(p=>p.hidden = p.id !== 'tab_'+tab);
   if(tab !== 'main'){ protoEnsureFrame(tab); protoRenderPass(tab); }
   else { try{ drawChart(2); }catch(e){} }
@@ -2560,14 +2671,15 @@ function showTab(tab){
 function protoOpen(id, fromKey){
   protoReturnKey = fromKey || null;
   showTab(id);
-  window.scrollTo({top: document.getElementById('tabbar').offsetTop, behavior:'smooth'});
+  const marker = document.getElementById('bn_tab_start');
+  window.scrollTo({top:marker.getBoundingClientRect().top+window.scrollY,behavior:'instant'});
 }
 function protoBack(){
   showTab('main');
   const row = protoReturnKey && document.getElementById('row_'+protoReturnKey);
-  const target = row || document.getElementById('tabbar');
+  const target = row || document.getElementById('bn_tab_start');
   setTimeout(()=>{
-    target.scrollIntoView({behavior:'smooth', block: row ? 'center' : 'start'});
+    target.scrollIntoView({behavior:'instant', block: row ? 'center' : 'start'});
     if(row){ row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
   }, 30);
 }
@@ -2578,9 +2690,10 @@ function protoSetRaw(key, val){
   if(!row || !state[key]) return false;
   const chk = row.querySelector('input[type=checkbox]');
   const raw = row.querySelector('input[type=number]');
+  const updated = !chk.checked || raw.value !== String(val);
   if(!chk.checked){ chk.checked = true; chk.dispatchEvent(new Event('change', {bubbles:true})); }
   if(raw.value !== String(val)){ raw.value = String(val); raw.dispatchEvent(new Event('input', {bubbles:true})); }
-  return true;
+  return updated;
 }
 function protoApply(id){
   const last = PROTO_LAST[id];
@@ -2588,19 +2701,42 @@ function protoApply(id){
   let n = 0;
   PROTO_KEYS[id].forEach(k=>{ if(protoSelected(k) && last.vals[k] != null && protoSetRaw(k, last.vals[k])) n++; });
   if(n){ try{ drawChart(2); }catch(e){} }
-  document.getElementById('pst_'+id).textContent = n ? '✓' : '';
+  protoStatus(id);
+}
+function protoStatus(id){
+  const badge = document.getElementById('pst_'+id);
+  if(!badge) return;
+  const last = PROTO_LAST[id];
+  const keys = Object.keys(last?.vals || {}).filter(k=>DATA[k] && last.vals[k]!=null);
+  const inTable = k=>state[k]?.enabled && state[k].raw===last.vals[k];
+  const passed = keys.some(inTable) && !keys.some(k=>protoSelected(k) && !inTable(k));
+  const recorded = last?.has || !!document.querySelector('#tab_'+id+' [data-clock] [data-field="t0"]')?.value;
+  badge.textContent = recorded ? (passed ? '✓' : '•') : '';
+  badge.title = recorded ? (passed ? 'Pasado a la tabla' : 'Registro pendiente de pasar') : '';
 }
 function protoRenderPass(id){
   const box = document.getElementById('pass_'+id);
+  if(!box) return;
+  protoStatus(id);
   const last = PROTO_LAST[id];
-  if(!last || !last.has){ box.innerHTML = '<span class="pnote">Todavía no hay resultados registrados.</span>'; return; }
-  box.innerHTML = PROTO_KEYS[id].map(k=>{
+  if(!last || !last.has){
+    box.innerHTML = '<span class="pnote">Todavía no hay resultados registrados.</span>';
+    delete box.dataset.rendered;
+    return;
+  }
+  const focus = document.activeElement?.dataset.k;
+  const html = PROTO_KEYS[id].map(k=>{
     const v = last.vals[k];
-    if(!DATA[k]) return '<label class="passitem na"><input type="checkbox" disabled> '+escapeHtml(PROTO_LABELS[k])+': <b>'+escapeHtml(v)+'</b> <span class="why">no está en este perfil normativo</span></label>';
+    if(!DATA[k]) return '<label class="passitem na"><input type="checkbox" disabled> '+escapeHtml(PROTO_LABELS[k])+': <b>'+escapeHtml(v ?? '—')+'</b> <span class="why">no está en este perfil normativo</span></label>';
     const inTable = state[k] && state[k].enabled && state[k].raw === v;
-    return '<label class="passitem"><input type="checkbox" data-k="'+k+'"'+(protoSelected(k)?' checked':'')+'> '+escapeHtml(PROTO_LABELS[k])+': <b>'+escapeHtml(v)+'</b>'
+    return '<label class="passitem"><input type="checkbox" data-k="'+k+'"'+(protoSelected(k)?' checked':'')+'> '+escapeHtml(PROTO_LABELS[k])+': <b>'+escapeHtml(v ?? '—')+'</b>'
       + (inTable ? ' <span class="ok">✓ en la tabla</span>' : '') + '</label>';
   }).join('');
+  if(box.dataset.rendered !== html || !box.children.length){
+    box.innerHTML = html;
+    box.dataset.rendered = html;
+    if(focus) [...box.querySelectorAll('input')].find(el=>el.dataset.k===focus)?.focus({preventScroll:true});
+  }
 }
 document.addEventListener('change', e=>{
   const k = e.target && e.target.dataset && e.target.dataset.k;
@@ -2643,7 +2779,7 @@ function protoDecorateRows(){
 const _loadProfileProto = loadProfile;
 loadProfile = function(key){ _loadProfileProto(key); protoDecorateRows(); for(const id in PROTO_LAST) protoRenderPass(id); };
 protoDecorateRows();
-(function(){ let t='main'; try{ t = localStorage.getItem('banfe-tab') || 'main'; }catch(e){} showTab(t==='main' || PROTO_NAMES[t] ? t : 'main'); })();
+
 
 // ---- Versiones guardadas ----------------------------------------------------------------
 // Además del autoguardado (que siempre conserva lo último), se guarda una copia completa del
@@ -2661,6 +2797,7 @@ function writeVersions(v){
 }
 function fullSnapshot(){
   const store = Object.assign({}, readStore() || {});
+  store.nativeProtocols = banfeRecords;
   store.protocolos = {};
   for(const k in PROTO_STORE){ try{ const t = localStorage.getItem(PROTO_STORE[k]); if(t) store.protocolos[k] = JSON.parse(t); }catch(e){} }
   return store;
@@ -2669,14 +2806,14 @@ function snapshotIsEmpty(st){
   const pat = st.patient || {};
   if(Object.values(pat).some(v=>v && String(v).trim())) return false;
   for(const pk in (st.byProfile||{})){ const s = st.byProfile[pk].state || {}; if(Object.values(s).some(e=>e.enabled && e.raw!=null)) return false; }
-  return !Object.keys(st.protocolos||{}).length;
+  return !Object.keys(st.protocolos||{}).length && !Object.keys(st.nativeProtocols||{}).length;
 }
 function versionInfo(st){
   const pat = st.patient || {};
   const prof = PROFILES[st.profile] ? PROFILES[st.profile].label : '';
   const cur = (st.byProfile && st.byProfile[st.profile] && st.byProfile[st.profile].state) || {};
   const n = Object.values(cur).filter(e=>e.enabled && e.raw!=null).length;
-  const protos = Object.keys(st.protocolos||{}).map(k=>PROTO_NAMES[k]).filter(Boolean);
+  const protos = [...new Set([...Object.keys(st.protocolos||{}),...Object.keys(st.nativeProtocols||{})])].map(k=>PROTO_NAMES[k]).filter(Boolean);
   return {name: (pat.pName||'').trim(), age: (pat.pAge||'').trim(), prof, n, protos};
 }
 function recordVersion(force){
@@ -2896,7 +3033,11 @@ document.getElementById('refrCopy').addEventListener('click', e=>{
 refrBuild(); refrLoad();
 // Al cargar un avance o recuperar una versión, también se recargan los refranes.
 const _importJsonTextRefr = importJsonText;
-importJsonText = function(){ const r = _importJsonTextRefr.apply(this, arguments); refrLoad(); syncSchoolUI(); return r; };
+importJsonText = function(){
+  const r = _importJsonTextRefr.apply(this,arguments);
+  if(r){ refrLoad(); syncSchoolUI(); banfePatientSync(); banfeDrawClock('refr'); }
+  return r;
+};
 
 // ---- Escolaridad calculada con la edad ------------------------------------------------------
 // Si no se marca "Escolaridad diferente a la esperada", la escolaridad se calcula con la edad:
@@ -2996,6 +3137,812 @@ document.addEventListener('change', scheduleMissing);
 const _loadProfileMissing = loadProfile;
 loadProfile = function(key){ _loadProfileMissing(key); renderMissing(false); };
 renderMissing(false);
+// ---- Registro nativo BANFE-3 -------------------------------------------------------------
+const banfeTabs = [
+  ['main','Puntajes y perfil'], ['datos','Datos generales'], ['lab','Laberintos',1],
+  ['senal','Señalamiento autodirigido',2], ['ordalf','Ordenamiento alfabético',3],
+  ['resta','Resta consecutiva',4], ['suma','Suma consecutiva',5], ['cartas','Clasificación de cartas',6],
+  ['clasif','Clasificaciones semánticas',7], ['stroopa','Stroop A',8], ['fluidez','Fluidez verbal',9],
+  ['juego','Juego de cartas',10], ['refr','Selección de refranes',11], ['hanoi','Torre de Hanói',12],
+  ['meta','Metamemoria',13], ['mtv','Memoria de trabajo visoespacial',14], ['stroopb','Stroop B',15], ['notas','Notas']
+];
+const banfeFields = {
+  lab: {Laberintos_Atravesar:'Atravesar', Laberintos_Planeacion:'Sin salida', Laberintos_Tiempo:'Tiempo total (seg)'},
+  senal: {Senalamiento_Aciertos:'Aciertos', Senalamiento_Perseveraciones:'Perseveraciones', Senalamiento_Tiempo:'Tiempo (seg)'},
+  ordalf: {OrdAlf1:'Ensayos · Lista 1', OrdAlf2:'Ensayos · Lista 2', OrdAlf3:'Ensayos · Lista 3'},
+  resta: {Resta40_3_Aciertos:'Aciertos · A', Resta40_3_Tiempo:'Tiempo · A (seg)', Resta100_7_Aciertos:'Aciertos · B', Resta100_7_Tiempo:'Tiempo · B (seg)'},
+  suma: {SumaConsecutiva_Aciertos:'Aciertos', SumaConsecutiva_Tiempo:'Tiempo (seg)'},
+  cartas: {ClasifCartas_Aciertos:'Aciertos', ClasifCartas_Perseveraciones:'Perseveraciones', ClasifCartas_PerseveracionesDiferidas:'Perseveraciones diferidas', ClasifCartas_ErroresMantenimiento:'Errores de mantenimiento', ClasifCartas_Tiempo:'Tiempo (seg)'},
+  stroopa: {StroopA_Errores:'Errores Stroop', StroopA_Tiempo:'Tiempo (seg)', StroopA_PuntuacionTotal:'Aciertos'},
+  fluidez: {FluidezVerbal_Aciertos:'Aciertos', FluidezVerbal_Perseveraciones:'Perseveraciones'},
+  juego: {JuegoCartas_PorcentajeRiesgo:'Cartas de riesgo (%)', JuegoCartas_PuntuacionTotal:'Puntuación total'},
+  hanoi: {TorreHanoi3_TotalMov:'Movimientos · 3 discos', TorreHanoi3_Tiempo:'Tiempo · 3 discos (seg)', TorreHanoi4_TotalMov:'Movimientos · 4 discos', TorreHanoi4_Tiempo:'Tiempo · 4 discos (seg)'},
+  stroopb: {StroopB_Errores:'Errores Stroop', StroopB_Tiempo:'Tiempo (seg)', StroopB_PuntuacionTotal:'Aciertos'}
+};
+const banfeObjects = 'Ardilla Avión Bicicleta Pluma Caballo Calcetín Casa Cepillo Cinturón Foco Guitarra Hacha Hormiga Mano Manzana Martillo Mesa Pantalón Pez Plátano Chamarra Gato Jarra Coche Estufa'.split(' ');
+const banfeWords = [
+  [['Eco',2],['Árbol',1],['Oso',4],['Uva',5],['Imán',3]],
+  [['Goma',5],['Casa',2],['Beso',1],['Faro',4],['Joya',6],['Dedo',3]],
+  [['Carro',3],['Bata',2],['Feo',6],['Dado',4],['Gota',7],['Ajo',1],['Edad',5]]
+];
+const banfeStroop = {
+  stroopa: `Rojo Café Azul *Café Negro Rosa *Café
+Café *Azul Café Rojo *Rosa Negro *Azul
+*Rojo Rosa Rojo *Verde Verde Café Verde
+Azul *Verde Verde Rosa *Café Azul *Negro
+Negro Rojo Rosa *Rosa Azul Rojo Rosa
+*Negro *Rosa Negro Café *Negro Verde *Rosa
+*Verde Café *Azul Negro *Verde Azul *Rosa
+Café *Negro Café Rosa Negro Café Verde
+*Azul Rosa *Negro Café Azul Rojo *Azul
+Verde *Café Azul Rojo *Rosa Verde Negro
+Rosa *Verde *Rojo Azul Verde Rosa *Verde
+*Café Azul Rosa Verde *Negro Negro *Rojo`,
+  stroopb: `Rojo *Rosa Azul *Café Negro *Rosa Rojo
+Café *Azul Café *Negro Café *Verde Café
+Verde *Café Rojo *Verde Verde *Rojo Verde
+Azul *Verde Verde *Rojo Rojo *Azul Negro
+Negro *Negro Rosa *Rosa Azul *Negro Rosa
+Rosa *Rosa Negro *Azul Rosa *Café Azul
+*Rojo Verde *Rosa Azul *Rosa Verde *Rojo
+*Negro Café *Café Negro *Negro Café *Verde
+*Azul Rosa *Rojo Rosa *Azul Rojo *Azul
+*Café Azul *Verde Café *Negro Azul *Rosa
+*Verde Negro *Negro Verde *Verde Rosa *Negro
+*Rosa Rojo *Azul Rojo *Rojo Negro *Café`
+};
+const banfeRange = (n, start=0) => Array.from({length:n}, (_,i)=>i+start);
+const banfeArithmetic = {
+  resta: [
+    ['A · 40 − 3',8,banfeRange(13).map(i=>37-3*i),'Resta40_3'],
+    ['B · 100 − 7',10,banfeRange(14).map(i=>93-7*i),'Resta100_7']
+  ],
+  suma: [['Suma de 5 en 5',8,banfeRange(20).map(i=>6+5*i),'SumaConsecutiva']]
+};
+const banfeQuestions = [
+  '¿Cuáles grupos de cartas eran los que más puntos le daban?',
+  '¿Con cuál grupo de cartas se quedaba con menos puntos?',
+  '¿Cuáles grupos de cartas le quitaban puntos con más frecuencia?',
+  '¿Cree que ganó o que perdió?'
+];
+const banfeMedical = [
+  'Hipertensión arterial','Enfermedades pulmonares','Alcoholismo','Farmacodependencia',
+  'Disminución de agudeza visual o auditiva','Traumatismos craneoencefálicos',
+  'Diabetes','Tiroidismo','Accidentes cerebrovasculares'
+];
+const banfeNative = [...Object.keys(banfeFields),'datos','notas'];
+const banfeUntimedFrames = ['clasif','meta','mtv'];
+let banfeRecords = {};
+const banfeRecord = id => banfeRecords[id] || {};
+const banfeSeq = (d,k) => Array.isArray(d[k]) ? d[k] : [];
+const banfeNum = v => /^\d+$/.test(String(v ?? '').trim()) && Number.isSafeInteger(Number(v)) ? Number(v) : null;
+function banfeSeconds(v){
+  const s = String(v ?? '').trim();
+  if(!/^\d+(?::[0-5]?\d)?$/.test(s)) return null;
+  const sec = parseSeconds(s);
+  return Number.isSafeInteger(sec) ? sec : null;
+}
+const banfeCount = (d,k) => banfeNum(d[k]) ?? 0;
+const banfeHas = (d,k) => d[k] !== undefined && d[k] !== '';
+const banfeSum = a => a.reduce((total,n)=>total+n,0);
+const banfeTally = (n,test) => banfeRange(n).filter(test).length;
+const banfeNormalize = s => String(s ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function banfeAlphabetTrial(words, entries){
+  const seen = new Set();
+  let order = 0, repeat = 0, intrusions = 0;
+  entries.forEach((entry,i)=>{
+    if(entry.startsWith('+')){ intrusions++; return; }
+    if(seen.has(entry)){ repeat++; return; }
+    seen.add(entry);
+    if(words[Number(entry)]?.[1] !== i+1) order++;
+  });
+  return {order, repeat, intrusions, correct:entries.length===words.length && !order && !repeat && !intrusions};
+}
+function banfeFluencyFlag(d,i){
+  if(banfeHas(d,'p'+i)) return d['p'+i] === '1';
+  const normalized = banfeNormalize(d['w'+i]);
+  return !!normalized && banfeRange(i).some(j=>banfeNormalize(d['w'+j])===normalized);
+}
+function banfeCalculate(id, d=banfeRecord(id)){
+  const vals = {}, groups = {};
+  const put = (key,value)=>{ if(value != null) vals[key] = value; };
+  const time = (key,i=0)=>put(key,banfeSeconds(d['t'+i]));
+  const summary = (k,stats)=>{ groups[k] = stats; };
+  switch(id){
+    case 'lab': {
+      const rows = banfeRange(5);
+      const a = banfeSum(rows.map(i=>banfeCount(d,'a'+i)));
+      const b = banfeSum(rows.map(i=>banfeCount(d,'b'+i)));
+      const times = rows.map(i=>banfeSeconds(d['t'+i])).filter(v=>v != null);
+      const t = times.length ? banfeSum(times) : null;
+      if(rows.some(i=>['a','b','t'].some(k=>banfeHas(d,k+i)))) {
+        put('Laberintos_Atravesar',a); put('Laberintos_Planeacion',b);
+      }
+      put('Laberintos_Tiempo',t);
+      summary('total',{'Atravesar':a,'Sin salida':b,'Tiempo (seg)':t});
+      break;
+    }
+    case 'senal': {
+      const hits = banfeSeq(d,'hits');
+      const a = new Set(hits).size, p = hits.length-a;
+      if(hits.length || banfeSeconds(d.t0)!=null){
+        put('Senalamiento_Aciertos',a); put('Senalamiento_Perseveraciones',p);
+      }
+      time('Senalamiento_Tiempo');
+      summary('total',{'Aciertos / 25':a,'Perseveraciones':p,'Omisiones':25-a,'Tiempo (seg)':banfeSeconds(d.t0)});
+      break;
+    }
+    case 'ordalf':
+      banfeWords.forEach((words,i)=>{
+        const trials = banfeSeq(d,'trials'+i).map(entries=>banfeAlphabetTrial(words,entries));
+        const first = trials.findIndex(t=>t.correct);
+        put('OrdAlf'+(i+1),first<0 ? (trials.length>=5 ? banfeNum(d['manual'+i]) : null) : first+1);
+      });
+      break;
+    case 'resta':
+    case 'suma':
+      banfeArithmetic[id].forEach(([, ,numbers,prefix],i)=>{
+        const a = banfeTally(numbers.length,j=>d['m'+i+'_'+j]==='1');
+        const e = banfeTally(numbers.length,j=>d['m'+i+'_'+j]==='2');
+        if(a+e || banfeSeconds(d['t'+i])!=null) put(prefix+'_Aciertos',a);
+        time(prefix+'_Tiempo',i);
+        summary(i,{'Aciertos':a,'Errores':e,'Tiempo (seg)':banfeSeconds(d['t'+i])});
+      });
+      break;
+    case 'cartas': {
+      const count = (k,v='1')=>banfeTally(64,i=>d[k+i]===v);
+      const a=count('r'), e=count('r','2'), p=count('p'), pd=count('d'), em=count('m');
+      if(a+e+p+pd+em || banfeSeconds(d.t0)!=null){
+        put('ClasifCartas_Aciertos',a); put('ClasifCartas_Perseveraciones',p);
+        put('ClasifCartas_PerseveracionesDiferidas',pd); put('ClasifCartas_ErroresMantenimiento',em);
+      }
+      time('ClasifCartas_Tiempo');
+      summary('total',{'Aciertos':a,'Errores':e,'Perseveraciones':p,'Perseveraciones diferidas':pd,'Errores de mantenimiento':em,'Tiempo (seg)':banfeSeconds(d.t0)});
+      break;
+    }
+    case 'stroopa':
+    case 'stroopb': {
+      const s = banfeTally(84,i=>d['m'+i]==='1'), e = banfeTally(84,i=>d['m'+i]==='2');
+      const a = 84-s-e, prefix = id==='stroopa' ? 'StroopA' : 'StroopB';
+      if(s+e || banfeSeconds(d.t0)!=null || d.done==='1'){
+        put(prefix+'_Errores',s); put(prefix+'_PuntuacionTotal',a);
+      }
+      time(prefix+'_Tiempo');
+      summary('total',{'Aciertos / 84':a,'Errores Stroop':s,'Errores no Stroop':e,'Tiempo (seg)':banfeSeconds(d.t0)});
+      break;
+    }
+    case 'fluidez': {
+      const filled = banfeRange(40).filter(i=>banfeNormalize(d['w'+i]));
+      const p = filled.filter(i=>banfeFluencyFlag(d,i)).length;
+      const a = filled.filter(i=>d['i'+i]!=='1' && !banfeFluencyFlag(d,i)).length;
+      if(filled.length || banfeSeconds(d.t0)!=null){ put('FluidezVerbal_Aciertos',a); put('FluidezVerbal_Perseveraciones',p); }
+      summary('total',{'Aciertos':a,'Perseveraciones':p,'Tiempo (seg)':banfeSeconds(d.t0)});
+      break;
+    }
+    case 'juego': {
+      const rows = banfeRange(5,1).map(g=>{
+        const turns = banfeRange(54).filter(i=>d['g'+i]===String(g));
+        const c = turns.filter(i=>d['c'+i]==='1').length;
+        const value = banfeNum(d['v'+g]);
+        return {cards:turns.length, points:turns.length*g, penalties:c, lost:c && value==null ? null : c*(value ?? 0)};
+      });
+      const total = banfeSum(rows.map(r=>r.cards)), points = banfeSum(rows.map(r=>r.points));
+      const lost = rows.some(r=>r.lost==null) ? null : banfeSum(rows.map(r=>r.lost));
+      const risk = total ? Math.round(1000*(rows[3].cards+rows[4].cards)/total)/10 : null;
+      const complete = banfeRange(5,1).every(g=>banfeNum(d['v'+g])!=null);
+      const score = total && complete && lost!=null ? points-lost : null;
+      put('JuegoCartas_PorcentajeRiesgo',risk); put('JuegoCartas_PuntuacionTotal',score);
+      groups.rows = rows;
+      summary('total',{'Total cartas':total,'Puntos':points,'Castigos':banfeSum(rows.map(r=>r.penalties)),'Puntos perdidos':lost,'Puntuación total':score,'Cartas de riesgo':risk==null ? null : risk.toFixed(1)+' %'});
+      break;
+    }
+    case 'hanoi':
+      [3,4].forEach((disks,i)=>{
+        const moves = banfeCount(d,'m'+i), e1 = banfeCount(d,'a'+i), e2 = banfeCount(d,'b'+i);
+        if(['m','a','b','t'].some(k=>banfeHas(d,k+i))) put('TorreHanoi'+disks+'_TotalMov',moves);
+        time('TorreHanoi'+disks+'_Tiempo',i);
+        summary(i,{'Total errores':e1+e2,'Tiempo (seg)':banfeSeconds(d['t'+i])});
+      });
+      break;
+  }
+  return {vals, groups};
+}
+const banfeAgeLimit = ()=>[6,7].includes(firstInt(document.getElementById('pAge').value)) ? 300 : 240;
+const banfeLapNames = banfeRange(5,1).map(i=>'Laberinto '+i);
+const banfeClocks = {
+  lab:[banfeAgeLimit,banfeLapNames], senal:[300], resta:[300,['A · 40 − 3','B · 100 − 7']],
+  suma:[300], cartas:[600], stroopa:[300], stroopb:[300], fluidez:[60], juego:[300],
+  hanoi:[banfeAgeLimit,['3 discos','4 discos']], refr:[300],
+  ordalf:[null], clasif:[null], meta:[null], mtv:[null]
+};
+const banfeEsc = v=>escapeHtml(v ?? '').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const banfeInput = (label,k,v='',mode='',type='text')=>`<label class="bn-field">${label}<input type="${type}" name="${k}" data-field="${k}" ${mode ? 'inputmode="'+mode+'"' : ''} value="${banfeEsc(v)}"></label>`;
+const banfeArea = (label,k,v)=>`<label class="bn-field">${label}<textarea name="${k}" data-field="${k}">${banfeEsc(v)}</textarea></label>`;
+const banfeButton = (text,action,arg='',label='',pressed=null,extra='')=>
+  `<button type="button" data-action="${action}" data-arg="${arg}" ${label ? 'aria-label="'+banfeEsc(label)+'"' : ''} ${pressed==null ? '' : 'aria-pressed="'+pressed+'"'} ${extra}>${text}</button>`;
+const banfeCounter = (d,k,label)=>`<div class="bn-count"><span>${label}</span><div>${banfeButton('−','minus',k,'Restar uno · '+label)}<output>${banfeCount(d,k)}</output>${banfeButton('+','plus',k,'Sumar uno · '+label)}</div></div>`;
+const banfeTimeField = (d,i)=>banfeInput('Tiempo (seg o mm:ss)','t'+i,d['t'+i],'numeric');
+const banfeStats = (key='total')=>`<dl class="bn-stats" data-stats="${key}"></dl>`;
+const banfeAgeNote = min=>`<p class="bn-age" data-min-age="${min}"></p>`;
+function banfeMark(d,k,label,action='mark',stroop=false){
+  const value = d[k] || '';
+  const description = action==='mark' ? ({1:'acierto',2:'error'}[value] || 'sin marcar') :
+    ({1:'error Stroop',2:'error no Stroop'}[value] || 'correcta, sin marca');
+  return banfeButton(`${stroop ? '<u>'+label+'</u>' : label}<small>${({1:action==='mark'?'✓':'ES',2:action==='mark'?'✗':'EN'})[value] || ' '}</small>`,
+    action,k,label+' · '+description,!!value,`class="bn-cell ${stroop ? 'bn-under' : ''}" data-value="${banfeEsc(value)}" data-under="${stroop}"`);
+}
+function banfeClockMarkup(id){
+  const choices = banfeClocks[id][1];
+  return `<div class="bn-clock" data-clock>
+    ${choices ? `<label>Tarea <select data-clock-index aria-label="Tarea del cronómetro">${choices.map((s,i)=>`<option value="${i}">${s}</option>`).join('')}</select></label>` : ''}
+    <output data-clock-face>00:00</output><span data-clock-limit aria-live="polite"></span>
+    <div class="bn-actions">${banfeButton('Iniciar','start')}${banfeButton('Pausar','pause')}${banfeButton('Reiniciar','reset')}</div>
+  </div>`;
+}
+function banfeAlphabetBody(d){
+  return banfeWords.map((words,i)=>{
+    const trials = banfeSeq(d,'trials'+i), current = banfeSeq(d,'current'+i);
+    const first = trials.findIndex(entries=>banfeAlphabetTrial(words,entries).correct);
+    const grades = [...trials, current].map(entries=>banfeAlphabetTrial(words,entries));
+    const entry = k=>k.startsWith('+') ? 'Intrusión'+(k.length>1 ? ' ('+banfeEsc(k.slice(1))+')' : '') : words[Number(k)]?.[0] || '';
+    const counters = [['order','Errores de orden'],['repeat','Perseveraciones'],['intrusions','Intrusiones']].map(([k,label])=>{
+      const total = banfeSum(grades.map(g=>g[k]));
+      return banfeInput(label,k+i,d[k+i] ?? total,'numeric');
+    }).join('');
+    return `<section><h3>Lista ${i+1}</h3>
+      ${trials.length ? `<ol class="bn-trials">${trials.map((items,j)=>`<li>${grades[j].correct?'Correcto':'Incorrecto'} · ${items.map(entry).join(' → ') || 'Sin respuesta'}</li>`).join('')}</ol>` : ''}
+      ${first>=0 ? `<p>No. de ensayos <strong>${first+1}</strong></p>` : trials.length>=5 ?
+        '<p>No lo logró en 5 ensayos</p>'+banfeInput('No. de ensayos según el manual','manual'+i,d['manual'+i],'numeric') :
+        `<p><strong>Ensayo ${trials.length+1} de 5</strong> · ${current.map(entry).join(' → ') || 'Sin respuestas'}</p>
+      <div class="bn-actions">${words.map(([word,position],j)=>banfeButton(word+' <small>('+position+')</small>','word',i+'_'+j)).join('')}</div>
+      <div class="bn-actions">${banfeInput('Texto de intrusión (opcional)','intr'+i,d['intr'+i])}${banfeButton('+ intrusión','intrusion',i)}
+      ${banfeButton('Deshacer','undoTrial',i,'Deshacer última respuesta · Lista '+(i+1),null,current.length?'':'disabled')}
+      ${banfeButton('Cerrar ensayo','finishTrial',i)}
+      </div>`}
+      ${trials.length && !current.length ? '<div class="bn-actions">'+banfeButton('Reabrir último ensayo','reopenTrial',i)+'</div>' : ''}
+      <div class="bn-fields">${counters}</div></section>`;
+  }).join('');
+}
+function banfeBody(id,d){
+  switch(id){
+    case 'lab':
+      return `<p>Límite total de 5 min a los 6–7 años y 4 min desde los 8 años. Registre con el material impreso.</p>
+      ${banfeAgeNote(6)}<table class="bn-lab"><thead><tr><th>Laberinto</th><th>Atravesar</th><th>Sin salida</th><th>Tiempo</th></tr></thead>
+      <tbody>${banfeLapNames.map((label,i)=>`<tr><th scope="row">${label}</th><td>${banfeCounter(d,'a'+i,'Atravesar · '+label)}</td><td>${banfeCounter(d,'b'+i,'Sin salida · '+label)}</td><td>${banfeTimeField(d,i)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><th scope="row">Total</th><td colspan="3">${banfeStats()}</td></tr></tfoot></table>`;
+    case 'senal': {
+      const hits = banfeSeq(d,'hits');
+      return `<div class="bn-grid bn-five">${banfeObjects.map((word,i)=>{
+        const first = hits.indexOf(String(i)), repeats = hits.filter(k=>k===String(i)).length-1;
+        return banfeButton(`${word}<small>${first<0?' ':(first+1)+(repeats>0?' · P ×'+repeats:'')}</small>`,
+          'hit',i,word+(first<0?' · sin señalar':' · turno '+(first+1)+', perseveraciones '+repeats),first>=0);
+      }).join('')}</div><div class="bn-actions">${banfeButton('Deshacer último toque','undoHit','', '',null,hits.length?'':'disabled')}${banfeTimeField(d,0)}</div>${banfeStats()}`;
+    }
+    case 'ordalf': return banfeTimeField(d,0)+banfeAlphabetBody(d);
+    case 'resta':
+    case 'suma':
+      return banfeArithmetic[id].map(([title,min,numbers],i)=>`<section><h3>${title}</h3>${banfeAgeNote(min)}
+        <div class="bn-grid bn-numbers">${numbers.map((n,j)=>banfeMark(d,'m'+i+'_'+j,n)).join('')}</div>
+        ${banfeTimeField(d,i)}${banfeStats(i)}</section>`).join('');
+    case 'cartas':
+      return `<p>Registre criterio y resultado según el manual. C = color, F = forma, N = número, O = otro. P = perseveración, PD = perseveración diferida, EM = error de mantenimiento.</p>
+      ${banfeTimeField(d,0)}${banfeStats()}<div class="bn-card-columns">${banfeRange(4).map(col=>`<div>${banfeRange(16,col*16).map(i=>`<fieldset class="bn-trial"><legend>Ensayo ${i+1}</legend>
+        <div class="bn-choice">${['C','F','N','O'].map((k,j)=>banfeButton(k,'choose','k'+i+'_'+k,['Color','Forma','Número','Otro'][j]+' · ensayo '+(i+1),d['k'+i]===k)).join('')}</div>
+        <div class="bn-choice">${['Correcto','Error'].map((label,j)=>banfeButton(label,'choose','r'+i+'_'+(j+1),label+' · ensayo '+(i+1),d['r'+i]===String(j+1))).join('')}</div>
+        <div class="bn-choice">${[['p','P','Perseveración'],['d','PD','Perseveración diferida'],['m','EM','Error de mantenimiento']].map(([k,short,label])=>banfeButton(short,'flag',k+i,label+' · ensayo '+(i+1),d[k+i]==='1')).join('')}</div>
+      </fieldset>`).join('')}</div>`).join('')}</div>`;
+    case 'stroopa':
+    case 'stroopb': {
+      const words = banfeStroop[id].split(/\s+/);
+      return `${id==='stroopb'?banfeAgeNote(8):''}<p>ES = error Stroop. EN = error no Stroop. Registre los errores mientras el paciente usa la lámina impresa.</p>
+      ${banfeTimeField(d,0)}${banfeStats()}
+      ${[0,1].map(b=>`<section><h3>Bloque ${b+1}</h3><div class="bn-grid bn-seven">${words.slice(42*b,42*b+42).map((w,i)=>banfeMark(d,'m'+(42*b+i),w.replace('*',''),'stroop',w.startsWith('*'))).join('')}</div></section>`).join('')}
+      ${banfeButton('Confirmar registro de la lámina','flag','done','Registro de la lámina confirmado',d.done==='1')}`;
+    }
+    case 'fluidez': {
+      const last = banfeRange(40).reduce((n,i)=>d['w'+i] || d['i'+i] || d['p'+i] ? i+1 : n,1);
+      const visible = Math.min(40,Math.max(last,banfeCount(d,'visible') || 1));
+      return `<p>Animales. I = intrusión, P = perseveración. La coincidencia con una palabra anterior sugiere P.</p>
+      ${banfeTimeField(d,0)}${banfeStats()}<div class="bn-fluency">${banfeRange(visible).map(i=>`<div>
+      ${banfeInput('Palabra '+(i+1),'w'+i,d['w'+i])}
+      ${banfeButton('I','flag','i'+i,'Intrusión · palabra '+(i+1),d['i'+i]==='1')}
+      ${banfeButton('P','fluencyP','p'+i,'Perseveración · palabra '+(i+1),banfeFluencyFlag(d,i))}
+      </div>`).join('')}</div>${banfeButton('+ palabra','addWord',visible,'',null,visible===40?'disabled':'')}`;
+    }
+    case 'juego':
+      return `${banfeTimeField(d,0)}${banfeStats()}
+      <p>C = castigo. Capture los cinco valores de castigo según el manual para obtener la puntuación total.</p>
+      <div class="bn-fields">${banfeRange(5,1).map(g=>banfeInput('Valor de castigo · grupo '+g,'v'+g,d['v'+g],'numeric')).join('')}</div>
+      <div data-game-summary></div>
+      ${[0,1].map(b=>`<section><h3>Turnos ${27*b+1}–${27*b+27}</h3><div class="bn-game">${banfeRange(27,27*b).map(i=>`<fieldset class="bn-turn"><legend>${i+1}</legend>
+      ${banfeButton('C','flag','c'+i,'Castigo · turno '+(i+1),d['c'+i]==='1',d['g'+i]?'':'disabled')}
+      ${[5,4,3,2,1].map(g=>banfeButton(g,'choose','g'+i+'_'+g,'Grupo '+g+' · turno '+(i+1),d['g'+i]===String(g))).join('')}</fieldset>`).join('')}</div></section>`).join('')}
+      <h3>Preguntas finales</h3><div class="bn-fields">${banfeQuestions.map((q,i)=>banfeInput(q,'q'+i,d['q'+i])).join('')}</div>`;
+    case 'hanoi':
+      return `<p>Límite por problema de 5 min a los 6–7 años y 4 min desde los 8 años.</p>
+      ${[3,4].map((n,i)=>`<section><h3>${n} discos · mínimo ${i?14:7} movimientos</h3>${banfeAgeNote(i?10:6)}
+      <div class="bn-fields">${banfeCounter(d,'m'+i,'Movimientos')}${banfeCounter(d,'a'+i,'Error tipo 1')}${banfeCounter(d,'b'+i,'Error tipo 2')}${banfeTimeField(d,i)}</div>${banfeStats(i)}</section>`).join('')}`;
+    case 'datos': return banfePatientBody(d);
+    case 'notas': return banfeArea('Notas de evaluación','text',d.text);
+  }
+}
+function banfeAgeParts(birth,evaluation){
+  if(!birth || !evaluation) return null;
+  const n = new Date(birth+'T00:00'), e = new Date(evaluation+'T00:00');
+  const diaUTC = (a,m,d)=>Date.UTC(a,m,Math.min(d,new Date(Date.UTC(a,m+1,0)).getUTCDate()));
+  const fin = Date.UTC(e.getFullYear(),e.getMonth(),e.getDate());
+  if(!Number.isFinite(fin) || !Number.isFinite(n.getTime()) || fin<Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())) return null;
+  let months = (e.getFullYear()-n.getFullYear())*12+e.getMonth()-n.getMonth();
+  if(diaUTC(n.getFullYear(),n.getMonth()+months,n.getDate())>fin) months--;
+  const days = Math.round((fin-diaUTC(n.getFullYear(),n.getMonth()+months,n.getDate()))/864e5);
+  return {y:Math.floor(months/12),m:months%12,d:days};
+}
+function banfePatientBody(d){
+  const input = (label,k,mode='',type='text')=>banfeInput(label,k,d[k],mode,type);
+  const check = (label,k)=>`<label class="bn-check"><input type="checkbox" data-field="${k}" ${d[k]==='1'?'checked':''}>${label}</label>`;
+  return `<div class="bn-fields">
+    ${input('Nombre','name')}${input('Fecha de evaluación','evaluation','','date')}
+    ${input('No. expediente','file')}${input('Fecha de nacimiento','birth','','date')}${input('Idioma','language')}
+    ${input('Edad (años)','age','numeric')}<output data-age-parts aria-live="polite"></output>
+    ${input('Género','gender')}${input('Escolaridad (años)','school','numeric')}
+    ${input('Lateralidad','hand')}${input('Ocupación','job')}${input('Escolaridad madre','mother')}
+    ${input('Escolaridad padre','father')}${input('Referido por','referral')}
+    ${input('Teléfono','phone','tel','tel')}
+    </div>${banfeArea('Motivo de consulta','reason',d.reason)}
+    <h3>Observaciones médicas y neurológicas</h3>
+    <section><h4>I. Estado de alerta</h4><label class="bn-field">Estado de alerta<select data-field="alert">
+    ${['','Conciente','Somnoliento','Estuporoso','Comatoso','Otro'].map(s=>`<option value="${s}" ${s===(d.alert||'')?'selected':''}>${s||'Seleccione'}</option>`).join('')}
+    </select></label>${input('Otro estado de alerta','alertOther')}</section>
+    <section><h4>II. Medicamentos</h4>${banfeArea('Cuál, dosis y duración','medications',d.medications)}</section>
+    <section><h4>III. Otros exámenes</h4><div class="bn-fields">${check('Angiografía','angiography')}${check('Electroencefalografía','eeg')}${input('Otros exámenes','exams')}</div></section>
+    <section><h4>IV. Antecedentes médicos</h4>${banfeArea('Antecedentes médicos','history',d.history)}
+    <div class="bn-fields">${banfeMedical.map((label,i)=>check(label,'med'+i)).join('')}${check('Otros','medOther')}${input('Otros antecedentes','historyOther')}</div></section>`;
+}
+function banfePatientSync(){
+  const panel = document.getElementById('tab_datos');
+  const d = banfeRecord('datos'), age = banfeAgeParts(d.birth,d.evaluation);
+  [['name','pName'],['age','pAge'],['school','pSchool']].forEach(([k,source])=>{
+    const field = panel.querySelector('[data-field="'+k+'"]');
+    const value = document.getElementById(source).value;
+    if(field && field.value!==value) field.value = value;
+    if(field && k==='age') field.readOnly = !!age;
+  });
+  document.getElementById('pAge').readOnly = !!age;
+  const parts = panel.querySelector('[data-age-parts]');
+  if(parts) parts.textContent = age
+    ? `${age.y} años, ${age.m} meses, ${age.d} días`
+    : d.birth && d.evaluation ? 'Revise las fechas de nacimiento y de evaluación.' : '';
+  document.querySelectorAll('[data-min-age]').forEach(el=>{
+    const min = Number(el.dataset.minAge), years = firstInt(document.getElementById('pAge').value);
+    const warn = years!=null && years<min;
+    el.textContent = 'Se aplica a partir de los '+min+' años.'+(warn?' La edad registrada es menor.':'');
+    el.classList.toggle('bn-warn',warn);
+  });
+}
+function banfePatientEdit(k,value){
+  const source = {name:'pName',age:'pAge',school:'pSchool'}[k];
+  if(source){
+    if(k==='school'){
+      document.getElementById('pSchoolDiff').value = value.trim()?'1':'';
+    }
+    const inp = document.getElementById(source);
+    inp.value = value;
+    if(k==='school') syncSchoolUI();
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+    return;
+  }
+  banfeWrite('datos',k,value);
+  if(k==='birth' || k==='evaluation'){
+    const d = banfeRecord('datos'), age = banfeAgeParts(d.birth,d.evaluation);
+    if(age) banfePatientEdit('age',String(age.y));
+  }
+  banfePatientSync();
+}
+function banfeCleanRecords(raw){
+  const out = {};
+  if(!raw || typeof raw!=='object') return out;
+  for(const id of [...banfeNative,...banfeUntimedFrames]){
+    const fields = {};
+    for(const [k,v] of Object.entries(raw[id] || {})){
+      if(!/^[a-z][a-z0-9_]{0,22}$/i.test(k) || k==='constructor' || k==='prototype') continue;
+      if(typeof v==='string' && v!=='') fields[k] = v;
+      if(id==='senal' && k==='hits' && Array.isArray(v)){
+        const entries = v.filter(s=>typeof s==='string' && banfeObjects[Number(s)] && String(Number(s))===s);
+        if(entries.length) fields[k] = entries;
+      }
+      const trial = id==='ordalf' && k.match(/^(trials|current)([0-2])$/);
+      if(trial && Array.isArray(v)){
+        const words = banfeWords[Number(trial[2])];
+        const entries = items=>items.filter(s=>typeof s==='string' && (s.startsWith('+') || (words[Number(s)] && String(Number(s))===s)));
+        if(trial[1]==='trials') fields[k] = v.filter(Array.isArray).slice(0,5).map(entries);
+        else if(v.length) fields[k] = entries(v);
+      }
+    }
+    if(Object.keys(fields).length) out[id] = fields;
+  }
+  return out;
+}
+function banfeWrite(id,k,value){
+  const d = banfeRecords[id] ??= {};
+  if(value==='' || (Array.isArray(value) && !value.length)) delete d[k];
+  else d[k] = value;
+  if(!Object.keys(d).length) delete banfeRecords[id];
+}
+function banfeRenderBody(id,focus){
+  const host = document.getElementById('bn_body_'+id);
+  if(!host) return;
+  const gameScroll = [...host.querySelectorAll('.bn-game')].map(grid=>grid.scrollLeft);
+  host.innerHTML = banfeBody(id,banfeRecord(id));
+  host.querySelectorAll('.bn-game').forEach((grid,i)=>{ grid.scrollLeft = gameScroll[i] || 0; });
+  banfePatientSync();
+  if(focus){
+    const target = [...host.querySelectorAll('[data-action],[data-field]')].find(el=>
+      focus.field ? el.dataset.field===focus.field : el.dataset.action===focus.action && el.dataset.arg===focus.arg);
+    if(target && !target.disabled) target.focus({preventScroll:!focus.field});
+  }
+}
+function banfeUpdate(id,apply=false){
+  if(!banfeFields[id]) return;
+  const d = banfeRecord(id), {vals,groups} = banfeCalculate(id,d);
+  const previous = PROTO_LAST[id]?.vals || {};
+  if(apply){
+    for(const k of Object.keys(previous)){
+      if(vals[k]==null && protoSelected(k) && state[k]?.enabled && state[k].raw===previous[k]){
+        protoSetRaw(k,'');
+      }
+    }
+  }
+  PROTO_LAST[id] = {vals,has:Object.keys(d).length>0};
+  const panel = document.getElementById('tab_'+id);
+  panel.querySelectorAll('[data-stats]').forEach(el=>{
+    el.innerHTML = Object.entries(groups[el.dataset.stats] || {}).map(([label,v])=>
+      `<div><dt>${label}</dt><dd>${v ?? '—'}</dd></div>`).join('');
+  });
+  const game = panel.querySelector('[data-game-summary]');
+  if(game) game.innerHTML = `<table class="bn-summary"><thead><tr><th>Grupo</th><th>Cartas</th><th>Puntos</th><th>Castigos</th><th>Puntos perdidos</th></tr></thead><tbody>${groups.rows.map((r,i)=>`<tr><th scope="row">${i+1}</th><td>${r.cards}</td><td>${r.points}</td><td>${r.penalties}</td><td>${r.lost ?? '—'}</td></tr>`).join('')}</tbody></table>`;
+  if(id==='fluidez') panel.querySelectorAll('[data-action="fluencyP"]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(banfeFluencyFlag(d,Number(b.dataset.arg.slice(1)))));
+  });
+  if(apply) protoApply(id);
+  protoRenderPass(id);
+}
+function banfeAction(id,action,arg,button){
+  const d = banfeRecord(id);
+  let focus = {action,arg};
+  switch(action){
+    case 'clear':
+      if(!confirm('¿Limpiar el registro de '+PROTO_NAMES[id]+'?')) return;
+      delete banfeRecords[id];
+      banfeResetClocks(id);
+      banfeRenderBody(id);
+      banfeUpdate(id);
+      banfeDrawClock(id);
+      scheduleSave();
+      return;
+    case 'minus':
+    case 'plus': banfeWrite(id,arg,String(Math.max(0,banfeCount(d,arg)+(action==='plus'?1:-1)))); break;
+    case 'mark':
+    case 'stroop': {
+      const states = action==='mark' || button.dataset.under==='true' ? ['', '1', '2'] : ['', '2'];
+      banfeWrite(id,arg,states[(states.indexOf(d[arg]||'')+1)%states.length]);
+      break;
+    }
+    case 'flag': banfeWrite(id,arg,d[arg]==='1'?'':'1'); break;
+    case 'choose': {
+      const [k,v] = arg.split('_');
+      banfeWrite(id,k,d[k]===v?'':v);
+      if(id==='juego' && !banfeRecord(id)[k]) banfeWrite(id,'c'+k.slice(1),'');
+      break;
+    }
+    case 'hit': banfeWrite(id,'hits',[...banfeSeq(d,'hits'),arg]); break;
+    case 'undoHit': banfeWrite(id,'hits',banfeSeq(d,'hits').slice(0,-1)); break;
+    case 'word':
+    case 'intrusion':
+    case 'undoTrial':
+    case 'finishTrial':
+    case 'reopenTrial': {
+      const [i,j] = arg.split('_');
+      const entries = banfeSeq(d,'current'+i), trials = banfeSeq(d,'trials'+i);
+      if(action==='word') banfeWrite(id,'current'+i,[...entries,j]);
+      if(action==='intrusion'){
+        banfeWrite(id,'current'+i,[...entries,'+'+String(d['intr'+i] || '').trim()]);
+        banfeWrite(id,'intr'+i,'');
+      }
+      if(action==='undoTrial') banfeWrite(id,'current'+i,entries.slice(0,-1));
+      if(action==='finishTrial'){
+        if(!entries.length && !confirm('¿Cerrar este ensayo sin respuestas?')) return;
+        banfeWrite(id,'trials'+i,[...trials,entries]);
+        banfeWrite(id,'current'+i,'');
+        banfeWrite(id,'intr'+i,'');
+        focus = {action:'reopenTrial',arg:i};
+      }
+      if(action==='reopenTrial'){
+        banfeWrite(id,'current'+i,trials[trials.length-1]);
+        banfeWrite(id,'trials'+i,trials.slice(0,-1));
+        banfeWrite(id,'manual'+i,'');
+        focus = {action:'word',arg:i+'_0'};
+      }
+      break;
+    }
+    case 'fluencyP': banfeWrite(id,arg,banfeFluencyFlag(d,Number(arg.slice(1)))?'0':'1'); break;
+    case 'addWord': {
+      const i = Number(arg);
+      if(i>=40) return;
+      banfeWrite(id,'visible',String(Math.max(banfeCount(d,'visible'),i+1)));
+      focus = {field:'w'+i};
+      break;
+    }
+    default: return;
+  }
+  banfeRenderBody(id,focus);
+  banfeUpdate(id,true);
+  scheduleSave();
+}
+const banfeRunning = new Map();
+const banfeAlerted = new Set();
+const banfeClockKey = (id,i)=>id+':'+i;
+function banfeResetClocks(id){
+  for(const k of banfeRunning.keys()) if(k.startsWith(id+':')) banfeRunning.delete(k);
+  for(const k of banfeAlerted) if(k.startsWith(id+':')) banfeAlerted.delete(k);
+}
+function banfeClockValue(id,i){
+  return banfeSeconds(id==='refr' ? REFR.time : banfeRecord(id)['t'+i]);
+}
+function banfeLimit(id){
+  const limit = banfeClocks[id][0];
+  return typeof limit==='function' ? limit() : limit;
+}
+function banfeLimitElapsed(id,seconds){
+  if(id!=='lab') return seconds;
+  const d = banfeRecord(id);
+  return banfeSum(banfeRange(5).map(i=>banfeSeconds(d['t'+i]) ?? 0));
+}
+function banfeDrawClock(id){
+  const bar = document.querySelector('#tab_'+id+' [data-clock]');
+  if(!bar) return;
+  const i = Number(bar.querySelector('select')?.value || 0);
+  const key = banfeClockKey(id,i), sec = banfeClockValue(id,i) ?? 0;
+  const max = banfeLimit(id);
+  const elapsed = banfeLimitElapsed(id,sec);
+  const over = max!=null && elapsed>=max;
+  const field = bar.querySelector('[data-field="t0"]');
+  const value = banfeRecord(id).t0 || '';
+  if(field && document.activeElement!==field && field.value!==value) field.value = value;
+  bar.querySelector('[data-clock-face]').textContent = [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');
+  const prefix = id==='lab' ? 'Total '+elapsed+' s · ' : '';
+  const label = max==null ? 'Tiempo de registro' : prefix+'Límite '+max/60+' min'+(over?' · Límite alcanzado':'');
+  const limit = bar.querySelector('[data-clock-limit]');
+  if(limit.textContent!==label) limit.textContent = label;
+  bar.classList.toggle('bn-warn',over);
+  bar.querySelector('[data-action="start"]').disabled = banfeRunning.has(key);
+  bar.querySelector('[data-action="pause"]').disabled = !banfeRunning.has(key);
+  if(field) protoStatus(id);
+}
+function banfeWriteTime(id,i,value){
+  if(id==='refr'){
+    REFR.time = value;
+    refrChanged(true);
+  } else {
+    banfeWrite(id,'t'+i,value);
+    const inp = document.querySelector('#tab_'+id+' [data-field="t'+i+'"]');
+    if(inp && document.activeElement!==inp) inp.value = value;
+    banfeUpdate(id,true);
+    scheduleSave();
+  }
+}
+function banfeTick(){
+  for(const [key,clock] of banfeRunning){
+    const {id,i,started,base} = clock;
+    const seconds = base+Math.floor((Date.now()-started)/1000);
+    if(seconds!==banfeClockValue(id,i)) banfeWriteTime(id,i,String(seconds));
+    const max = banfeLimit(id);
+    const warningKey = id==='lab' ? 'lab:total' : key;
+    if(max!=null && banfeLimitElapsed(id,seconds)>=max && !banfeAlerted.has(warningKey)){
+      banfeAlerted.add(warningKey);
+      try{ if(navigator.vibrate) navigator.vibrate(180); }catch(e){}
+    }
+    banfeDrawClock(id);
+  }
+}
+function banfeClockAction(id,action,bar){
+  const i = Number(bar.querySelector('select')?.value || 0);
+  const key = banfeClockKey(id,i), base = banfeClockValue(id,i) ?? 0;
+  if(action==='start' && !banfeRunning.has(key)){
+    if(id==='lab'){
+      banfeTick();
+      for(const running of banfeRunning.keys()) if(running.startsWith('lab:')) banfeRunning.delete(running);
+    }
+    if(banfeClockValue(id,i)==null) banfeWriteTime(id,i,'0');
+    banfeRunning.set(key,{id,i,started:Date.now(),base});
+  } else if(action==='pause'){
+    banfeTick();
+    banfeRunning.delete(key);
+  } else if(action==='reset'){
+    if((base || banfeRunning.has(key)) && !confirm('¿Reiniciar este cronómetro y borrar su tiempo registrado?')) return;
+    banfeRunning.delete(key);
+    banfeAlerted.delete(key);
+    banfeWriteTime(id,i,'');
+    if(id==='lab' && banfeLimitElapsed(id,0)<banfeLimit(id)) banfeAlerted.delete('lab:total');
+  }
+  banfeDrawClock(id);
+}
+function banfeBindPanel(id,panel){
+  panel.addEventListener('click',e=>{
+    const b = e.target.closest('[data-action]');
+    if(!b) return;
+    const bar = b.closest('[data-clock]');
+    if(bar) banfeClockAction(id,b.dataset.action,bar);
+    else banfeAction(id,b.dataset.action,b.dataset.arg,b);
+  });
+  panel.addEventListener('input',e=>{
+    const field = e.target, k = field.dataset.field;
+    if(!k) return;
+    const value = field.type==='checkbox' ? (field.checked?'1':'') : field.value;
+    if(id==='datos'){ banfePatientEdit(k,value); return; }
+    if(/^t\d+$/.test(k)){
+      const key = banfeClockKey(id,Number(k.slice(1)));
+      banfeRunning.delete(key);
+      banfeAlerted.delete(key);
+    }
+    if(id==='fluidez' && /^w\d+$/.test(k) && value!==banfeRecord(id)[k]){
+      banfeWrite(id,'p'+k.slice(1),'');
+    }
+    banfeWrite(id,k,value);
+    if(id==='lab' && banfeLimitElapsed(id,0)<banfeLimit(id)) banfeAlerted.delete('lab:total');
+    banfeUpdate(id,true);
+    banfeDrawClock(id);
+    scheduleSave();
+  });
+  panel.addEventListener('change',e=>{ if(e.target.matches('[data-clock-index]')) banfeDrawClock(id); });
+  if(id==='fluidez') panel.addEventListener('keydown',e=>{
+    const k = e.target.dataset.field;
+    if(e.key!=='Enter' || e.isComposing || !/^w\d+$/.test(k || '')) return;
+    e.preventDefault();
+    banfeAction(id,'addWord',String(Number(k.slice(1))+1));
+  });
+}
+function banfeRestore(raw){
+  banfeRunning.clear();
+  banfeAlerted.clear();
+  banfeRecords = banfeCleanRecords(raw);
+  for(const id of banfeNative){
+    banfeRenderBody(id);
+    banfeUpdate(id);
+    banfeDrawClock(id);
+  }
+  ['refr',...banfeUntimedFrames].forEach(banfeDrawClock);
+}
+window.addEventListener('resize',()=>{
+  const bar = document.getElementById('tabbar');
+  const active = bar.querySelector('.on');
+  document.documentElement.style.setProperty('--bn-tab-height',bar.offsetHeight+'px');
+  if(active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth-active.offsetWidth)/2;
+});
+function banfeBuildTabs(){
+  const bar = document.getElementById('tabbar');
+  const controls = new Map([...bar.querySelectorAll('button')].map(b=>[b.dataset.tab,b]));
+  for(const [id,name,n] of banfeTabs){
+    PROTO_NAMES[id] = name;
+    if(banfeFields[id]){
+      PROTO_KEYS[id] = Object.keys(banfeFields[id]);
+      Object.assign(PROTO_LABELS,banfeFields[id]);
+      PROTO_KEYS[id].forEach(k=>{ PROTO_OF[k] = id; });
+    }
+    const button = controls.get(id) || document.createElement('button');
+    button.type = 'button';
+    button.dataset.tab = id;
+    button.id = 'btn_tab_'+id;
+    button.setAttribute('role','tab');
+    button.setAttribute('aria-controls','tab_'+id);
+    button.innerHTML = (n ? n+' ' : '')+name+(n ? `<span class="pst" id="pst_${id}"></span>` : '');
+    bar.append(button);
+    let panel = document.getElementById('tab_'+id);
+    if(!panel){
+      panel = document.createElement('div');
+      panel.id = 'tab_'+id;
+      panel.className = 'tabpanel bn-panel';
+      panel.hidden = true;
+      panel.innerHTML = `<h2>${n ? n+' ' : ''}${name}</h2>
+        ${banfeClocks[id] ? banfeClockMarkup(id) : ''}
+        <div id="bn_body_${id}"></div>
+        ${n ? `<div class="bn-actions">${banfeButton('Limpiar esta prueba','clear')}</div><div class="passbar">
+          <h3>Pasar a la tabla de puntajes</h3>
+          <p class="pnote">Los resultados marcados se actualizan en la tabla mientras registra.</p>
+          <div class="passlist" id="pass_${id}"></div>
+          <div class="passacts"><button type="button" class="primary" data-back>← Volver a la tabla de puntajes</button></div></div>` : ''}`;
+      bar.parentElement.insertBefore(panel,document.getElementById('vModal'));
+      panel.querySelector('[data-back]')?.addEventListener('click',protoBack);
+      banfeBindPanel(id,panel);
+    }
+    if(banfeUntimedFrames.includes(id)){
+      const host = document.createElement('div');
+      host.innerHTML = banfeClockMarkup(id);
+      const timer = host.firstElementChild;
+      timer.insertAdjacentHTML('beforeend',banfeTimeField({},0));
+      panel.prepend(timer);
+      banfeBindPanel(id,panel);
+    }
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby',button.id);
+    if(n){
+      const ix = banfeTabs.findIndex(t=>t[0]===id);
+      const nav = document.createElement('nav');
+      nav.className = 'bn-prevnext';
+      nav.setAttribute('aria-label','Orden de aplicación');
+      nav.innerHTML = '<button type="button">← Anterior</button><button type="button">Siguiente →</button>';
+      [...nav.children].forEach((b,j)=>{
+        const [dest,title] = banfeTabs[ix+(j?1:-1)];
+        b.setAttribute('aria-label',b.textContent+' · '+title);
+        b.addEventListener('click',()=>{ protoOpen(dest); document.getElementById('btn_tab_'+dest).focus({preventScroll:true}); });
+      });
+      panel.append(nav);
+    }
+  }
+  bar.addEventListener('keydown',e=>{
+    const index = banfeTabs.findIndex(t=>t[0]===e.target.dataset.tab);
+    const count = banfeTabs.length;
+    const target = {ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key];
+    if(index<0 || target===undefined) return;
+    e.preventDefault();
+    const id = banfeTabs[target][0];
+    showTab(id);
+    document.getElementById('btn_tab_'+id).focus({preventScroll:true});
+  });
+  const refr = document.getElementById('tab_refr');
+  const clock = document.createElement('div');
+  clock.innerHTML = banfeClockMarkup('refr');
+  const refrBar = clock.firstElementChild;
+  refr.prepend(refrBar);
+  refrBar.addEventListener('click',e=>{
+    const b=e.target.closest('[data-action]');
+    if(b) banfeClockAction('refr',b.dataset.action,refrBar);
+  });
+  const refrTime = document.getElementById('refrTime');
+  refrTime.inputMode = 'numeric';
+  refrTime.addEventListener('input',()=>{
+    banfeRunning.delete('refr:0');
+    banfeAlerted.delete('refr:0');
+    banfeDrawClock('refr');
+  });
+  document.getElementById('refrClear').addEventListener('click',()=>{
+    if(!REFR.time && !REFR.ans.some(Boolean)){
+      banfeResetClocks('refr');
+      banfeDrawClock('refr');
+      scheduleSave();
+    }
+  });
+}
+let banfeInitialTab = 'main';
+try{ banfeInitialTab = localStorage.getItem('banfe-tab') || 'main'; }catch(e){}
+banfeBuildTabs();
+banfeRestore(readStore()?.nativeProtocols);
+for(const k of ['pName','pAge','pSchool']) document.getElementById(k).addEventListener('input',()=>{
+  banfePatientSync();
+  Object.keys(banfeClocks).forEach(banfeDrawClock);
+});
+protoDecorateRows();
+function banfeUpdateRowStatus(e){
+  const row = e.target.closest?.('tr[id^="row_"]');
+  const id = row && PROTO_OF[row.id.slice(4)];
+  if(id) protoStatus(id);
+}
+document.getElementById('tab_main').addEventListener('input',banfeUpdateRowStatus);
+document.getElementById('tab_main').addEventListener('change',banfeUpdateRowStatus);
+showTab(banfeTabs.some(t=>t[0]===banfeInitialTab) ? banfeInitialTab : 'main');
+setInterval(banfeTick,250);
+window.BANFE_PROTO = {
+  estado: ()=>{
+    const records = {...banfeRecords,refr:REFR};
+    for(const id of banfeUntimedFrames){
+      try{
+        const data = JSON.parse(localStorage.getItem(PROTO_STORE[id]));
+        if(data) records[id] = {...records[id],registro:data};
+      }catch(e){}
+    }
+    return JSON.parse(JSON.stringify(records));
+  },
+  calcular: id=>({...((banfeFields[id] ? banfeCalculate(id).vals : PROTO_LAST[id]?.vals) || {})})
+};
 </script>
 </body>
 </html>

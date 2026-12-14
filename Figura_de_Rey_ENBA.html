@@ -22784,7 +22784,7 @@ const DESC=[
 ];
 const PROVIDERS={
   google:{name:"Google",keyLabel:"API key de Google AI Studio",ph:"AIza…",help:"Se obtiene en aistudio.google.com → Get API key (tiene uso gratuito con límites).",models:["gemini-3.1-pro-preview","gemini-3-flash-preview","gemini-2.5-flash"],keyStore:"fcr-gemini-key",modelStore:"fcr-gemini-model"},
-  openai:{name:"OpenAI",keyLabel:"API key de OpenAI",ph:"sk-…",help:"Se obtiene en platform.openai.com → API keys. Es de pago por uso y aparte de la suscripción ChatGPT Plus: necesitas cargar saldo en la plataforma.",models:["gpt-5","gpt-5.1","gpt-5-mini","gpt-4.1"],keyStore:"fcr-openai-key",modelStore:"fcr-openai-model"}
+  openai:{name:"OpenAI",keyLabel:"API key de OpenAI",ph:"sk-…",help:"Se obtiene en platform.openai.com → API keys. Es de pago por uso y aparte de la suscripción ChatGPT Plus: necesitas cargar saldo en la plataforma.",models:["gpt-5","gpt-5.1","gpt-4.1"],keyStore:"fcr-openai-key",modelStore:"fcr-openai-model"}
 };
 const PROVSTORE="fcr-provider";
 const prov=()=>PROVIDERS[$("provider").value]?$("provider").value:"google";
@@ -22954,7 +22954,7 @@ function bindAI(){
     $("keyLabel").textContent=P.keyLabel; $("apiKey").placeholder=P.ph; $("keyHelp").textContent=P.help; $("provName").textContent="Las imágenes se envían a "+P.name;
     $("models").innerHTML=P.models.map(m=>`<option value="${m}">`).join("");
     const sk=lsGet(P.keyStore); $("apiKey").value=sk||""; $("rememberKey").checked=!!sk;
-    const sm=lsGet(P.modelStore); $("model").value=sm&&sm!=="gemini-2.5-pro"?sm:P.models[0];
+    const sm=lsGet(P.modelStore); $("model").value=sm&&sm!=="gemini-2.5-pro"&&sm!=="gpt-5-mini"?sm:P.models[0];
   };
   const sp=lsGet(PROVSTORE); if(sp&&PROVIDERS[sp]) $("provider").value=sp;
   applyProv();

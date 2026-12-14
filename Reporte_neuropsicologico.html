@@ -3420,7 +3420,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             delete body.background;
             delete body.store;
             indicarFase("Analizando el caso");
-          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+          } else if (body.tools && body.text && /json_object|json mode|text[._ ]format|response_format/i.test(error.message) &&
               /web[ _-]?search/i.test(error.message)) {
             delete body.text;
           } else {
@@ -3581,7 +3581,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
           }] : mensaje,
           background: true, store: true,
-          text: { format: { type: "json_object" } },
+          // OpenAI no admite el modo JSON junto con la búsqueda web: con búsqueda se pide el JSON solo en el mensaje.
+          ...(web ? {} : { text: { format: { type: "json_object" } } }),
           tools: web ? [{ type: "web_search" }] : undefined,
           ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
         }, signal, indicarFase);
@@ -7179,7 +7180,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             delete body.background;
             delete body.store;
             indicarFase("Analizando el caso");
-          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+          } else if (body.tools && body.text && /json_object|json mode|text[._ ]format|response_format/i.test(error.message) &&
               /web[ _-]?search/i.test(error.message)) {
             delete body.text;
           } else {
@@ -7340,7 +7341,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
           }] : mensaje,
           background: true, store: true,
-          text: { format: { type: "json_object" } },
+          // OpenAI no admite el modo JSON junto con la búsqueda web: con búsqueda se pide el JSON solo en el mensaje.
+          ...(web ? {} : { text: { format: { type: "json_object" } } }),
           tools: web ? [{ type: "web_search" }] : undefined,
           ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
         }, signal, indicarFase);
@@ -11849,7 +11851,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             delete body.background;
             delete body.store;
             indicarFase("Analizando el caso");
-          } else if (body.tools && body.text && /json_object|text[._ ]format|response_format/i.test(error.message) &&
+          } else if (body.tools && body.text && /json_object|json mode|text[._ ]format|response_format/i.test(error.message) &&
               /web[ _-]?search/i.test(error.message)) {
             delete body.text;
           } else {
@@ -12015,7 +12017,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           ? await consultarIA(`${baseOpenAI}/responses`, signal, body)
           : await solicitarDiagnosticoOpenAI({
               ...body, background: true, store: true,
-              text: { format: { type: "json_object" } },
+              // OpenAI no admite el modo JSON junto con la búsqueda web: con búsqueda se pide el JSON solo en el mensaje.
+              ...(web ? {} : { text: { format: { type: "json_object" } } }),
               ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
             }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");

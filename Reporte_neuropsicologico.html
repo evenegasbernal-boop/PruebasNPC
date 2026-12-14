@@ -268,7 +268,7 @@
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
     .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 5px; }
-    tr.no-evaluado td { opacity: .55; }
+    tr.no-evaluado > th, tr.no-evaluado > td:not(:last-child) { opacity: .55; }
     .toast-container { z-index: 1100; }
     .restore-banner { border-left: 4px solid var(--gold); }
 
@@ -546,11 +546,37 @@
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
+                <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
               <tbody></tbody>
             </table>
           </div>
-          <div class="legend" id="leyendaWeb"></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="legend" id="leyendaWeb"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
+                aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
+            <select class="form-select form-select-sm w-auto mw-100 d-print-none" id="selRestaurarProceso"
+                aria-label="Restaurar proceso predeterminado" onchange="restaurarProceso(this.value)" disabled>
+              <option value="">Restaurar proceso predeterminado</option>
+            </select>
+          </div>
+          <fieldset class="d-print-none border rounded p-2 mt-2" id="editorProceso" hidden disabled>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm">
+                <label class="form-label" for="nombreProceso">Nombre del proceso</label>
+                <input type="text" class="form-control form-control-sm" id="nombreProceso" required
+                    oninput="this.setCustomValidity('')" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm">
+                <label class="form-label" for="subtituloProceso">Subtítulo/qué incluye (opcional)</label>
+                <input type="text" class="form-control form-control-sm" id="subtituloProceso" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm-auto">
+                <button type="button" class="btn btn-primary btn-sm" onclick="agregarProceso()">Agregar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="mostrarEditorProceso(false)">Cancelar</button>
+              </div>
+            </div>
+          </fieldset>
 
           <h5 class="form-section-title mt-4">Síntesis de Desempeño</h5>
           <div class="mb-3"><label class="form-label">Área de Mayor Fortaleza</label><textarea class="form-control" rows="2" name="areaFortaleza"></textarea></div>
@@ -715,6 +741,9 @@
     "Severo/Ausente":    { porcentaje: 12,  color: "#6C3483", etiqueta: "Severo / Ausente" }
   };
   const nivelesOpciones = Object.keys(mapaAfectacion);
+  const areasPredeterminadas = areasPerfilConfig.map((area, i) => ({ id: `b${i}`, ...area, origen: "base" }));
+  let configAreasActual = areasPredeterminadas;
+  let siguienteProceso = 1n;
 
   const POBLACION = "infantil";
   const AUTOSAVE_KEY = `reporteNeuropsicologico:autoguardado:${POBLACION}`;
@@ -913,27 +942,149 @@
       actualizarExpediente();
     }
   }
-  function cargarTablaAreas() {
-    const tbody = document.querySelector("#tablaAreas tbody");
-    tbody.innerHTML = "";
-    areasPerfilConfig.forEach((areaObj, index) => {
-      const tr = document.createElement("tr");
-      const sub = areaObj.subtext ? `<br><small class="text-muted fw-normal">${areaObj.subtext}</small>` : "";
-      tr.innerHTML = `
-        <td class="fw-bold">${areaObj.nombre}${sub}</td>
-        <td><textarea class="form-control form-control-sm" name="area_desc_${index}" rows="2"></textarea></td>
-        <td><select class="form-select form-select-sm" name="area_nivel_${index}" onchange="actualizarBarra(${index})">
-          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
-        </select></td>
-        <td><div class="progress-bar-container"><div id="bar_fill_${index}" class="progress-bar-fill"></div></div></td>`;
-      tbody.appendChild(tr);
-      actualizarBarra(index);
+  function leerConfigAreas(serializada) {
+    let config;
+    try { config = JSON.parse(serializada); } catch { return areasPredeterminadas; }
+    if (!Array.isArray(config)) return areasPredeterminadas;
+    const vistas = new Set();
+    return config.flatMap(area => {
+      if (!area || typeof area.id !== "string" || vistas.has(area.id)) return [];
+      const base = areasPredeterminadas.find(({ id }) => id === area.id);
+      const propia = area.origen === "propia" && /^p[1-9]\d*$/.test(area.id) &&
+        typeof area.nombre === "string" && area.nombre.trim();
+      if (!base && !propia) return [];
+      vistas.add(area.id);
+      return [base || {
+        id: area.id, nombre: area.nombre.trim(),
+        subtext: typeof area.subtext === "string" ? area.subtext.trim() : "", origen: "propia"
+      }];
     });
   }
 
-  function actualizarBarra(index) {
-    const select = document.querySelector(`[name="area_nivel_${index}"]`);
-    const fill = document.getElementById(`bar_fill_${index}`);
+  function areasActivas(config = configAreasActual) {
+    return config.map(area => {
+      const sufijo = area.origen === "base" ? area.id.slice(1) : area.id;
+      return { ...area, campoDesc: `area_desc_${sufijo}`, campoNivel: `area_nivel_${sufijo}`, barId: `bar_fill_${sufijo}` };
+    });
+  }
+
+  function cargarTablaAreas(serializada) {
+    configAreasActual = leerConfigAreas(serializada);
+    siguienteProceso = 1n;
+    for (const { id, origen } of configAreasActual) {
+      if (origen === "propia" && BigInt(id.slice(1)) >= siguienteProceso) siguienteProceso = BigInt(id.slice(1)) + 1n;
+    }
+    mostrarEditorProceso(false, false);
+    pintarTablaAreas();
+  }
+
+  function pintarTablaAreas(valores) {
+    const tbody = document.querySelector("#tablaAreas tbody");
+    tbody.replaceChildren();
+    for (const area of areasActivas()) {
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <th scope="row" class="fw-bold"></th>
+        <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
+        <td><select class="form-select form-select-sm">
+          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
+        </select></td>
+        <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
+        <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
+      const titulo = tr.cells[0];
+      titulo.textContent = area.nombre;
+      if (area.subtext) {
+        const subtitulo = document.createElement("small");
+        subtitulo.className = "text-muted fw-normal";
+        subtitulo.textContent = area.subtext;
+        titulo.append(document.createElement("br"), subtitulo);
+      }
+      const desc = tr.querySelector("textarea");
+      const nivel = tr.querySelector("select");
+      const quitar = tr.querySelector("button");
+      desc.name = area.campoDesc;
+      nivel.name = area.campoNivel;
+      desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
+      nivel.setAttribute("aria-label", `Nivel de ${area.nombre}`);
+      quitar.setAttribute("aria-label", `Quitar ${area.nombre}`);
+      tr.querySelector(".progress-bar-fill").id = area.barId;
+      desc.value = valores?.get(area.campoDesc) ?? "";
+      nivel.value = valores?.get(area.campoNivel) || "No evaluado";
+      nivel.addEventListener("change", () => actualizarBarra(area));
+      quitar.addEventListener("click", () => {
+        if ((desc.value.trim() || nivel.value !== "No evaluado") &&
+            !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
+        const indice = tr.sectionRowIndex;
+        actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        (siguiente || document.getElementById("btnAgregarProceso")).focus();
+      });
+      actualizarBarra(area);
+    }
+    const restaurar = document.getElementById("selRestaurarProceso");
+    const faltantes = areasPredeterminadas.filter(base => !configAreasActual.some(({ id }) => id === base.id));
+    restaurar.replaceChildren(new Option("Restaurar proceso predeterminado", ""));
+    faltantes.forEach(({ id, nombre }) => restaurar.add(new Option(nombre, id)));
+    restaurar.disabled = !faltantes.length;
+  }
+
+  function actualizarProcesos(config) {
+    const valores = new FormData(document.getElementById("reporteForm"));
+    configAreasActual = config;
+    pintarTablaAreas(valores);
+    programarAutoguardado();
+  }
+
+  function mostrarEditorProceso(visible, enfocar = true) {
+    const editor = document.getElementById("editorProceso");
+    const boton = document.getElementById("btnAgregarProceso");
+    const nombre = document.getElementById("nombreProceso");
+    editor.hidden = editor.disabled = !visible;
+    boton.setAttribute("aria-expanded", String(visible));
+    if (!visible) {
+      nombre.value = document.getElementById("subtituloProceso").value = "";
+      nombre.setCustomValidity("");
+    }
+    if (enfocar) (visible ? nombre : boton).focus();
+  }
+
+  function teclaEditorProceso(event) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      agregarProceso();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      mostrarEditorProceso(false);
+    }
+  }
+
+  function agregarProceso() {
+    const control = document.getElementById("nombreProceso");
+    const nombre = control.value.trim();
+    control.setCustomValidity(nombre ? "" : "Introduce el nombre del proceso.");
+    if (!control.reportValidity()) return;
+    const subtext = document.getElementById("subtituloProceso").value.trim();
+    const id = `p${siguienteProceso++}`;
+    actualizarProcesos([...configAreasActual, { id, nombre, subtext, origen: "propia" }]);
+    mostrarEditorProceso(false);
+    document.getElementById("reporteForm").elements[`area_desc_${id}`].focus();
+  }
+
+  function restaurarProceso(id) {
+    const base = areasPredeterminadas.find(area => area.id === id);
+    if (!base || configAreasActual.some(area => area.id === id)) return;
+    const indice = configAreasActual.findIndex(area => area.origen === "propia" ||
+      Number(area.id.slice(1)) > Number(id.slice(1)));
+    const config = [...configAreasActual];
+    config.splice(indice < 0 ? config.length : indice, 0, base);
+    actualizarProcesos(config);
+    document.getElementById("reporteForm").elements[`area_desc_${id.slice(1)}`].focus();
+  }
+
+  function actualizarBarra({ campoNivel, barId }) {
+    const select = document.getElementById("reporteForm").elements[campoNivel];
+    const fill = document.getElementById(barId);
     if (select && fill) {
       const config = mapaAfectacion[select.value] || mapaAfectacion["No evaluado"];
       fill.style.width = config.porcentaje + "%";
@@ -1230,7 +1381,7 @@
 
   function obtenerDatos() {
     const formData = new FormData(document.getElementById("reporteForm"));
-    const data = { poblacion: POBLACION };
+    const data = { poblacion: POBLACION, areas_config: JSON.stringify(configAreasActual) };
     formData.forEach((value, key) => {
       if (value instanceof File) return;
       if (key.endsWith("[]")) { (data[key] = data[key] || []).push(value); }
@@ -1245,12 +1396,13 @@
     const form = document.getElementById("reporteForm");
     document.querySelector("#tablaDSM tbody").innerHTML = "";
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
+    cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados") return;
+      if (key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -1260,7 +1412,7 @@
         if (field && field.type !== "file") field.value = data[key];
       }
     });
-    areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
+    areasActivas().forEach(actualizarBarra);
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
     ajustarExpedienteTrasCargar();
@@ -1305,8 +1457,6 @@
     timerAutoguardado = null;
     document.getElementById("reporteForm").reset();
     delete document.getElementById("reporteForm").elements["expedienteNo"].dataset.manual; // el siguiente expediente se vuelve a generar solo
-    cargarTablaAreas();
-    filasDSMPorDefecto();
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("restoreBanner").classList.add("d-none");
@@ -1576,8 +1726,10 @@
       c && typeof c === "object" && c.data && typeof c.data === "object" && (c.data.poblacion || c.poblacion) === POBLACION && typeof c.fecha === "string")
       .map(c => {
         // Solo se importan campos del reporte y datos de los bloques de resultados.
+        const camposAreas = new Set(areasActivas(leerConfigAreas(c.data.areas_config))
+          .flatMap(({ campoDesc, campoNivel }) => [campoDesc, campoNivel]));
         const data = Object.fromEntries(Object.entries(c.data).filter(([campo, valor]) =>
-          Object.hasOwn(estadoInicial, campo) && (typeof valor === "string" ||
+          (Object.hasOwn(estadoInicial, campo) || camposAreas.has(campo)) && (typeof valor === "string" ||
             (campo.endsWith("[]") && Array.isArray(valor) && valor.every(v => typeof v === "string")))));
         if (Array.isArray(c.data.resultados)) {
           data.resultados = c.data.resultados.filter(r => r && typeof r === "object").map(r =>
@@ -1714,7 +1866,7 @@
       await Promise.all(insercionesResultados);
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
-      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasPerfilConfig, niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
+      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
       const blob = await lib.Packer.toBlob(doc);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
@@ -2010,11 +2162,11 @@
     //  5. ANÁLISIS NEUROPSICOLÓGICO
     // ================================================================
     const filasAreas = [];
-    ctx.areas.forEach((a, i) => {
-      const nivel = val(`area_nivel_${i}`);
+    ctx.areas.forEach(a => {
+      const nivel = val(a.campoNivel);
       const cfg = ctx.niveles[nivel];
       if (!cfg || cfg.excluir) return;
-      filasAreas.push({ a, nivel, cfg, desc: val(`area_desc_${i}`) });
+      filasAreas.push({ a, nivel, cfg, desc: val(a.campoDesc) });
     });
 
     if (filasAreas.length) {
@@ -2888,9 +3040,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         "estado de animo y sintomas neuropsiquiatricos": ["estado de ánimo", "estado emocional", "síntomas neuropsiquiátricos"]
       };
       const evidencia = [...procesos, ...instrumentos];
-      areasPerfilConfig.forEach(({ nombre }, i) => {
-        const nivel = datosCaso[`area_nivel_${i}`]?.trim();
-        const descripcion = datosCaso[`area_desc_${i}`]?.trim();
+      areasActivas(leerConfigAreas(datosCaso.areas_config)).forEach(({ nombre, campoNivel, campoDesc }) => {
+        const nivel = datosCaso[campoNivel]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         const claves = [nombre, ...(equivalencias[normalizarDiagnostico(nombre)] || [])];
         if ((descripcion || (nivel && nivel !== "No evaluado")) && !mencion(evidencia, claves)) {
           resultado.alertas.push(`No se verificó: ${nombre}`);
@@ -2995,13 +3147,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         ["obsCondiciones", "Condiciones"],
         ["obsPresentacion", "Presentación"]
       ].map(lineaCampo));
-      const areas = areasPerfilConfig.flatMap(({ nombre }, i) => {
-        const campoNivel = `area_nivel_${i}`;
-        const campoDescripcion = `area_desc_${i}`;
+      const areas = areasActivas(leerConfigAreas(datosCaso.areas_config)).flatMap(({ nombre, subtext, campoNivel, campoDesc }) => {
         const nivel = datosCaso[campoNivel]?.trim();
-        const descripcion = datosCaso[campoDescripcion]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         if ((nivel === "No evaluado" && !descripcion) || (!nivel && !descripcion)) return [];
-        return [`${nombre}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
+        return [`${nombre}${subtext ? ` (${subtext})` : ""}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
       });
       agregarBloque("I. Instrumentos aplicados, resultados y perfil por áreas", [
         lineaCampo(["instrumentosTexto", "Instrumentos aplicados y resultados"]),
@@ -3681,7 +3831,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
     .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 5px; }
-    tr.no-evaluado td { opacity: .55; }
+    tr.no-evaluado > th, tr.no-evaluado > td:not(:last-child) { opacity: .55; }
     .toast-container { z-index: 1100; }
     .restore-banner { border-left: 4px solid var(--gold); }
 
@@ -4004,11 +4154,37 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
+                <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
               <tbody></tbody>
             </table>
           </div>
-          <div class="legend" id="leyendaWeb"></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="legend" id="leyendaWeb"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
+                aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
+            <select class="form-select form-select-sm w-auto mw-100 d-print-none" id="selRestaurarProceso"
+                aria-label="Restaurar proceso predeterminado" onchange="restaurarProceso(this.value)" disabled>
+              <option value="">Restaurar proceso predeterminado</option>
+            </select>
+          </div>
+          <fieldset class="d-print-none border rounded p-2 mt-2" id="editorProceso" hidden disabled>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm">
+                <label class="form-label" for="nombreProceso">Nombre del proceso</label>
+                <input type="text" class="form-control form-control-sm" id="nombreProceso" required
+                    oninput="this.setCustomValidity('')" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm">
+                <label class="form-label" for="subtituloProceso">Subtítulo/qué incluye (opcional)</label>
+                <input type="text" class="form-control form-control-sm" id="subtituloProceso" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm-auto">
+                <button type="button" class="btn btn-primary btn-sm" onclick="agregarProceso()">Agregar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="mostrarEditorProceso(false)">Cancelar</button>
+              </div>
+            </div>
+          </fieldset>
 
           <h5 class="form-section-title mt-4">Síntesis de Desempeño</h5>
           <div class="mb-3"><label class="form-label">Área de Mayor Fortaleza</label><textarea class="form-control" rows="2" name="areaFortaleza"></textarea></div>
@@ -4177,6 +4353,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     "Severo/Ausente":    { porcentaje: 12,  color: "#6C3483", etiqueta: "Severo / Ausente" }
   };
   const nivelesOpciones = Object.keys(mapaAfectacion);
+  const areasPredeterminadas = areasPerfilConfig.map((area, i) => ({ id: `b${i}`, ...area, origen: "base" }));
+  let configAreasActual = areasPredeterminadas;
+  let siguienteProceso = 1n;
 
   const POBLACION = "adolescente";
   const AUTOSAVE_KEY = `reporteNeuropsicologico:autoguardado:${POBLACION}`;
@@ -4367,27 +4546,149 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       actualizarExpediente();
     }
   }
-  function cargarTablaAreas() {
-    const tbody = document.querySelector("#tablaAreas tbody");
-    tbody.innerHTML = "";
-    areasPerfilConfig.forEach((areaObj, index) => {
-      const tr = document.createElement("tr");
-      const sub = areaObj.subtext ? `<br><small class="text-muted fw-normal">${areaObj.subtext}</small>` : "";
-      tr.innerHTML = `
-        <td class="fw-bold">${areaObj.nombre}${sub}</td>
-        <td><textarea class="form-control form-control-sm" name="area_desc_${index}" rows="2"></textarea></td>
-        <td><select class="form-select form-select-sm" name="area_nivel_${index}" onchange="actualizarBarra(${index})">
-          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
-        </select></td>
-        <td><div class="progress-bar-container"><div id="bar_fill_${index}" class="progress-bar-fill"></div></div></td>`;
-      tbody.appendChild(tr);
-      actualizarBarra(index);
+  function leerConfigAreas(serializada) {
+    let config;
+    try { config = JSON.parse(serializada); } catch { return areasPredeterminadas; }
+    if (!Array.isArray(config)) return areasPredeterminadas;
+    const vistas = new Set();
+    return config.flatMap(area => {
+      if (!area || typeof area.id !== "string" || vistas.has(area.id)) return [];
+      const base = areasPredeterminadas.find(({ id }) => id === area.id);
+      const propia = area.origen === "propia" && /^p[1-9]\d*$/.test(area.id) &&
+        typeof area.nombre === "string" && area.nombre.trim();
+      if (!base && !propia) return [];
+      vistas.add(area.id);
+      return [base || {
+        id: area.id, nombre: area.nombre.trim(),
+        subtext: typeof area.subtext === "string" ? area.subtext.trim() : "", origen: "propia"
+      }];
     });
   }
 
-  function actualizarBarra(index) {
-    const select = document.querySelector(`[name="area_nivel_${index}"]`);
-    const fill = document.getElementById(`bar_fill_${index}`);
+  function areasActivas(config = configAreasActual) {
+    return config.map(area => {
+      const sufijo = area.origen === "base" ? area.id.slice(1) : area.id;
+      return { ...area, campoDesc: `area_desc_${sufijo}`, campoNivel: `area_nivel_${sufijo}`, barId: `bar_fill_${sufijo}` };
+    });
+  }
+
+  function cargarTablaAreas(serializada) {
+    configAreasActual = leerConfigAreas(serializada);
+    siguienteProceso = 1n;
+    for (const { id, origen } of configAreasActual) {
+      if (origen === "propia" && BigInt(id.slice(1)) >= siguienteProceso) siguienteProceso = BigInt(id.slice(1)) + 1n;
+    }
+    mostrarEditorProceso(false, false);
+    pintarTablaAreas();
+  }
+
+  function pintarTablaAreas(valores) {
+    const tbody = document.querySelector("#tablaAreas tbody");
+    tbody.replaceChildren();
+    for (const area of areasActivas()) {
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <th scope="row" class="fw-bold"></th>
+        <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
+        <td><select class="form-select form-select-sm">
+          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
+        </select></td>
+        <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
+        <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
+      const titulo = tr.cells[0];
+      titulo.textContent = area.nombre;
+      if (area.subtext) {
+        const subtitulo = document.createElement("small");
+        subtitulo.className = "text-muted fw-normal";
+        subtitulo.textContent = area.subtext;
+        titulo.append(document.createElement("br"), subtitulo);
+      }
+      const desc = tr.querySelector("textarea");
+      const nivel = tr.querySelector("select");
+      const quitar = tr.querySelector("button");
+      desc.name = area.campoDesc;
+      nivel.name = area.campoNivel;
+      desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
+      nivel.setAttribute("aria-label", `Nivel de ${area.nombre}`);
+      quitar.setAttribute("aria-label", `Quitar ${area.nombre}`);
+      tr.querySelector(".progress-bar-fill").id = area.barId;
+      desc.value = valores?.get(area.campoDesc) ?? "";
+      nivel.value = valores?.get(area.campoNivel) || "No evaluado";
+      nivel.addEventListener("change", () => actualizarBarra(area));
+      quitar.addEventListener("click", () => {
+        if ((desc.value.trim() || nivel.value !== "No evaluado") &&
+            !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
+        const indice = tr.sectionRowIndex;
+        actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        (siguiente || document.getElementById("btnAgregarProceso")).focus();
+      });
+      actualizarBarra(area);
+    }
+    const restaurar = document.getElementById("selRestaurarProceso");
+    const faltantes = areasPredeterminadas.filter(base => !configAreasActual.some(({ id }) => id === base.id));
+    restaurar.replaceChildren(new Option("Restaurar proceso predeterminado", ""));
+    faltantes.forEach(({ id, nombre }) => restaurar.add(new Option(nombre, id)));
+    restaurar.disabled = !faltantes.length;
+  }
+
+  function actualizarProcesos(config) {
+    const valores = new FormData(document.getElementById("reporteForm"));
+    configAreasActual = config;
+    pintarTablaAreas(valores);
+    programarAutoguardado();
+  }
+
+  function mostrarEditorProceso(visible, enfocar = true) {
+    const editor = document.getElementById("editorProceso");
+    const boton = document.getElementById("btnAgregarProceso");
+    const nombre = document.getElementById("nombreProceso");
+    editor.hidden = editor.disabled = !visible;
+    boton.setAttribute("aria-expanded", String(visible));
+    if (!visible) {
+      nombre.value = document.getElementById("subtituloProceso").value = "";
+      nombre.setCustomValidity("");
+    }
+    if (enfocar) (visible ? nombre : boton).focus();
+  }
+
+  function teclaEditorProceso(event) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      agregarProceso();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      mostrarEditorProceso(false);
+    }
+  }
+
+  function agregarProceso() {
+    const control = document.getElementById("nombreProceso");
+    const nombre = control.value.trim();
+    control.setCustomValidity(nombre ? "" : "Introduce el nombre del proceso.");
+    if (!control.reportValidity()) return;
+    const subtext = document.getElementById("subtituloProceso").value.trim();
+    const id = `p${siguienteProceso++}`;
+    actualizarProcesos([...configAreasActual, { id, nombre, subtext, origen: "propia" }]);
+    mostrarEditorProceso(false);
+    document.getElementById("reporteForm").elements[`area_desc_${id}`].focus();
+  }
+
+  function restaurarProceso(id) {
+    const base = areasPredeterminadas.find(area => area.id === id);
+    if (!base || configAreasActual.some(area => area.id === id)) return;
+    const indice = configAreasActual.findIndex(area => area.origen === "propia" ||
+      Number(area.id.slice(1)) > Number(id.slice(1)));
+    const config = [...configAreasActual];
+    config.splice(indice < 0 ? config.length : indice, 0, base);
+    actualizarProcesos(config);
+    document.getElementById("reporteForm").elements[`area_desc_${id.slice(1)}`].focus();
+  }
+
+  function actualizarBarra({ campoNivel, barId }) {
+    const select = document.getElementById("reporteForm").elements[campoNivel];
+    const fill = document.getElementById(barId);
     if (select && fill) {
       const config = mapaAfectacion[select.value] || mapaAfectacion["No evaluado"];
       fill.style.width = config.porcentaje + "%";
@@ -4684,7 +4985,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 
   function obtenerDatos() {
     const formData = new FormData(document.getElementById("reporteForm"));
-    const data = { poblacion: POBLACION };
+    const data = { poblacion: POBLACION, areas_config: JSON.stringify(configAreasActual) };
     formData.forEach((value, key) => {
       if (value instanceof File) return;
       if (key.endsWith("[]")) { (data[key] = data[key] || []).push(value); }
@@ -4699,12 +5000,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const form = document.getElementById("reporteForm");
     document.querySelector("#tablaDSM tbody").innerHTML = "";
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
+    cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados") return;
+      if (key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -4714,7 +5016,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (field && field.type !== "file") field.value = data[key];
       }
     });
-    areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
+    areasActivas().forEach(actualizarBarra);
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
     ajustarExpedienteTrasCargar();
@@ -4758,8 +5060,6 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     clearTimeout(timerAutoguardado);
     document.getElementById("reporteForm").reset();
     delete document.getElementById("reporteForm").elements["expedienteNo"].dataset.manual; // el siguiente expediente se vuelve a generar solo
-    cargarTablaAreas();
-    filasDSMPorDefecto();
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("autosaveStatus").textContent = "";
@@ -5142,7 +5442,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       await Promise.all(insercionesResultados);
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
-      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasPerfilConfig, niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
+      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
       const blob = await lib.Packer.toBlob(doc);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_Adolescente_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
@@ -5446,11 +5746,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     //  5. ANÁLISIS NEUROPSICOLÓGICO
     // ================================================================
     const filasAreas = [];
-    ctx.areas.forEach((a, i) => {
-      const nivel = val(`area_nivel_${i}`);
+    ctx.areas.forEach(a => {
+      const nivel = val(a.campoNivel);
       const cfg = ctx.niveles[nivel];
       if (!cfg || cfg.excluir) return;
-      filasAreas.push({ a, nivel, cfg, desc: val(`area_desc_${i}`) });
+      filasAreas.push({ a, nivel, cfg, desc: val(a.campoDesc) });
     });
 
     if (filasAreas.length) {
@@ -6326,9 +6626,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         "estado de animo y sintomas neuropsiquiatricos": ["estado de ánimo", "estado emocional", "síntomas neuropsiquiátricos"]
       };
       const evidencia = [...procesos, ...instrumentos];
-      areasPerfilConfig.forEach(({ nombre }, i) => {
-        const nivel = datosCaso[`area_nivel_${i}`]?.trim();
-        const descripcion = datosCaso[`area_desc_${i}`]?.trim();
+      areasActivas(leerConfigAreas(datosCaso.areas_config)).forEach(({ nombre, campoNivel, campoDesc }) => {
+        const nivel = datosCaso[campoNivel]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         const claves = [nombre, ...(equivalencias[normalizarDiagnostico(nombre)] || [])];
         if ((descripcion || (nivel && nivel !== "No evaluado")) && !mencion(evidencia, claves)) {
           resultado.alertas.push(`No se verificó: ${nombre}`);
@@ -6445,13 +6745,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         ["obsCondiciones", "Condiciones"],
         ["obsPresentacion", "Presentación"]
       ].map(lineaCampo));
-      const areas = areasPerfilConfig.flatMap(({ nombre }, i) => {
-        const campoNivel = `area_nivel_${i}`;
-        const campoDescripcion = `area_desc_${i}`;
+      const areas = areasActivas(leerConfigAreas(datosCaso.areas_config)).flatMap(({ nombre, subtext, campoNivel, campoDesc }) => {
         const nivel = datosCaso[campoNivel]?.trim();
-        const descripcion = datosCaso[campoDescripcion]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         if ((nivel === "No evaluado" && !descripcion) || (!nivel && !descripcion)) return [];
-        return [`${nombre}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
+        return [`${nombre}${subtext ? ` (${subtext})` : ""}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
       });
       agregarBloque("J. Instrumentos aplicados, resultados y perfil por áreas", [
         lineaCampo(["instrumentosTexto", "Instrumentos aplicados y resultados"]),
@@ -7170,7 +7468,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
     .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 5px; }
-    tr.no-evaluado td { opacity: .55; }
+    tr.no-evaluado > th, tr.no-evaluado > td:not(:last-child) { opacity: .55; }
     .toast-container { z-index: 1100; }
     .restore-banner { border-left: 4px solid var(--gold); }
 
@@ -7456,11 +7754,37 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
+                <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
               <tbody></tbody>
             </table>
           </div>
-          <div class="legend" id="leyendaWeb"></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="legend" id="leyendaWeb"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
+                aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
+            <select class="form-select form-select-sm w-auto mw-100 d-print-none" id="selRestaurarProceso"
+                aria-label="Restaurar proceso predeterminado" onchange="restaurarProceso(this.value)" disabled>
+              <option value="">Restaurar proceso predeterminado</option>
+            </select>
+          </div>
+          <fieldset class="d-print-none border rounded p-2 mt-2" id="editorProceso" hidden disabled>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm">
+                <label class="form-label" for="nombreProceso">Nombre del proceso</label>
+                <input type="text" class="form-control form-control-sm" id="nombreProceso" required
+                    oninput="this.setCustomValidity('')" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm">
+                <label class="form-label" for="subtituloProceso">Subtítulo/qué incluye (opcional)</label>
+                <input type="text" class="form-control form-control-sm" id="subtituloProceso" onkeydown="teclaEditorProceso(event)">
+              </div>
+              <div class="col-sm-auto">
+                <button type="button" class="btn btn-primary btn-sm" onclick="agregarProceso()">Agregar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="mostrarEditorProceso(false)">Cancelar</button>
+              </div>
+            </div>
+          </fieldset>
 
           <h5 class="form-section-title mt-4">Síntesis de Desempeño</h5>
           <div class="mb-3"><label class="form-label">Área de Mayor Fortaleza</label><textarea class="form-control" rows="2" name="areaFortaleza"></textarea><div class="form-text-hint">Considera la edad y el perfil del paciente: no reportes como fortaleza lo que es simplemente lo esperado para su grupo de edad.</div></div>
@@ -7634,6 +7958,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     "Severo/Ausente":    { porcentaje: 12,  color: "#6C3483", etiqueta: "Severo / Ausente" }
   };
   const nivelesOpciones = Object.keys(mapaAfectacion);
+  const areasPredeterminadas = areasPerfilConfig.map((area, i) => ({ id: `b${i}`, ...area, origen: "base" }));
+  let configAreasActual = areasPredeterminadas;
+  let siguienteProceso = 1n;
 
   const POBLACION = "adulto_mayor";
   const AUTOSAVE_KEY = `reporteNeuropsicologico:autoguardado:${POBLACION}`;
@@ -7832,27 +8159,149 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
   }
 
-  function cargarTablaAreas() {
-    const tbody = document.querySelector("#tablaAreas tbody");
-    tbody.innerHTML = "";
-    areasPerfilConfig.forEach((areaObj, index) => {
-      const tr = document.createElement("tr");
-      const sub = areaObj.subtext ? `<br><small class="text-muted fw-normal">${areaObj.subtext}</small>` : "";
-      tr.innerHTML = `
-        <td class="fw-bold">${areaObj.nombre}${sub}</td>
-        <td><textarea class="form-control form-control-sm" name="area_desc_${index}" rows="2"></textarea></td>
-        <td><select class="form-select form-select-sm" name="area_nivel_${index}" onchange="actualizarBarra(${index})">
-          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
-        </select></td>
-        <td><div class="progress-bar-container"><div id="bar_fill_${index}" class="progress-bar-fill"></div></div></td>`;
-      tbody.appendChild(tr);
-      actualizarBarra(index);
+  function leerConfigAreas(serializada) {
+    let config;
+    try { config = JSON.parse(serializada); } catch { return areasPredeterminadas; }
+    if (!Array.isArray(config)) return areasPredeterminadas;
+    const vistas = new Set();
+    return config.flatMap(area => {
+      if (!area || typeof area.id !== "string" || vistas.has(area.id)) return [];
+      const base = areasPredeterminadas.find(({ id }) => id === area.id);
+      const propia = area.origen === "propia" && /^p[1-9]\d*$/.test(area.id) &&
+        typeof area.nombre === "string" && area.nombre.trim();
+      if (!base && !propia) return [];
+      vistas.add(area.id);
+      return [base || {
+        id: area.id, nombre: area.nombre.trim(),
+        subtext: typeof area.subtext === "string" ? area.subtext.trim() : "", origen: "propia"
+      }];
     });
   }
 
-  function actualizarBarra(index) {
-    const select = document.querySelector(`[name="area_nivel_${index}"]`);
-    const fill = document.getElementById(`bar_fill_${index}`);
+  function areasActivas(config = configAreasActual) {
+    return config.map(area => {
+      const sufijo = area.origen === "base" ? area.id.slice(1) : area.id;
+      return { ...area, campoDesc: `area_desc_${sufijo}`, campoNivel: `area_nivel_${sufijo}`, barId: `bar_fill_${sufijo}` };
+    });
+  }
+
+  function cargarTablaAreas(serializada) {
+    configAreasActual = leerConfigAreas(serializada);
+    siguienteProceso = 1n;
+    for (const { id, origen } of configAreasActual) {
+      if (origen === "propia" && BigInt(id.slice(1)) >= siguienteProceso) siguienteProceso = BigInt(id.slice(1)) + 1n;
+    }
+    mostrarEditorProceso(false, false);
+    pintarTablaAreas();
+  }
+
+  function pintarTablaAreas(valores) {
+    const tbody = document.querySelector("#tablaAreas tbody");
+    tbody.replaceChildren();
+    for (const area of areasActivas()) {
+      const tr = tbody.insertRow();
+      tr.innerHTML = `
+        <th scope="row" class="fw-bold"></th>
+        <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
+        <td><select class="form-select form-select-sm">
+          ${nivelesOpciones.map(opt => `<option value="${opt}">${mapaAfectacion[opt].etiqueta}</option>`).join("")}
+        </select></td>
+        <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
+        <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
+      const titulo = tr.cells[0];
+      titulo.textContent = area.nombre;
+      if (area.subtext) {
+        const subtitulo = document.createElement("small");
+        subtitulo.className = "text-muted fw-normal";
+        subtitulo.textContent = area.subtext;
+        titulo.append(document.createElement("br"), subtitulo);
+      }
+      const desc = tr.querySelector("textarea");
+      const nivel = tr.querySelector("select");
+      const quitar = tr.querySelector("button");
+      desc.name = area.campoDesc;
+      nivel.name = area.campoNivel;
+      desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
+      nivel.setAttribute("aria-label", `Nivel de ${area.nombre}`);
+      quitar.setAttribute("aria-label", `Quitar ${area.nombre}`);
+      tr.querySelector(".progress-bar-fill").id = area.barId;
+      desc.value = valores?.get(area.campoDesc) ?? "";
+      nivel.value = valores?.get(area.campoNivel) || "No evaluado";
+      nivel.addEventListener("change", () => actualizarBarra(area));
+      quitar.addEventListener("click", () => {
+        if ((desc.value.trim() || nivel.value !== "No evaluado") &&
+            !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
+        const indice = tr.sectionRowIndex;
+        actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        (siguiente || document.getElementById("btnAgregarProceso")).focus();
+      });
+      actualizarBarra(area);
+    }
+    const restaurar = document.getElementById("selRestaurarProceso");
+    const faltantes = areasPredeterminadas.filter(base => !configAreasActual.some(({ id }) => id === base.id));
+    restaurar.replaceChildren(new Option("Restaurar proceso predeterminado", ""));
+    faltantes.forEach(({ id, nombre }) => restaurar.add(new Option(nombre, id)));
+    restaurar.disabled = !faltantes.length;
+  }
+
+  function actualizarProcesos(config) {
+    const valores = new FormData(document.getElementById("reporteForm"));
+    configAreasActual = config;
+    pintarTablaAreas(valores);
+    programarAutoguardado();
+  }
+
+  function mostrarEditorProceso(visible, enfocar = true) {
+    const editor = document.getElementById("editorProceso");
+    const boton = document.getElementById("btnAgregarProceso");
+    const nombre = document.getElementById("nombreProceso");
+    editor.hidden = editor.disabled = !visible;
+    boton.setAttribute("aria-expanded", String(visible));
+    if (!visible) {
+      nombre.value = document.getElementById("subtituloProceso").value = "";
+      nombre.setCustomValidity("");
+    }
+    if (enfocar) (visible ? nombre : boton).focus();
+  }
+
+  function teclaEditorProceso(event) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      agregarProceso();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      mostrarEditorProceso(false);
+    }
+  }
+
+  function agregarProceso() {
+    const control = document.getElementById("nombreProceso");
+    const nombre = control.value.trim();
+    control.setCustomValidity(nombre ? "" : "Introduce el nombre del proceso.");
+    if (!control.reportValidity()) return;
+    const subtext = document.getElementById("subtituloProceso").value.trim();
+    const id = `p${siguienteProceso++}`;
+    actualizarProcesos([...configAreasActual, { id, nombre, subtext, origen: "propia" }]);
+    mostrarEditorProceso(false);
+    document.getElementById("reporteForm").elements[`area_desc_${id}`].focus();
+  }
+
+  function restaurarProceso(id) {
+    const base = areasPredeterminadas.find(area => area.id === id);
+    if (!base || configAreasActual.some(area => area.id === id)) return;
+    const indice = configAreasActual.findIndex(area => area.origen === "propia" ||
+      Number(area.id.slice(1)) > Number(id.slice(1)));
+    const config = [...configAreasActual];
+    config.splice(indice < 0 ? config.length : indice, 0, base);
+    actualizarProcesos(config);
+    document.getElementById("reporteForm").elements[`area_desc_${id.slice(1)}`].focus();
+  }
+
+  function actualizarBarra({ campoNivel, barId }) {
+    const select = document.getElementById("reporteForm").elements[campoNivel];
+    const fill = document.getElementById(barId);
     if (select && fill) {
       const config = mapaAfectacion[select.value] || mapaAfectacion["No evaluado"];
       fill.style.width = config.porcentaje + "%";
@@ -8149,7 +8598,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 
   function obtenerDatos() {
     const formData = new FormData(document.getElementById("reporteForm"));
-    const data = { poblacion: POBLACION };
+    const data = { poblacion: POBLACION, areas_config: JSON.stringify(configAreasActual) };
     formData.forEach((value, key) => {
       if (value instanceof File) return;
       if (key.endsWith("[]")) { (data[key] = data[key] || []).push(value); }
@@ -8164,12 +8613,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const form = document.getElementById("reporteForm");
     document.querySelector("#tablaDSM tbody").innerHTML = "";
     (data["dsm_crit[]"] || []).forEach(c => agregarFilaDSM(c));
+    cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados") return;
+      if (key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -8179,7 +8629,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (field && field.type !== "file") field.value = data[key];
       }
     });
-    areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
+    areasActivas().forEach(actualizarBarra);
     sincronizarCalendarios();
     if (!Object.hasOwn(data, "pacienteEdad")) actualizarEdadCronologica();
     ajustarExpedienteTrasCargar();
@@ -8242,7 +8692,6 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     filasDSMPorDefecto();
     aplicarBloquesResultados([]);
     Object.keys(conservar).forEach(n => { form.elements[n].value = conservar[n]; });
-    areasPerfilConfig.forEach((_, idx) => actualizarBarra(idx));
     sincronizarCalendarios();
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     const banner = document.getElementById("restoreBanner"); if (banner) banner.classList.add("d-none");
@@ -8260,8 +8709,6 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     clearTimeout(timerAutoguardado);
     timerAutoguardado = null;
     document.getElementById("reporteForm").reset();
-    cargarTablaAreas();
-    filasDSMPorDefecto();
     aplicarDatos(estadoInicial);
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
     document.getElementById("autosaveStatus").textContent = "";
@@ -8530,8 +8977,10 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       c && typeof c === "object" && c.data && typeof c.data === "object" && (c.data.poblacion || c.poblacion) === POBLACION && typeof c.fecha === "string")
       .map(c => {
         // Solo se importan campos del reporte y datos de los bloques de resultados.
+        const camposAreas = new Set(areasActivas(leerConfigAreas(c.data.areas_config))
+          .flatMap(({ campoDesc, campoNivel }) => [campoDesc, campoNivel]));
         const data = Object.fromEntries(Object.entries(c.data).filter(([campo, valor]) =>
-          Object.hasOwn(estadoInicial, campo) && (typeof valor === "string" ||
+          (Object.hasOwn(estadoInicial, campo) || camposAreas.has(campo)) && (typeof valor === "string" ||
             (campo.endsWith("[]") && Array.isArray(valor) && valor.every(v => typeof v === "string")))));
         if (Array.isArray(c.data.resultados)) {
           data.resultados = c.data.resultados.filter(r => r && typeof r === "object").map(r =>
@@ -8660,7 +9109,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       await Promise.all(insercionesResultados);
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
-      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasPerfilConfig, niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
+      const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
       const blob = await lib.Packer.toBlob(doc);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
@@ -8968,11 +9417,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     //  5. ANÁLISIS NEUROPSICOLÓGICO
     // ================================================================
     const filasAreas = [];
-    ctx.areas.forEach((a, i) => {
-      const nivel = val(`area_nivel_${i}`);
+    ctx.areas.forEach(a => {
+      const nivel = val(a.campoNivel);
       const cfg = ctx.niveles[nivel];
       if (!cfg || cfg.excluir) return;
-      filasAreas.push({ a, nivel, cfg, desc: val(`area_desc_${i}`) });
+      filasAreas.push({ a, nivel, cfg, desc: val(a.campoDesc) });
     });
 
     if (filasAreas.length) {
@@ -9727,20 +10176,28 @@ Cada elemento de las listas narrativas es un párrafo. Ajusta el número de pár
     const capturado = obtenerDatos();
     const contexto = {};
     for (const [campo, valor] of Object.entries(capturado)) {
-      if (Array.isArray(valor) || CAMPOS_QUE_SE_CONSERVAN.includes(campo) || !valor.trim()) continue;
-      const area = campo.match(/^area_(desc|nivel)_(\d+)$/);
-      if (area) {
-        if (area[1] === "nivel" && valor === "No evaluado" && !capturado[`area_desc_${area[2]}`]?.trim()) continue;
-        const etiqueta = area[1] === "desc" ? "Descripción" : "Nivel";
-        contexto[`${areasPerfilConfig[Number(area[2])].nombre} (${etiqueta})`] = valor.trim();
-        continue;
-      }
+      if (typeof valor !== "string" || campo === "areas_config" || campo.startsWith("area_") ||
+          CAMPOS_QUE_SE_CONSERVAN.includes(campo) || !valor.trim()) continue;
       const control = form.elements.namedItem(campo);
+      if (!control) continue;
       const etiqueta = control.labels?.[0] || control.closest("div[class*='col-']")?.querySelector("label") ||
         control.parentElement.querySelector("label") || control.parentElement.previousElementSibling;
       const nombre = etiqueta?.matches("label, h5") ? etiqueta.textContent.trim() : campo;
       contexto[nombre] = valor.trim();
     }
+    const areas = areasActivas(leerConfigAreas(capturado.areas_config)).flatMap(
+      ({ nombre, subtext, campoDesc, campoNivel }) => {
+        const descripcion = capturado[campoDesc]?.trim();
+        const nivel = capturado[campoNivel]?.trim();
+        if (!descripcion && (!nivel || nivel === "No evaluado")) return [];
+        return [{
+          Proceso: nombre,
+          ...(subtext && { Subtítulo: subtext }),
+          ...(descripcion && { Descripción: descripcion }),
+          ...(nivel && { Nivel: nivel })
+        }];
+      });
+    if (areas.length) contexto["Perfil por áreas"] = areas;
     const criterios = (capturado["dsm_crit[]"] || []).flatMap((criterio, i) => {
       const descripcion = capturado["dsm_desc[]"]?.[i]?.trim();
       const evidencia = capturado["dsm_evid[]"]?.[i]?.trim();
@@ -10637,9 +11094,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         "estado de animo y sintomas neuropsiquiatricos": ["estado de ánimo", "estado emocional", "síntomas neuropsiquiátricos"]
       };
       const evidencia = [...procesos, ...instrumentos];
-      areasPerfilConfig.forEach(({ nombre }, i) => {
-        const nivel = datosCaso[`area_nivel_${i}`]?.trim();
-        const descripcion = datosCaso[`area_desc_${i}`]?.trim();
+      areasActivas(leerConfigAreas(datosCaso.areas_config)).forEach(({ nombre, campoNivel, campoDesc }) => {
+        const nivel = datosCaso[campoNivel]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         const claves = [nombre, ...(equivalencias[normalizarDiagnostico(nombre)] || [])];
         if ((descripcion || (nivel && nivel !== "No evaluado")) && !mencion(evidencia, claves)) {
           resultado.alertas.push(`No se verificó: ${nombre}`);
@@ -10753,15 +11210,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         ["obsSesiones", "Sesiones"], ["obsDuracion", "Duración"],
         ["obsCondiciones", "Condiciones"], ["obsPresentacion", "Presentación"]
       ].map(lineaCampo));
-      const areas = areasPerfilConfig.flatMap(({ nombre }, i) => {
-        const campoNivel = `area_nivel_${i}`;
-        const campoDescripcion = `area_desc_${i}`;
-        camposUsados.add(campoNivel);
-        camposUsados.add(campoDescripcion);
+      const areas = areasActivas(leerConfigAreas(datosCaso.areas_config)).flatMap(({ nombre, subtext, campoNivel, campoDesc }) => {
         const nivel = datosCaso[campoNivel]?.trim();
-        const descripcion = datosCaso[campoDescripcion]?.trim();
+        const descripcion = datosCaso[campoDesc]?.trim();
         if ((nivel === "No evaluado" && (esRecomendaciones || !descripcion)) || (!nivel && !descripcion)) return [];
-        return [`${nombre}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
+        return [`${nombre}${subtext ? ` (${subtext})` : ""}: ${[nivel, descripcion].filter(Boolean).join(". ")}`];
       });
       agregarBloque("J. Instrumentos aplicados, resultados y perfil por áreas", [
         lineaCampo(["instrumentosTexto", "Instrumentos aplicados y resultados"]) ||
@@ -10794,7 +11247,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         for (const [campo] of seccionesRecomendaciones) excluidos.add(campo);
       }
       const otros = esRecomendaciones ? Object.entries(datosCaso).flatMap(([campo, valor]) => {
-        if (campo === "resultados" || camposUsados.has(campo) || excluidos.has(campo) ||
+        if (campo === "resultados" || campo === "areas_config" || campo.startsWith("area_") ||
+            camposUsados.has(campo) || excluidos.has(campo) ||
             /evaluador|tel[eé]fono|celular|phone|correo|e[-_]?mail/i.test(campo)) return [];
         const valores = (Array.isArray(valor) ? valor : [valor]).map(item => item.trim()).filter(Boolean);
         if (!valores.length) return [];

@@ -228,7 +228,7 @@ details > summary{cursor:pointer;font-weight:bold}
 <div class="grid">
 <label>Proveedor<select id="aiProvider"><option value="openai">ChatGPT</option><option value="gemini">Gemini</option></select></label>
 <label><span id="aiKeyLabel">Clave API</span><input id="aiKey" type="password" autocomplete="off" spellcheck="false"></label>
-<label>Modelo<input id="aiModel" list="aiModels" spellcheck="false"><datalist id="aiModels"></datalist></label>
+<div><label for="aiModel">Modelo</label><div class="bar"><input id="aiModel" list="aiModels" spellcheck="false" style="flex:1 1 125px;width:auto;min-width:0"><button type="button" id="verModelos">Ver modelos disponibles</button></div><datalist id="aiModels"></datalist></div>
 </div>
 <p class="warn">Las imágenes se envían al proveedor; evite que muestren el nombre u otros datos del paciente.</p>
 <div class="bar"><button id="analizarTodo">Analizar todo</button><span id="aiStatus" role="status"></span></div>
@@ -1202,8 +1202,12 @@ async function exportDocx(){
 }
 
 const AI = {
-  openai:{label:'Clave API de OpenAI (ChatGPT)',model:'gpt-5-mini',models:['gpt-5-mini','gpt-5','gpt-4.1','gpt-4o-mini']},
+  openai:{label:'Clave API de OpenAI (ChatGPT)',model:'gpt-4.1-mini',models:['gpt-4.1-mini','gpt-5-mini','gpt-5','gpt-4.1','gpt-4o-mini','gpt-4o']},
   gemini:{label:'Clave API de Gemini',model:'gemini-flash-latest',models:['gemini-flash-latest','gemini-pro-latest','gemini-2.5-flash']}
+};
+const MODEL_PREFERENCES={
+  openai:['gpt-4.1-mini','gpt-4o-mini','gpt-4.1','gpt-4o','gpt-5-mini','gpt-5'],
+  gemini:['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-pro','gemini-pro-latest','gemini-2.0-flash']
 };
 const PROV_STORAGE='bne_ai_provider', provModel=p=>'bne_ai_model_'+p;
 const aiKeys={openai:'',gemini:''};
@@ -1228,9 +1232,60 @@ $('aiProvider').onchange=()=>{
 };
 $('aiModel').onchange=()=>{
   const value=val('aiModel').trim();
-  if(value&&value!==val('aiKey').trim()) storageSet(provModel(curProv),value);
+  if(value&&scrubAIError(value,val('aiKey'))===value) storageSet(provModel(curProv),value);
 };
 $('aiKey').oninput=()=>{aiKeys[curProv]=val('aiKey');};
+
+const modelId=model=>model.replace(/^models\//i,'');
+const scrubAIError=(message,key)=>[key,...Object.values(aiKeys)].reduce(
+  (text,secret)=>secret.trim()?text.replaceAll(secret.trim(),'[oculta]'):text,String(message??''));
+const aiAuth=(provider,key)=>provider==='openai'?{Authorization:'Bearer '+key}:{'x-goog-api-key':key};
+function providerError(status,payload,key){
+  const messages={400:'Revisa el modelo y las imágenes enviadas.',401:'Comprueba la clave API.',
+    403:'Comprueba los permisos de la clave.',404:'El modelo solicitado no está disponible.',
+    429:'Se alcanzó el límite de solicitudes o de saldo.'};
+  const detail=scrubAIError(payload?.error?.message,key).trim().slice(0,200);
+  return 'El proveedor respondió con HTTP '+status+'. '+(messages[status]||'Inténtalo de nuevo.')+(detail?' '+detail:'');
+}
+async function listModels(provider,key,signal){
+  const url=provider==='openai'?'https://api.openai.com/v1/models':
+    'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200';
+  const response=await fetch(url,{method:'GET',headers:aiAuth(provider,key),signal});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok) throw Error(providerError(response.status,payload,key));
+  const entries=provider==='openai'?payload?.data:payload?.models;
+  const ids=(Array.isArray(entries)?entries:[]).flatMap(entry=>{
+    if(provider==='openai') return typeof entry?.id==='string'?[entry.id]:[];
+    return typeof entry?.name==='string'&&Array.isArray(entry.supportedGenerationMethods)&&
+      entry.supportedGenerationMethods.includes('generateContent')?[modelId(entry.name)]:[];
+  });
+  const preferences=MODEL_PREFERENCES[provider];
+  const suitable=new Set(ids.filter(id=>scrubAIError(id,key)===id&&(provider==='openai'?
+    /^gpt-(4o|4\.1|5)/.test(id)&&!/audio|realtime|transcribe|tts|search|image/i.test(id):
+    preferences.includes(id)||/^gemini-.*flash/i.test(id))));
+  return [...preferences.filter(id=>suitable.delete(id)),...suitable];
+}
+async function resolveModel(provider,key,failedModel,signal){
+  const models=await listModels(provider,key,signal);
+  return {models,model:models.find(id=>id!==modelId(failedModel))};
+}
+async function showAvailableModels(){
+  const provider=curProv, key=val('aiKey').trim(), status=$('aiStatus'), btn=$('verModelos');
+  if(!key){status.textContent='Escribe la clave API primero.';return;}
+  const isCurrent=()=>provider===curProv&&key===val('aiKey').trim();
+  btn.disabled=true;
+  status.textContent='Consultando modelos disponibles…';
+  try{
+    const models=await listModels(provider,key);
+    if(isCurrent()){
+      $('aiModels').innerHTML=options(models,'');
+      status.textContent=models.length+' modelos disponibles';
+    }
+  }catch(error){
+    if(isCurrent()) status.textContent='No se pudo consultar la lista de modelos.'+
+      (error instanceof TypeError?' Revisa tu conexión.':' '+scrubAIError(error.message,key));
+  }finally{btn.disabled=false;}
+}
 
 const AI_INSTRUCTIONS=`Eres especialista en neuropsicología infantil y adulta y asistes al profesional que evalúa la escritura.
 Lee la escritura a mano y transcribe literalmente lo que escribió la persona, sin corregir ni completar.
@@ -1282,31 +1337,76 @@ function normalizeDraft(json){
     errores:Array.isArray(row.errores)?ERRORS.filter(error=>row.errores.includes(error)):[],comentario:plain(row.comentario)})),
     grafomotor:observations(json.grafomotor),espontanea:observations(json.espontanea),interpretacion:cleanAIText(json.interpretacion)};
 }
+async function requestAnalysis(id,settings,model,signal){
+  const {provider,key,withoutFormat}=settings;
+  const url=provider==='openai'?'https://api.openai.com/v1/chat/completions':
+    'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(modelId(model))+':generateContent';
+  const body=aiPayload(id,state,provider,model);
+  const send=async()=>{
+    if(withoutFormat.has(model)) delete body.response_format;
+    const response=await fetch(url,{method:'POST',signal,
+      headers:{'Content-Type':'application/json',...aiAuth(provider,key)},body:JSON.stringify(body)});
+    const payload=await response.json().catch(()=>({}));
+    return {response,payload};
+  };
+  let result=await send();
+  const message=result.payload?.error?.message;
+  if(provider==='openai'&&!result.response.ok&&result.response.status===400&&!withoutFormat.has(model)&&
+      /response_format/i.test(message)&&/not support|unsupported|does not support/i.test(message)){
+    withoutFormat.add(model);
+    result=await send();
+  }
+  return result;
+}
+function isUnavailableModel(response,payload){
+  const message=String(payload?.error?.message??'');
+  return response.status===404||(response.status===400&&
+    (payload?.error?.code==='model_not_found'||(/\bmodels?\b|models\//i.test(message)&&
+      /does not exist|not (?:a supported|supported|found|available)|unsupported|no existe|no (?:se encontr[oó]|es compatible|est[aá] disponible)/i.test(message))));
+}
 async function analyzeTask(id,settings=null){
   const task=state.tasks[id], node=taskNode(id);
   if(!task.applied||analyses.has(id)) return;
-  const {provider,model,key}=settings||analysisSettings();
+  settings=settings||analysisSettings();
+  const {provider,key}=settings;
+  const originalModel=settings.model;
   const status=node.querySelector('[data-ai-status]'), btn=node.querySelector('[data-ai] button');
-  if(!key||!model){status.textContent='Introduce la clave API y el modelo.';return false;}
+  if(!key||!originalModel){status.textContent=settings.notice+'Introduce la clave API y el modelo.';return false;}
   if(!task.production.length&&!task.items.some(item=>item.written||item.recorded)){
-    status.textContent='Carga la producción del paciente o registra una transcripción para analizar.';return false;
+    status.textContent=settings.notice+'Carga la producción del paciente o registra una transcripción para analizar.';return false;
   }
   const controller=new AbortController();
   analyses.set(id,controller);
-  btn.disabled=true; status.textContent='Analizando con '+(provider==='openai'?'ChatGPT':'Gemini')+'…';
+  btn.disabled=true; status.textContent=settings.notice+'Analizando con '+(provider==='openai'?'ChatGPT':'Gemini')+'…';
   const caseAtStart=state, submitted=JSON.stringify(task);
   try{
-    const url=provider==='openai'?'https://api.openai.com/v1/chat/completions':
-      'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model.replace(/^models\//,''))+':generateContent';
-    const auth=provider==='openai'?{Authorization:'Bearer '+key}:{'x-goog-api-key':key};
-    const response=await fetch(url,{method:'POST',signal:controller.signal,
-      headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(aiPayload(id,state,provider,model))});
-    const payload=await response.json().catch(()=>({}));
-    if(!response.ok){
-      const messages={400:'Revisa el modelo y las imágenes enviadas.',401:'Comprueba la clave API.',403:'Comprueba los permisos de la clave.',
-        404:'El modelo solicitado no está disponible.',429:'Se alcanzó el límite de solicitudes o de saldo.'};
-      throw Error('El proveedor respondió con HTTP '+response.status+'. '+(messages[response.status]||'Inténtalo de nuevo.'));
+    if(settings.modelError) throw Error(settings.modelError);
+    let {response,payload}=await requestAnalysis(id,settings,originalModel,controller.signal);
+    let fallback;
+    if(!response.ok&&isUnavailableModel(response,payload)&&!settings.fallbackUsed){
+      settings.fallbackUsed=true;
+      const failure='El modelo «'+scrubAIError(originalModel,key)+'» falló. '+providerError(response.status,payload,key);
+      const guidance=' Elige otro modelo en la lista o revisa los permisos de tu clave.';
+      try{fallback=await resolveModel(provider,key,originalModel,controller.signal);}
+      catch(error){
+        if(controller.signal.aborted) throw error;
+        const detail=error instanceof TypeError?'':' '+scrubAIError(error.message,key);
+        settings.modelError=failure+' No se pudo consultar la lista de modelos.'+detail+guidance;
+        throw Error(settings.modelError);
+      }
+      if(!fallback.model){
+        settings.modelError=failure+' La lista no contiene otro modelo compatible.'+guidance;
+        throw Error(settings.modelError);
+      }
+      if(state!==caseAtStart||controller.signal.aborted) return false;
+      ({response,payload}=await requestAnalysis(id,settings,fallback.model,controller.signal));
+      if(!response.ok){
+        const detail='El modelo alternativo «'+fallback.model+'» falló. '+providerError(response.status,payload,key);
+        if(isUnavailableModel(response,payload)) settings.modelError=failure+' '+detail+guidance;
+        throw Error(settings.modelError||failure+' '+detail);
+      }
     }
+    if(!response.ok) throw Error(providerError(response.status,payload,key));
     const content=provider==='openai'?payload.choices?.[0]?.message?.content:
       payload.candidates?.[0]?.content?.parts?.filter(part=>!part.thought).map(part=>part.text||'').join('');
     if(!content) throw Error('El proveedor no devolvió contenido.');
@@ -1318,10 +1418,24 @@ async function analyzeTask(id,settings=null){
     if(JSON.stringify(state.tasks[id])!==submitted){
       latest.textContent='La captura cambió durante el análisis. Vuelve a analizar la tarea.';return false;
     }
-    drafts.set(id,normalizeDraft(parsed)); renderDraft(id); latest.textContent='Borrador disponible para revisión.';return true;
+    const draft=normalizeDraft(parsed);
+    if(fallback){
+      settings.model=fallback.model;
+      settings.notice+='Se usó «'+fallback.model+'» porque «'+scrubAIError(originalModel,key)+'» no está disponible con tu clave. ';
+      const field=$('aiModel');
+      if(provider===curProv&&key===val('aiKey').trim()&&field.value.trim()===originalModel){
+        field.value=fallback.model;
+        $('aiModels').innerHTML=options(fallback.models,'');
+      }
+      if(storageGet(provModel(provider))===originalModel) storageSet(provModel(provider),fallback.model);
+    }
+    drafts.set(id,draft); renderDraft(id);
+    latest.textContent=settings.notice+'Borrador disponible para revisión.';
+    return true;
   }catch(error){
     if(state===caseAtStart) taskNode(id).querySelector('[data-ai-status]').textContent=
-      error.name==='AbortError'?'Análisis cancelado.':error instanceof TypeError?'No se pudo conectar con el proveedor. Revisa tu conexión.':error.message;
+      settings.notice+(error.name==='AbortError'?'Análisis cancelado.':error instanceof TypeError?
+        'No se pudo conectar con el proveedor. Revisa tu conexión.':scrubAIError(error.message,key));
     return false;
   }finally{
     if(analyses.get(id)===controller){
@@ -1331,25 +1445,33 @@ async function analyzeTask(id,settings=null){
   }
 }
 function analysisSettings(){
-  const model=val('aiModel').trim(),key=val('aiKey').trim();
-  if(model&&model!==key) storageSet(provModel(curProv),model);
-  return {provider:curProv,model,key};
+  const provider=curProv, key=val('aiKey').trim();
+  let model=val('aiModel').trim(), notice='';
+  const mismatch=provider==='openai'?/^(models\/)?gemini/i:/^(gpt|o\d|chatgpt)/i;
+  if(mismatch.test(model)){
+    model=AI[provider].model;
+    $('aiModel').value=model;
+    notice='El modelo indicado pertenece a otro proveedor. Se seleccionó «'+model+'». ';
+  }
+  if(model&&scrubAIError(model,key)===model) storageSet(provModel(provider),model);
+  return {provider,model,key,notice,withoutFormat:new Set()};
 }
 async function analyzeAll(){
   const settings=analysisSettings(), status=$('aiStatus'), btn=$('analizarTodo'), caseAtStart=state;
   const applied=Object.keys(TASKS).filter(id=>state.tasks[id].applied);
   if(!applied.length||!settings.key||!settings.model){
-    status.textContent=applied.length?'Introduce la clave API y el modelo.':'No hay tareas aplicadas.';
+    status.textContent=settings.notice+(applied.length?'Introduce la clave API y el modelo.':'No hay tareas aplicadas.');
     return;
   }
-  btn.disabled=true; status.textContent='Analizando tareas aplicadas…';
+  btn.disabled=true; status.textContent=settings.notice+'Analizando tareas aplicadas…';
   try{
     let completed=0;
     for(const id of applied){
       if(state!==caseAtStart) return;
       if(await analyzeTask(id,settings)) completed++;
     }
-    if(state===caseAtStart) status.textContent=completed+' de '+applied.length+' tareas analizadas. Consulta el estado de cada tarea.';
+    if(state===caseAtStart) status.textContent=settings.notice+completed+' de '+applied.length+
+      ' tareas analizadas. '+(settings.modelError||'Consulta el estado de cada tarea.');
   }finally{btn.disabled=false;}
 }
 function renderDraft(id){
@@ -1790,6 +1912,8 @@ attach('btnImportarCopias','#22557b','subir',()=>chooseFile(true));
 attach('btnCerrarCopias','#4a535c','cerrar',()=>$('copiasDialog').close());
 attach('closeZoom','#4a535c','cerrar',()=>$('zoom').close());
 attach('analizarTodo','#654187','ia',analyzeAll);
+iconos.lista='M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01';
+attach('verModelos','#246477','lista',showAvailableModels);
 $('zoom').addEventListener('close',()=>$('zoomImage').removeAttribute('src'));
 
 document.addEventListener('keydown',event=>{
@@ -1871,7 +1995,7 @@ async function init(){
     catch(error){storageError(error);}
   },300000);
 }
-window.ESCRITURA={diff,compareItem,computeModel,cleanAIText,aiPayload};
+window.ESCRITURA={diff,compareItem,computeModel,cleanAIText,aiPayload,resolveModel};
 init();
 </script>
 </body>

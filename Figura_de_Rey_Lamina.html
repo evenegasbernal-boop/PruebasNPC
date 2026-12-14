@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figura de Rey · Lámina y hojas de aplicación</title>
+<style>
+:root{--fg:#16262b;--muted:#5b6b70;--line:#d3dcde;--bg:#f3f5f6;--accent:#1b639f;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.panel{max-width:1100px;margin:0 auto;padding:20px 18px 8px}
+h1{font-size:1.35rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.campos label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.campos input{font:inherit;font-size:16px;color:var(--fg);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.incluir{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 2px}
+.incluir label{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;min-height:36px}
+.incluir input{width:20px;height:20px;accent-color:var(--accent)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
+button{font:inherit;font-weight:650;color:#fff;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;touch-action:manipulation;
+  transition:transform 140ms var(--ease),filter 150ms ease}
+button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){button:hover{filter:brightness(1.08)}}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button svg{width:18px;height:18px;flex:none}
+#btnImprimir{background:#4a5568}
+#btnPantalla{background:#6151c2}
+.nota{font-size:.82rem;color:var(--muted);margin:8px 2px 0}
+.hojas{display:flex;flex-direction:column;align-items:center;gap:22px;padding:18px 12px 40px}
+/* Cada hoja: carta horizontal (11 × 8.5 in) */
+.hoja{width:11in;height:8.5in;background:#fff;box-shadow:0 1px 3px #0002,0 8px 28px #0001;padding:.5in;display:flex;flex-direction:column;position:relative;flex:none}
+.escala{width:100%;overflow-x:auto}
+.hoja.lamina{justify-content:center;align-items:center}
+.lamina svg{width:9.2in;height:auto;display:block}
+.pie{position:absolute;left:.5in;right:.5in;bottom:.28in;display:flex;justify-content:space-between;font:9pt Arial,sans-serif;color:#9aa5a9}
+.cab{display:grid;grid-template-columns:2.2fr 1fr 1.2fr 1fr 1fr;border:1px solid #9aa5a9;font:9.5pt Arial,sans-serif}
+.cab div{padding:5px 8px;border-left:1px solid #9aa5a9;min-height:42px}
+.cab div:first-child{border-left:0}
+.cab b{display:block;font-size:7.5pt;letter-spacing:.06em;color:#5b6b70;text-transform:uppercase;margin-bottom:2px}
+.titulo-hoja{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 8px;font:bold 13pt Arial,sans-serif}
+.titulo-hoja span{font:9.5pt Arial,sans-serif;color:#5b6b70}
+.area{flex:1;border:1px solid #c9d1d4;border-radius:2px}
+.obs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px;font:9pt Arial,sans-serif;color:#5b6b70}
+.obs div{border-bottom:1px solid #c9d1d4;padding:4px 0 6px}
+/* Presentación en pantalla completa (tablet o PC) */
+#visor{position:fixed;inset:0;background:#fff;display:none;align-items:center;justify-content:center;z-index:10;opacity:0;transition:opacity 200ms var(--ease)}
+#visor.abierto{display:flex}
+#visor.visible{opacity:1}
+#visor svg{width:min(94vw,calc(94vh * 1.27));height:auto}
+#visor .cerrar{position:fixed;top:14px;right:14px;background:#4a5568;opacity:.35}
+#visor .cerrar:focus-visible{opacity:1}
+@media (hover:hover) and (pointer:fine){#visor .cerrar:hover{opacity:1}}
+@media (prefers-reduced-motion:reduce){button{transition:filter 150ms ease}button:active{transform:none}}
+@media screen and (max-width:1150px){.hoja{transform-origin:top center}}
+@page{size:letter landscape;margin:0}
+@media print{
+  body{background:#fff}
+  .panel,#visor{display:none !important}
+  .hojas{padding:0;gap:0;display:block}
+  .hoja{box-shadow:none;break-after:page;page-break-after:always;margin:0}
+  .hoja:last-child{break-after:auto;page-break-after:auto}
+  .hoja[hidden]{display:none !important}
+  .escala{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Figura Compleja de Rey · Lámina y hojas de aplicación</h1>
+  <p class="sub">Imprime la lámina para el paciente y las hojas en blanco para la copia y la memoria. Todo sale en tamaño carta horizontal.</p>
+  <div class="campos">
+    <label>Nombre<input id="nombre" type="text" autocomplete="off"></label>
+    <label>Edad<input id="edad" type="text" autocomplete="off" placeholder="p. ej. 9 años 4 meses"></label>
+    <label>Fecha de evaluación<input id="fecha" type="date"></label>
+    <label>Evaluador<input id="evaluador" type="text" autocomplete="off"></label>
+  </div>
+  <div class="incluir" role="group" aria-label="Hojas a imprimir">
+    <label><input type="checkbox" data-hoja="lamina" checked> Lámina</label>
+    <label><input type="checkbox" data-hoja="copia" checked> Hoja de copia</label>
+    <label><input type="checkbox" data-hoja="inmediata" checked> Memoria inmediata</label>
+    <label><input type="checkbox" data-hoja="diferida" checked> Memoria diferida</label>
+  </div>
+  <div class="acciones">
+    <button id="btnImprimir" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>Imprimir o guardar en PDF</button>
+    <button id="btnPantalla" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Mostrar lámina en pantalla</button>
+  </div>
+  <p class="nota" id="estado" role="status">Los datos del paciente solo se usan en las hojas y en el nombre del archivo. No se guardan.</p>
+</div>
+
+<div class="hojas" id="hojas">
+  <div class="escala"><section class="hoja lamina" data-hoja="lamina" aria-label="Lámina de la figura">
+    <svg id="figura" viewBox="0 0 500 395" role="img" aria-label="Figura Compleja de Rey">
+      <g fill="none" stroke="#000" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+        <!-- Cruz superior izquierda y su unión con el rectángulo -->
+        <path d="M35 23V203M15 45H52M35 113H56"/>
+        <!-- Rectángulo grande, diagonales y medianas -->
+        <path d="M56 89H361V301H56Z"/>
+        <path d="M56 89L361 301M56 301L361 89"/>
+        <path d="M207 15V343M56 196H467"/>
+        <!-- Triángulo superior -->
+        <path d="M207 15L361 89"/>
+        <!-- Líneas paralelas del cuadrante superior izquierdo -->
+        <path d="M88 111H207M56 135H207M153 157H207M185 180H207"/>
+        <!-- Rectángulo pequeño con su cruz -->
+        <path d="M56 143H131V247H56M56 143L131 247M131 143L56 247"/>
+        <!-- Cuadrado inferior izquierdo con diagonal -->
+        <path d="M131 301V381H56V301M56 301L131 381"/>
+        <!-- Línea inferior con cruz -->
+        <path d="M131 343H320M300 329V363"/>
+        <!-- Vertical del cuadrante superior derecho -->
+        <path d="M248 89V167"/>
+        <!-- Triángulo derecho con su vertical -->
+        <path d="M361 89L467 196L361 301M397 125V265"/>
+        <!-- Rombo -->
+        <path d="M467 196L488 246L473 280L453 246Z"/>
+        <!-- Cinco líneas cortas sobre la diagonal -->
+        <path d="M232 240L256 215M252 255L277 226M274 268L300 237M292 280L317 248M312 293L336 262"/>
+        <!-- Círculo con tres puntos -->
+        <circle cx="315" cy="169" r="26.5"/>
+      </g>
+      <g fill="#000"><circle cx="305" cy="161" r="2.8"/><circle cx="327" cy="161" r="2.8"/><circle cx="316" cy="176" r="2.8"/></g>
+    </svg>
+  </section></div>
+
+  <div class="escala"><section class="hoja" data-hoja="copia" aria-label="Hoja de copia">
+    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
+    <div class="titulo-hoja">Copia<span>Figura Compleja de Rey</span></div>
+    <div class="area"></div>
+    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  </section></div>
+
+  <div class="escala"><section class="hoja" data-hoja="inmediata" aria-label="Hoja de memoria inmediata">
+    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
+    <div class="titulo-hoja">Memoria inmediata<span>Figura Compleja de Rey</span></div>
+    <div class="area"></div>
+    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  </section></div>
+
+  <div class="escala"><section class="hoja" data-hoja="diferida" aria-label="Hoja de memoria diferida">
+    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
+    <div class="titulo-hoja">Memoria diferida<span>Figura Compleja de Rey</span></div>
+    <div class="area"></div>
+    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  </section></div>
+</div>
+
+<div id="visor" role="dialog" aria-modal="true" aria-label="Lámina en pantalla completa">
+  <button class="cerrar" type="button" aria-label="Cerrar lámina">Cerrar</button>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const fechaLarga = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? (+m[3]) + " de " + MESES[+m[2]-1] + " de " + m[1] : ""; };
+  const hoyISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+
+  // Datos que manda el reporte neuropsicológico (ficha np-ficha-paciente v1), si existen
+  try {
+    const f = JSON.parse(localStorage.getItem("np_ficha_paciente") || "null");
+    if (f && f.formato === "np-ficha-paciente" && f.paciente) {
+      const p = f.paciente;
+      if (typeof p.nombre === "string") $("nombre").value = p.nombre;
+      if (typeof p.edad === "string") $("edad").value = p.edad;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.fechaEvaluacion || "")) $("fecha").value = p.fechaEvaluacion;
+      if (typeof p.evaluador === "string") $("evaluador").value = p.evaluador;
+      if (p.nombre) $("estado").textContent = "Se tomaron los datos de " + p.nombre + " enviados desde el reporte.";
+    }
+  } catch (e) {}
+  if (!$("fecha").value) $("fecha").value = hoyISO();
+
+  function pintar(){
+    const v = { nombre: $("nombre").value.trim(), edad: $("edad").value.trim(), fecha: fechaLarga($("fecha").value) };
+    document.querySelectorAll("[data-v]").forEach(el => { el.textContent = v[el.dataset.v] || ""; });
+    document.querySelectorAll(".incluir input").forEach(c => {
+      document.querySelector('section[data-hoja="' + c.dataset.hoja + '"]').parentElement.hidden = !c.checked;
+    });
+  }
+  document.querySelectorAll(".campos input, .incluir input").forEach(el => el.addEventListener("input", pintar));
+  document.querySelectorAll(".incluir input").forEach(el => el.addEventListener("change", pintar));
+  pintar();
+
+  // Ajusta las hojas al ancho de la pantalla (solo vista; la impresión usa el tamaño real)
+  function ajustar(){
+    const disponible = document.documentElement.clientWidth - 24, real = 11 * 96;
+    const k = Math.min(1, disponible / real);
+    document.querySelectorAll(".escala").forEach(w => {
+      const h = w.querySelector(".hoja");
+      h.style.transform = k < 1 ? "scale(" + k + ")" : "";
+      h.style.transformOrigin = "top left";
+      w.style.height = k < 1 ? (8.5 * 96 * k) + "px" : "";
+      w.style.width = k < 1 ? (real * k) + "px" : "";
+      w.style.overflow = "hidden";
+    });
+  }
+  window.addEventListener("resize", ajustar); ajustar();
+  window.addEventListener("beforeprint", () => document.querySelectorAll(".escala, .hoja").forEach(e => { e.dataset.t = e.style.cssText; e.style.transform = ""; e.style.height = ""; e.style.width = ""; }));
+  window.addEventListener("afterprint", () => { document.querySelectorAll(".escala, .hoja").forEach(e => { e.style.cssText = e.dataset.t || ""; }); ajustar(); });
+
+  // Nombre de archivo: {Paciente}_Figura_de_Rey_Laminas_{AAAA-MM-DD}
+  function nombreArchivo(paciente, prueba, documento, fecha){
+    const limpiar = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").trim()
+      .replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+    return [limpiar(paciente).slice(0, 60).replace(/_$/, "") || "Sin_nombre", prueba, documento, fecha].join("_");
+  }
+  const tituloOriginal = document.title;
+  $("btnImprimir").addEventListener("click", () => {
+    if (![...document.querySelectorAll(".incluir input")].some(c => c.checked)) { $("estado").textContent = "Marca al menos una hoja para imprimir."; return; }
+    document.title = nombreArchivo($("nombre").value, "Figura_de_Rey", "Laminas", $("fecha").value || hoyISO());
+    window.print();
+  });
+  window.addEventListener("afterprint", () => { document.title = tituloOriginal; });
+
+  // Lámina en pantalla completa para presentar en tablet o PC
+  const visor = $("visor");
+  $("btnPantalla").addEventListener("click", () => {
+    if (!visor.querySelector("svg")) visor.prepend($("figura").cloneNode(true));
+    visor.classList.add("abierto");
+    requestAnimationFrame(() => visor.classList.add("visible"));
+    if (visor.requestFullscreen) visor.requestFullscreen().catch(() => {});
+    visor.querySelector(".cerrar").focus();
+  });
+  function cerrar(){
+    visor.classList.remove("visible", "abierto");
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $("btnPantalla").focus();
+  }
+  visor.querySelector(".cerrar").addEventListener("click", cerrar);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && visor.classList.contains("abierto")) cerrar(); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && visor.classList.contains("abierto")) cerrar(); });
+})();
+</script>
+</body>
+</html>

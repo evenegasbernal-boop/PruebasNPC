@@ -214,6 +214,26 @@
     .header-title { background: var(--navy); color: white; padding: 22px 24px; border-radius: 10px 10px 0 0; border-bottom: 4px solid var(--gold); }
     .header-title small { letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-size: .72rem; }
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
+    #tablaAreas .mover-area { cursor: grab; touch-action: none; user-select: none; }
+    @media screen {
+      #tablaAreas .areas-arrastrando > tr {
+        position: relative;
+        transition: transform 200ms cubic-bezier(0.23,1,0.32,1);
+      }
+      #tablaAreas .areas-arrastrando > .area-levantada {
+        z-index: 1;
+        transition: none;
+        box-shadow: 0 3px 10px rgba(31, 58, 95, .18);
+      }
+      #tablaAreas .area-levantada > * { --bs-table-bg: #f1f6fc; }
+      #tablaAreas .area-levantada .mover-area { cursor: grabbing; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #tablaAreas .areas-arrastrando > tr { transition: none; }
+    }
+    @media print {
+      #tablaAreas tbody > tr { transform: none !important; }
+    }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
     /* ---------- Botones: un color por acción ---------- */
@@ -545,6 +565,7 @@
           <div class="table-responsive">
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
+                <th class="d-print-none" scope="col"></th>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
                 <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
@@ -552,6 +573,7 @@
             </table>
           </div>
           <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div id="estadoOrdenAreas" class="visually-hidden d-print-none" role="status" aria-live="polite"></div>
             <div class="legend" id="leyendaWeb"></div>
             <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
                 aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
@@ -978,12 +1000,147 @@
     pintarTablaAreas();
   }
 
+  let cancelarArrastreArea = null;
+
+  function moverArea(desde, hasta, conTeclado = false) {
+    if (desde === hasta) return;
+    const config = [...configAreasActual];
+    const [area] = config.splice(desde, 1);
+    config.splice(hasta, 0, area);
+    actualizarProcesos(config);
+    const asa = document.querySelector("#tablaAreas tbody").rows[hasta].querySelector(".mover-area");
+    asa.focus({ preventScroll: !conTeclado });
+    if (conTeclado && asa.getBoundingClientRect().top < document.querySelector(".action-bar").getBoundingClientRect().bottom) {
+      asa.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
+    document.getElementById("estadoOrdenAreas").textContent =
+      `${area.nombre}: posición ${hasta + 1} de ${config.length}`;
+  }
+
+  function teclaMoverArea(event, fila) {
+    if (cancelarArrastreArea || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const desde = fila.sectionRowIndex;
+    const ultima = configAreasActual.length - 1;
+    let hasta;
+    switch (event.key) {
+      case "ArrowUp": hasta = Math.max(0, desde - 1); break;
+      case "ArrowDown": hasta = Math.min(ultima, desde + 1); break;
+      case "Home": hasta = 0; break;
+      case "End": hasta = ultima; break;
+      default: return;
+    }
+    event.preventDefault();
+    moverArea(desde, hasta, true);
+  }
+
+  function iniciarArrastreArea(event, fila) {
+    if (cancelarArrastreArea || event.button !== 0) return;
+    event.preventDefault();
+    const asa = event.currentTarget;
+    const puntero = event.pointerId;
+    asa.setPointerCapture(puntero);
+    asa.focus({ preventScroll: true });
+
+    const tbody = fila.parentElement;
+    const desde = fila.sectionRowIndex;
+    const inicioCuerpo = tbody.getBoundingClientRect().top;
+    const filas = Array.from(tbody.rows, elemento => {
+      const rect = elemento.getBoundingClientRect();
+      return { elemento, centro: rect.top - inicioCuerpo + rect.height / 2, alto: rect.height };
+    });
+    const levantada = filas[desde];
+    const barra = document.querySelector(".action-bar");
+    const listeners = new AbortController();
+    const opciones = { signal: listeners.signal };
+    const inicioY = event.clientY;
+    let y = inicioY;
+    let punteroMovido = false;
+    let hasta = desde;
+    let fotograma;
+    let tiempoAnterior = performance.now();
+
+    function desplazarFilas() {
+      const delta = y - inicioY + inicioCuerpo - tbody.getBoundingClientRect().top;
+      const centro = levantada.centro + delta;
+      hasta = desde;
+      filas.forEach(({ centro: centroFila }, indice) => {
+        if (indice < desde && centro < centroFila) hasta--;
+        if (indice > desde && centro > centroFila) hasta++;
+      });
+
+      filas.forEach(({ elemento }, indice) => {
+        let ajuste = 0;
+        if (indice === desde) ajuste = delta;
+        else if (indice >= hasta && indice < desde) ajuste = levantada.alto;
+        else if (indice > desde && indice <= hasta) ajuste = -levantada.alto;
+        elemento.style.transform = ajuste ? `translateY(${ajuste}px)` : "";
+      });
+    }
+
+    function animar(tiempo) {
+      const alto = document.documentElement.clientHeight;
+      const superior = Math.max(0, barra.getBoundingClientRect().bottom);
+      const margen = Math.min(72, (alto - superior) / 3);
+      if (margen > 0 && punteroMovido) {
+        const haciaArriba = Math.max(0, (superior + margen - y) / margen);
+        const haciaAbajo = Math.max(0, (y - alto + margen) / margen);
+        const intensidad = Math.min(1, haciaAbajo) - Math.min(1, haciaArriba);
+        const duracion = Math.max(0, Math.min(32, tiempo - tiempoAnterior));
+        if (intensidad) window.scrollBy({ top: intensidad * duracion * 0.85, behavior: "instant" });
+      }
+      tiempoAnterior = tiempo;
+      desplazarFilas();
+      fotograma = requestAnimationFrame(animar);
+    }
+
+    function cancelar() {
+      listeners.abort();
+      cancelAnimationFrame(fotograma);
+      tbody.classList.remove("areas-arrastrando");
+      fila.classList.remove("area-levantada");
+      filas.forEach(({ elemento }) => { elemento.style.transform = ""; });
+      cancelarArrastreArea = null;
+      if (asa.hasPointerCapture(puntero)) asa.releasePointerCapture(puntero);
+    }
+
+    cancelarArrastreArea = cancelar;
+    tbody.classList.add("areas-arrastrando");
+    fila.classList.add("area-levantada");
+    asa.addEventListener("pointermove", e => {
+      if (e.pointerId !== puntero) return;
+      punteroMovido ||= e.clientY !== inicioY;
+      y = e.clientY;
+    }, opciones);
+    asa.addEventListener("pointerup", e => {
+      if (e.pointerId !== puntero) return;
+      y = e.clientY;
+      desplazarFilas();
+      cancelar();
+      moverArea(desde, hasta);
+    }, opciones);
+    for (const tipo of ["pointercancel", "lostpointercapture"]) {
+      asa.addEventListener(tipo, e => {
+        if (e.pointerId === puntero) cancelar();
+      }, opciones);
+    }
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelar();
+    }, { ...opciones, capture: true });
+    fotograma = requestAnimationFrame(animar);
+  }
+
   function pintarTablaAreas(valores) {
+    cancelarArrastreArea?.();
     const tbody = document.querySelector("#tablaAreas tbody");
+    document.getElementById("estadoOrdenAreas").textContent = "";
     tbody.replaceChildren();
     for (const area of areasActivas()) {
       const tr = tbody.insertRow();
       tr.innerHTML = `
+        <td class="d-print-none"><button type="button" class="btn btn-outline-secondary btn-sm mover-area">⋮⋮</button></td>
         <th scope="row" class="fw-bold"></th>
         <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
         <td><select class="form-select form-select-sm">
@@ -991,7 +1148,7 @@
         </select></td>
         <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
         <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
-      const titulo = tr.cells[0];
+      const titulo = tr.cells[1];
       titulo.textContent = area.nombre;
       if (area.subtext) {
         const subtitulo = document.createElement("small");
@@ -1001,7 +1158,11 @@
       }
       const desc = tr.querySelector("textarea");
       const nivel = tr.querySelector("select");
-      const quitar = tr.querySelector("button");
+      const asa = tr.querySelector(".mover-area");
+      const quitar = tr.querySelector(".btn-outline-danger");
+      asa.setAttribute("aria-label", `Mover ${area.nombre}`);
+      asa.addEventListener("pointerdown", event => iniciarArrastreArea(event, tr));
+      asa.addEventListener("keydown", event => teclaMoverArea(event, tr));
       desc.name = area.campoDesc;
       nivel.name = area.campoNivel;
       desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
@@ -1016,7 +1177,7 @@
             !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
         const indice = tr.sectionRowIndex;
         actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
-        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector(".btn-outline-danger");
         (siguiente || document.getElementById("btnAgregarProceso")).focus();
       });
       actualizarBarra(area);
@@ -3816,6 +3977,26 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .header-title { background: var(--navy); color: white; padding: 22px 24px; border-radius: 10px 10px 0 0; border-bottom: 4px solid var(--gold); }
     .header-title small { letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-size: .72rem; }
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
+    #tablaAreas .mover-area { cursor: grab; touch-action: none; user-select: none; }
+    @media screen {
+      #tablaAreas .areas-arrastrando > tr {
+        position: relative;
+        transition: transform 200ms cubic-bezier(0.23,1,0.32,1);
+      }
+      #tablaAreas .areas-arrastrando > .area-levantada {
+        z-index: 1;
+        transition: none;
+        box-shadow: 0 3px 10px rgba(31, 58, 95, .18);
+      }
+      #tablaAreas .area-levantada > * { --bs-table-bg: #f1f6fc; }
+      #tablaAreas .area-levantada .mover-area { cursor: grabbing; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #tablaAreas .areas-arrastrando > tr { transition: none; }
+    }
+    @media print {
+      #tablaAreas tbody > tr { transform: none !important; }
+    }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
     .card { border: none; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 20px; }
@@ -4153,6 +4334,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="table-responsive">
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
+                <th class="d-print-none" scope="col"></th>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
                 <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
@@ -4160,6 +4342,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             </table>
           </div>
           <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div id="estadoOrdenAreas" class="visually-hidden d-print-none" role="status" aria-live="polite"></div>
             <div class="legend" id="leyendaWeb"></div>
             <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
                 aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
@@ -4582,12 +4765,147 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     pintarTablaAreas();
   }
 
+  let cancelarArrastreArea = null;
+
+  function moverArea(desde, hasta, conTeclado = false) {
+    if (desde === hasta) return;
+    const config = [...configAreasActual];
+    const [area] = config.splice(desde, 1);
+    config.splice(hasta, 0, area);
+    actualizarProcesos(config);
+    const asa = document.querySelector("#tablaAreas tbody").rows[hasta].querySelector(".mover-area");
+    asa.focus({ preventScroll: !conTeclado });
+    if (conTeclado && asa.getBoundingClientRect().top < document.querySelector(".action-bar").getBoundingClientRect().bottom) {
+      asa.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
+    document.getElementById("estadoOrdenAreas").textContent =
+      `${area.nombre}: posición ${hasta + 1} de ${config.length}`;
+  }
+
+  function teclaMoverArea(event, fila) {
+    if (cancelarArrastreArea || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const desde = fila.sectionRowIndex;
+    const ultima = configAreasActual.length - 1;
+    let hasta;
+    switch (event.key) {
+      case "ArrowUp": hasta = Math.max(0, desde - 1); break;
+      case "ArrowDown": hasta = Math.min(ultima, desde + 1); break;
+      case "Home": hasta = 0; break;
+      case "End": hasta = ultima; break;
+      default: return;
+    }
+    event.preventDefault();
+    moverArea(desde, hasta, true);
+  }
+
+  function iniciarArrastreArea(event, fila) {
+    if (cancelarArrastreArea || event.button !== 0) return;
+    event.preventDefault();
+    const asa = event.currentTarget;
+    const puntero = event.pointerId;
+    asa.setPointerCapture(puntero);
+    asa.focus({ preventScroll: true });
+
+    const tbody = fila.parentElement;
+    const desde = fila.sectionRowIndex;
+    const inicioCuerpo = tbody.getBoundingClientRect().top;
+    const filas = Array.from(tbody.rows, elemento => {
+      const rect = elemento.getBoundingClientRect();
+      return { elemento, centro: rect.top - inicioCuerpo + rect.height / 2, alto: rect.height };
+    });
+    const levantada = filas[desde];
+    const barra = document.querySelector(".action-bar");
+    const listeners = new AbortController();
+    const opciones = { signal: listeners.signal };
+    const inicioY = event.clientY;
+    let y = inicioY;
+    let punteroMovido = false;
+    let hasta = desde;
+    let fotograma;
+    let tiempoAnterior = performance.now();
+
+    function desplazarFilas() {
+      const delta = y - inicioY + inicioCuerpo - tbody.getBoundingClientRect().top;
+      const centro = levantada.centro + delta;
+      hasta = desde;
+      filas.forEach(({ centro: centroFila }, indice) => {
+        if (indice < desde && centro < centroFila) hasta--;
+        if (indice > desde && centro > centroFila) hasta++;
+      });
+
+      filas.forEach(({ elemento }, indice) => {
+        let ajuste = 0;
+        if (indice === desde) ajuste = delta;
+        else if (indice >= hasta && indice < desde) ajuste = levantada.alto;
+        else if (indice > desde && indice <= hasta) ajuste = -levantada.alto;
+        elemento.style.transform = ajuste ? `translateY(${ajuste}px)` : "";
+      });
+    }
+
+    function animar(tiempo) {
+      const alto = document.documentElement.clientHeight;
+      const superior = Math.max(0, barra.getBoundingClientRect().bottom);
+      const margen = Math.min(72, (alto - superior) / 3);
+      if (margen > 0 && punteroMovido) {
+        const haciaArriba = Math.max(0, (superior + margen - y) / margen);
+        const haciaAbajo = Math.max(0, (y - alto + margen) / margen);
+        const intensidad = Math.min(1, haciaAbajo) - Math.min(1, haciaArriba);
+        const duracion = Math.max(0, Math.min(32, tiempo - tiempoAnterior));
+        if (intensidad) window.scrollBy({ top: intensidad * duracion * 0.85, behavior: "instant" });
+      }
+      tiempoAnterior = tiempo;
+      desplazarFilas();
+      fotograma = requestAnimationFrame(animar);
+    }
+
+    function cancelar() {
+      listeners.abort();
+      cancelAnimationFrame(fotograma);
+      tbody.classList.remove("areas-arrastrando");
+      fila.classList.remove("area-levantada");
+      filas.forEach(({ elemento }) => { elemento.style.transform = ""; });
+      cancelarArrastreArea = null;
+      if (asa.hasPointerCapture(puntero)) asa.releasePointerCapture(puntero);
+    }
+
+    cancelarArrastreArea = cancelar;
+    tbody.classList.add("areas-arrastrando");
+    fila.classList.add("area-levantada");
+    asa.addEventListener("pointermove", e => {
+      if (e.pointerId !== puntero) return;
+      punteroMovido ||= e.clientY !== inicioY;
+      y = e.clientY;
+    }, opciones);
+    asa.addEventListener("pointerup", e => {
+      if (e.pointerId !== puntero) return;
+      y = e.clientY;
+      desplazarFilas();
+      cancelar();
+      moverArea(desde, hasta);
+    }, opciones);
+    for (const tipo of ["pointercancel", "lostpointercapture"]) {
+      asa.addEventListener(tipo, e => {
+        if (e.pointerId === puntero) cancelar();
+      }, opciones);
+    }
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelar();
+    }, { ...opciones, capture: true });
+    fotograma = requestAnimationFrame(animar);
+  }
+
   function pintarTablaAreas(valores) {
+    cancelarArrastreArea?.();
     const tbody = document.querySelector("#tablaAreas tbody");
+    document.getElementById("estadoOrdenAreas").textContent = "";
     tbody.replaceChildren();
     for (const area of areasActivas()) {
       const tr = tbody.insertRow();
       tr.innerHTML = `
+        <td class="d-print-none"><button type="button" class="btn btn-outline-secondary btn-sm mover-area">⋮⋮</button></td>
         <th scope="row" class="fw-bold"></th>
         <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
         <td><select class="form-select form-select-sm">
@@ -4595,7 +4913,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         </select></td>
         <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
         <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
-      const titulo = tr.cells[0];
+      const titulo = tr.cells[1];
       titulo.textContent = area.nombre;
       if (area.subtext) {
         const subtitulo = document.createElement("small");
@@ -4605,7 +4923,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
       const desc = tr.querySelector("textarea");
       const nivel = tr.querySelector("select");
-      const quitar = tr.querySelector("button");
+      const asa = tr.querySelector(".mover-area");
+      const quitar = tr.querySelector(".btn-outline-danger");
+      asa.setAttribute("aria-label", `Mover ${area.nombre}`);
+      asa.addEventListener("pointerdown", event => iniciarArrastreArea(event, tr));
+      asa.addEventListener("keydown", event => teclaMoverArea(event, tr));
       desc.name = area.campoDesc;
       nivel.name = area.campoNivel;
       desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
@@ -4620,7 +4942,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
         const indice = tr.sectionRowIndex;
         actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
-        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector(".btn-outline-danger");
         (siguiente || document.getElementById("btnAgregarProceso")).focus();
       });
       actualizarBarra(area);
@@ -7414,6 +7736,26 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .header-title { background: var(--navy); color: white; padding: 22px 24px; border-radius: 10px 10px 0 0; border-bottom: 4px solid var(--gold); }
     .header-title small { letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-size: .72rem; }
     .action-bar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #dee2e6; padding: 10px 16px; }
+    #tablaAreas .mover-area { cursor: grab; touch-action: none; user-select: none; }
+    @media screen {
+      #tablaAreas .areas-arrastrando > tr {
+        position: relative;
+        transition: transform 200ms cubic-bezier(0.23,1,0.32,1);
+      }
+      #tablaAreas .areas-arrastrando > .area-levantada {
+        z-index: 1;
+        transition: none;
+        box-shadow: 0 3px 10px rgba(31, 58, 95, .18);
+      }
+      #tablaAreas .area-levantada > * { --bs-table-bg: #f1f6fc; }
+      #tablaAreas .area-levantada .mover-area { cursor: grabbing; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #tablaAreas .areas-arrastrando > tr { transition: none; }
+    }
+    @media print {
+      #tablaAreas tbody > tr { transform: none !important; }
+    }
     .nav-tabs .nav-link { color: #495057; font-weight: 500; cursor: pointer; }
     .nav-tabs .nav-link.active { color: var(--navy); font-weight: 700; border-bottom: 3px solid var(--navy); }
     /* ---------- Botones: un color por acción ---------- */
@@ -7753,6 +8095,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="table-responsive">
             <table class="table table-bordered align-middle" id="tablaAreas">
               <thead class="table-light"><tr>
+                <th class="d-print-none" scope="col"></th>
                 <th style="width: 25%;">Área</th><th>Descripción / Hallazgo Cualitativo</th><th style="width: 20%;">Nivel</th><th style="width: 18%;">Rendimiento</th>
                 <th class="d-print-none" scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr></thead>
@@ -7760,6 +8103,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             </table>
           </div>
           <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div id="estadoOrdenAreas" class="visually-hidden d-print-none" role="status" aria-live="polite"></div>
             <div class="legend" id="leyendaWeb"></div>
             <button type="button" class="btn btn-outline-primary btn-sm d-print-none" id="btnAgregarProceso"
                 aria-controls="editorProceso" aria-expanded="false" onclick="mostrarEditorProceso(true)">➕ Agregar proceso</button>
@@ -8195,12 +8539,147 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     pintarTablaAreas();
   }
 
+  let cancelarArrastreArea = null;
+
+  function moverArea(desde, hasta, conTeclado = false) {
+    if (desde === hasta) return;
+    const config = [...configAreasActual];
+    const [area] = config.splice(desde, 1);
+    config.splice(hasta, 0, area);
+    actualizarProcesos(config);
+    const asa = document.querySelector("#tablaAreas tbody").rows[hasta].querySelector(".mover-area");
+    asa.focus({ preventScroll: !conTeclado });
+    if (conTeclado && asa.getBoundingClientRect().top < document.querySelector(".action-bar").getBoundingClientRect().bottom) {
+      asa.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
+    document.getElementById("estadoOrdenAreas").textContent =
+      `${area.nombre}: posición ${hasta + 1} de ${config.length}`;
+  }
+
+  function teclaMoverArea(event, fila) {
+    if (cancelarArrastreArea || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const desde = fila.sectionRowIndex;
+    const ultima = configAreasActual.length - 1;
+    let hasta;
+    switch (event.key) {
+      case "ArrowUp": hasta = Math.max(0, desde - 1); break;
+      case "ArrowDown": hasta = Math.min(ultima, desde + 1); break;
+      case "Home": hasta = 0; break;
+      case "End": hasta = ultima; break;
+      default: return;
+    }
+    event.preventDefault();
+    moverArea(desde, hasta, true);
+  }
+
+  function iniciarArrastreArea(event, fila) {
+    if (cancelarArrastreArea || event.button !== 0) return;
+    event.preventDefault();
+    const asa = event.currentTarget;
+    const puntero = event.pointerId;
+    asa.setPointerCapture(puntero);
+    asa.focus({ preventScroll: true });
+
+    const tbody = fila.parentElement;
+    const desde = fila.sectionRowIndex;
+    const inicioCuerpo = tbody.getBoundingClientRect().top;
+    const filas = Array.from(tbody.rows, elemento => {
+      const rect = elemento.getBoundingClientRect();
+      return { elemento, centro: rect.top - inicioCuerpo + rect.height / 2, alto: rect.height };
+    });
+    const levantada = filas[desde];
+    const barra = document.querySelector(".action-bar");
+    const listeners = new AbortController();
+    const opciones = { signal: listeners.signal };
+    const inicioY = event.clientY;
+    let y = inicioY;
+    let punteroMovido = false;
+    let hasta = desde;
+    let fotograma;
+    let tiempoAnterior = performance.now();
+
+    function desplazarFilas() {
+      const delta = y - inicioY + inicioCuerpo - tbody.getBoundingClientRect().top;
+      const centro = levantada.centro + delta;
+      hasta = desde;
+      filas.forEach(({ centro: centroFila }, indice) => {
+        if (indice < desde && centro < centroFila) hasta--;
+        if (indice > desde && centro > centroFila) hasta++;
+      });
+
+      filas.forEach(({ elemento }, indice) => {
+        let ajuste = 0;
+        if (indice === desde) ajuste = delta;
+        else if (indice >= hasta && indice < desde) ajuste = levantada.alto;
+        else if (indice > desde && indice <= hasta) ajuste = -levantada.alto;
+        elemento.style.transform = ajuste ? `translateY(${ajuste}px)` : "";
+      });
+    }
+
+    function animar(tiempo) {
+      const alto = document.documentElement.clientHeight;
+      const superior = Math.max(0, barra.getBoundingClientRect().bottom);
+      const margen = Math.min(72, (alto - superior) / 3);
+      if (margen > 0 && punteroMovido) {
+        const haciaArriba = Math.max(0, (superior + margen - y) / margen);
+        const haciaAbajo = Math.max(0, (y - alto + margen) / margen);
+        const intensidad = Math.min(1, haciaAbajo) - Math.min(1, haciaArriba);
+        const duracion = Math.max(0, Math.min(32, tiempo - tiempoAnterior));
+        if (intensidad) window.scrollBy({ top: intensidad * duracion * 0.85, behavior: "instant" });
+      }
+      tiempoAnterior = tiempo;
+      desplazarFilas();
+      fotograma = requestAnimationFrame(animar);
+    }
+
+    function cancelar() {
+      listeners.abort();
+      cancelAnimationFrame(fotograma);
+      tbody.classList.remove("areas-arrastrando");
+      fila.classList.remove("area-levantada");
+      filas.forEach(({ elemento }) => { elemento.style.transform = ""; });
+      cancelarArrastreArea = null;
+      if (asa.hasPointerCapture(puntero)) asa.releasePointerCapture(puntero);
+    }
+
+    cancelarArrastreArea = cancelar;
+    tbody.classList.add("areas-arrastrando");
+    fila.classList.add("area-levantada");
+    asa.addEventListener("pointermove", e => {
+      if (e.pointerId !== puntero) return;
+      punteroMovido ||= e.clientY !== inicioY;
+      y = e.clientY;
+    }, opciones);
+    asa.addEventListener("pointerup", e => {
+      if (e.pointerId !== puntero) return;
+      y = e.clientY;
+      desplazarFilas();
+      cancelar();
+      moverArea(desde, hasta);
+    }, opciones);
+    for (const tipo of ["pointercancel", "lostpointercapture"]) {
+      asa.addEventListener(tipo, e => {
+        if (e.pointerId === puntero) cancelar();
+      }, opciones);
+    }
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelar();
+    }, { ...opciones, capture: true });
+    fotograma = requestAnimationFrame(animar);
+  }
+
   function pintarTablaAreas(valores) {
+    cancelarArrastreArea?.();
     const tbody = document.querySelector("#tablaAreas tbody");
+    document.getElementById("estadoOrdenAreas").textContent = "";
     tbody.replaceChildren();
     for (const area of areasActivas()) {
       const tr = tbody.insertRow();
       tr.innerHTML = `
+        <td class="d-print-none"><button type="button" class="btn btn-outline-secondary btn-sm mover-area">⋮⋮</button></td>
         <th scope="row" class="fw-bold"></th>
         <td><textarea class="form-control form-control-sm" rows="2"></textarea></td>
         <td><select class="form-select form-select-sm">
@@ -8208,7 +8687,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         </select></td>
         <td><div class="progress-bar-container"><div class="progress-bar-fill"></div></div></td>
         <td class="d-print-none"><button type="button" class="btn btn-outline-danger btn-sm">✕</button></td>`;
-      const titulo = tr.cells[0];
+      const titulo = tr.cells[1];
       titulo.textContent = area.nombre;
       if (area.subtext) {
         const subtitulo = document.createElement("small");
@@ -8218,7 +8697,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
       const desc = tr.querySelector("textarea");
       const nivel = tr.querySelector("select");
-      const quitar = tr.querySelector("button");
+      const asa = tr.querySelector(".mover-area");
+      const quitar = tr.querySelector(".btn-outline-danger");
+      asa.setAttribute("aria-label", `Mover ${area.nombre}`);
+      asa.addEventListener("pointerdown", event => iniciarArrastreArea(event, tr));
+      asa.addEventListener("keydown", event => teclaMoverArea(event, tr));
       desc.name = area.campoDesc;
       nivel.name = area.campoNivel;
       desc.setAttribute("aria-label", `Descripción de ${area.nombre}`);
@@ -8233,7 +8716,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             !confirm(`¿Quitar «${area.nombre}»? Se perderá lo escrito en esta fila.`)) return;
         const indice = tr.sectionRowIndex;
         actualizarProcesos(configAreasActual.filter(({ id }) => id !== area.id));
-        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector("button");
+        const siguiente = tbody.rows[Math.min(indice, tbody.rows.length - 1)]?.querySelector(".btn-outline-danger");
         (siguiente || document.getElementById("btnAgregarProceso")).focus();
       });
       actualizarBarra(area);

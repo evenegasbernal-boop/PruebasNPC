@@ -2195,17 +2195,66 @@
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
     // Franja de datos clave
+    const espaciadoEtiquetaClave = 10;
     const clave = [
-      ["PACIENTE", nombre], ["EDAD", val("pacienteEdad")],
-      ["EXPEDIENTE", exp], ["FECHA DE EVALUACIÓN", val("fechaEvaluacion")]
+      ["PACIENTE", conGuion(nombre)],
+      ["EDAD", conGuion(val("pacienteEdad")).replace(/\s+/g, "\u00A0")],
+      ["EXPEDIENTE", conGuion(exp).replace(/-/g, "\u2011")],
+      ["FECHA DE EVALUACIÓN", conGuion(val("fechaEvaluacion")).replace(/\s+/g, "\u00A0")]
     ];
-    const anchosClave = [3772, 1600, 2300, 2300];
+    function ajustarFranjaClave(valores, tamEtiqueta, espaciadoEtiqueta) {
+      const contexto = document.createElement("canvas").getContext("2d");
+      const medir = (texto, tam, espaciado = 0) => {
+        contexto.font = `bold ${tam / 2}pt "${FONT}"`;
+        const anchoDxa = contexto.measureText(texto).width * (1440 / 96);
+        return Math.ceil((anchoDxa + [...texto].length * espaciado) * 1.08);
+      };
+      const etiquetas = valores.map(([etiqueta]) => medir(etiqueta, tamEtiqueta, espaciadoEtiqueta));
+      const sumar = (anchos) => anchos.reduce((total, ancho) => total + ancho, 0);
+      const margenes = { top: 110, bottom: 110, left: 160, right: 120 };
+      let tamValor = 21;
+      const medirColumnas = () => valores.map(([, valor], i) =>
+        Math.max(medir(valor, tamValor), etiquetas[i]) + margenes.left + margenes.right
+      );
+      let anchos = medirColumnas();
+
+      while (sumar(anchos) > W && tamValor > 16) {
+        tamValor--;
+        anchos = medirColumnas();
+      }
+      while (sumar(anchos) > W && (margenes.left > 90 || margenes.right > 80)) {
+        margenes.left = Math.max(90, margenes.left - 10);
+        margenes.right = Math.max(80, margenes.right - 10);
+        anchos = medirColumnas();
+      }
+
+      if (sumar(anchos) > W) {
+        const minimos = etiquetas.map(ancho => ancho + margenes.left + margenes.right);
+        anchos[0] = Math.max(minimos[0], W - sumar(anchos.slice(1)));
+        if (sumar(anchos) > W) {
+          // Si los otros valores también exceden el ancho disponible, reserva sus etiquetas.
+          const disponible = W - sumar(minimos);
+          const extras = anchos.map((ancho, i) => ancho - minimos[i]);
+          const totalExtras = sumar(extras);
+          anchos = minimos.map((ancho, i) => ancho + Math.floor(disponible * extras[i] / totalExtras));
+        }
+      }
+
+      const total = sumar(anchos);
+      const sobrante = W - total;
+      const ajustados = anchos.map(ancho => ancho + Math.floor(sobrante * ancho / total));
+      ajustados[0] += W - sumar(ajustados);
+      return { anchos: ajustados, margenes, tamValor };
+    }
+
+    const { anchos: anchosClave, margenes: margenesClave, tamValor: tamValorClave } =
+      ajustarFranjaClave(clave, 14, espaciadoEtiquetaClave);
     cuerpo.push(espacio(80));
     cuerpo.push(tabla([new TableRow({
       children: clave.map(([k, v], i) => celda([
-        pc(run(k, { size: 14, bold: true, color: C.gray, characterSpacing: 10 })),
-        pc(run(conGuion(v), { size: 21, bold: true, color: C.navy }), { spacing: { before: 30, after: 0 } })
-      ], { w: anchosClave[i], fill: C.fill, m: { top: 110, bottom: 110, left: 160, right: 120 },
+        pc(run(k, { size: 14, bold: true, color: C.gray, characterSpacing: espaciadoEtiquetaClave })),
+        pc(run(v, { size: tamValorClave, bold: true, color: C.navy }), { spacing: { before: 30, after: 0 } })
+      ], { w: anchosClave[i], fill: C.fill, m: margenesClave,
            borders: { top: NONE, bottom: NONE, left: i ? linea(C.white, 18) : NONE, right: NONE } }))
     })], anchosClave));
 
@@ -5933,17 +5982,66 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
     // Franja de datos clave
+    const espaciadoEtiquetaClave = 10;
     const clave = [
-      ["PACIENTE", nombre], ["EDAD", val("pacienteEdad")],
-      ["EXPEDIENTE", exp], ["FECHA DE EVALUACIÓN", val("fechaEvaluacion")]
+      ["PACIENTE", conGuion(nombre)],
+      ["EDAD", conGuion(val("pacienteEdad")).replace(/\s+/g, "\u00A0")],
+      ["EXPEDIENTE", conGuion(exp).replace(/-/g, "\u2011")],
+      ["FECHA DE EVALUACIÓN", conGuion(val("fechaEvaluacion")).replace(/\s+/g, "\u00A0")]
     ];
-    const anchosClave = [3772, 1600, 2300, 2300];
+    function ajustarFranjaClave(valores, tamEtiqueta, espaciadoEtiqueta) {
+      const contexto = document.createElement("canvas").getContext("2d");
+      const medir = (texto, tam, espaciado = 0) => {
+        contexto.font = `bold ${tam / 2}pt "${FONT}"`;
+        const anchoDxa = contexto.measureText(texto).width * (1440 / 96);
+        return Math.ceil((anchoDxa + [...texto].length * espaciado) * 1.08);
+      };
+      const etiquetas = valores.map(([etiqueta]) => medir(etiqueta, tamEtiqueta, espaciadoEtiqueta));
+      const sumar = (anchos) => anchos.reduce((total, ancho) => total + ancho, 0);
+      const margenes = { top: 110, bottom: 110, left: 160, right: 120 };
+      let tamValor = 21;
+      const medirColumnas = () => valores.map(([, valor], i) =>
+        Math.max(medir(valor, tamValor), etiquetas[i]) + margenes.left + margenes.right
+      );
+      let anchos = medirColumnas();
+
+      while (sumar(anchos) > W && tamValor > 16) {
+        tamValor--;
+        anchos = medirColumnas();
+      }
+      while (sumar(anchos) > W && (margenes.left > 90 || margenes.right > 80)) {
+        margenes.left = Math.max(90, margenes.left - 10);
+        margenes.right = Math.max(80, margenes.right - 10);
+        anchos = medirColumnas();
+      }
+
+      if (sumar(anchos) > W) {
+        const minimos = etiquetas.map(ancho => ancho + margenes.left + margenes.right);
+        anchos[0] = Math.max(minimos[0], W - sumar(anchos.slice(1)));
+        if (sumar(anchos) > W) {
+          // Si los otros valores también exceden el ancho disponible, reserva sus etiquetas.
+          const disponible = W - sumar(minimos);
+          const extras = anchos.map((ancho, i) => ancho - minimos[i]);
+          const totalExtras = sumar(extras);
+          anchos = minimos.map((ancho, i) => ancho + Math.floor(disponible * extras[i] / totalExtras));
+        }
+      }
+
+      const total = sumar(anchos);
+      const sobrante = W - total;
+      const ajustados = anchos.map(ancho => ancho + Math.floor(sobrante * ancho / total));
+      ajustados[0] += W - sumar(ajustados);
+      return { anchos: ajustados, margenes, tamValor };
+    }
+
+    const { anchos: anchosClave, margenes: margenesClave, tamValor: tamValorClave } =
+      ajustarFranjaClave(clave, 14, espaciadoEtiquetaClave);
     cuerpo.push(espacio(80));
     cuerpo.push(tabla([new TableRow({
       children: clave.map(([k, v], i) => celda([
-        pc(run(k, { size: 14, bold: true, color: C.gray, characterSpacing: 10 })),
-        pc(run(conGuion(v), { size: 21, bold: true, color: C.navy }), { spacing: { before: 30, after: 0 } })
-      ], { w: anchosClave[i], fill: C.fill, m: { top: 110, bottom: 110, left: 160, right: 120 },
+        pc(run(k, { size: 14, bold: true, color: C.gray, characterSpacing: espaciadoEtiquetaClave })),
+        pc(run(v, { size: tamValorClave, bold: true, color: C.navy }), { spacing: { before: 30, after: 0 } })
+      ], { w: anchosClave[i], fill: C.fill, m: margenesClave,
            borders: { top: NONE, bottom: NONE, left: i ? linea(C.white, 18) : NONE, right: NONE } }))
     })], anchosClave));
 
@@ -9762,17 +9860,66 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
     // Franja de datos clave
+    const espaciadoEtiquetaClave = 10;
     const clave = [
-      ["PACIENTE", nombre], ["EDAD", val("pacienteEdad")],
-      ["EXPEDIENTE", exp], ["FECHA DE EVALUACIÓN", val("fechaEvaluacion")]
+      ["PACIENTE", conGuion(nombre)],
+      ["EDAD", conGuion(val("pacienteEdad")).replace(/\s+/g, "\u00A0")],
+      ["EXPEDIENTE", conGuion(exp).replace(/-/g, "\u2011")],
+      ["FECHA DE EVALUACIÓN", conGuion(val("fechaEvaluacion")).replace(/\s+/g, "\u00A0")]
     ];
-    const anchosClave = [3772, 1600, 2300, 2300];
+    function ajustarFranjaClave(valores, tamEtiqueta, espaciadoEtiqueta) {
+      const contexto = document.createElement("canvas").getContext("2d");
+      const medir = (texto, tam, espaciado = 0) => {
+        contexto.font = `bold ${tam / 2}pt "${FONT}"`;
+        const anchoDxa = contexto.measureText(texto).width * (1440 / 96);
+        return Math.ceil((anchoDxa + [...texto].length * espaciado) * 1.08);
+      };
+      const etiquetas = valores.map(([etiqueta]) => medir(etiqueta, tamEtiqueta, espaciadoEtiqueta));
+      const sumar = (anchos) => anchos.reduce((total, ancho) => total + ancho, 0);
+      const margenes = { top: 110, bottom: 110, left: 160, right: 120 };
+      let tamValor = 21;
+      const medirColumnas = () => valores.map(([, valor], i) =>
+        Math.max(medir(valor, tamValor), etiquetas[i]) + margenes.left + margenes.right
+      );
+      let anchos = medirColumnas();
+
+      while (sumar(anchos) > W && tamValor > 16) {
+        tamValor--;
+        anchos = medirColumnas();
+      }
+      while (sumar(anchos) > W && (margenes.left > 90 || margenes.right > 80)) {
+        margenes.left = Math.max(90, margenes.left - 10);
+        margenes.right = Math.max(80, margenes.right - 10);
+        anchos = medirColumnas();
+      }
+
+      if (sumar(anchos) > W) {
+        const minimos = etiquetas.map(ancho => ancho + margenes.left + margenes.right);
+        anchos[0] = Math.max(minimos[0], W - sumar(anchos.slice(1)));
+        if (sumar(anchos) > W) {
+          // Si los otros valores también exceden el ancho disponible, reserva sus etiquetas.
+          const disponible = W - sumar(minimos);
+          const extras = anchos.map((ancho, i) => ancho - minimos[i]);
+          const totalExtras = sumar(extras);
+          anchos = minimos.map((ancho, i) => ancho + Math.floor(disponible * extras[i] / totalExtras));
+        }
+      }
+
+      const total = sumar(anchos);
+      const sobrante = W - total;
+      const ajustados = anchos.map(ancho => ancho + Math.floor(sobrante * ancho / total));
+      ajustados[0] += W - sumar(ajustados);
+      return { anchos: ajustados, margenes, tamValor };
+    }
+
+    const { anchos: anchosClave, margenes: margenesClave, tamValor: tamValorClave } =
+      ajustarFranjaClave(clave, 20, espaciadoEtiquetaClave);
     cuerpo.push(espacio(80));
     cuerpo.push(tabla([new TableRow({
       children: clave.map(([k, v], i) => celda([
-        pc(run(k, { size: 20, bold: true, color: C.text, characterSpacing: 10 })),
-        pc(run(conGuion(v), { size: 20, bold: true, color: C.text }), { spacing: { before: 30, after: 0 } })
-      ], { w: anchosClave[i], fill: C.fill, m: { top: 110, bottom: 110, left: 160, right: 120 },
+        pc(run(k, { size: 20, bold: true, color: C.text, characterSpacing: espaciadoEtiquetaClave })),
+        pc(run(v, { size: tamValorClave, bold: true, color: C.text }), { spacing: { before: 30, after: 0 } })
+      ], { w: anchosClave[i], fill: C.fill, m: margenesClave,
            borders: { top: NONE, bottom: NONE, left: i ? linea(C.white, 18) : NONE, right: NONE } }))
     })], anchosClave));
 

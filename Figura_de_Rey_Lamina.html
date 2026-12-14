@@ -34,15 +34,23 @@ button svg{width:18px;height:18px;flex:none}
 .hoja.lamina{justify-content:center;align-items:center}
 .lamina svg{width:9.2in;height:auto;display:block}
 .pie{position:absolute;left:.5in;right:.5in;bottom:.28in;display:flex;justify-content:space-between;font:9pt Arial,sans-serif;color:#9aa5a9}
-.cab{display:grid;grid-template-columns:2.2fr 1fr 1.2fr 1fr 1fr;border:1px solid #9aa5a9;font:9.5pt Arial,sans-serif}
+.cab{display:grid;grid-template-columns:2.2fr 1fr 1.4fr 1.4fr;border:1px solid #9aa5a9;font:9.5pt Arial,sans-serif}
 .cab div{padding:5px 8px;border-left:1px solid #9aa5a9;min-height:42px}
 .cab div:first-child{border-left:0}
 .cab b{display:block;font-size:7.5pt;letter-spacing:.06em;color:#5b6b70;text-transform:uppercase;margin-bottom:2px}
 .titulo-hoja{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 8px;font:bold 13pt Arial,sans-serif}
 .titulo-hoja span{font:9.5pt Arial,sans-serif;color:#5b6b70}
-.area{flex:1;border:1px solid #c9d1d4;border-radius:2px}
-.obs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px;font:9pt Arial,sans-serif;color:#5b6b70}
-.obs div{border-bottom:1px solid #c9d1d4;padding:4px 0 6px}
+/* Hojas de dibujo: página en blanco sin recuadro ni renglones, para no limitar el tamaño del trazo */
+.hoja.dibujo{padding:.3in .35in}
+.linea-dato{font:8pt Arial,sans-serif;color:#8a969a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linea-dato b{color:#5b6b70}
+table.reg{width:100%;border-collapse:collapse;font:10pt Arial,sans-serif;table-layout:fixed}
+table.reg th,table.reg td{border:1px solid #9aa5a9;padding:6px 8px;text-align:left;vertical-align:top}
+table.reg thead th{background:#eef2f3;font-size:9pt}
+table.reg tbody th{width:22%;font-size:9pt;color:#3d4a4f}
+table.reg tbody th span{font-weight:400;font-size:8pt;color:#7b878b}
+table.reg tbody td{height:.62in}
+table.reg tr.alta td{height:2.2in}
 /* Presentación en pantalla completa (tablet o PC) */
 #visor{position:fixed;inset:0;background:#fff;display:none;align-items:center;justify-content:center;z-index:10;opacity:0;transition:opacity 200ms var(--ease)}
 #visor.abierto{display:flex}
@@ -68,7 +76,7 @@ button svg{width:18px;height:18px;flex:none}
 <body>
 <div class="panel">
   <h1>Figura Compleja de Rey · Lámina y hojas de aplicación</h1>
-  <p class="sub">Imprime la lámina para el paciente y las hojas en blanco para la copia y la memoria. Todo sale en tamaño carta horizontal.</p>
+  <p class="sub">Imprime la lámina para el paciente y las hojas en blanco para la copia y la memoria. Las hojas de dibujo no tienen recuadro ni renglones, para no limitar el tamaño del trazo (micrografía o macrografía). Todo sale en tamaño carta horizontal.</p>
   <div class="campos">
     <label>Nombre<input id="nombre" type="text" autocomplete="off"></label>
     <label>Edad<input id="edad" type="text" autocomplete="off" placeholder="p. ej. 9 años 4 meses"></label>
@@ -80,6 +88,7 @@ button svg{width:18px;height:18px;flex:none}
     <label><input type="checkbox" data-hoja="copia" checked> Hoja de copia</label>
     <label><input type="checkbox" data-hoja="inmediata" checked> Memoria inmediata</label>
     <label><input type="checkbox" data-hoja="diferida" checked> Memoria diferida</label>
+    <label><input type="checkbox" data-hoja="registro" checked> Hoja de registro</label>
   </div>
   <div class="acciones">
     <button id="btnImprimir" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>Imprimir o guardar en PDF</button>
@@ -123,25 +132,31 @@ button svg{width:18px;height:18px;flex:none}
     </svg>
   </section></div>
 
-  <div class="escala"><section class="hoja" data-hoja="copia" aria-label="Hoja de copia">
-    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
-    <div class="titulo-hoja">Copia<span>Figura Compleja de Rey</span></div>
-    <div class="area"></div>
-    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  <div class="escala"><section class="hoja dibujo" data-hoja="copia" aria-label="Hoja de copia">
+    <div class="linea-dato"><b>Copia</b> · <span data-v="nombre"></span> · <span data-v="fecha"></span></div>
   </section></div>
 
-  <div class="escala"><section class="hoja" data-hoja="inmediata" aria-label="Hoja de memoria inmediata">
-    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
-    <div class="titulo-hoja">Memoria inmediata<span>Figura Compleja de Rey</span></div>
-    <div class="area"></div>
-    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  <div class="escala"><section class="hoja dibujo" data-hoja="inmediata" aria-label="Hoja de memoria inmediata">
+    <div class="linea-dato"><b>Memoria inmediata</b> · <span data-v="nombre"></span> · <span data-v="fecha"></span></div>
   </section></div>
 
-  <div class="escala"><section class="hoja" data-hoja="diferida" aria-label="Hoja de memoria diferida">
-    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Hora de inicio</b></div><div><b>Tiempo total</b></div></div>
-    <div class="titulo-hoja">Memoria diferida<span>Figura Compleja de Rey</span></div>
-    <div class="area"></div>
-    <div class="obs"><div>Orden de los colores</div><div>Tipo de construcción</div><div>Observaciones</div></div>
+  <div class="escala"><section class="hoja dibujo" data-hoja="diferida" aria-label="Hoja de memoria diferida">
+    <div class="linea-dato"><b>Memoria diferida</b> · <span data-v="nombre"></span> · <span data-v="fecha"></span></div>
+  </section></div>
+  <div class="escala"><section class="hoja" data-hoja="registro" aria-label="Hoja de registro de la aplicación">
+    <div class="cab"><div><b>Nombre</b><span data-v="nombre"></span></div><div><b>Edad</b><span data-v="edad"></span></div><div><b>Fecha</b><span data-v="fecha"></span></div><div><b>Evaluador</b><span data-v="evaluador"></span></div></div>
+    <div class="titulo-hoja">Registro de la aplicación<span>Figura Compleja de Rey</span></div>
+    <table class="reg">
+      <thead><tr><th></th><th>Copia</th><th>Memoria inmediata</th><th>Memoria diferida</th></tr></thead>
+      <tbody>
+        <tr><th>Hora de inicio</th><td></td><td></td><td></td></tr>
+        <tr><th>Tiempo total</th><td></td><td></td><td></td></tr>
+        <tr><th>Orden de los colores</th><td></td><td></td><td></td></tr>
+        <tr><th>Tipo de construcción</th><td></td><td></td><td></td></tr>
+        <tr><th>Tamaño del dibujo<br><span>(micrografía / macrografía)</span></th><td></td><td></td><td></td></tr>
+        <tr class="alta"><th>Observaciones</th><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
   </section></div>
 </div>
 
@@ -171,7 +186,7 @@ button svg{width:18px;height:18px;flex:none}
   if (!$("fecha").value) $("fecha").value = hoyISO();
 
   function pintar(){
-    const v = { nombre: $("nombre").value.trim(), edad: $("edad").value.trim(), fecha: fechaLarga($("fecha").value) };
+    const v = { nombre: $("nombre").value.trim(), edad: $("edad").value.trim(), fecha: fechaLarga($("fecha").value), evaluador: $("evaluador").value.trim() };
     document.querySelectorAll("[data-v]").forEach(el => { el.textContent = v[el.dataset.v] || ""; });
     document.querySelectorAll(".incluir input").forEach(c => {
       document.querySelector('section[data-hoja="' + c.dataset.hoja + '"]').parentElement.hidden = !c.checked;

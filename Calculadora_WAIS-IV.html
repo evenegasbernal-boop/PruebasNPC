@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora WAIS-IV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: encabezado con rango de edad, rejilla de 15 pruebas (entrada PN, salida PE), resumen y tabla de referencia plegable. */
+:root {
+  --bg: #f3f6f6;
+  --surface: #ffffff;
+  --fg: #16262b;
+  --muted: #566a70;
+  --line: #d3dcde;
+  --accent: #0e6a72;
+  --accent-soft: #dcefef;
+  --crit: #b3261e;
+  --crit-soft: #fbe6e4;
+  --warn: #8f5600;
+  --warn-soft: #fbeed5;
+  --high: #0e6a72;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1d;
+    --surface: #15252a;
+    --fg: #e3eef0;
+    --muted: #93a9ae;
+    --line: #293d43;
+    --accent: #62c6ce;
+    --accent-soft: #17383d;
+    --crit: #ff9087;
+    --crit-soft: #3d1f1d;
+    --warn: #f0b659;
+    --warn-soft: #3a2c12;
+    --high: #62c6ce;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1d;
+  --surface: #15252a;
+  --fg: #e3eef0;
+  --muted: #93a9ae;
+  --line: #293d43;
+  --accent: #62c6ce;
+  --accent-soft: #17383d;
+  --crit: #ff9087;
+  --crit-soft: #3d1f1d;
+  --warn: #f0b659;
+  --warn-soft: #3a2c12;
+  --high: #62c6ce;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-inline: 16px;
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1080px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; font-weight: 700; text-wrap: balance; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.age {
+  font-family: var(--font-data);
+  font-size: 0.85rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agepick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.agepick label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.agepick select { font: inherit; font-family: var(--font-data); font-weight: 600; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.agepick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 24px; color: var(--muted); font-size: 0.9rem; }
+.stats b { color: var(--fg); font-family: var(--font-data); font-weight: 600; }
+.actions { display: flex; gap: 8px; }
+button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.total {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: minmax(150px, auto) 1fr;
+  gap: 16px 28px;
+  align-items: center;
+}
+.tmain { display: flex; flex-direction: column; gap: 4px; }
+.tmain .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.big { font-family: var(--font-data); font-size: 2.8rem; font-weight: 600; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tsub { font-size: 0.82rem; color: var(--muted); }
+.idx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--bg); }
+.tile .tc { font-family: var(--font-data); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; color: var(--accent); }
+.tile .tn { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
+.tile .tm { font-family: var(--font-data); font-size: 0.72rem; color: var(--muted); }
+.tile .tv { font-family: var(--font-data); font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tile .tv.empty { color: var(--line); }
+.tile .tk { font-size: 0.74rem; color: var(--muted); }
+.tile.full { border-color: var(--accent); }
+.tile.part .tk { color: var(--warn); }
+.thead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.thead h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.ci { display: flex; align-items: center; gap: 10px; }
+.ci .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; padding: 6px 14px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); position: relative; }
+.tile .ts { font-size: 0.78rem; color: var(--fg); min-height: 1.2em; }
+.tile .tci { font-family: var(--font-data); font-size: 0.76rem; color: var(--muted); min-height: 1.2em; }
+.tmain .pct { color: var(--fg); }
+
+.swbox { --formhead: #8a5a5c; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.swhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px; }
+.swhead h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.swopts { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; }
+.swbasis { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.swbasis legend { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-inline: 4px; }
+.swbasis label, .swsig { font-size: 0.88rem; display: flex; align-items: center; gap: 8px; }
+.swbasis input { width: auto; accent-color: var(--accent); }
+.swsig select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.swwrap { overflow-x: auto; }
+.swdl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.swdl span { font-size: 0.82rem; color: var(--muted); }
+table.sw { border-collapse: collapse; width: 100%; min-width: 660px; font-family: var(--font-body); font-size: 0.9rem; }
+table.sw th { background: var(--formhead); color: #ffffff; font-weight: 600; padding: 8px 10px; text-align: center; position: static; border-bottom: 0; white-space: normal; line-height: 1.25; }
+table.sw th:first-child { text-align: left; color: #ffffff; }
+table.sw td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+table.sw td:first-child { text-align: left; font-family: var(--font-body); font-weight: 500; color: var(--fg); white-space: normal; }
+table.sw tr.sigF td { background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+table.sw tr.sigD td { background: color-mix(in srgb, var(--crit-soft) 60%, var(--surface)); }
+table.sw td.fd { font-weight: 700; font-size: 1.05rem; }
+table.sw td.fd.F { color: var(--high); }
+table.sw td.fd.D { color: var(--crit); }
+.chartbox { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.chartbox h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.copts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.copts label { font-size: 0.85rem; color: var(--muted); }
+.copts input[type="text"] { width: min(360px, 100%); font-family: var(--font-body); font-size: 0.95rem; }
+.copts .chk { display: flex; align-items: center; gap: 8px; }
+.copts .chk input { width: auto; accent-color: var(--accent); }
+.cwrap { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #ffffff; }
+.cwrap canvas { display: block; width: 100%; height: auto; }
+.cbtn { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+@media (max-width: 760px) {
+  .total { grid-template-columns: 1fr; }
+  .idx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cell .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code { font-family: var(--font-data); font-weight: 600; font-size: 1rem; letter-spacing: 0.04em; }
+.cell label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.row { display: flex; align-items: end; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+input {
+  font-family: var(--font-data);
+  font-size: 1.15rem;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+input:focus { border-color: var(--accent); }
+.out { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 64px; }
+.out .pe {
+  font-family: var(--font-data);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.9rem;
+}
+.out .pe.empty { color: var(--line); }
+.msg { font-size: 0.74rem; color: var(--muted); min-height: 1.1em; }
+.msg.err { color: var(--crit); }
+
+.strip { display: grid; grid-template-columns: repeat(19, 1fr); gap: 2px; height: 8px; }
+.strip span { background: var(--line); border-radius: 1px; opacity: 0.55; }
+.strip span.on { opacity: 1; }
+.strip span.on.crit { background: var(--crit); }
+.strip span.on.warn { background: var(--warn); }
+.strip span.on.avg { background: var(--muted); }
+.strip span.on.high { background: var(--high); }
+.cell.crit { border-color: var(--crit); background: color-mix(in srgb, var(--crit-soft) 55%, var(--surface)); }
+.cell.warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 55%, var(--surface)); }
+.pe.crit { color: var(--crit); }
+.pe.warn { color: var(--warn); }
+.pe.high { color: var(--high); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .c { background: var(--crit); } .legend .w { background: var(--warn); } .legend .a { background: var(--muted); } .legend .h { background: var(--high); }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.tablewrap { overflow-x: auto; padding: 0 14px 14px; }
+table { border-collapse: collapse; font-family: var(--font-data); font-size: 0.78rem; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 4px 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+td:first-child, th:first-child { font-weight: 600; color: var(--accent); }
+tr.hit td { background: var(--accent-soft); }
+td.hit { background: var(--accent); color: var(--bg); font-weight: 600; }
+.note { color: var(--muted); font-size: 0.82rem; margin: 0; max-width: 78ch; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell { transition: border-color .15s, background-color .15s; }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 1.35rem; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style><style>
+.nm{font-size:.74rem;color:var(--muted);text-align:right;line-height:1.2}
+.agepick input{font:inherit;font-family:var(--font-data);width:84px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font-size:.9rem}
+.dlmsg{font-size:.82rem;color:var(--muted)}
+.swdl{margin:0}
+table.sw tr.grp td{background:var(--accent-soft);color:var(--accent);font-family:var(--font-body);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:4px 10px;font-weight:600}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Calculadora WAIS-IV</h1>
+      <p class="sub">Captura la puntuación natural (PN) de cada prueba y obtén la puntuación escalar (PE), los índices compuestos, las fortalezas y debilidades y la gráfica.</p>
+    </div>
+    <div class="agepick">
+      <label for="ageY">Edad</label>
+      <input id="ageY" type="number" min="16" max="90" placeholder="años" aria-label="Años">
+      <input id="ageM" type="number" min="0" max="11" placeholder="meses" aria-label="Meses">
+      <label for="ageSel">Grupo</label>
+      <select id="ageSel"></select>
+      <span class="age" id="ageFull" title="Rango de edad de la tabla"></span>
+    </div>
+  </header>
+  <div id="ageWarn"></div>
+
+  <div class="toolbar">
+    <div class="stats" aria-live="polite">
+      <span>Pruebas capturadas <b id="sCount">0</b> de <b id="sOf">15</b></span>
+      <span>Promedio de PE <b id="sMean">-</b></span>
+    </div>
+    <div class="actions">
+      <button type="button" id="copyBtn" class="primary">Copiar resultados</button>
+      <button type="button" id="clearBtn">Limpiar</button>
+    </div>
+  </div>
+
+  <section class="total" aria-live="polite" aria-label="Sumas, índices compuestos y CI total">
+    <div class="thead">
+      <h2>Índices compuestos</h2>
+      <div class="ci" role="group" aria-label="Nivel de confianza del intervalo">
+        <span class="lab">Intervalo de confianza</span>
+        <div class="seg">
+          <button type="button" data-ci="90" aria-pressed="false">90%</button>
+          <button type="button" data-ci="95" aria-pressed="true">95%</button>
+        </div>
+      </div>
+    </div>
+    <div class="tmain">
+      <span class="lab">CI total (CIT)</span>
+      <span class="big" id="tTotal">-</span>
+      <span class="tsub" id="tSum">Suma de PE: -</span>
+      <span class="tsub pct" id="tPct"></span>
+      <span class="tsub" id="tCI"></span>
+      <span class="tsub" id="tCount">0 de 10 pruebas base</span>
+    </div>
+    <div class="idx" id="idxRow"></div>
+    <div class="swdl" style="grid-column:1/-1">
+      <button type="button" id="ixPng" class="primary">Descargar PNG</button>
+      <span class="dlmsg" id="ixMsg" role="status">Tabla de índices compuestos, alta resolución</span>
+    </div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="legend" aria-label="Leyenda de colores">
+    <span><i class="c"></i>PE 1 a 4 (2 DE o más bajo la media)</span>
+    <span><i class="w"></i>PE 5 a 7</span>
+    <span><i class="a"></i>PE 8 a 12</span>
+    <span><i class="h"></i>PE 13 o más</span>
+  </div>
+  <div class="swdl">
+    <button type="button" id="scPng" class="primary">Descargar puntuaciones escalares (PNG)</button>
+    <span class="dlmsg" id="scMsg" role="status">Tabla con las pruebas capturadas, alta resolución</span>
+  </div>
+  <p class="note">La puntuación escalar se obtiene con la tabla A-1 del grupo de edad elegido arriba. Las conversiones de suma a compuesto (tablas A-3 a A-7) y la tabla B-5 son las mismas para todos los grupos. Cada índice usa sus pruebas principales; si falta una, se sustituye por una complementaria (ICV: Comprensión; IRP: Balanzas o Figuras incompletas; IMT: Letras y números; IVP: Cancelación), con un máximo de dos sustituciones para el CIT.</p>
+
+  <details id="refDetails">
+    <summary id="refTitle">Ver tabla de referencia</summary>
+    <div class="tablewrap"><table id="ref"></table></div>
+  </details>
+
+  <section class="swbox" aria-label="Comparación de discrepancias">
+    <div class="swhead">
+      <h2>Comparación de discrepancias</h2>
+      <div class="swopts">
+        <fieldset class="swbasis">
+          <legend>Bases para la comparación</legend>
+          <label for="dcGen"><input type="radio" name="dcBasis" id="dcGen" checked> Muestra general</label>
+          <label for="dcCap"><input type="radio" name="dcBasis" id="dcCap"> Nivel de capacidad (según el CIT)</label>
+        </fieldset>
+        <label class="swsig" for="dcSig">Significación
+          <select id="dcSig"><option value="0.05" selected>0.05</option><option value="0.15">0.15</option></select>
+        </label>
+        <label class="swsig" for="dcAge">Valor crítico de índices
+          <select id="dcAge"><option value="age" selected>Grupo de edad</option><option value="all">Todas las edades</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="swwrap">
+      <table class="sw">
+        <thead><tr>
+          <th>Comparación</th><th>Puntuación 1</th><th>Puntuación 2</th><th>Diferencia</th>
+          <th>Valor crítico (<span id="dcCritHead">0.05</span>)</th><th>Diferencia significativa (S o N)</th><th>Tasa base</th>
+        </tr></thead>
+        <tbody id="dcBody"></tbody>
+      </table>
+    </div>
+    <div class="swdl">
+      <button type="button" id="dcPng" class="primary">Descargar PNG</button>
+      <span class="dlmsg" id="dcMsg" role="status">Alta resolución: tabla con las ocho comparaciones</span>
+    </div>
+    <p class="note" id="dcNote" aria-live="polite"></p>
+    <p class="note">Valores críticos de los índices: tabla B-1. Valores críticos de las subpruebas: tabla B-3. Tasas base de los índices: tabla B-2, por muestra general o por nivel de capacidad. Tasas base de Retención de dígitos con Aritmética y de Búsqueda de símbolos con Claves: tabla B-4. La diferencia es la puntuación 1 menos la puntuación 2, y es significativa cuando su valor absoluto alcanza el valor crítico. La tasa base solo se muestra cuando la diferencia es significativa y es el porcentaje de la muestra con una diferencia igual o mayor en esa misma dirección.</p>
+  </section>
+
+  <section class="swbox" aria-label="Determinación de fortalezas y debilidades">
+    <div class="swhead">
+      <h2>Determinación de fortalezas y debilidades</h2>
+      <div class="swopts">
+        <fieldset class="swbasis">
+          <legend>Base para la comparación</legend>
+          <label for="swAll"><input type="radio" name="swBasis" id="swAll" checked> Media de las 10 subpruebas principales</label>
+          <label for="swVp"><input type="radio" name="swBasis" id="swVp"> Medias de Comprensión verbal y Razonamiento perceptual</label>
+        </fieldset>
+        <label class="swsig" for="swSig">Significación
+          <select id="swSig"><option value="0.05" selected>0.05</option><option value="0.15">0.15</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="swwrap">
+      <table class="sw">
+        <thead><tr>
+          <th>Subprueba</th><th>Puntuación escalar de subprueba</th><th>Puntuación escalar media</th>
+          <th>Diferencia de la media</th><th>Valor crítico (<span id="swCritHead">0.05</span>)</th>
+          <th>Fortaleza o debilidad (F o D)</th><th>Tasa base</th>
+        </tr></thead>
+        <tbody id="swBody"></tbody>
+      </table>
+    </div>
+    <div class="swdl">
+      <button type="button" id="swPng" class="primary">Descargar PNG</button>
+      <span class="dlmsg" id="swDlMsg" role="status">Alta resolución: 3600 px de ancho, fondo blanco</span>
+    </div>
+    <p class="note" id="swMsg" aria-live="polite"></p>
+    <p class="note">Valores de la tabla B-5. La diferencia se calcula contra la media exacta de las subpruebas de la base elegida. Hay fortaleza (F) si la diferencia es positiva y debilidad (D) si es negativa, siempre que su valor absoluto alcance el valor crítico. La tasa base solo se muestra cuando la diferencia es significativa; indica el porcentaje máximo de la muestra en que se da una diferencia de ese tamaño.</p>
+  </section>
+
+  <section class="chartbox" aria-label="Gráfica de puntuaciones compuestas">
+    <h2>Gráfica de puntuaciones compuestas</h2>
+    <div class="copts">
+      <label for="chTitle">Título</label>
+      <input id="chTitle" type="text" value="Puntuaciones compuestas" autocomplete="off">
+      <label class="chk" for="chCI"><input id="chCI" type="checkbox"> Mostrar intervalo de confianza (usa el nivel elegido arriba)</label>
+    </div>
+    <div class="cwrap"><canvas id="chart" width="1800" height="1400" role="img" aria-label="Gráfica de barras de las puntuaciones compuestas ICV, IRP, IMT, IVP y CIT"></canvas></div>
+    <div class="cbtn">
+      <button type="button" id="dlPng" class="primary">Descargar PNG</button>
+      <button type="button" id="dlJpg">Descargar JPG</button>
+      <span class="msg" id="dlMsg" aria-live="polite">Alta resolución: 3600 × 2800 px</span>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var DATA = {"ages": ["16m0–17m11", "18m0–19m11", "20m0–24m11", "25m0–29m11", "30m0–34m11", "35m0–44m11", "45m0–54m11", "55m0–64m11", "65m0–69m11", "70m0–74m11", "75m0–79m11", "80m0–84m11", "85m0–90m11"], "tables": {"16m0–17m11": {"DC": [[1, 0, 3], [2, 4, 8], [3, 9, 13], [4, 14, 17], [5, 18, 22], [6, 23, 26], [7, 27, 31], [8, 32, 35], [9, 36, 39], [10, 40, 43], [11, 44, 47], [12, 48, 51], [13, 52, 54], [14, 55, 58], [15, 59, 61], [16, 62, 63], [17, 64, 64], [18, 65, 65], [19, 66, 66]], "SE": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 11], [5, 12, 13], [6, 14, 15], [7, 16, 16], [8, 17, 18], [9, 19, 19], [10, 20, 20], [11, 21, 22], [12, 23, 23], [13, 24, 24], [14, 25, 26], [15, 27, 27], [16, 28, 29], [17, 30, 30], [18, 31, 32], [19, 33, 36]], "RD": [[1, 0, 8], [2, 9, 10], [3, 11, 12], [4, 13, 14], [5, 15, 16], [6, 17, 17], [7, 18, 19], [8, 20, 21], [9, 22, 23], [10, 24, 25], [11, 26, 26], [12, 27, 28], [13, 29, 29], [14, 30, 31], [15, 32, 33], [16, 34, 35], [17, 36, 38], [18, 39, 42], [19, 43, 48]], "MT": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 7], [6, 8, 9], [7, 10, 11], [8, 12, 13], [9, 14, 16], [10, 17, 18], [11, 19, 19], [12, 20, 20], [13, 21, 21], [14, 22, 22], [15, 23, 23], [16, 24, 24], [18, 25, 25], [19, 26, 26]], "VB": [[1, 0, 0], [2, 1, 2], [3, 3, 5], [4, 6, 9], [5, 10, 13], [6, 14, 17], [7, 18, 20], [8, 21, 24], [9, 25, 27], [10, 28, 31], [11, 32, 33], [12, 34, 36], [13, 37, 38], [14, 39, 41], [15, 42, 43], [16, 44, 45], [17, 46, 47], [18, 48, 50], [19, 51, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 7], [6, 8, 8], [7, 9, 9], [8, 10, 10], [9, 11, 11], [10, 12, 12], [11, 13, 13], [12, 14, 14], [13, 15, 16], [14, 17, 18], [15, 19, 19], [16, 20, 20], [17, 21, 21], [19, 22, 22]], "BS": [[1, 0, 0], [2, 1, 2], [3, 3, 5], [4, 6, 9], [5, 10, 13], [6, 14, 17], [7, 18, 21], [8, 22, 25], [9, 26, 29], [10, 30, 32], [11, 33, 36], [12, 37, 39], [13, 40, 43], [14, 44, 46], [15, 47, 49], [16, 50, 53], [17, 54, 57], [18, 58, 59], [19, 60, 60]], "RV": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 6], [6, 7, 8], [7, 9, 9], [8, 10, 11], [9, 12, 13], [10, 14, 15], [11, 16, 17], [12, 18, 18], [13, 19, 20], [14, 21, 22], [15, 23, 24], [16, 25, 25], [19, 26, 26]], "IN": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 5], [8, 6, 7], [9, 8, 8], [10, 9, 10], [11, 11, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 16], [16, 17, 18], [17, 19, 20], [18, 21, 23], [19, 24, 26]], "CL": [[1, 0, 0], [2, 1, 7], [3, 8, 13], [4, 14, 23], [5, 24, 29], [6, 30, 40], [7, 41, 47], [8, 48, 54], [9, 55, 60], [10, 61, 69], [11, 70, 73], [12, 74, 80], [13, 81, 87], [14, 88, 95], [15, 96, 102], [16, 103, 111], [17, 112, 117], [18, 118, 126], [19, 127, 135]], "NL": [[1, 0, 7], [2, 8, 9], [3, 10, 10], [4, 11, 11], [5, 12, 13], [6, 14, 14], [7, 15, 15], [8, 16, 16], [9, 17, 17], [10, 18, 18], [11, 19, 20], [12, 21, 21], [13, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 4], [5, 5, 5], [6, 6, 7], [7, 8, 8], [8, 9, 10], [9, 11, 12], [10, 13, 14], [11, 15, 16], [12, 17, 18], [13, 19, 19], [14, 20, 21], [15, 22, 23], [16, 24, 24], [17, 25, 25], [18, 26, 26], [19, 27, 27]], "CM": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 11], [7, 12, 13], [8, 14, 15], [9, 16, 17], [10, 18, 19], [11, 20, 20], [12, 21, 21], [13, 22, 23], [14, 24, 24], [15, 25, 25], [16, 26, 27], [17, 28, 29], [18, 30, 33], [19, 34, 36]], "CA": [[4, 0, 4], [5, 5, 9], [6, 10, 16], [7, 17, 22], [8, 23, 29], [9, 30, 35], [10, 36, 44], [11, 45, 49], [12, 50, 54], [13, 55, 56], [14, 57, 60], [15, 61, 63], [16, 64, 68], [17, 69, 69], [18, 70, 70], [19, 71, 72]], "FI": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 6], [7, 7, 7], [8, 8, 9], [9, 10, 10], [10, 11, 11], [11, 12, 12], [12, 13, 13], [13, 14, 15], [14, 16, 17], [15, 18, 18], [16, 19, 20], [17, 21, 21], [18, 22, 22], [19, 23, 24]]}, "18m0–19m11": {"DC": [[1, 0, 4], [2, 5, 9], [3, 10, 14], [4, 15, 18], [5, 19, 23], [6, 24, 27], [7, 28, 32], [8, 33, 36], [9, 37, 40], [10, 41, 44], [11, 45, 48], [12, 49, 52], [13, 53, 56], [14, 57, 59], [15, 60, 62], [16, 63, 64], [17, 65, 65], [19, 66, 66]], "SE": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 11], [5, 12, 13], [6, 14, 15], [7, 16, 17], [8, 18, 18], [9, 19, 20], [10, 21, 21], [11, 22, 22], [12, 23, 24], [13, 25, 25], [14, 26, 27], [15, 28, 28], [16, 29, 30], [17, 31, 31], [18, 32, 32], [19, 33, 36]], "RD": [[1, 0, 9], [2, 10, 11], [3, 12, 13], [4, 14, 15], [5, 16, 17], [6, 18, 18], [7, 19, 20], [8, 21, 22], [9, 23, 24], [10, 25, 25], [11, 26, 27], [12, 28, 29], [13, 30, 31], [14, 32, 33], [15, 34, 35], [16, 36, 37], [17, 38, 40], [18, 41, 44], [19, 45, 48]], "MT": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 11], [7, 12, 13], [8, 14, 15], [9, 16, 17], [10, 18, 19], [11, 20, 20], [12, 21, 21], [13, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [18, 26, 26]], "VB": [[1, 0, 1], [2, 2, 4], [3, 5, 8], [4, 9, 11], [5, 12, 15], [6, 16, 19], [7, 20, 23], [8, 24, 26], [9, 27, 29], [10, 30, 33], [11, 34, 36], [12, 37, 38], [13, 39, 41], [14, 42, 43], [15, 44, 45], [16, 46, 47], [17, 48, 50], [18, 51, 52], [19, 53, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 7], [6, 8, 9], [7, 10, 10], [8, 11, 11], [9, 12, 12], [10, 13, 13], [11, 14, 14], [12, 15, 15], [13, 16, 17], [14, 18, 19], [15, 20, 20], [16, 21, 21], [18, 22, 22]], "BS": [[1, 0, 0], [2, 1, 2], [3, 3, 6], [4, 7, 10], [5, 11, 14], [6, 15, 18], [7, 19, 22], [8, 23, 26], [9, 27, 30], [10, 31, 33], [11, 34, 37], [12, 38, 40], [13, 41, 44], [14, 45, 47], [15, 48, 50], [16, 51, 54], [17, 55, 58], [18, 59, 60]], "RV": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 6], [5, 7, 8], [6, 9, 9], [7, 10, 11], [8, 12, 13], [9, 14, 14], [10, 15, 16], [11, 17, 17], [12, 18, 18], [13, 19, 21], [14, 22, 22], [15, 23, 24], [16, 25, 25], [17, 26, 26]], "IN": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 4], [7, 5, 6], [8, 7, 8], [9, 9, 9], [10, 10, 11], [11, 12, 12], [12, 13, 14], [13, 15, 15], [14, 16, 17], [15, 18, 18], [16, 19, 20], [17, 21, 22], [18, 23, 24], [19, 25, 26]], "CL": [[1, 0, 1], [2, 2, 8], [3, 9, 14], [4, 15, 25], [5, 26, 32], [6, 33, 42], [7, 43, 51], [8, 52, 59], [9, 60, 65], [10, 66, 71], [11, 72, 79], [12, 80, 88], [13, 89, 95], [14, 96, 102], [15, 103, 108], [16, 109, 115], [17, 116, 121], [18, 122, 129], [19, 130, 135]], "NL": [[1, 0, 7], [2, 8, 9], [3, 10, 11], [4, 12, 13], [5, 14, 14], [6, 15, 15], [7, 16, 16], [8, 17, 17], [9, 18, 18], [10, 19, 20], [11, 21, 21], [12, 22, 22], [13, 23, 23], [14, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 5], [5, 6, 7], [6, 8, 8], [7, 9, 10], [8, 11, 12], [9, 13, 14], [10, 15, 16], [11, 17, 18], [12, 19, 20], [13, 21, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [19, 27, 27]], "CM": [[1, 0, 2], [2, 3, 4], [3, 5, 6], [4, 7, 8], [5, 9, 10], [6, 11, 12], [7, 13, 14], [8, 15, 16], [9, 17, 18], [10, 19, 20], [11, 21, 22], [12, 23, 24], [13, 25, 25], [14, 26, 27], [15, 28, 28], [16, 29, 29], [17, 30, 31], [18, 32, 34], [19, 35, 36]], "CA": [[4, 0, 6], [5, 7, 14], [6, 15, 22], [7, 23, 28], [8, 29, 34], [9, 35, 40], [10, 41, 46], [11, 47, 51], [12, 52, 55], [13, 56, 59], [14, 60, 62], [15, 63, 66], [16, 67, 69], [17, 70, 70], [18, 71, 71], [19, 72, 72]], "FI": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 4], [5, 5, 5], [6, 6, 7], [7, 8, 8], [8, 9, 10], [9, 11, 11], [10, 12, 12], [11, 13, 13], [12, 14, 14], [13, 15, 16], [14, 17, 18], [15, 19, 19], [16, 20, 21], [17, 22, 22], [18, 23, 23], [19, 24, 24]]}, "20m0–24m11": {"DC": [[1, 0, 6], [2, 7, 11], [3, 12, 15], [4, 16, 20], [5, 21, 24], [6, 25, 29], [7, 30, 33], [8, 34, 36], [9, 37, 40], [10, 41, 44], [11, 45, 48], [12, 49, 52], [13, 53, 56], [14, 57, 60], [15, 61, 62], [16, 63, 64], [17, 65, 65], [19, 66, 66]], "SE": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 11], [5, 12, 13], [6, 14, 15], [7, 16, 17], [8, 18, 18], [9, 19, 20], [10, 21, 22], [11, 23, 24], [12, 25, 26], [13, 27, 27], [14, 28, 29], [15, 30, 30], [16, 31, 31], [17, 32, 32], [18, 33, 34], [19, 35, 36]], "RD": [[1, 0, 10], [2, 11, 12], [3, 13, 14], [4, 15, 16], [5, 17, 18], [6, 19, 19], [7, 20, 21], [8, 22, 22], [9, 23, 24], [10, 25, 26], [11, 27, 28], [12, 29, 30], [13, 31, 32], [14, 33, 34], [15, 35, 36], [16, 37, 38], [17, 39, 41], [18, 42, 45], [19, 46, 48]], "MT": [[1, 0, 2], [2, 3, 4], [3, 5, 6], [4, 7, 8], [5, 9, 10], [6, 11, 12], [7, 13, 14], [8, 15, 16], [9, 17, 18], [10, 19, 20], [11, 21, 21], [12, 22, 22], [13, 23, 23], [14, 24, 24], [15, 25, 25], [17, 26, 26]], "VB": [[1, 0, 2], [2, 3, 5], [3, 6, 9], [4, 10, 12], [5, 13, 16], [6, 17, 20], [7, 21, 24], [8, 25, 27], [9, 28, 31], [10, 32, 34], [11, 35, 37], [12, 38, 40], [13, 41, 43], [14, 44, 45], [15, 46, 47], [16, 48, 50], [17, 51, 52], [18, 53, 54], [19, 55, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 8], [6, 9, 9], [7, 10, 10], [8, 11, 11], [9, 12, 12], [10, 13, 13], [11, 14, 15], [12, 16, 16], [13, 17, 18], [14, 19, 19], [15, 20, 20], [16, 21, 21], [18, 22, 22]], "BS": [[1, 0, 1], [2, 2, 3], [3, 4, 7], [4, 8, 11], [5, 12, 15], [6, 16, 19], [7, 20, 22], [8, 23, 26], [9, 27, 30], [10, 31, 34], [11, 35, 37], [12, 38, 41], [13, 42, 44], [14, 45, 47], [15, 48, 51], [16, 52, 55], [17, 56, 59], [18, 60, 60]], "RV": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 8], [6, 9, 10], [7, 11, 11], [8, 12, 13], [9, 14, 14], [10, 15, 16], [11, 17, 18], [12, 19, 19], [13, 20, 21], [14, 22, 22], [15, 23, 24], [16, 25, 25], [17, 26, 26]], "IN": [[1, 0, 0], [2, 1, 1], [4, 2, 3], [5, 4, 4], [6, 5, 6], [7, 7, 8], [8, 9, 9], [9, 10, 11], [10, 12, 13], [11, 14, 14], [12, 15, 16], [13, 17, 17], [14, 18, 19], [15, 20, 20], [16, 21, 22], [17, 23, 23], [18, 24, 24], [19, 25, 26]], "CL": [[1, 0, 3], [2, 4, 9], [3, 10, 16], [4, 17, 26], [5, 27, 34], [6, 35, 44], [7, 45, 53], [8, 54, 59], [9, 60, 66], [10, 67, 72], [11, 73, 80], [12, 81, 86], [13, 87, 92], [14, 93, 99], [15, 100, 105], [16, 106, 112], [17, 113, 118], [18, 119, 127], [19, 128, 135]], "NL": [[1, 0, 7], [2, 8, 9], [3, 10, 11], [4, 12, 13], [5, 14, 14], [6, 15, 15], [7, 16, 17], [8, 18, 18], [9, 19, 19], [10, 20, 20], [11, 21, 22], [12, 23, 23], [14, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 5], [5, 6, 7], [6, 8, 8], [7, 9, 10], [8, 11, 12], [9, 13, 14], [10, 15, 16], [11, 17, 18], [12, 19, 20], [13, 21, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [19, 27, 27]], "CM": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 9], [5, 10, 11], [6, 12, 13], [7, 14, 15], [8, 16, 17], [9, 18, 19], [10, 20, 21], [11, 22, 23], [12, 24, 25], [13, 26, 26], [14, 27, 28], [15, 29, 29], [16, 30, 30], [17, 31, 32], [18, 33, 34], [19, 35, 36]], "CA": [[3, 0, 0], [4, 1, 7], [5, 8, 15], [6, 16, 22], [7, 23, 30], [8, 31, 34], [9, 35, 40], [10, 41, 46], [11, 47, 51], [12, 52, 55], [13, 56, 59], [14, 60, 63], [15, 64, 66], [16, 67, 69], [17, 70, 70], [18, 71, 71], [19, 72, 72]], "FI": [[1, 0, 1], [2, 2, 2], [3, 3, 4], [4, 5, 5], [5, 6, 7], [6, 8, 8], [7, 9, 9], [8, 10, 11], [9, 12, 12], [10, 13, 13], [11, 14, 14], [12, 15, 16], [13, 17, 18], [14, 19, 19], [15, 20, 20], [16, 21, 22], [17, 23, 23], [19, 24, 24]]}, "25m0–29m11": {"DC": [[1, 0, 8], [2, 9, 13], [3, 14, 18], [4, 19, 22], [5, 23, 26], [6, 27, 30], [7, 31, 34], [8, 35, 38], [9, 39, 41], [10, 42, 45], [11, 46, 49], [12, 50, 53], [13, 54, 57], [14, 58, 60], [15, 61, 63], [16, 64, 64], [17, 65, 65], [19, 66, 66]], "SE": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 12], [5, 13, 14], [6, 15, 15], [7, 16, 17], [8, 18, 19], [9, 20, 21], [10, 22, 23], [11, 24, 25], [12, 26, 27], [13, 28, 28], [14, 29, 29], [15, 30, 31], [16, 32, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "RD": [[1, 0, 11], [2, 12, 13], [3, 14, 15], [4, 16, 17], [5, 18, 19], [6, 20, 20], [7, 21, 22], [8, 23, 23], [9, 24, 24], [10, 25, 26], [11, 27, 28], [12, 29, 30], [13, 31, 32], [14, 33, 34], [15, 35, 36], [16, 37, 38], [17, 39, 41], [18, 42, 45], [19, 46, 48]], "MT": [[1, 0, 2], [2, 3, 4], [3, 5, 6], [4, 7, 8], [5, 9, 10], [6, 11, 12], [7, 13, 14], [8, 15, 16], [9, 17, 18], [10, 19, 20], [11, 21, 21], [12, 22, 22], [13, 23, 23], [14, 24, 24], [15, 25, 25], [17, 26, 26]], "VB": [[1, 0, 4], [2, 5, 8], [3, 9, 12], [4, 13, 16], [5, 17, 20], [6, 21, 24], [7, 25, 27], [8, 28, 30], [9, 31, 32], [10, 33, 35], [11, 36, 39], [12, 40, 42], [13, 43, 45], [14, 46, 48], [15, 49, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 8], [6, 9, 9], [7, 10, 10], [8, 11, 11], [9, 12, 12], [10, 13, 13], [11, 14, 15], [12, 16, 16], [13, 17, 18], [14, 19, 19], [15, 20, 20], [16, 21, 21], [18, 22, 22]], "BS": [[1, 0, 2], [2, 3, 4], [3, 5, 7], [4, 8, 11], [5, 12, 15], [6, 16, 19], [7, 20, 22], [8, 23, 26], [9, 27, 30], [10, 31, 33], [11, 34, 37], [12, 38, 40], [13, 41, 44], [14, 45, 47], [15, 48, 51], [16, 52, 55], [17, 56, 59], [18, 60, 60]], "RV": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 8], [6, 9, 10], [7, 11, 11], [8, 12, 13], [9, 14, 14], [10, 15, 16], [11, 17, 18], [12, 19, 19], [13, 20, 21], [14, 22, 22], [15, 23, 24], [16, 25, 25], [18, 26, 26]], "IN": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 7], [7, 8, 9], [8, 10, 10], [9, 11, 12], [10, 13, 14], [11, 15, 16], [12, 17, 18], [13, 19, 20], [14, 21, 22], [15, 23, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "CL": [[1, 0, 4], [2, 5, 10], [3, 11, 19], [4, 20, 28], [5, 29, 36], [6, 37, 44], [7, 45, 51], [8, 52, 58], [9, 59, 64], [10, 65, 71], [11, 72, 77], [12, 78, 84], [13, 85, 90], [14, 91, 96], [15, 97, 103], [16, 104, 110], [17, 111, 116], [18, 117, 125], [19, 126, 135]], "NL": [[1, 0, 7], [2, 8, 9], [3, 10, 11], [4, 12, 12], [5, 13, 14], [6, 15, 15], [7, 16, 16], [8, 17, 17], [9, 18, 18], [10, 19, 20], [11, 21, 21], [12, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 5], [5, 6, 7], [6, 8, 8], [7, 9, 10], [8, 11, 12], [9, 13, 14], [10, 15, 16], [11, 17, 18], [12, 19, 20], [13, 21, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [19, 27, 27]], "CM": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 9], [5, 10, 11], [6, 12, 13], [7, 14, 15], [8, 16, 17], [9, 18, 20], [10, 21, 22], [11, 23, 24], [12, 25, 26], [13, 27, 27], [14, 28, 29], [15, 30, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "CA": [[3, 0, 0], [4, 1, 7], [5, 8, 14], [6, 15, 22], [7, 23, 29], [8, 30, 34], [9, 35, 40], [10, 41, 46], [11, 47, 51], [12, 52, 56], [13, 57, 60], [14, 61, 64], [15, 65, 67], [16, 68, 69], [17, 70, 70], [18, 71, 71], [19, 72, 72]], "FI": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 5], [5, 6, 6], [6, 7, 8], [7, 9, 9], [8, 10, 11], [9, 12, 12], [10, 13, 13], [11, 14, 14], [12, 15, 16], [13, 17, 18], [14, 19, 19], [15, 20, 20], [16, 21, 22], [17, 23, 23], [19, 24, 24]]}, "30m0–34m11": {"DC": [[1, 0, 5], [2, 6, 10], [3, 11, 14], [4, 15, 19], [5, 20, 23], [6, 24, 28], [7, 29, 32], [8, 33, 36], [9, 37, 40], [10, 41, 44], [11, 45, 48], [12, 49, 52], [13, 53, 56], [14, 57, 60], [15, 61, 63], [16, 64, 64], [17, 65, 65], [19, 66, 66]], "SE": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 12], [5, 13, 14], [6, 15, 15], [7, 16, 17], [8, 18, 19], [9, 20, 21], [10, 22, 23], [11, 24, 25], [12, 26, 27], [13, 28, 28], [14, 29, 29], [15, 30, 31], [16, 32, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "RD": [[1, 0, 10], [2, 11, 12], [3, 13, 14], [4, 15, 16], [5, 17, 18], [6, 19, 19], [7, 20, 21], [8, 22, 22], [9, 23, 23], [10, 24, 25], [11, 26, 27], [12, 28, 29], [13, 30, 31], [14, 32, 33], [15, 34, 35], [16, 36, 37], [17, 38, 40], [18, 41, 44], [19, 45, 48]], "MT": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 5], [5, 6, 7], [6, 8, 9], [7, 10, 11], [8, 12, 13], [9, 14, 16], [10, 17, 18], [11, 19, 20], [12, 21, 21], [13, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [18, 26, 26]], "VB": [[1, 0, 2], [2, 3, 4], [3, 5, 8], [4, 9, 12], [5, 13, 16], [6, 17, 20], [7, 21, 24], [8, 25, 28], [9, 29, 32], [10, 33, 35], [11, 36, 38], [12, 39, 42], [13, 43, 45], [14, 46, 48], [15, 49, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 8], [6, 9, 9], [7, 10, 10], [8, 11, 11], [9, 12, 12], [10, 13, 13], [11, 14, 14], [12, 15, 15], [13, 16, 17], [14, 18, 18], [15, 19, 19], [16, 20, 20], [17, 21, 21], [19, 22, 22]], "BS": [[1, 0, 2], [2, 3, 4], [3, 5, 7], [4, 8, 11], [5, 12, 14], [6, 15, 18], [7, 19, 21], [8, 22, 25], [9, 26, 29], [10, 30, 32], [11, 33, 36], [12, 37, 39], [13, 40, 43], [14, 44, 47], [15, 48, 50], [16, 51, 54], [17, 55, 58], [18, 59, 60]], "RV": [[1, 0, 1], [2, 2, 2], [3, 3, 4], [4, 5, 5], [5, 6, 6], [6, 7, 8], [7, 9, 9], [8, 10, 11], [9, 12, 12], [10, 13, 14], [11, 15, 16], [12, 17, 18], [13, 19, 20], [14, 21, 22], [15, 23, 23], [16, 24, 25], [18, 26, 26]], "IN": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 7], [8, 8, 9], [9, 10, 11], [10, 12, 13], [11, 14, 15], [12, 16, 17], [13, 18, 19], [14, 20, 21], [15, 22, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "CL": [[1, 0, 6], [2, 7, 10], [3, 11, 18], [4, 19, 27], [5, 28, 33], [6, 34, 41], [7, 42, 48], [8, 49, 55], [9, 56, 62], [10, 63, 69], [11, 70, 74], [12, 75, 80], [13, 81, 87], [14, 88, 94], [15, 95, 101], [16, 102, 108], [17, 109, 114], [18, 115, 124], [19, 125, 135]], "NL": [[1, 0, 6], [2, 7, 8], [3, 9, 10], [4, 11, 12], [5, 13, 14], [6, 15, 15], [7, 16, 16], [8, 17, 17], [9, 18, 18], [10, 19, 19], [11, 20, 20], [12, 21, 21], [13, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 5], [6, 6, 6], [7, 7, 8], [8, 9, 10], [9, 11, 12], [10, 13, 14], [11, 15, 16], [12, 17, 18], [13, 19, 20], [14, 21, 22], [15, 23, 24], [16, 25, 25], [17, 26, 26], [19, 27, 27]], "CM": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 9], [5, 10, 11], [6, 12, 13], [7, 14, 15], [8, 16, 17], [9, 18, 20], [10, 21, 22], [11, 23, 24], [12, 25, 26], [13, 27, 27], [14, 28, 29], [15, 30, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "CA": [[3, 0, 0], [4, 1, 7], [5, 8, 14], [6, 15, 21], [7, 22, 28], [8, 29, 33], [9, 34, 39], [10, 40, 45], [11, 46, 50], [12, 51, 55], [13, 56, 60], [14, 61, 64], [15, 65, 67], [16, 68, 69], [17, 70, 70], [18, 71, 71], [19, 72, 72]], "FI": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 5], [6, 6, 6], [7, 7, 7], [8, 8, 9], [9, 10, 10], [10, 11, 12], [11, 13, 13], [12, 14, 15], [13, 16, 17], [14, 18, 18], [15, 19, 20], [16, 21, 21], [17, 22, 22], [18, 23, 23], [19, 24, 24]]}, "35m0–44m11": {"DC": [[1, 0, 3], [2, 4, 8], [3, 9, 12], [4, 13, 17], [5, 18, 21], [6, 22, 26], [7, 27, 30], [8, 31, 35], [9, 36, 39], [10, 40, 43], [11, 44, 47], [12, 48, 51], [13, 52, 54], [14, 55, 58], [15, 59, 61], [16, 62, 63], [17, 64, 64], [18, 65, 65], [19, 66, 66]], "SE": [[1, 0, 5], [2, 6, 7], [3, 8, 9], [4, 10, 11], [5, 12, 13], [6, 14, 15], [7, 16, 17], [8, 18, 19], [9, 20, 21], [10, 22, 22], [11, 23, 24], [12, 25, 26], [13, 27, 27], [14, 28, 29], [15, 30, 31], [16, 32, 33], [17, 34, 34], [18, 35, 35], [19, 36, 36]], "RD": [[1, 0, 9], [2, 10, 11], [3, 12, 13], [4, 14, 15], [5, 16, 17], [6, 18, 18], [7, 19, 19], [8, 20, 21], [9, 22, 23], [10, 24, 25], [11, 26, 27], [12, 28, 29], [13, 30, 31], [14, 32, 33], [15, 34, 35], [16, 36, 37], [17, 38, 40], [18, 41, 44], [19, 45, 48]], "MT": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 7], [6, 8, 9], [7, 10, 11], [8, 12, 12], [9, 13, 14], [10, 15, 17], [11, 18, 19], [12, 20, 21], [13, 22, 22], [14, 23, 23], [15, 24, 24], [16, 25, 25], [18, 26, 26]], "VB": [[1, 0, 1], [2, 2, 3], [3, 4, 7], [4, 8, 11], [5, 12, 15], [6, 16, 19], [7, 20, 23], [8, 24, 27], [9, 28, 31], [10, 32, 35], [11, 36, 38], [12, 39, 42], [13, 43, 45], [14, 46, 48], [15, 49, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 3], [2, 4, 4], [3, 5, 5], [4, 6, 6], [5, 7, 8], [6, 9, 9], [7, 10, 10], [8, 11, 11], [9, 12, 12], [10, 13, 13], [11, 14, 14], [12, 15, 15], [13, 16, 17], [14, 18, 18], [15, 19, 19], [16, 20, 20], [17, 21, 21], [18, 22, 22]], "BS": [[1, 0, 1], [2, 2, 3], [3, 4, 6], [4, 7, 10], [5, 11, 13], [6, 14, 16], [7, 17, 19], [8, 20, 23], [9, 24, 26], [10, 27, 30], [11, 31, 34], [12, 35, 37], [13, 38, 41], [14, 42, 45], [15, 46, 49], [16, 50, 53], [17, 54, 57], [18, 58, 59], [19, 60, 60]], "RV": [[1, 0, 1], [2, 2, 2], [3, 3, 4], [4, 5, 5], [5, 6, 6], [6, 7, 8], [7, 9, 9], [8, 10, 11], [9, 12, 12], [10, 13, 14], [11, 15, 16], [12, 17, 17], [13, 18, 19], [14, 20, 21], [15, 22, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "IN": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 7], [8, 8, 9], [9, 10, 11], [10, 12, 13], [11, 14, 15], [12, 16, 17], [13, 18, 19], [14, 20, 21], [15, 22, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "CL": [[1, 0, 5], [2, 6, 10], [3, 11, 16], [4, 17, 26], [5, 27, 32], [6, 33, 39], [7, 40, 45], [8, 46, 52], [9, 53, 58], [10, 59, 66], [11, 67, 71], [12, 72, 78], [13, 79, 84], [14, 85, 93], [15, 94, 99], [16, 100, 106], [17, 107, 112], [18, 113, 123], [19, 124, 135]], "NL": [[1, 0, 6], [2, 7, 8], [3, 9, 9], [4, 10, 11], [5, 12, 13], [6, 14, 14], [7, 15, 15], [8, 16, 16], [9, 17, 17], [10, 18, 18], [11, 19, 19], [12, 20, 20], [13, 21, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 6], [7, 7, 7], [8, 8, 9], [9, 10, 11], [10, 12, 13], [11, 14, 15], [12, 16, 18], [13, 19, 20], [14, 21, 22], [15, 23, 23], [16, 24, 25], [17, 26, 26], [19, 27, 27]], "CM": [[1, 0, 2], [2, 3, 4], [3, 5, 6], [4, 7, 9], [5, 10, 11], [6, 12, 13], [7, 14, 15], [8, 16, 17], [9, 18, 19], [10, 20, 21], [11, 22, 23], [12, 24, 25], [13, 26, 27], [14, 28, 29], [15, 30, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "CA": [[3, 0, 0], [4, 1, 5], [5, 6, 9], [6, 10, 15], [7, 16, 22], [8, 23, 28], [9, 29, 35], [10, 36, 44], [11, 45, 49], [12, 50, 54], [13, 55, 59], [14, 60, 63], [15, 64, 66], [16, 67, 68], [17, 69, 70], [18, 71, 71], [19, 72, 72]], "FI": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 6], [8, 7, 7], [9, 8, 9], [10, 10, 11], [11, 12, 13], [12, 14, 15], [13, 16, 16], [14, 17, 18], [15, 19, 20], [16, 21, 21], [17, 22, 22], [18, 23, 23], [19, 24, 24]]}, "45m0–54m11": {"DC": [[1, 0, 2], [2, 3, 6], [3, 7, 11], [4, 12, 15], [5, 16, 20], [6, 21, 24], [7, 25, 28], [8, 29, 32], [9, 33, 37], [10, 38, 41], [11, 42, 44], [12, 45, 48], [13, 49, 51], [14, 52, 55], [15, 56, 58], [16, 59, 61], [17, 62, 63], [18, 64, 64], [19, 65, 66]], "SE": [[1, 0, 4], [2, 5, 6], [3, 7, 8], [4, 9, 10], [5, 11, 12], [6, 13, 14], [7, 15, 16], [8, 17, 18], [9, 19, 20], [10, 21, 22], [11, 23, 24], [12, 25, 26], [13, 27, 27], [14, 28, 29], [15, 30, 31], [16, 32, 33], [17, 34, 34], [18, 35, 35], [19, 36, 36]], "RD": [[1, 0, 7], [2, 8, 10], [3, 11, 12], [4, 13, 14], [5, 15, 16], [6, 17, 17], [7, 18, 19], [8, 20, 20], [9, 21, 22], [10, 23, 24], [11, 25, 26], [12, 27, 29], [13, 30, 31], [14, 32, 33], [15, 34, 35], [16, 36, 37], [17, 38, 40], [18, 41, 44], [19, 45, 48]], "MT": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 4], [5, 5, 6], [6, 7, 8], [7, 9, 10], [8, 11, 11], [9, 12, 13], [10, 14, 15], [11, 16, 17], [12, 18, 19], [13, 20, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [18, 26, 26]], "VB": [[1, 0, 1], [2, 2, 3], [3, 4, 7], [4, 8, 11], [5, 12, 15], [6, 16, 19], [7, 20, 23], [8, 24, 27], [9, 28, 31], [10, 32, 34], [11, 35, 38], [12, 39, 42], [13, 43, 45], [14, 46, 48], [15, 49, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 2], [2, 3, 3], [3, 4, 4], [4, 5, 6], [5, 7, 7], [6, 8, 8], [7, 9, 9], [8, 10, 10], [9, 11, 12], [10, 13, 13], [11, 14, 14], [12, 15, 15], [13, 16, 17], [14, 18, 18], [15, 19, 19], [16, 20, 20], [17, 21, 21], [18, 22, 22]], "BS": [[2, 0, 1], [3, 2, 4], [4, 5, 7], [5, 8, 10], [6, 11, 13], [7, 14, 16], [8, 17, 19], [9, 20, 23], [10, 24, 26], [11, 27, 30], [12, 31, 34], [13, 35, 38], [14, 39, 43], [15, 44, 47], [16, 48, 51], [17, 52, 56], [18, 57, 59], [19, 60, 60]], "RV": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 5], [6, 6, 7], [7, 8, 8], [8, 9, 9], [9, 10, 11], [10, 12, 13], [11, 14, 14], [12, 15, 16], [13, 17, 18], [14, 19, 19], [15, 20, 21], [16, 22, 23], [17, 24, 24], [18, 25, 25], [19, 26, 26]], "IN": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 7], [8, 8, 9], [9, 10, 11], [10, 12, 13], [11, 14, 15], [12, 16, 17], [13, 18, 19], [14, 20, 21], [15, 22, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "CL": [[1, 0, 2], [2, 3, 6], [3, 7, 12], [4, 13, 20], [5, 21, 26], [6, 27, 34], [7, 35, 40], [8, 41, 44], [9, 45, 51], [10, 52, 59], [11, 60, 64], [12, 65, 73], [13, 74, 80], [14, 81, 89], [15, 90, 95], [16, 96, 105], [17, 106, 111], [18, 112, 122], [19, 123, 135]], "NL": [[1, 0, 5], [2, 6, 7], [3, 8, 9], [4, 10, 11], [5, 12, 13], [6, 14, 14], [7, 15, 15], [8, 16, 16], [9, 17, 17], [10, 18, 18], [11, 19, 19], [12, 20, 20], [13, 21, 21], [14, 22, 23], [15, 24, 24], [16, 25, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 7], [8, 8, 8], [9, 9, 10], [10, 11, 12], [11, 13, 14], [12, 15, 16], [13, 17, 18], [14, 19, 20], [15, 21, 22], [16, 23, 24], [17, 25, 26], [19, 27, 27]], "CM": [[1, 0, 1], [2, 2, 3], [3, 4, 6], [4, 7, 8], [5, 9, 10], [6, 11, 12], [7, 13, 14], [8, 15, 16], [9, 17, 18], [10, 19, 20], [11, 21, 22], [12, 23, 24], [13, 25, 26], [14, 27, 28], [15, 29, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "CA": [[4, 0, 4], [5, 5, 8], [6, 9, 14], [7, 15, 20], [8, 21, 27], [9, 28, 33], [10, 34, 39], [11, 40, 44], [12, 45, 49], [13, 50, 54], [14, 55, 60], [15, 61, 64], [16, 65, 67], [17, 68, 69], [18, 70, 71], [19, 72, 72]], "FI": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 6], [8, 7, 7], [9, 8, 9], [10, 10, 11], [11, 12, 12], [12, 13, 14], [13, 15, 16], [14, 17, 18], [15, 19, 20], [16, 21, 21], [17, 22, 22], [18, 23, 23], [19, 24, 24]]}, "55m0–64m11": {"DC": [[1, 0, 1], [2, 2, 3], [3, 4, 7], [4, 8, 11], [5, 12, 15], [6, 16, 19], [7, 20, 23], [8, 24, 28], [9, 29, 32], [10, 33, 36], [11, 37, 40], [12, 41, 44], [13, 45, 47], [14, 48, 51], [15, 52, 54], [16, 55, 57], [17, 58, 59], [18, 60, 62], [19, 63, 66]], "SE": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 9], [5, 10, 11], [6, 12, 13], [7, 14, 15], [8, 16, 17], [9, 18, 19], [10, 20, 21], [11, 22, 23], [12, 24, 25], [13, 26, 27], [14, 28, 29], [15, 30, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "RD": [[1, 0, 6], [2, 7, 8], [3, 9, 11], [4, 12, 13], [5, 14, 14], [6, 15, 15], [7, 16, 17], [8, 18, 19], [9, 20, 21], [10, 22, 22], [11, 23, 24], [12, 25, 27], [13, 28, 29], [14, 30, 31], [15, 32, 33], [16, 34, 36], [17, 37, 39], [18, 40, 43], [19, 44, 48]], "MT": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 7], [8, 8, 9], [9, 10, 11], [10, 12, 13], [11, 14, 16], [12, 17, 18], [13, 19, 20], [14, 21, 22], [15, 23, 23], [16, 24, 24], [17, 25, 25], [19, 26, 26]], "VB": [[1, 0, 1], [2, 2, 2], [3, 3, 5], [4, 6, 8], [5, 9, 12], [6, 13, 16], [7, 17, 20], [8, 21, 21], [9, 25, 28], [10, 29, 32], [11, 33, 36], [12, 37, 40], [13, 41, 44], [14, 45, 48], [15, 49, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 1], [2, 2, 3], [3, 4, 4], [4, 5, 6], [5, 7, 7], [6, 8, 8], [7, 9, 9], [8, 10, 10], [9, 11, 12], [10, 13, 13], [11, 14, 14], [12, 15, 15], [13, 16, 17], [14, 18, 18], [15, 19, 19], [16, 20, 20], [17, 21, 21], [18, 22, 22]], "BS": [[3, 0, 2], [4, 3, 5], [5, 6, 8], [6, 9, 10], [7, 11, 13], [8, 14, 16], [9, 17, 19], [10, 20, 23], [11, 24, 27], [12, 28, 31], [13, 32, 35], [14, 36, 40], [15, 41, 45], [16, 46, 49], [17, 50, 54], [18, 55, 58], [19, 59, 60]], "RV": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 6], [7, 7, 7], [8, 8, 8], [9, 9, 10], [10, 11, 11], [11, 12, 13], [12, 14, 15], [13, 16, 16], [14, 17, 18], [15, 19, 19], [16, 20, 21], [17, 22, 23], [18, 24, 24], [19, 25, 26]], "IN": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 6], [8, 7, 8], [9, 9, 9], [10, 10, 11], [11, 12, 13], [12, 14, 16], [13, 17, 18], [14, 19, 20], [15, 21, 22], [16, 23, 24], [17, 25, 25], [19, 26, 26]], "CL": [[1, 0, 1], [2, 2, 4], [3, 5, 8], [4, 9, 12], [5, 13, 17], [6, 18, 23], [7, 24, 30], [8, 31, 37], [9, 38, 42], [10, 43, 51], [11, 52, 59], [12, 60, 67], [13, 68, 77], [14, 78, 85], [15, 86, 94], [16, 95, 105], [17, 106, 111], [18, 112, 122], [19, 123, 135]], "NL": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 8], [5, 9, 10], [6, 11, 12], [7, 13, 14], [8, 15, 15], [9, 16, 16], [10, 17, 17], [11, 18, 18], [12, 19, 20], [13, 21, 21], [14, 22, 22], [15, 23, 23], [16, 24, 25], [17, 26, 26], [18, 27, 27], [19, 28, 30]], "PF": [[2, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 4], [7, 5, 5], [8, 6, 6], [9, 7, 8], [10, 9, 10], [11, 11, 13], [12, 14, 15], [13, 16, 17], [14, 18, 19], [15, 20, 22], [16, 23, 24], [17, 25, 25], [18, 26, 26], [19, 27, 27]], "CM": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 11], [7, 12, 13], [8, 14, 15], [9, 16, 17], [10, 18, 19], [11, 20, 21], [12, 22, 23], [13, 24, 25], [14, 26, 27], [15, 28, 30], [16, 31, 32], [17, 33, 34], [18, 35, 35], [19, 36, 36]], "CA": [[4, 0, 3], [5, 4, 7], [6, 8, 12], [7, 13, 17], [8, 18, 22], [9, 23, 27], [10, 28, 35], [11, 36, 40], [12, 41, 47], [13, 48, 52], [14, 53, 58], [15, 59, 62], [16, 63, 66], [17, 67, 68], [18, 69, 70], [19, 71, 72]], "FI": [[1, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 4], [7, 5, 5], [8, 6, 6], [9, 7, 8], [10, 9, 10], [11, 11, 12], [12, 13, 14], [13, 15, 15], [14, 16, 17], [15, 18, 19], [16, 20, 21], [17, 22, 22], [18, 23, 23], [19, 24, 24]]}, "65m0–69m11": {"DC": [[1, 0, 0], [2, 1, 1], [3, 2, 4], [4, 5, 8], [5, 9, 12], [6, 13, 16], [7, 17, 20], [8, 21, 24], [9, 25, 28], [10, 29, 32], [11, 33, 36], [12, 37, 40], [13, 41, 43], [14, 44, 47], [15, 48, 50], [16, 51, 54], [17, 55, 57], [18, 58, 60], [19, 61, 66]], "SE": [[1, 0, 2], [2, 3, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 11], [7, 12, 12], [8, 13, 14], [9, 15, 17], [10, 18, 19], [11, 20, 21], [12, 22, 23], [13, 24, 25], [14, 26, 27], [15, 28, 29], [16, 30, 31], [17, 32, 33], [18, 34, 35], [19, 36, 36]], "RD": [[1, 0, 4], [2, 5, 6], [3, 7, 8], [4, 9, 10], [5, 11, 12], [6, 13, 13], [7, 14, 15], [8, 16, 17], [9, 18, 19], [10, 20, 21], [11, 22, 22], [12, 23, 24], [13, 25, 27], [14, 28, 29], [15, 30, 31], [16, 32, 35], [17, 36, 38], [18, 39, 42], [19, 43, 48]], "MT": [[1, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 4], [7, 5, 5], [8, 6, 7], [9, 8, 9], [10, 10, 11], [11, 12, 13], [12, 14, 15], [13, 16, 18], [14, 19, 20], [15, 21, 22], [16, 23, 24], [17, 25, 25], [19, 26, 26]], "VB": [[1, 0, 0], [2, 1, 1], [3, 2, 4], [4, 5, 7], [5, 8, 10], [6, 11, 14], [7, 15, 18], [8, 19, 22], [9, 23, 26], [10, 27, 30], [11, 31, 34], [12, 35, 38], [13, 39, 42], [14, 43, 46], [15, 47, 50], [16, 51, 53], [17, 54, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4], [5, 5, 6], [6, 7, 7], [7, 8, 8], [8, 9, 9], [9, 10, 11], [10, 12, 12], [11, 13, 13], [12, 14, 14], [13, 15, 16], [14, 17, 17], [15, 18, 18], [16, 19, 20], [17, 21, 21], [19, 22, 22]], "BS": [[3, 0, 0], [4, 1, 3], [5, 4, 6], [6, 7, 8], [7, 9, 10], [8, 11, 13], [9, 14, 16], [10, 17, 20], [11, 21, 24], [12, 25, 29], [13, 30, 33], [14, 34, 38], [15, 39, 42], [16, 43, 47], [17, 48, 53], [18, 54, 57], [19, 58, 60]], "RV": [[1, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 4], [7, 5, 5], [8, 6, 6], [9, 7, 8], [10, 9, 10], [11, 11, 11], [12, 12, 13], [13, 14, 14], [14, 15, 16], [15, 17, 18], [16, 19, 20], [17, 21, 22], [18, 23, 23], [19, 24, 26]], "IN": [[1, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 4], [7, 5, 5], [8, 6, 6], [9, 7, 8], [10, 9, 10], [11, 11, 12], [12, 13, 14], [13, 15, 16], [14, 17, 18], [15, 19, 20], [16, 21, 23], [17, 24, 25], [19, 26, 26]], "CL": [[1, 0, 0], [2, 1, 2], [3, 3, 5], [4, 6, 10], [5, 11, 15], [6, 16, 19], [7, 20, 24], [8, 25, 29], [9, 30, 33], [10, 34, 42], [11, 43, 53], [12, 54, 63], [13, 64, 72], [14, 73, 81], [15, 82, 90], [16, 91, 103], [17, 104, 109], [18, 110, 120], [19, 121, 135]], "NL": [[1, 0, 1], [2, 2, 3], [3, 4, 4], [4, 5, 6], [5, 7, 8], [6, 9, 9], [7, 10, 10], [8, 11, 12], [9, 13, 14], [10, 15, 15], [11, 16, 16], [12, 17, 18], [13, 19, 20], [14, 21, 21], [15, 22, 22], [16, 23, 24], [17, 25, 25], [18, 26, 26], [19, 27, 30]], "PF": [[4, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 5], [9, 6, 7], [10, 8, 9], [11, 10, 11], [12, 12, 13], [13, 14, 15], [14, 16, 18], [15, 19, 20], [16, 21, 22], [17, 23, 24], [18, 25, 26], [19, 27, 27]], "CM": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 7], [6, 8, 9], [7, 10, 12], [8, 13, 14], [9, 15, 16], [10, 17, 18], [11, 19, 20], [12, 21, 22], [13, 23, 24], [14, 25, 27], [15, 28, 29], [16, 30, 31], [17, 32, 33], [18, 34, 35], [19, 36, 36]], "CA": [[4, 0, 2], [5, 3, 5], [6, 6, 8], [7, 9, 12], [8, 13, 18], [9, 19, 23], [10, 24, 30], [11, 31, 36], [12, 37, 43], [13, 44, 49], [14, 50, 56], [15, 57, 60], [16, 61, 64], [17, 65, 67], [18, 68, 69], [19, 70, 72]], "FI": [[2, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 4], [8, 5, 5], [9, 6, 6], [10, 7, 8], [11, 9, 11], [12, 12, 13], [13, 14, 14], [14, 15, 16], [15, 17, 18], [16, 19, 20], [17, 21, 22], [18, 23, 23], [19, 24, 24]]}, "70m0–74m11": {"DC": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 6], [5, 7, 10], [6, 11, 13], [7, 14, 17], [8, 18, 21], [9, 22, 25], [10, 26, 29], [11, 30, 33], [12, 34, 36], [13, 37, 40], [14, 41, 44], [15, 45, 48], [16, 49, 52], [17, 53, 55], [18, 56, 59], [19, 60, 66]], "SE": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 11], [7, 12, 12], [8, 13, 14], [9, 15, 17], [10, 18, 19], [11, 20, 21], [12, 22, 23], [13, 24, 25], [14, 26, 27], [15, 28, 29], [16, 30, 31], [17, 32, 33], [18, 34, 35], [19, 36, 36]], "RD": [[1, 0, 3], [2, 4, 5], [3, 6, 7], [4, 8, 9], [5, 10, 11], [6, 12, 12], [7, 13, 14], [8, 15, 16], [9, 17, 17], [10, 18, 19], [11, 20, 22], [12, 23, 24], [13, 25, 27], [14, 28, 29], [15, 30, 31], [16, 32, 34], [17, 35, 37], [18, 38, 41], [19, 42, 48]], "MT": [[1, 0, 0], [3, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 5], [8, 6, 6], [9, 7, 8], [10, 9, 11], [11, 12, 13], [12, 14, 15], [13, 16, 18], [14, 19, 20], [15, 21, 22], [16, 23, 24], [17, 25, 25], [19, 26, 26]], "VB": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 6], [5, 7, 9], [6, 10, 12], [7, 13, 16], [8, 17, 20], [9, 21, 24], [10, 25, 29], [11, 30, 34], [12, 35, 38], [13, 39, 41], [14, 42, 45], [15, 46, 49], [16, 50, 52], [17, 53, 54], [18, 55, 55], [19, 56, 57]], "AR": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 6], [7, 7, 7], [8, 8, 9], [9, 10, 10], [10, 11, 11], [11, 12, 13], [12, 14, 14], [13, 15, 16], [14, 17, 17], [15, 18, 18], [16, 19, 20], [17, 21, 21], [19, 22, 22]], "BS": [[4, 0, 1], [5, 2, 4], [6, 5, 6], [7, 7, 8], [8, 9, 10], [9, 11, 13], [10, 14, 17], [11, 18, 21], [12, 22, 26], [13, 27, 30], [14, 31, 35], [15, 36, 39], [16, 40, 44], [17, 45, 50], [18, 51, 55], [19, 56, 60]], "RV": [[2, 0, 0], [4, 1, 1], [5, 2, 3], [6, 4, 4], [7, 5, 5], [8, 6, 6], [9, 7, 7], [10, 8, 9], [11, 10, 11], [12, 12, 13], [13, 14, 14], [14, 15, 16], [15, 17, 18], [16, 19, 20], [17, 21, 22], [18, 23, 23], [19, 24, 26]], "IN": [[2, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 4], [8, 5, 5], [9, 6, 7], [10, 8, 9], [11, 10, 12], [12, 13, 14], [13, 15, 16], [14, 17, 18], [15, 19, 20], [16, 21, 22], [17, 23, 24], [18, 25, 25], [19, 26, 26]], "CL": [[1, 0, 0], [2, 1, 2], [3, 3, 4], [4, 5, 8], [5, 9, 11], [6, 12, 15], [7, 16, 18], [8, 19, 23], [9, 24, 28], [10, 29, 37], [11, 38, 47], [12, 48, 58], [13, 59, 68], [14, 69, 78], [15, 79, 89], [16, 90, 102], [17, 103, 108], [18, 109, 119], [19, 120, 135]], "CM": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 4], [5, 5, 6], [6, 7, 8], [7, 9, 10], [8, 11, 13], [9, 14, 15], [10, 16, 17], [11, 18, 19], [12, 20, 21], [13, 22, 23], [14, 24, 26], [15, 27, 28], [16, 29, 30], [17, 31, 33], [18, 34, 35], [19, 36, 36]], "FI": [[3, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 4], [9, 5, 6], [10, 7, 8], [11, 9, 11], [12, 12, 13], [13, 14, 14], [14, 15, 16], [15, 17, 18], [16, 19, 20], [17, 21, 21], [18, 22, 22], [19, 23, 24]]}, "75m0–79m11": {"DC": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 5], [5, 6, 8], [6, 9, 11], [7, 12, 14], [8, 15, 17], [9, 18, 21], [10, 22, 25], [11, 26, 29], [12, 30, 33], [13, 34, 37], [14, 38, 41], [15, 42, 45], [16, 46, 50], [17, 51, 54], [18, 55, 58], [19, 59, 66]], "SE": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 7], [6, 8, 9], [7, 10, 11], [8, 12, 13], [9, 14, 15], [10, 16, 17], [11, 18, 19], [12, 20, 21], [13, 22, 24], [14, 25, 26], [15, 27, 28], [16, 29, 30], [17, 31, 32], [18, 33, 34], [19, 35, 36]], "RD": [[1, 0, 1], [2, 2, 3], [3, 4, 5], [4, 6, 7], [5, 8, 9], [6, 10, 10], [7, 11, 12], [8, 13, 13], [9, 14, 15], [10, 16, 17], [11, 18, 20], [12, 21, 23], [13, 24, 25], [14, 26, 27], [15, 28, 29], [16, 30, 32], [17, 33, 35], [18, 36, 39], [19, 40, 48]], "MT": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 5], [8, 6, 6], [9, 7, 7], [10, 8, 9], [11, 10, 11], [12, 12, 13], [13, 14, 16], [14, 17, 18], [15, 19, 20], [16, 21, 23], [17, 24, 25], [19, 26, 26]], "VB": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 8], [6, 9, 12], [7, 13, 16], [8, 17, 19], [9, 20, 23], [10, 24, 27], [11, 28, 31], [12, 32, 36], [13, 37, 40], [14, 41, 44], [15, 45, 48], [16, 49, 51], [17, 52, 53], [18, 54, 55], [19, 56, 57]], "AR": [[2, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 3], [6, 4, 5], [7, 6, 6], [8, 7, 8], [9, 9, 9], [10, 10, 11], [11, 12, 13], [12, 14, 14], [13, 15, 15], [14, 16, 16], [15, 17, 17], [16, 18, 19], [17, 20, 20], [18, 21, 21], [19, 22, 22]], "BS": [[4, 0, 0], [5, 1, 1], [6, 2, 3], [7, 4, 5], [8, 6, 7], [9, 8, 10], [10, 11, 14], [11, 15, 18], [12, 19, 23], [13, 24, 27], [14, 28, 31], [15, 32, 35], [16, 36, 41], [17, 42, 46], [18, 47, 51], [19, 52, 60]], "RV": [[2, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 4], [8, 5, 5], [9, 6, 6], [10, 7, 8], [11, 9, 10], [12, 11, 12], [13, 13, 13], [14, 14, 15], [15, 16, 17], [16, 18, 18], [17, 19, 19], [18, 20, 21], [19, 22, 26]], "IN": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 4], [8, 5, 5], [9, 6, 6], [10, 7, 8], [11, 9, 11], [12, 12, 13], [13, 14, 15], [14, 16, 17], [15, 18, 19], [16, 20, 22], [17, 23, 23], [18, 24, 25], [19, 26, 26]], "CL": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 5], [5, 6, 7], [6, 8, 11], [7, 12, 13], [8, 14, 16], [9, 17, 18], [10, 19, 26], [11, 27, 32], [12, 33, 42], [13, 43, 55], [14, 56, 68], [15, 69, 77], [16, 78, 89], [17, 90, 99], [18, 100, 115], [19, 116, 135]], "CM": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 4], [5, 5, 6], [6, 7, 8], [7, 9, 10], [8, 11, 12], [9, 13, 14], [10, 15, 16], [11, 17, 19], [12, 20, 21], [13, 22, 23], [14, 24, 26], [15, 27, 28], [16, 29, 30], [17, 31, 32], [18, 33, 34], [19, 35, 36]], "FI": [[4, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 4], [9, 5, 5], [10, 6, 7], [11, 8, 9], [12, 10, 11], [13, 12, 12], [14, 13, 14], [15, 15, 16], [16, 17, 18], [17, 19, 20], [18, 21, 21], [19, 22, 24]]}, "80m0–84m11": {"DC": [[2, 0, 0], [4, 1, 1], [5, 2, 4], [6, 5, 7], [7, 8, 10], [8, 11, 13], [9, 14, 17], [10, 18, 20], [11, 21, 25], [12, 26, 29], [13, 30, 33], [14, 34, 38], [15, 39, 42], [16, 43, 47], [17, 48, 52], [18, 53, 58], [19, 59, 66]], "SE": [[1, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 4], [6, 5, 6], [7, 7, 8], [8, 9, 10], [9, 11, 12], [10, 13, 15], [11, 16, 17], [12, 18, 20], [13, 21, 23], [14, 24, 25], [15, 26, 27], [16, 28, 28], [17, 29, 30], [18, 31, 33], [19, 34, 36]], "RD": [[1, 0, 0], [2, 1, 1], [3, 2, 3], [4, 4, 5], [5, 6, 6], [6, 7, 7], [7, 8, 9], [8, 10, 11], [9, 12, 13], [10, 14, 15], [11, 16, 17], [12, 18, 20], [13, 21, 22], [14, 23, 25], [15, 26, 27], [16, 28, 30], [17, 31, 33], [18, 34, 37], [19, 38, 48]], "MT": [[4, 0, 0], [6, 1, 1], [7, 2, 2], [8, 3, 3], [9, 4, 5], [10, 6, 7], [11, 8, 10], [12, 11, 12], [13, 13, 15], [14, 16, 17], [15, 18, 19], [16, 20, 22], [17, 23, 24], [18, 25, 25], [19, 26, 26]], "VB": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 5], [6, 6, 8], [7, 9, 11], [8, 12, 15], [9, 16, 19], [10, 20, 23], [11, 24, 28], [12, 29, 32], [13, 33, 37], [14, 38, 42], [15, 43, 46], [16, 47, 50], [17, 51, 52], [18, 53, 54], [19, 55, 57]], "AR": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 4], [8, 5, 6], [9, 7, 7], [10, 8, 9], [11, 10, 11], [12, 12, 12], [13, 13, 13], [14, 14, 14], [15, 15, 16], [16, 17, 17], [17, 18, 18], [18, 19, 19], [19, 20, 22]], "BS": [[5, 0, 0], [7, 1, 2], [8, 3, 4], [9, 5, 7], [10, 8, 10], [11, 11, 14], [12, 15, 18], [13, 19, 22], [14, 23, 26], [15, 27, 30], [16, 31, 36], [17, 37, 41], [18, 42, 47], [19, 48, 60]], "RV": [[4, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 5], [9, 6, 6], [10, 7, 7], [11, 8, 8], [12, 9, 10], [13, 11, 11], [14, 12, 13], [15, 14, 14], [16, 15, 16], [17, 17, 18], [18, 19, 20], [19, 21, 26]], "IN": [[3, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 4], [9, 5, 5], [10, 6, 7], [11, 8, 9], [12, 10, 11], [13, 12, 13], [14, 14, 15], [15, 16, 17], [16, 18, 20], [17, 21, 22], [18, 23, 24], [19, 25, 26]], "CL": [[4, 0, 0], [5, 1, 1], [6, 2, 3], [7, 4, 6], [8, 7, 10], [9, 11, 12], [10, 13, 18], [11, 19, 25], [12, 26, 37], [13, 38, 48], [14, 49, 62], [15, 63, 72], [16, 73, 83], [17, 84, 91], [18, 92, 105], [19, 106, 135]], "CM": [[2, 0, 0], [3, 1, 1], [4, 2, 2], [5, 3, 4], [6, 5, 6], [7, 7, 8], [8, 9, 10], [9, 11, 12], [10, 13, 15], [11, 16, 18], [12, 19, 20], [13, 21, 23], [14, 24, 25], [15, 26, 27], [16, 28, 29], [17, 30, 31], [18, 32, 34], [19, 35, 36]], "FI": [[5, 0, 0], [6, 1, 1], [7, 2, 2], [8, 3, 3], [9, 4, 4], [10, 5, 5], [11, 6, 7], [12, 8, 9], [13, 10, 11], [14, 12, 12], [15, 13, 14], [16, 15, 16], [17, 17, 18], [18, 19, 20], [19, 21, 24]]}, "85m0–90m11": {"DC": [[2, 0, 0], [4, 1, 1], [6, 2, 2], [7, 3, 4], [8, 5, 7], [9, 8, 11], [10, 12, 15], [11, 16, 20], [12, 21, 25], [13, 26, 29], [14, 30, 33], [15, 34, 38], [16, 39, 44], [17, 45, 51], [18, 52, 57], [19, 58, 66]], "SE": [[2, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 4], [7, 5, 6], [8, 7, 9], [9, 10, 11], [10, 12, 13], [11, 14, 15], [12, 16, 17], [13, 18, 20], [14, 21, 23], [15, 24, 25], [16, 26, 27], [17, 28, 28], [18, 29, 30], [19, 31, 36]], "RD": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 5], [7, 6, 6], [8, 7, 8], [9, 9, 10], [10, 11, 12], [11, 13, 15], [12, 16, 17], [13, 18, 20], [14, 21, 22], [15, 23, 25], [16, 26, 28], [17, 29, 31], [18, 32, 35], [19, 36, 48]], "MT": [[4, 0, 0], [6, 1, 1], [7, 2, 2], [8, 3, 3], [9, 4, 4], [10, 5, 6], [11, 7, 8], [12, 9, 10], [13, 11, 12], [14, 13, 14], [15, 15, 17], [16, 18, 19], [17, 20, 22], [18, 23, 24], [19, 25, 26]], "VB": [[1, 0, 0], [2, 1, 1], [3, 2, 2], [4, 3, 3], [5, 4, 4], [6, 5, 7], [7, 8, 9], [8, 10, 12], [9, 13, 16], [10, 17, 20], [11, 21, 24], [12, 25, 29], [13, 30, 34], [14, 35, 39], [15, 40, 43], [16, 44, 47], [17, 48, 50], [18, 51, 53], [19, 54, 57]], "AR": [[3, 0, 0], [5, 1, 1], [6, 2, 2], [7, 3, 3], [8, 4, 5], [9, 6, 7], [10, 8, 8], [11, 9, 10], [12, 11, 11], [13, 12, 12], [14, 13, 13], [15, 14, 14], [16, 15, 15], [17, 16, 17], [18, 18, 18], [19, 19, 22]], "BS": [[6, 0, 0], [7, 1, 1], [8, 2, 2], [9, 3, 5], [10, 6, 8], [11, 9, 11], [12, 12, 14], [13, 15, 17], [14, 18, 20], [15, 21, 24], [16, 25, 29], [17, 30, 34], [18, 35, 40], [19, 41, 60]], "RV": [[4, 0, 0], [6, 1, 1], [8, 2, 2], [9, 3, 3], [10, 4, 5], [11, 6, 7], [12, 8, 8], [13, 9, 10], [14, 11, 12], [15, 13, 13], [16, 14, 15], [17, 16, 16], [18, 17, 18], [19, 19, 26]], "IN": [[3, 0, 0], [5, 1, 1], [6, 2, 2], [8, 3, 3], [9, 4, 4], [10, 5, 5], [11, 6, 7], [12, 8, 9], [13, 10, 11], [14, 12, 13], [15, 14, 15], [16, 16, 17], [17, 18, 20], [18, 21, 23], [19, 24, 26]], "CL": [[4, 0, 0], [6, 1, 1], [7, 2, 2], [8, 3, 5], [9, 6, 8], [10, 9, 12], [11, 13, 18], [12, 19, 24], [13, 25, 30], [14, 31, 39], [15, 40, 52], [16, 53, 65], [17, 66, 78], [18, 79, 91], [19, 92, 135]], "CM": [[3, 0, 0], [4, 1, 1], [5, 2, 2], [6, 3, 3], [7, 4, 5], [8, 6, 7], [9, 8, 9], [10, 10, 12], [11, 13, 15], [12, 16, 17], [13, 18, 20], [14, 21, 23], [15, 24, 26], [16, 27, 28], [17, 29, 30], [18, 31, 33], [19, 34, 36]], "FI": [[5, 0, 0], [7, 1, 1], [8, 2, 2], [9, 3, 3], [10, 4, 4], [11, 5, 5], [12, 6, 7], [13, 8, 9], [14, 10, 11], [15, 12, 13], [16, 14, 15], [17, 16, 17], [18, 18, 19], [19, 20, 24]]}}};
+  var IDXD = {"ICV": [[3, 45, "43-53", "42-54", "<0.1"], [4, 47, "44-55", "43-56", "<0.1"], [5, 50, "47-58", "46-59", "<0.1"], [6, 53, "50-61", "49-62", "0.1"], [7, 56, "53-63", "52-64", "0.2"], [8, 59, "56-66", "55-67", "0.3"], [9, 62, "59-69", "58-70", "1"], [10, 65, "62-72", "61-73", "1"], [11, 67, "63-74", "62-75", "1"], [12, 70, "66-77", "65-78", "2"], [13, 72, "68-79", "67-80", "3"], [14, 74, "70-81", "69-82", "4"], [15, 76, "72-82", "71-83", "5"], [16, 78, "74-84", "73-85", "7"], [17, 80, "76-86", "75-87", "9"], [18, 81, "77-87", "76-88", "10"], [19, 82, "78-88", "77-89", "12"], [20, 84, "80-90", "79-91", "14"], [21, 85, "81-91", "80-92", "16"], [22, 86, "81-92", "80-93", "18"], [23, 87, "82-93", "81-94", "19"], [24, 88, "83-94", "82-95", "21"], [25, 89, "84-95", "83-96", "23"], [26, 90, "85-96", "84-97", "25"], [27, 92, "87-98", "86-99", "30"], [28, 94, "89-100", "88-101", "34"], [29, 96, "91-101", "90-102", "39"], [30, 98, "93-103", "92-104", "45"], [31, 100, "95-105", "94-106", "50"], [32, 102, "97-107", "96-108", "55"], [33, 104, "99-109", "98-110", "61"], [34, 107, "101-112", "100-113", "68"], [35, 110, "104-115", "103-116", "75"], [36, 112, "106-117", "105-118", "79"], [37, 114, "108-119", "107-120", "82"], [38, 117, "111-121", "110-122", "87"], [39, 120, "114-124", "113-125", "91"], [40, 123, "117-127", "116-128", "94"], [41, 125, "119-129", "118-130", "95"], [42, 127, "120-131", "119-132", "96"], [43, 129, "122-133", "121-134", "97"], [44, 131, "124-135", "123-136", "98"], [45, 133, "126-137", "125-138", "99"], [46, 135, "128-138", "127-139", "99"], [47, 137, "130-140", "129-141", "99"], [48, 139, "132-142", "131-143", "99.5"], [49, 141, "134-144", "133-145", "99.7"], [50, 143, "136-146", "135-147", "99.8"], [51, 145, "138-148", "137-149", "99.9"], [52, 146, "138-149", "137-150", "99.9"], [53, 148, "140-151", "139-152", "99.9"], [54, 150, "142-153", "141-154", ">99.9"], [55, 152, "144-155", "143-156", ">99.9"], [56, 154, "146-157", "145-158", ">99.9"], [57, 155, "147-157", "146-158", ">99.9"]], "IRP": [[3, 45, "43-53", "42-54", "<0.1"], [4, 48, "45-56", "44-57", "<0.1"], [5, 50, "47-58", "46-59", "<0.1"], [6, 52, "49-60", "48-61", "0.1"], [7, 54, "51-62", "50-63", "0.1"], [8, 56, "53-63", "52-64", "0.2"], [9, 59, "56-66", "55-67", "0.3"], [10, 62, "59-69", "58-70", "1"], [11, 64, "61-71", "60-72", "1"], [12, 66, "62-73", "61-74", "1"], [13, 69, "65-76", "64-77", "2"], [14, 71, "67-78", "66-79", "3"], [15, 73, "69-80", "68-81", "4"], [16, 75, "71-81", "70-82", "5"], [17, 77, "73-83", "72-84", "6"], [18, 78, "74-84", "73-85", "7"], [19, 79, "75-85", "74-86", "8"], [20, 81, "77-87", "76-88", "10"], [21, 83, "79-89", "78-90", "13"], [22, 85, "81-91", "80-92", "16"], [23, 87, "82-93", "81-94", "19"], [24, 88, "83-94", "82-95", "21"], [25, 89, "84-95", "83-96", "23"], [26, 91, "86-97", "85-98", "27"], [27, 93, "88-99", "87-100", "32"], [28, 96, "91-101", "90-102", "39"], [29, 98, "93-103", "92-104", "45"], [30, 100, "95-105", "94-106", "50"], [31, 101, "96-106", "95-107", "53"], [32, 103, "98-108", "97-109", "58"], [33, 105, "100-110", "99-111", "63"], [34, 107, "101-112", "100-113", "68"], [35, 109, "103-114", "102-115", "73"], [36, 112, "106-117", "105-118", "79"], [37, 114, "108-119", "107-120", "82"], [38, 116, "110-120", "109-121", "86"], [39, 118, "112-122", "111-123", "88"], [40, 120, "114-124", "113-125", "91"], [41, 122, "116-126", "115-127", "93"], [42, 124, "118-128", "117-129", "95"], [43, 126, "119-130", "118-131", "96"], [44, 128, "121-132", "120-133", "97"], [45, 131, "124-135", "123-136", "98"], [46, 133, "126-137", "125-138", "99"], [47, 135, "128-138", "127-139", "99"], [48, 137, "130-140", "129-141", "99"], [49, 140, "133-143", "132-144", "99.6"], [50, 142, "135-145", "134-146", "99.7"], [51, 144, "137-147", "136-148", "99.8"], [52, 146, "138-149", "137-150", "99.9"], [53, 148, "140-151", "139-152", "99.9"], [54, 150, "142-153", "141-154", ">99.9"], [55, 152, "144-155", "143-156", ">99.9"], [56, 154, "146-157", "145-158", ">99.9"], [57, 155, "147-157", "146-158", ">99.9"]], "IMT": [[2, 45, "43-54", "42-55", "<0.1"], [3, 49, "46-58", "45-59", "<0.1"], [4, 52, "49-61", "48-62", "0.1"], [5, 55, "52-63", "51-64", "0.1"], [6, 59, "56-67", "55-68", "0.3"], [7, 62, "59-70", "58-71", "1"], [8, 66, "62-74", "61-75", "1"], [9, 70, "66-77", "65-79", "2"], [10, 73, "69-80", "68-81", "4"], [11, 76, "72-83", "71-84", "5"], [12, 79, "75-86", "73-87", "8"], [13, 82, "77-89", "76-90", "12"], [14, 85, "80-92", "79-93", "16"], [15, 88, "83-94", "82-95", "21"], [16, 89, "84-95", "83-96", "23"], [17, 93, "88-99", "87-100", "32"], [18, 95, "90-101", "89-102", "37"], [19, 98, "92-104", "91-105", "45"], [20, 100, "94-106", "93-107", "50"], [21, 102, "96-108", "95-109", "55"], [22, 104, "98-109", "97-111", "61"], [23, 107, "101-112", "100-113", "68"], [24, 110, "104-115", "103-116", "75"], [25, 112, "106-117", "105-118", "79"], [26, 115, "108-120", "107-121", "84"], [27, 118, "111-123", "110-124", "88"], [28, 121, "114-125", "113-127", "92"], [29, 124, "117-128", "116-129", "95"], [30, 127, "120-131", "119-132", "96"], [31, 130, "123-134", "121-135", "98"], [32, 133, "125-137", "124-138", "99"], [33, 136, "128-140", "127-141", "99"], [34, 139, "131-142", "130-143", "99.5"], [35, 143, "135-146", "134-147", "99.8"], [36, 147, "138-150", "137-151", "99.9"], [37, 151, "142-154", "141-155", ">99.9"], [38, 155, "146-157", "145-158", ">99.9"]], "IVP": [[2, 45, "43-58", "42-59", "<0.1"], [3, 50, "48-62", "47-63", "<0.1"], [4, 55, "52-67", "51-68", "0.1"], [5, 59, "56-70", "55-71", "0.3"], [6, 63, "60-74", "58-75", "1"], [7, 67, "63-77", "62-79", "1"], [8, 70, "66-80", "65-81", "2"], [9, 73, "69-83", "67-84", "4"], [10, 75, "70-85", "69-86", "5"], [11, 77, "72-86", "71-88", "6"], [12, 79, "74-88", "73-89", "8"], [13, 81, "76-90", "75-91", "10"], [14, 83, "78-92", "76-93", "13"], [15, 86, "80-94", "79-96", "18"], [16, 89, "83-97", "82-98", "23"], [17, 92, "86-100", "84-101", "30"], [18, 95, "88-103", "87-104", "37"], [19, 98, "91-105", "90-107", "45"], [20, 100, "93-107", "92-108", "50"], [21, 102, "95-109", "93-110", "55"], [22, 104, "97-111", "95-112", "61"], [23, 107, "99-113", "98-115", "68"], [24, 110, "102-116", "101-117", "75"], [25, 113, "105-119", "103-120", "81"], [26, 116, "107-121", "106-123", "86"], [27, 119, "110-124", "109-125", "90"], [28, 122, "113-127", "111-128", "93"], [29, 125, "115-130", "114-131", "95"], [30, 129, "119-133", "118-134", "97"], [31, 132, "122-136", "120-137", "98"], [32, 135, "124-139", "123-140", "99"], [33, 138, "127-141", "126-143", "99"], [34, 141, "130-144", "129-145", "99.7"], [35, 145, "133-148", "132-149", "99.9"], [36, 148, "136-150", "135-152", "99.9"], [37, 152, "140-154", "138-155", ">99.9"], [38, 155, "142-157", "141-158", ">99.9"]], "CIT": [[10, 40, "38-46", "37-47", "<0.1"], [11, 41, "39-47", "38-48", "<0.1"], [12, 42, "40-48", "39-49", "<0.1"], [13, 43, "41-49", "40-50", "<0.1"], [14, 44, "42-50", "41-51", "<0.1"], [15, 45, "43-51", "42-52", "<0.1"], [16, 45, "43-51", "42-52", "<0.1"], [17, 46, "43-52", "43-53", "<0.1"], [18, 47, "44-53", "44-54", "<0.1"], [19, 48, "45-54", "45-54", "<0.1"], [20, 49, "46-55", "46-55", "<0.1"], [21, 50, "47-56", "47-56", "<0.1"], [22, 50, "47-56", "47-56", "<0.1"], [23, 51, "48-57", "48-57", "0.1"], [24, 52, "49-58", "49-58", "0.1"], [25, 53, "50-59", "49-59", "0.1"], [26, 54, "51-60", "50-60", "0.1"], [27, 55, "52-60", "51-61", "0.1"], [28, 55, "52-60", "51-61", "0.1"], [29, 56, "53-61", "52-62", "0.2"], [30, 57, "54-62", "53-63", "0.2"], [31, 58, "55-63", "54-64", "0.3"], [32, 59, "56-64", "55-65", "0.3"], [33, 60, "57-65", "56-66", "0.4"], [34, 60, "57-65", "56-66", "0.4"], [35, 61, "58-66", "57-67", "0.5"], [36, 62, "59-67", "58-68", "1"], [37, 63, "60-68", "59-69", "1"], [38, 64, "61-69", "60-70", "1"], [39, 65, "62-70", "61-71", "1"], [40, 65, "62-70", "61-71", "1"], [41, 66, "63-71", "62-72", "1"], [42, 67, "64-72", "63-73", "1"], [43, 68, "65-73", "64-74", "2"], [44, 69, "66-74", "65-75", "2"], [45, 70, "67-75", "66-76", "2"], [46, 71, "68-76", "67-77", "3"], [47, 71, "68-76", "67-77", "3"], [48, 72, "69-77", "68-78", "3"], [49, 72, "69-77", "68-78", "3"], [50, 73, "70-78", "69-79", "4"], [51, 73, "70-78", "69-79", "4"], [52, 74, "71-79", "70-80", "4"], [53, 74, "71-79", "70-80", "4"], [54, 75, "72-80", "71-81", "5"], [55, 75, "72-80", "71-81", "5"], [56, 76, "73-81", "72-82", "5"], [57, 76, "73-81", "72-82", "5"], [58, 77, "74-82", "73-83", "6"], [59, 77, "74-82", "73-83", "6"], [60, 78, "75-83", "74-84", "7"], [61, 78, "75-83", "74-84", "7"], [62, 79, "75-84", "75-85", "8"], [63, 79, "75-84", "75-85", "8"], [64, 79, "75-84", "75-85", "8"], [65, 80, "76-85", "76-86", "9"], [66, 80, "76-85", "76-86", "9"], [67, 80, "76-85", "76-86", "9"], [68, 81, "77-86", "77-87", "10"], [69, 81, "77-86", "77-87", "10"], [70, 82, "78-87", "78-87", "12"], [71, 82, "78-87", "78-87", "12"], [72, 83, "79-88", "79-88", "13"], [73, 83, "79-88", "79-88", "13"], [74, 84, "80-89", "80-89", "14"], [75, 84, "80-89", "80-89", "14"], [76, 85, "81-90", "81-90", "16"], [77, 85, "81-90", "81-90", "16"], [78, 86, "82-91", "81-91", "18"], [79, 86, "82-91", "81-91", "18"], [80, 87, "83-92", "82-92", "19"], [81, 87, "83-92", "82-92", "19"], [82, 87, "83-92", "82-92", "19"], [83, 88, "84-93", "83-93", "21"], [84, 88, "84-93", "83-93", "21"], [85, 89, "85-93", "84-94", "23"], [86, 89, "85-93", "84-94", "23"], [87, 89, "85-93", "84-94", "23"], [88, 90, "86-94", "85-95", "25"], [89, 91, "87-95", "86-96", "27"], [90, 92, "88-96", "87-97", "30"], [91, 93, "89-97", "88-98", "32"], [92, 93, "89-97", "88-98", "32"], [93, 94, "90-98", "89-99", "34"], [94, 95, "91-99", "90-100", "37"], [95, 95, "91-99", "90-100", "37"], [96, 96, "92-100", "91-101", "39"], [97, 97, "93-101", "92-102", "42"], [98, 97, "93-101", "92-102", "42"], [99, 98, "94-102", "93-103", "45"], [100, 99, "95-103", "94-104", "47"], [101, 100, "96-104", "95-105", "50"], [102, 100, "96-104", "95-105", "50"], [103, 101, "97-105", "96-106", "53"], [104, 101, "97-105", "96-106", "53"], [105, 102, "98-106", "97-107", "55"], [106, 102, "98-106", "97-107", "55"], [107, 103, "99-107", "98-108", "58"], [108, 104, "100-108", "99-109", "61"], [109, 104, "100-108", "99-109", "61"], [110, 105, "101-109", "100-110", "63"], [111, 106, "102-110", "101-111", "66"], [112, 107, "103-111", "102-112", "68"], [113, 108, "104-112", "103-113", "70"], [114, 109, "105-113", "104-114", "73"], [115, 110, "106-114", "105-115", "75"], [116, 111, "107-115", "106-116", "77"], [117, 111, "107-115", "106-116", "77"], [118, 112, "107-116", "107-117", "79"], [119, 112, "107-116", "107-117", "79"], [120, 113, "108-117", "108-118", "81"], [121, 114, "109-118", "109-119", "82"], [122, 115, "110-119", "110-119", "84"], [123, 115, "110-119", "110-119", "84"], [124, 116, "111-120", "111-120", "86"], [125, 117, "112-121", "112-121", "87"], [126, 118, "113-122", "113-122", "88"], [127, 118, "113-122", "113-122", "88"], [128, 119, "114-123", "113-123", "90"], [129, 120, "115-124", "114-124", "91"], [130, 121, "116-125", "115-125", "92"], [131, 122, "117-125", "116-126", "93"], [132, 123, "118-126", "117-127", "94"], [133, 123, "118-126", "117-127", "94"], [134, 124, "119-127", "118-128", "95"], [135, 125, "120-128", "119-129", "95"], [136, 126, "121-129", "120-130", "96"], [137, 127, "122-130", "121-131", "96"], [138, 128, "123-131", "122-132", "97"], [139, 129, "124-132", "123-133", "97"], [140, 130, "125-133", "124-134", "98"], [141, 130, "125-133", "124-134", "98"], [142, 131, "126-134", "125-135", "98"], [143, 131, "126-134", "125-135", "98"], [144, 132, "127-135", "126-136", "98"], [145, 133, "128-136", "127-137", "99"], [146, 133, "128-136", "127-137", "99"], [147, 134, "129-137", "128-138", "99"], [148, 135, "130-138", "129-139", "99"], [149, 135, "130-138", "129-139", "99"], [150, 136, "131-139", "130-140", "99"], [151, 137, "132-140", "131-141", "99"], [152, 138, "133-141", "132-142", "99"], [153, 139, "134-142", "133-143", "99.5"], [154, 139, "134-142", "133-143", "99.5"], [155, 140, "135-143", "134-144", "99.6"], [156, 141, "136-144", "135-145", "99.7"], [157, 142, "137-145", "136-146", "99.7"], [158, 142, "137-145", "136-146", "99.7"], [159, 143, "138-146", "137-147", "99.8"], [160, 144, "139-147", "138-148", "99.8"], [161, 144, "139-147", "138-148", "99.8"], [162, 145, "140-148", "139-149", "99.9"], [163, 146, "140-149", "140-150", "99.9"], [164, 146, "140-149", "140-150", "99.9"], [165, 147, "141-150", "141-151", "99.9"], [166, 147, "141-150", "141-151", "99.9"], [167, 148, "142-151", "142-151", "99.9"], [168, 148, "142-151", "142-151", "99.9"], [169, 149, "143-152", "143-152", "99.9"], [170, 150, "144-153", "144-153", ">99.9"], [171, 150, "144-153", "144-153", ">99.9"], [172, 151, "145-154", "145-154", ">99.9"], [173, 151, "145-154", "145-154", ">99.9"], [174, 152, "146-155", "146-155", ">99.9"], [175, 153, "147-156", "146-156", ">99.9"], [176, 153, "147-156", "146-156", ">99.9"], [177, 154, "148-157", "147-157", ">99.9"], [178, 154, "148-157", "147-157", ">99.9"], [179, 155, "149-157", "148-158", ">99.9"], [180, 155, "149-157", "148-158", ">99.9"], [181, 156, "150-158", "149-159", ">99.9"], [182, 156, "150-158", "149-159", ">99.9"], [183, 157, "151-159", "150-160", ">99.9"], [184, 157, "151-159", "150-160", ">99.9"], [185, 158, "152-160", "151-161", ">99.9"], [186, 158, "152-160", "151-161", ">99.9"], [187, 159, "153-161", "152-162", ">99.9"], [188, 159, "153-161", "152-162", ">99.9"], [189, 160, "154-162", "153-163", ">99.9"], [190, 160, "154-162", "153-163", ">99.9"]]};
+  var B5 = {"P10": {"DC": [2.55, 2.94, 7.0, 6.1, 5.0, 4.3, 3.8, 2.8], "SE": [2.75, 3.18, 5.9, 5.1, 4.4, 3.6, 3.2, 2.5], "RD": [1.96, 2.26, 5.6, 5.2, 4.3, 3.55, 3.1, 2.5], "MT": [2.0, 2.31, 5.7, 5.05, 4.1, 3.35, 2.9, 2.4], "VB": [2.02, 2.33, 6.2, 5.6, 4.6, 3.6, 3.1, 2.5], "AR": [2.3, 2.66, 6.1, 5.2, 4.1, 3.4, 2.9, 2.2], "BS": [2.96, 3.43, 7.8, 6.9, 5.1, 4.0, 3.3, 2.5], "RV": [2.04, 2.36, 6.3, 5.6, 4.6, 3.8, 3.3, 2.5], "IN": [1.82, 2.1, 5.7, 4.95, 4.1, 3.4, 3.0, 2.4], "CL": [2.57, 2.97, 6.9, 6.4, 4.9, 3.8, 3.2, 2.5]}, "ICV": {"SE": [1.75, 2.15, 4.33, 4.0, 3.33, 2.67, 2.33, 1.67], "VB": [1.46, 1.79, 4.67, 4.0, 3.33, 2.67, 2.33, 1.67], "IN": [1.38, 1.7, 4.67, 4.33, 3.33, 2.67, 2.33, 1.67]}, "IRP": {"DC": [1.66, 2.03, 5.67, 4.67, 4.0, 3.33, 2.67, 2.33], "MT": [1.44, 1.76, 5.0, 4.33, 3.67, 3.0, 2.67, 2.0], "RV": [1.45, 1.78, 5.67, 4.67, 3.67, 3.0, 2.33, 2.0]}};
+  var CONV = {};
+  Object.keys(IDXD).forEach(function (k) { CONV[k] = {}; IDXD[k].forEach(function (r) { CONV[k][r[0]] = [r[1], r[4], r[2], r[3]]; }); });
+  function parseCI(s) { var p = String(s).split("-"); return [Number(p[0]), Number(p[1])]; }
+
+  var NAMES = {DC:"Diseño con cubos",SE:"Semejanzas",RD:"Retención de dígitos",MT:"Matrices",VB:"Vocabulario",AR:"Aritmética",BS:"Búsqueda de símbolos",RV:"Rompecabezas visual",IN:"Información",CL:"Claves",NL:"Letras y números",PF:"Balanzas",CM:"Comprensión",CA:"Cancelación",FI:"Figuras incompletas"};
+  var ORDER = ["DC","SE","RD","MT","VB","AR","BS","RV","IN","CL","NL","PF","CM","CA","FI"];
+  var SUPP = {NL:1,PF:1,CM:1,CA:1,FI:1};
+  var GROUPS = [
+    { id: "ICV", name: "Comprensión verbal", core: ["SE","VB","IN"], sup: ["CM"] },
+    { id: "IRP", name: "Razonamiento perceptual", core: ["DC","MT","RV"], sup: ["PF","FI"] },
+    { id: "IMT", name: "Memoria de trabajo", core: ["RD","AR"], sup: ["NL"] },
+    { id: "IVP", name: "Velocidad de procesamiento", core: ["BS","CL"], sup: ["CA"] }
+  ];
+  var CORE10 = ["DC","SE","RD","MT","VB","AR","BS","RV","IN","CL"];
+
+  // Grupos de edad
+  var AGES = DATA.ages.map(function (a) {
+    var m = a.match(/^(\d+)m(\d+)–(\d+)m(\d+)$/);
+    return { key: a, lo: +m[1] * 12 + +m[2], hi: +m[3] * 12 + +m[4],
+      label: m[1] + ":" + m[2] + " a " + m[3] + ":" + m[4],
+      full: m[1] + " años " + m[2] + " m a " + m[3] + " años " + m[4] + " m" };
+  });
+  var ageIdx = 0, T = DATA.tables[AGES[0].key], CODES = [], RANGES = {};
+  var $ = function (id) { return document.getElementById(id); };
+  var ageSel = $("ageSel");
+  AGES.forEach(function (a, i) { var o = document.createElement("option"); o.value = i; o.textContent = a.label; ageSel.appendChild(o); });
+
+  function buildRanges() {
+    T = DATA.tables[AGES[ageIdx].key];
+    CODES = ORDER.filter(function (c) { return T[c]; });
+    RANGES = {};
+    CODES.forEach(function (c) { RANGES[c] = T[c].map(function (r) { return { pe: r[0], lo: r[1], hi: r[2] }; }); });
+  }
+  function lookup(code, raw) {
+    var list = RANGES[code];
+    for (var i = 0; i < list.length; i++) if (raw >= list[i].lo && raw <= list[i].hi) return { hit: list[i] };
+    if (raw < list[0].lo) return { err: "Por debajo de lo que cubre la tabla" };
+    if (raw > list[list.length - 1].hi) return { err: "Fuera de rango (la tabla llega a " + list[list.length - 1].hi + ")" };
+    return { err: "Sin equivalencia en la tabla de este grupo: confirma en el manual" };
+  }
+  function band(pe) { if (pe <= 4) return "crit"; if (pe <= 7) return "warn"; if (pe <= 12) return "avg"; return "high"; }
+
+  var grid = $("grid"), cells = {}, saved = {}, state = {}, ref = $("ref");
+
+  function buildGrid() {
+    grid.innerHTML = ""; cells = {};
+    CODES.forEach(function (c) {
+      var cell = document.createElement("div");
+      cell.className = "cell";
+      var strip = "";
+      for (var i = 1; i <= 19; i++) strip += "<span data-pe='" + i + "'></span>";
+      cell.innerHTML =
+        "<div class='top'><span class='code'>" + c + "</span><span class='nm'>" + NAMES[c] + (SUPP[c] ? " · compl." : "") + "</span></div>" +
+        "<div class='row'>" +
+          "<div class='field'><label for='in-" + c + "'>PN</label>" +
+          "<input id='in-" + c + "' type='number' inputmode='numeric' min='0' step='1' autocomplete='off' placeholder='0'></div>" +
+          "<div class='out'><label>PE</label><div class='pe empty' id='pe-" + c + "'>-</div></div>" +
+        "</div>" +
+        "<div class='strip' aria-hidden='true'>" + strip + "</div>" +
+        "<div class='msg' id='msg-" + c + "'></div>";
+      grid.appendChild(cell);
+      cells[c] = { el: cell, input: cell.querySelector("input"), pe: cell.querySelector(".pe"), msg: cell.querySelector(".msg"), spans: cell.querySelectorAll(".strip span") };
+      if (saved[c] !== undefined) cells[c].input.value = saved[c];
+      cells[c].input.addEventListener("input", function () { saved[c] = cells[c].input.value; update(); });
+    });
+  }
+  function buildRef() {
+    var t = "<thead><tr><th>PE</th>" + CODES.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
+    for (var r = 1; r <= 19; r++) {
+      t += "<tr data-pe='" + r + "'><td>" + r + "</td>";
+      CODES.forEach(function (c) {
+        var x = RANGES[c].filter(function (q) { return q.pe === r; })[0];
+        t += "<td data-c='" + c + "'>" + (x ? (x.lo === x.hi ? x.lo : x.lo + "-" + x.hi) : "-") + "</td>";
+      });
+      t += "</tr>";
+    }
+    ref.innerHTML = t + "</tbody>";
+    $("refTitle").textContent = "Ver tabla de referencia (" + AGES[ageIdx].label + ")";
+    $("ageFull").textContent = AGES[ageIdx].full;
+  }
+  function setAge(i) {
+    ageIdx = i; ageSel.value = i;
+    buildRanges(); buildGrid(); buildRef(); update();
+  }
+  ageSel.addEventListener("change", function () { setAge(+ageSel.value); });
+  function pickByAge() {
+    var y = $("ageY").value, m = $("ageM").value, w = $("ageWarn");
+    w.innerHTML = "";
+    if (y === "") return;
+    var tot = +y * 12 + (m === "" ? 0 : +m);
+    var i = AGES.findIndex(function (a) { return tot >= a.lo && tot <= a.hi; });
+    if (i < 0) { w.innerHTML = "<p class='note' style='color:var(--warn)'>La edad queda fuera del rango de la tabla (16:0 a 90:11).</p>"; return; }
+    if (i !== ageIdx) setAge(i);
+  }
+  $("ageY").addEventListener("input", pickByAge);
+  $("ageM").addEventListener("input", pickByAge);
+
+  // CI
+  var ciLevel = 95, comp = {}, sums = {}, idxInfo = {}, grand = { sum: 0, n: 0 };
+  var ciBtns = document.querySelectorAll(".seg button");
+  Array.prototype.forEach.call(ciBtns, function (b) {
+    b.addEventListener("click", function () {
+      ciLevel = Number(b.getAttribute("data-ci"));
+      Array.prototype.forEach.call(ciBtns, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      update();
+    });
+  });
+
+  // Tiles
+  var idxRow = $("idxRow");
+  GROUPS.forEach(function (g) {
+    var tile = document.createElement("div");
+    tile.className = "tile"; tile.id = "tile-" + g.id;
+    tile.innerHTML = "<span class='tc'>" + g.id + "</span><span class='tn'>" + g.name + "</span>" +
+      "<span class='tm'>" + g.core.join(" + ") + "</span>" +
+      "<span class='tv empty'>-</span><span class='ts'></span><span class='tci'></span><span class='tk'></span>";
+    idxRow.appendChild(tile);
+  });
+
+  function update() {
+    var n = 0, sum = 0;
+    state = {};
+    Array.prototype.forEach.call(ref.querySelectorAll("td.hit"), function (td) { td.classList.remove("hit"); });
+    CODES.forEach(function (c) {
+      var x = cells[c], v = x.input.value.trim();
+      x.el.className = "cell"; x.pe.className = "pe empty"; x.pe.textContent = "-";
+      x.msg.className = "msg"; x.msg.textContent = "";
+      Array.prototype.forEach.call(x.spans, function (s) { s.className = ""; });
+      if (v === "") return;
+      var raw = Number(v);
+      if (!isFinite(raw) || raw < 0 || Math.floor(raw) !== raw) { x.msg.className = "msg err"; x.msg.textContent = "Escribe un entero de 0 o más"; return; }
+      var L = lookup(c, raw);
+      if (L.err) { x.msg.className = "msg err"; x.msg.textContent = L.err; return; }
+      var hit = L.hit, b = band(hit.pe);
+      x.pe.className = "pe " + b; x.pe.textContent = hit.pe;
+      if (b === "crit" || b === "warn") x.el.classList.add(b);
+      x.msg.textContent = "PN " + (hit.lo === hit.hi ? hit.lo : hit.lo + " a " + hit.hi) + " = PE " + hit.pe;
+      x.spans[hit.pe - 1].className = "on " + b;
+      state[c] = { raw: raw, pe: hit.pe, lo: hit.lo, hi: hit.hi };
+      n++; sum += hit.pe;
+      var td = ref.querySelector("tr[data-pe='" + hit.pe + "'] td[data-c='" + c + "']");
+      if (td) td.classList.add("hit");
+    });
+    $("sCount").textContent = n; $("sOf").textContent = CODES.length;
+    $("sMean").textContent = n ? (sum / n).toFixed(1) : "-";
+
+    var ciIdx = ciLevel === 90 ? 2 : 3;
+    sums = {}; idxInfo = {}; comp = {};
+    var subs = 0, allOk = true, citSum = 0, usedN = 0, subsTxt = [];
+    GROUPS.forEach(function (g) {
+      var have = g.core.filter(function (c) { return state[c]; });
+      var miss = g.core.filter(function (c) { return !state[c]; });
+      var used = null, sub = null, note = "";
+      if (!miss.length) used = g.core;
+      else if (miss.length === 1) {
+        var s = g.sup.filter(function (c) { return T[c] && state[c]; })[0];
+        if (s) { used = have.concat(s); sub = { from: miss[0], to: s }; }
+        else note = "Falta " + miss[0] + (g.sup.some(function (c) { return T[c]; }) ? " (o un sustituto)" : "");
+      } else note = have.length + " de " + g.core.length + " pruebas" + (have.length ? " (parcial)" : "");
+      var tile = $("tile-" + g.id), tv = tile.querySelector(".tv");
+      var partialSum = (used || have).reduce(function (a, c) { return a + state[c].pe; }, 0);
+      var cv = null, s2 = partialSum;
+      if (used) cv = CONV[g.id][s2] || null;
+      comp[g.id] = cv ? { v: cv[0], ci: parseCI(cv[ciIdx]) } : null;
+      sums[g.id] = { sum: partialSum, n: (used || have).length, of: g.core.length };
+      if (cv) {
+        idxInfo[g.id] = { sum: s2, cv: cv, used: used, sub: sub };
+        if (sub) { subs++; subsTxt.push(sub.to + " por " + sub.from); }
+        citSum += s2; usedN += used.length;
+      } else allOk = false;
+      tv.textContent = cv ? cv[0] : "-"; tv.className = "tv" + (cv ? "" : " empty");
+      tile.querySelector(".ts").textContent = !have.length && !used ? "" : (cv ? "Suma " + s2 + " · Percentil " + cv[1] : (used ? "Suma " + s2 + " fuera de la tabla" : "Suma parcial " + partialSum));
+      tile.querySelector(".tci").textContent = cv ? "IC " + ciLevel + "%: " + cv[ciIdx] : "";
+      tile.querySelector(".tk").textContent = used ? (sub ? "Con sustitución: " + sub.to + " por " + sub.from : "Completo") : note;
+      tile.querySelector(".tm").textContent = used ? used.join(" + ") : g.core.join(" + ");
+      tile.className = "tile" + (used ? " full" : (have.length ? " part" : ""));
+    });
+    var ct = null, citMsg = "";
+    if (allOk && subs <= 2) { ct = CONV.CIT[citSum] || null; if (!ct) citMsg = "Suma " + citSum + " fuera de la tabla"; }
+    else if (allOk) citMsg = "Más de dos sustituciones: el CIT no se calcula";
+    comp.CIT = ct ? { v: ct[0], ci: parseCI(ct[ciIdx]) } : null;
+    if (ct) idxInfo.CIT = { sum: citSum, cv: ct, used: null, subsN: subs, subsTxt: subsTxt };
+    var partialAll = GROUPS.reduce(function (a, g) { return a + sums[g.id].sum; }, 0);
+    var nAll = GROUPS.reduce(function (a, g) { return a + sums[g.id].n; }, 0);
+    $("tTotal").textContent = ct ? ct[0] : "-";
+    $("tSum").textContent = (ct ? "Suma de PE: " : "Suma parcial de PE: ") + (ct ? citSum : (nAll ? partialAll : "-"));
+    $("tPct").textContent = ct ? "Rango percentil: " + ct[1] : "";
+    $("tCI").textContent = ct ? "IC " + ciLevel + "%: " + ct[ciIdx] : "";
+    $("tCount").textContent = ct ? usedN + " de 10 pruebas" + (subs ? " (" + subsTxt.join(", ") + ")" : " base (completa)") : (citMsg || nAll + " de 10 pruebas base" + (nAll ? " (parcial)" : ""));
+    renderChart(); renderDisc(); renderSW();
+  }
+
+  // ---- Comparación de discrepancias (tablas B-1 a B-4) ----
+  var D = {"B1": {"ages": [{"0.15": [8.08, 9.16, 9.65, 8.08, 8.63, 9.65], "0.05": [11, 12.47, 13.14, 11, 11.75, 13.14]}, {"0.15": [8.36, 8.08, 9.65, 7.16, 8.9, 8.63], "0.05": [11.38, 11, 13.14, 9.74, 12.11, 11.75]}, {"0.15": [7.79, 7.16, 8.9, 7.48, 9.16, 8.63], "0.05": [10.6, 9.74, 12.11, 10.18, 12.47, 11.75]}, {"0.15": [8.08, 8.08, 8.9, 8.63, 9.41, 9.41], "0.05": [10.99, 10.99, 12.11, 11.75, 12.8, 12.8]}, {"0.15": [7.16, 7.48, 9.66, 7.79, 9.9, 10.13], "0.05": [9.74, 10.18, 13.14, 10.6, 13.47, 13.79]}, {"0.15": [6.48, 7.48, 9.66, 7.17, 9.42, 10.13], "0.05": [8.81, 10.18, 13.14, 9.75, 12.82, 13.79]}, {"0.15": [6.82, 7.48, 9.16, 7.48, 9.16, 9.66], "0.05": [9.29, 10.18, 12.47, 10.18, 12.47, 13.15]}, {"0.15": [6.11, 6.11, 8.08, 6.11, 8.08, 8.08], "0.05": [8.32, 8.32, 10.99, 8.32, 10.99, 10.99]}, {"0.15": [6.83, 6.83, 7.79, 7.47, 8.36, 8.36], "0.05": [9.29, 9.29, 10.6, 10.17, 11.38, 11.38]}, {"0.15": [6.48, 6.48, 7.16, 7.47, 8.08, 8.08], "0.05": [8.82, 8.82, 9.75, 10.17, 10.99, 10.99]}, {"0.15": [6.11, 5.72, 7.48, 5.72, 7.48, 7.16], "0.05": [8.32, 7.78, 10.18, 7.78, 10.18, 9.75]}, {"0.15": [6.48, 6.48, 7.16, 7.47, 8.08, 8.08], "0.05": [8.82, 8.82, 9.75, 10.17, 10.99, 10.99]}, {"0.15": [6.83, 7.17, 7.79, 7.79, 8.36, 8.64], "0.05": [9.29, 9.75, 10.6, 10.6, 11.38, 11.76]}], "all": {"0.15": [7.08, 7.26, 8.59, 7.4, 8.71, 8.86], "0.05": [9.63, 9.88, 11.69, 10.08, 11.86, 12.06]}}, "B2": {"T": [null, [47.7, 47.8, 49.4, 46.9, 48, 48.6, 49.7, 46.9, 48.1, 48.2, 50.1, 48.2], [46, 46.8, 46.8, 44.9, 46.8, 47.2, 47.2, 43.4, 47.2, 47.1, 45.9, 45.7], [43, 42.1, 43.5, 41.7, 43.9, 43, 42.7, 40.9, 43.2, 42.6, 42.7, 41.9], [40.8, 41, 41.3, 39.6, 42.1, 41.2, 40.6, 38.6, 42.1, 40.3, 41.8, 40.6], [38.1, 37.2, 37.7, 36.1, 37.9, 37.8, 37.7, 34.1, 38.1, 36.4, 37, 37.4], [35.8, 36.6, 35.4, 33.3, 35.9, 36, 35, 32.1, 36.3, 34, 35, 35.1], [33.3, 31.7, 32.4, 30.7, 33.4, 33.4, 31.8, 29.9, 31.6, 31.9, 33.1, 32.6], [30.7, 30.8, 29.6, 28.6, 31.3, 31.9, 29.3, 27.4, 30.3, 30.8, 29.1, 29.9], [29, 28.3, 27, 26.6, 29.2, 28.7, 25.4, 25.5, 27.7, 27.7, 27.9, 27.5], [26.1, 26.8, 25.1, 25.2, 26.5, 27.7, 22.6, 23.2, 25.4, 25.5, 25.9, 26.4], [24.6, 23.3, 23.3, 22.6, 25.1, 25.2, 19.6, 21.1, 23, 23.1, 23.2, 23.6], [22.2, 21.1, 20.7, 20.6, 22.5, 24.1, 18.3, 19, 21.2, 21.8, 22.1, 21.9], [20.3, 19.3, 18.2, 18.3, 20.8, 21.1, 16.6, 16.9, 18.8, 20.5, 20.1, 20.2], [18.1, 18.1, 15.9, 16.6, 18, 19.9, 14.8, 15.4, 17, 18.8, 17.4, 18.5], [16.8, 15.8, 13.7, 14.6, 17.1, 17.8, 12.8, 13.4, 15.6, 17.4, 16.7, 17.2], [14.9, 15.2, 12.4, 13, 15, 16.8, 11.4, 11.8, 12.7, 16.2, 15, 15], [13.9, 13.2, 10.8, 11.7, 14.3, 14.8, 9.8, 10.3, 12, 15.2, 12.8, 13.5], [11.5, 12.1, 9.9, 10.8, 12.7, 14, 8.8, 9, 10.6, 13.3, 12.1, 12.9], [11, 10.7, 8.9, 9.8, 11.8, 12.3, 7.9, 8.3, 9.8, 12.6, 10.4, 11.1], [9.7, 10, 7.4, 8.6, 10.3, 11.2, 6.6, 7.3, 9, 10.6, 9, 10.5], [9.3, 8.9, 6.8, 7.4, 9.2, 10, 5.5, 6.3, 8.4, 10.1, 8.8, 9.8], [7.4, 8.2, 6.1, 6.2, 8.6, 9, 4.7, 5.4, 7.7, 7.9, 7.4, 8.1], [7.2, 6.6, 5.1, 5.6, 7.4, 7.8, 3.8, 4.6, 7, 7.4, 6.9, 7.4], [5.5, 5.7, 4.6, 5, 6.3, 6.8, 3.4, 4.2, 6.3, 6.5, 6.6, 7.2], [5.2, 4.7, 3.9, 4.4, 5.9, 6, 3.1, 3.9, 5.9, 5.8, 5.7, 5.7], [4.1, 4.1, 3.4, 3.9, 5.4, 5.5, 2.8, 3.3, 5.4, 5.2, 5.2, 5.4], [3.7, 3.5, 3.2, 3.1, 4.9, 4.8, 2.5, 2.8, 4.5, 4.9, 5.1, 5.2], [2.8, 3.2, 2.8, 2.8, 4.1, 3.9, 1.8, 2.7, 4.1, 4.5, 4.1, 4.3], [2.6, 2.6, 2.1, 2.5, 3.9, 3.9, 1.6, 2.5, 3.8, 3.7, 3.4, 4], [2.2, 2.4, 2, 2, 3.7, 3.4, 1.4, 2.1, 3.4, 3.2, 3.3, 3.6], [2.1, 2.2, 1.6, 1.4, 3.5, 3.2, 1.2, 1.9, 3.1, 2.9, 2.8, 3.2], [1.9, 2.1, 1.4, 1.2, 3.3, 2.9, 1.1, 1.8, 2.8, 2.4, 2.6, 3], [1.7, 1.8, 1.1, 1, 3, 2.6, 0.9, 1.5, 2.6, 2, 2.4, 2.7], [1.2, 1.7, 1.1, 1, 2.8, 2.2, 0.8, 1.2, 2.3, 1.5, 1.8, 2.5], [0.9, 1.4, 0.9, 1, 2.4, 2, 0.8, 1.2, 2, 1.4, 1.8, 2.2], [0.8, 1.4, 0.7, 0.9, 2.1, 1.8, 0.8, 0.9, 1.9, 1.1, 1.7, 1.9], [0.6, 1.2, 0.5, 0.8, 1.9, 1.5, 0.7, 0.8, 1.8, 0.9, 1.4, 1.7], [0.3, 1, 0.3, 0.7, 1.7, 1.3, 0.7, 0.6, 1.8, 0.9, 1.4, 1.4], [0.3, 0.9, 0.3, 0.4, 1.6, 0.9, 0.6, 0.3, 1.4, 0.8, 1.3, 1.3], [0.3, 0.7, 0.3, 0.4, 1.4, 0.8, 0.3, 0.2, 1.4, 0.8, 1.2, 1.2]], "L79": [null, [50.4, 41.5, 51.2, 48, 52, 46.3, 53.7, 43.9, 52, 45.5, 52, 47.2], [48.8, 40.7, 48, 42.3, 51.2, 46.3, 48.8, 39, 51.2, 43.1, 47.2, 47.2], [44.7, 36.6, 47.2, 38.2, 49.6, 45.5, 44.7, 37.4, 46.3, 43.1, 46.3, 45.5], [42.3, 34.1, 44.7, 34.1, 48, 39.8, 41.5, 37.4, 46.3, 39.8, 45.5, 43.1], [39.8, 33.3, 39, 30.1, 46.3, 39, 39, 33.3, 43.1, 37.4, 39.8, 41.5], [31.7, 30.9, 32.5, 28.5, 41.5, 34.1, 36.6, 30.9, 39.8, 34.1, 39.8, 39.8], [30.9, 26, 30.1, 28.5, 38.2, 34.1, 35.8, 29.3, 37.4, 33.3, 39, 35.8], [26.8, 24.4, 26.8, 26, 38.2, 30.9, 30.9, 26, 37.4, 29.3, 35.8, 34.1], [26.8, 24.4, 25.2, 23.6, 36.6, 28.5, 26.8, 23.6, 34.1, 27.6, 35.8, 31.7], [22.8, 22, 24.4, 20.3, 32.5, 27.6, 22, 22.8, 30.1, 24.4, 34.1, 28.5], [21.1, 20.3, 22, 16.3, 30.9, 22, 18.7, 21.1, 29.3, 21.1, 30.1, 26.8], [18.7, 15.4, 17.9, 15.4, 28.5, 20.3, 16.3, 19.5, 26, 19.5, 30.1, 25.2], [14.6, 14.6, 15.4, 15.4, 26, 17.9, 16.3, 19.5, 19.5, 18.7, 29.3, 17.9], [14.6, 10.6, 11.4, 12.2, 22, 17.1, 13.8, 16.3, 17.9, 16.3, 24.4, 17.9], [11.4, 8.9, 10.6, 9.8, 18.7, 14.6, 11.4, 14.6, 15.4, 15.4, 24.4, 17.1], [10.6, 8.9, 9.8, 8.9, 17.9, 12.2, 11.4, 13.8, 13.8, 15.4, 23.6, 13.8], [9.8, 8.1, 5.7, 8.9, 17.9, 10.6, 10.6, 11.4, 13.8, 15.4, 17.1, 13], [7.3, 7.3, 5.7, 8.1, 14.6, 9.8, 9.8, 9.8, 13, 12.2, 17.1, 12.2], [4.9, 7.3, 5.7, 8.1, 12.2, 9.8, 8.1, 9.8, 11.4, 12.2, 17.1, 10.6], [4.1, 6.5, 4.1, 5.7, 12.2, 8.1, 8.1, 7.3, 9.8, 8.1, 13, 9.8], [4.1, 4.9, 4.1, 4.1, 8.9, 7.3, 4.9, 6.5, 9.8, 8.1, 13, 9.8], [3.3, 4.9, 4.1, 4.1, 8.1, 5.7, 4.9, 6.5, 8.9, 6.5, 13, 7.3], [3.3, 4.9, 3.3, 1.6, 7.3, 5.7, 3.3, 6.5, 7.3, 4.9, 11.4, 6.5], [3.3, 4.1, 3.3, 1.6, 7.3, 4.9, 2.4, 6.5, 7.3, 3.3, 11.4, 6.5], [3.3, 3.3, 2.4, 1.6, 6.5, 4.1, 1.6, 5.7, 6.5, 3.3, 9.8, 5.7], [1.6, 3.3, 2.4, 1.6, 6.5, 2.4, 1.6, 5.7, 4.9, 2.4, 6.5, 4.9], [1.6, 1.6, 2.4, 1.6, 5.7, 2.4, 1.6, 4.9, 3.3, 2.4, 6.5, 4.9], [0.8, 1.6, 1.6, 1.6, 3.3, 2.4, 1.6, 4.9, 3.3, 2.4, 6.5, 4.1], [0.8, 1.6, 1.6, 0.8, 3.3, 2.4, 1.6, 4.1, 2.4, 2.4, 4.1, 4.1], [0.8, 1.6, 1.6, 0.8, 2.4, 2.4, 1.6, 3.3, 2.4, 2.4, 4.1, 4.1], [0.8, 1.6, 0, 0.8, 1.6, 2.4, 1.6, 3.3, 2.4, 2.4, 3.3, 4.1], [0.8, 1.6, 0, 0.8, 1.6, 2.4, 1.6, 3.3, 1.6, 2.4, 2.4, 3.3], [0.8, 0.8, 0, 0.8, 1.6, 2.4, 1.6, 3.3, 1.6, 1.6, 0.8, 3.3], [0, 0.8, 0, 0, 0.8, 2.4, 1.6, 0.8, 1.6, 1.6, 0.8, 3.3], [0, 0.8, 0, 0, 0, 2.4, 1.6, 0.8, 0, 1.6, 0.8, 3.3], [0, 0.8, 0, 0, 0, 2.4, 1.6, 0.8, 0, 1.6, 0.8, 3.3], [0, 0.8, 0, 0, 0, 1.6, 1.6, 0.8, 0, 0.8, 0.8, 3.3], [0, 0.8, 0, 0, 0, 1.6, 1.6, 0.8, 0, 0.8, 0.8, 3.3], [0, 0.8, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0.8, 0.8, 3.3], [0, 0.8, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0.8, 0, 1.6]], "80": [null, [49.8, 46.6, 50.2, 48, 57, 40.7, 54.8, 40.7, 54.3, 43.4, 52.5, 46.6], [48, 45.7, 44.8, 46.2, 54.8, 37.1, 53.8, 38.9, 52.9, 43, 47.1, 46.6], [43, 43, 42.1, 43.4, 52, 35.3, 46.6, 37.6, 50.2, 38.5, 47.1, 38.9], [39.8, 43, 40.3, 41, 50.7, 32.6, 45.7, 35.7, 49.3, 34.4, 46.2, 38.9], [38, 38.9, 38.5, 37.6, 48.4, 29.4, 43.4, 32.1, 47.5, 31.2, 41.6, 38.9], [34.8, 38.5, 36.2, 32.6, 46.6, 27.6, 39.4, 29.9, 45.7, 29.4, 40.7, 32.1], [33.5, 35.3, 33.9, 29.4, 43.9, 26.7, 36.2, 28.1, 38.5, 26.7, 39.4, 31.2], [29.9, 32.6, 31.2, 26.2, 39.4, 25.3, 31.2, 24.4, 37.6, 24, 35.3, 30.3], [29, 31.7, 29, 23.5, 35.7, 24, 27.1, 22.2, 36.2, 22.6, 35.3, 25.8], [24.9, 25.8, 28.1, 22.2, 30.8, 23.1, 24.9, 20.4, 33.9, 19, 34.4, 25.3], [24.4, 24.9, 23.5, 20.4, 30.3, 21.3, 21.7, 19, 29.9, 18.1, 30.8, 24.4], [19.9, 19.5, 21.3, 17.2, 25.3, 18.6, 19.9, 16.3, 25.8, 16.7, 29.9, 18.6], [19, 19.5, 19.9, 16.7, 24, 18.1, 18.6, 14.9, 24, 16.3, 29, 17.6], [16.3, 17.6, 16.3, 14.9, 20.4, 17.2, 16.7, 14.5, 23.1, 16.3, 24, 16.3], [14.9, 16.3, 14, 13.6, 19.9, 15.8, 13.1, 14.5, 22.6, 14.9, 24, 12.7], [13.6, 15.4, 13.1, 10.9, 15.4, 14.9, 12.7, 13.6, 18.1, 14.5, 22.6, 12.7], [12.2, 15.4, 11.8, 10.4, 15.4, 13.6, 10.9, 12.7, 18.1, 13.6, 18.6, 12.7], [10, 12.2, 10.4, 9.5, 13.6, 13.1, 9.5, 11.3, 15.8, 12.2, 16.7, 12.2], [10, 11.3, 9.5, 9.5, 12.7, 11.8, 9, 10, 14.5, 11.3, 15.8, 11.8], [8.6, 10.4, 8.1, 8.6, 11.3, 10.4, 7.2, 9, 13.6, 10.9, 14.5, 11.3], [8.1, 10, 8.1, 7.7, 10.4, 9.5, 6.3, 8.1, 11.8, 10.9, 14, 11.3], [6.3, 8.1, 7.7, 5.9, 10, 9, 5.4, 6.8, 11.8, 10.4, 11.3, 8.1], [5.4, 5.4, 5, 5.4, 7.2, 7.7, 2.3, 4.5, 10, 9.5, 10.9, 6.8], [4.1, 4.5, 3.6, 5, 5.4, 7.2, 1.8, 3.6, 9, 9, 10, 6.8], [3.2, 3.2, 3.2, 4.1, 5, 5.9, 1.8, 3.6, 8.1, 6.8, 8.1, 5.9], [1.8, 3.2, 2.7, 4.1, 4.1, 5.9, 1.8, 3.2, 8.1, 6.8, 8.1, 5.4], [0.9, 2.3, 2.7, 3.6, 3.6, 5.4, 1.8, 3.2, 6.8, 5.4, 7.7, 5.4], [0.5, 2.3, 2.3, 3.2, 3.6, 4.1, 0.9, 3.2, 6.8, 5.4, 6.3, 5], [0, 1.4, 2.3, 2.7, 3.2, 4.1, 0.9, 3.2, 6.3, 4.5, 5, 5], [0, 1.4, 2.3, 2.3, 3.2, 3.6, 0.9, 2.7, 5.4, 3.6, 5, 4.1], [0, 1.4, 1.4, 1.8, 3.2, 3.6, 0.9, 2.3, 4.5, 2.7, 4.1, 4.1], [0, 1.4, 1.4, 1.4, 2.7, 3.2, 0.9, 1.8, 4.1, 2.7, 4.1, 4.1], [0, 1.4, 0.9, 1.4, 2.7, 3.2, 0.5, 0.9, 3.6, 2.3, 4.1, 4.1], [0, 1.4, 0.9, 1.4, 2.7, 3.2, 0.5, 0.9, 3.6, 2.3, 3.6, 4.1], [0, 0.9, 0.5, 1.4, 2.3, 3.2, 0.5, 0.9, 3.6, 2.3, 3.6, 3.6], [0, 0.9, 0.5, 1.4, 2.3, 3.2, 0.5, 0.9, 3.6, 1.8, 3.2, 3.6], [0, 0.9, 0, 1.4, 2.3, 2.7, 0.5, 0.5, 3.6, 1.4, 2.3, 3.6], [0, 0.9, 0, 1.4, 1.8, 1.8, 0.5, 0, 3.6, 1.4, 2.3, 2.7], [0, 0.5, 0, 0.5, 0.9, 1.4, 0, 0, 2.3, 1.4, 1.8, 2.3], [0, 0.5, 0, 0.5, 0.9, 1.4, 0, 0, 2.3, 1.4, 1.8, 2.3]], "90": [null, [46.5, 48.7, 49.9, 45.1, 51.5, 44.8, 48.4, 48.4, 50.3, 44.7, 54, 43.6], [46, 48.2, 47.7, 44.1, 50.5, 44, 46.5, 45.4, 49.7, 44, 49, 41.5], [42.3, 42.6, 43.3, 41.7, 46.3, 38.6, 42.7, 42.2, 45.1, 37.7, 45.5, 36.8], [40.5, 42.6, 41.1, 39.3, 45.1, 37.7, 40.5, 40.4, 44, 35.8, 44.5, 35.2], [37, 38.1, 37, 36.2, 39.4, 33.6, 36.9, 35.4, 38.7, 30.9, 38.7, 32.2], [36.8, 38, 35.4, 33.7, 37.6, 32.5, 34.4, 33, 37.3, 28.8, 37, 30], [33.3, 31.9, 31.8, 30.8, 34.5, 29, 30.2, 31.1, 31.5, 26.4, 34.4, 27.2], [31.6, 31.8, 28.6, 29.1, 32.3, 28.2, 28.6, 28.7, 29.8, 26.1, 29.7, 24.5], [28.8, 28.8, 26.4, 26.9, 29.5, 24.3, 24.5, 26.2, 26.5, 22.6, 28.8, 22.2], [27, 28.2, 23.6, 25.7, 26.9, 23.7, 21.5, 23.9, 24.5, 20.9, 25.7, 21.8], [24.5, 23.6, 22.5, 22.9, 25, 21.2, 18.9, 21.5, 22.3, 18.7, 22.9, 18.4], [23, 22.5, 19.6, 21.2, 22.2, 20.5, 18.2, 20, 21.1, 17.8, 21.6, 17.1], [20.2, 20.4, 17.3, 18.4, 20.4, 17.6, 16.2, 17.2, 19.1, 16.4, 18.6, 15.8], [18.4, 19.4, 15.7, 16.9, 17.8, 16.1, 14.3, 15.4, 16.9, 15.3, 16.4, 14.7], [16.9, 16.6, 13, 15, 17.1, 14.6, 12.3, 13, 15.4, 13.9, 15.5, 13.3], [15, 15.7, 11.5, 13.7, 14.6, 13.7, 10.5, 12.1, 11.9, 12.6, 12.9, 11.4], [14, 13, 10.1, 12.1, 13.5, 11.8, 8.9, 10, 11.4, 11.7, 11.8, 9.4], [12.1, 12.2, 9.3, 11, 11.7, 11.2, 7.9, 8.7, 9.4, 10.3, 11.4, 8.6], [11.4, 10.4, 8.6, 9.8, 11, 9.6, 7.1, 8, 9.2, 9.6, 8.6, 7.1], [10.2, 9.7, 6.5, 9, 9, 8.5, 6.1, 6.8, 8.3, 8.3, 7.6, 6.5], [10, 8.3, 6.2, 7.5, 8.3, 7.6, 5.3, 5.7, 7.6, 7.9, 7.5, 6.5], [7.9, 7.9, 5.5, 6.2, 7.9, 6.5, 4.6, 4.7, 6.7, 5.7, 5.8, 5.7], [7.8, 6.2, 4.7, 5.8, 6.7, 5.8, 4.4, 4, 6.2, 5.4, 5.5, 5.1], [5.3, 5.3, 4.2, 5.4, 5.7, 4.9, 4, 3.6, 5.3, 5.3, 5.4, 5], [5, 5, 3.6, 5, 5.1, 4.4, 3.7, 3.3, 5, 4.6, 4.6, 3.9], [4, 4.2, 3.1, 4.2, 4.6, 4.3, 3.3, 3.2, 4.6, 4.2, 4.3, 3.7], [3.7, 3.6, 2.8, 3.2, 4.3, 3.3, 2.9, 2.5, 3.7, 3.9, 4.3, 3.6], [2.8, 2.9, 2.2, 3.1, 3.2, 3.2, 2.1, 2.4, 3.5, 3.6, 3.1, 3.1], [2.5, 2.5, 1.2, 2.8, 3.2, 3.2, 1.9, 2.2, 3.3, 2.5, 2.6, 2.9], [2.1, 2.2, 1.1, 2.4, 3.1, 3.2, 1.9, 1.9, 3.2, 2.2, 2.6, 2.6], [1.9, 1.9, 1.1, 1.4, 2.9, 2.9, 1.7, 1.8, 3.1, 2.2, 2.2, 2.2], [1.9, 1.7, 1, 1.2, 2.9, 2.6, 1.4, 1.8, 2.8, 1.7, 1.9, 2.2], [1.5, 1.7, 0.8, 1, 2.2, 2.4, 1.2, 1.7, 2.6, 1.2, 1.9, 1.9], [1, 1.7, 0.8, 1, 2.1, 2.4, 1.1, 1.6, 2.2, 1, 1, 1.8], [0.7, 1.2, 0.7, 1, 1.8, 2.1, 1, 1.4, 1.9, 0.7, 1, 1.8], [0.7, 1.2, 0.4, 0.8, 1.7, 1.7, 1, 0.8, 1.7, 0.7, 1, 1.5], [0.4, 0.8, 0.3, 0.7, 1.4, 1.5, 0.8, 0.8, 1.7, 0.6, 0.6, 1.1], [0.3, 0.8, 0, 0.6, 1.4, 1.4, 0.8, 0.6, 1.7, 0.6, 0.6, 1.1], [0.3, 0.8, 0, 0.3, 1.4, 0.8, 0.7, 0.3, 1.2, 0.4, 0.6, 1], [0.3, 0.6, 0, 0.3, 1.2, 0.8, 0.4, 0.1, 1.2, 0.4, 0.6, 1]], "110": [null, [46.9, 49, 43.6, 54.3, 37.9, 57, 46.5, 50.2, 42.4, 55.1, 49.8, 49.8], [45.3, 47.3, 42.4, 52.3, 36.6, 55.6, 43.6, 46.1, 40.3, 52.3, 47.3, 43.6], [41.2, 42.4, 40.7, 45.3, 35.4, 49.4, 38.7, 44, 36.6, 48.1, 40.3, 42.4], [39.1, 41.2, 37.9, 44.9, 31.7, 47.3, 36.2, 40.3, 35, 47, 40.3, 42.4], [36.6, 34.6, 36.2, 40.3, 28, 44.9, 33.7, 35, 32.1, 43.6, 36.2, 38.3], [33.3, 34.2, 32.9, 38.3, 26.3, 42, 32.1, 33.7, 30, 39.5, 31.3, 38.3], [31.3, 30, 30.5, 34.6, 24.7, 38.7, 30, 30.5, 28, 37.4, 30, 36.2], [28.4, 29.2, 29.2, 32.5, 22.6, 37.4, 28, 28.8, 26.7, 36.6, 25.9, 32.1], [27.6, 25.9, 25.1, 31.3, 22.2, 33.7, 24.3, 28, 24.3, 33.3, 22.6, 30.5], [24.3, 25.9, 24.3, 30.9, 21.4, 31.7, 22.6, 25.5, 22.2, 32.1, 21.8, 29.2], [23.9, 22.6, 23.5, 27, 20.6, 29.6, 19.3, 23.9, 19.3, 28.8, 19.8, 24.3], [23, 21.8, 21.8, 25.1, 19.8, 28.4, 16.9, 20.2, 17.7, 27.2, 18.9, 24.3], [22.6, 18.5, 18.1, 20.6, 19.3, 23.5, 15.2, 17.7, 15.6, 25.5, 17.7, 23.5], [19.8, 18.5, 16.9, 18.5, 17.3, 22.2, 14.4, 16.5, 14, 21.8, 15.2, 19.3], [19.8, 16.9, 16, 16.5, 16, 19.8, 12.8, 14.8, 12.8, 20.2, 13.6, 19.3], [18.1, 16.9, 14.8, 15.6, 15.2, 18.9, 11.5, 10.3, 11.1, 17.7, 12.8, 16], [17.3, 13.6, 13.6, 14.4, 14.4, 16, 9.9, 9.5, 8.6, 16, 10.3, 14.4], [13.2, 13.6, 11.9, 14.4, 13.6, 14.4, 8.2, 7.4, 8.2, 13.6, 9.5, 14], [13.2, 12.3, 9.9, 11.9, 12.3, 12.3, 7, 7.4, 7.4, 13.6, 8.6, 13.2], [11.1, 12.3, 9.9, 10.7, 10.7, 11.9, 5.3, 7.4, 7, 11.5, 6.6, 12.8], [10.3, 11.5, 8.6, 10.3, 9.9, 10.7, 4.5, 6.6, 7, 10.7, 6.2, 10.3], [9.5, 11.5, 7.4, 8.6, 8.6, 9.9, 4.5, 5.8, 6.6, 7.8, 5.3, 7.8], [9.5, 10.3, 7.4, 7.8, 8.2, 9.1, 3.7, 4.9, 6.6, 7.4, 4.1, 7.4], [8.2, 9.1, 7, 6.2, 7, 7.8, 3.3, 4.5, 6.6, 5.3, 4.1, 7], [8.2, 5.8, 5.8, 5.3, 6.6, 7.4, 2.9, 4.5, 6.6, 5.3, 4.1, 6.2], [6.2, 5.3, 5.3, 5.3, 6.2, 7, 2.5, 3.3, 6.2, 4.1, 3.3, 5.8], [5.8, 5.3, 4.9, 4.1, 5.3, 6.2, 1.6, 2.9, 5.3, 4.1, 3.3, 5.3], [4.1, 5.3, 4.5, 3.3, 5.3, 5.3, 1.2, 2.5, 3.7, 3.7, 3.3, 4.1], [4.1, 4.5, 4.1, 3.3, 4.9, 5.3, 0.8, 2.1, 3.7, 3.7, 2.9, 3.7], [3.7, 4.5, 3.7, 2.5, 4.5, 3.7, 0.4, 2.1, 2.5, 3.7, 2.5, 3.3], [3.7, 4.5, 2.9, 2.5, 4.1, 3.7, 0.4, 2.1, 2.1, 2.9, 2.1, 2.9], [2.9, 4.5, 2.5, 2.1, 3.7, 3.3, 0.4, 1.6, 2.1, 2.9, 2.1, 2.9], [2.5, 3.3, 1.6, 1.6, 3.7, 2.9, 0, 1.6, 2.1, 2.9, 2.1, 2.5], [2.1, 3.3, 1.6, 1.6, 3.3, 1.6, 0, 1.6, 2.1, 2.1, 2.1, 2.1], [1.2, 3.3, 1.6, 1.6, 2.9, 1.2, 0, 1.6, 2.1, 2.1, 2.1, 1.6], [1.2, 3.3, 1.2, 1.6, 2.5, 1.2, 0, 1.6, 2.1, 2.1, 2.1, 0.8], [0.8, 3.3, 1.2, 1.2, 1.6, 0.8, 0, 1.2, 1.6, 2.1, 2.1, 0.4], [0.8, 2.1, 1.2, 1.2, 1.6, 0.8, 0, 1.2, 1.6, 2.1, 2.1, 0.4], [0.8, 2.1, 1.2, 1.2, 1.6, 0.8, 0, 0.8, 1.6, 1.6, 2.1, 0.4], [0.8, 1.6, 1.2, 1.2, 1.6, 0.8, 0, 0.4, 1.6, 1.6, 1.6, 0.4]], "120": [null, [50, 48.6, 54.2, 40.8, 30.3, 66.9, 50.7, 45.8, 33.8, 64.1, 26.1, 72.5], [49.3, 45.1, 52.1, 36.6, 28.9, 65.5, 45.1, 40.1, 33.8, 64.1, 25.4, 68.3], [47.9, 42.3, 48.6, 35.2, 28.9, 64.8, 41.5, 37.3, 31.7, 63.4, 22.5, 68.3], [45.1, 40.8, 47.2, 33.8, 26.1, 62.7, 39.4, 32.4, 29.6, 61.3, 20.4, 64.8], [45.1, 38, 41, 31.7, 23.9, 59.2, 38.7, 30.3, 26.1, 59.2, 20.4, 56.3], [40.1, 35.2, 40.8, 28.2, 22.5, 58.5, 34.5, 27.5, 24.6, 57.7, 17.6, 56.3], [38.7, 33.1, 38.7, 27.5, 22.5, 56.3, 32.4, 26.8, 22.5, 57, 16.9, 52.8], [34.5, 31, 35.2, 25.4, 22.5, 52.8, 31, 24.6, 21.8, 56.3, 16.2, 48.6], [34.5, 27.5, 32.4, 23.9, 22.5, 50, 27.5, 24.6, 20.4, 52.1, 13.4, 48.6], [28.9, 27.5, 30.3, 22.5, 21.1, 47.9, 25.4, 20.4, 18.3, 48.6, 13.4, 45.1], [28.9, 23.2, 28.2, 21.8, 20.4, 47.2, 21.1, 17.6, 16.9, 45.1, 12.7, 44.4], [23.2, 20.4, 26.1, 19.7, 19, 46.5, 20.4, 16.2, 16.2, 43, 11.3, 44.4], [23.2, 19, 22.5, 18.3, 15.5, 42.3, 18.3, 14.8, 14.1, 40.8, 10.6, 43], [19, 18.3, 19, 18.3, 13.4, 42.3, 16.2, 14.1, 12, 38, 9.9, 40.1], [18.3, 14.8, 14.8, 14.8, 13.4, 36.6, 16.2, 10.6, 10.6, 36.6, 9.9, 40.1], [14.8, 14.8, 14.1, 11.3, 13.4, 36.6, 14.1, 9.2, 9.9, 35.2, 9.9, 36.6], [14.1, 14.1, 12.7, 9.2, 13.4, 33.8, 12, 8.5, 9.9, 33.8, 9.9, 34.5], [12, 13.4, 12.7, 8.5, 13.4, 32.4, 12, 8.5, 9.9, 31, 8.5, 34.5], [12, 11.3, 10.6, 7.7, 13.4, 29.6, 12, 7.7, 8.5, 28.9, 8.5, 27.5], [10.6, 9.9, 9.2, 5.6, 12.7, 27.5, 9.2, 7, 8.5, 22.5, 8.5, 26.1], [10.6, 9.2, 6.3, 4.2, 11.3, 23.9, 7.7, 5.6, 8.5, 20.4, 8.5, 23.2], [7, 7, 6.3, 4.2, 9.9, 22.5, 4.2, 5.6, 7.7, 16.2, 8.5, 21.8], [7, 4.9, 4.9, 4.2, 9.9, 17.6, 3.5, 5.6, 7, 16.2, 8.5, 21.1], [6.3, 4.9, 4.9, 3.5, 9.2, 16.2, 3.5, 5.6, 6.3, 13.4, 7.7, 19.7], [6.3, 4.9, 4.9, 2.8, 9.2, 13.4, 3.5, 4.2, 5.6, 13.4, 7, 13.4], [6.3, 4.2, 4.2, 2.1, 9.2, 11.3, 3.5, 2.1, 4.2, 12.7, 7, 13.4], [6.3, 3.5, 4.2, 1.4, 8.5, 10.6, 3.5, 2.1, 4.2, 12.7, 7, 12.7], [6.3, 3.5, 4.2, 1.4, 7.7, 6.3, 2.8, 2.1, 4.2, 10.6, 4.9, 9.9], [6.3, 2.1, 3.5, 0.7, 7.7, 6.3, 2.1, 2.1, 3.5, 9.9, 4.9, 8.5], [4.9, 2.1, 3.5, 0, 7.7, 4.9, 1.4, 0.7, 3.5, 7, 4.9, 7.7], [4.9, 1.4, 3.5, 0, 7.7, 4.2, 0.7, 0.7, 3.5, 7, 4.9, 6.3], [4.2, 1.4, 2.8, 0, 7, 3.5, 0.7, 0.7, 3.5, 4.9, 4.2, 5.6], [4.2, 1.4, 2.8, 0, 7, 2.1, 0.7, 0, 2.1, 4.2, 4.2, 4.2], [3.5, 0.7, 2.8, 0, 7, 0.7, 0.7, 0, 2.1, 2.1, 3.5, 3.5], [3.5, 0.7, 2.1, 0, 7, 0.7, 0.7, 0, 1.4, 2.1, 3.5, 2.1], [2.1, 0, 2.1, 0, 5.6, 0.7, 0.7, 0, 1.4, 0, 3.5, 2.1], [2.1, 0, 1.4, 0, 5.6, 0.7, 0.7, 0, 1.4, 0, 3.5, 2.1], [0, 0, 1.4, 0, 4.9, 0.7, 0.7, 0, 1.4, 0, 3.5, 1.4], [0, 0, 1.4, 0, 4.9, 0.7, 0.7, 0, 1.4, 0, 3.5, 1.4], [0, 0, 1.4, 0, 4.2, 0, 0, 0, 1.4, 0, 3.5, 1.4]]}, "B3": {"DC": {"SE": 2.38, "RD": 2.01, "MT": 2.02, "VB": 2.03, "AR": 2.16, "BS": 2.49, "RV": 2.04, "IN": 1.95, "CL": 2.29, "NL": 2.23, "PF": 1.92, "CM": 2.3, "CA": 2.62, "FI": 2.22}, "SE": {"DC": 3.25, "RD": 2.12, "MT": 2.14, "VB": 2.15, "AR": 2.27, "BS": 2.59, "RV": 2.16, "IN": 2.07, "CL": 2.39, "NL": 2.34, "PF": 2.04, "CM": 2.4, "CA": 2.71, "FI": 2.33}, "RD": {"DC": 2.73, "SE": 2.89, "MT": 1.71, "VB": 1.72, "AR": 1.87, "BS": 2.25, "RV": 1.73, "IN": 1.62, "CL": 2.02, "NL": 1.95, "PF": 1.58, "CM": 2.03, "CA": 2.38, "FI": 1.94}, "MT": {"DC": 2.76, "SE": 2.91, "RD": 2.33, "VB": 1.74, "AR": 1.89, "BS": 2.26, "RV": 1.75, "IN": 1.64, "CL": 2.04, "NL": 1.97, "PF": 1.6, "CM": 2.05, "CA": 2.4, "FI": 1.96}, "VB": {"DC": 2.77, "SE": 2.93, "RD": 2.34, "MT": 2.37, "AR": 1.9, "BS": 2.27, "RV": 1.76, "IN": 1.65, "CL": 2.04, "NL": 1.98, "PF": 1.62, "CM": 2.06, "CA": 2.4, "FI": 1.97}, "AR": {"DC": 2.94, "SE": 3.09, "RD": 2.55, "MT": 2.57, "VB": 2.59, "BS": 2.38, "RV": 1.91, "IN": 1.81, "CL": 2.17, "NL": 2.11, "PF": 1.77, "CM": 2.18, "CA": 2.51, "FI": 2.1}, "BS": {"DC": 3.39, "SE": 3.52, "RD": 3.06, "MT": 3.08, "VB": 3.09, "AR": 3.25, "RV": 2.28, "IN": 2.19, "CL": 2.5, "NL": 2.45, "PF": 2.17, "CM": 2.51, "CA": 2.8, "FI": 2.44}, "RV": {"DC": 2.78, "SE": 2.94, "RD": 2.36, "MT": 2.38, "VB": 2.4, "AR": 2.6, "BS": 3.1, "IN": 1.66, "CL": 2.05, "NL": 1.99, "PF": 1.63, "CM": 2.07, "CA": 2.41, "FI": 1.97}, "IN": {"DC": 2.65, "SE": 2.82, "RD": 2.21, "MT": 2.23, "VB": 2.25, "AR": 2.46, "BS": 2.99, "RV": 2.26, "CL": 1.96, "NL": 1.89, "PF": 1.51, "CM": 1.97, "CA": 2.33, "FI": 1.88}, "CL": {"DC": 3.12, "SE": 3.26, "RD": 2.75, "MT": 2.77, "VB": 2.78, "AR": 2.96, "BS": 3.41, "RV": 2.8, "IN": 2.67, "NL": 2.24, "PF": 1.93, "CM": 2.31, "CA": 2.62, "FI": 2.23}, "NL": {"DC": 3.04, "SE": 3.18, "RD": 2.65, "MT": 2.68, "VB": 2.69, "AR": 2.87, "BS": 3.33, "RV": 2.7, "IN": 2.57, "CL": 3.05, "PF": 1.86, "CM": 2.25, "CA": 2.57, "FI": 2.17}, "PF": {"DC": 2.61, "SE": 2.78, "RD": 2.15, "MT": 2.18, "VB": 2.2, "AR": 2.42, "BS": 2.95, "RV": 2.21, "IN": 2.05, "CL": 2.63, "NL": 2.53, "CM": 1.94, "CA": 2.31, "FI": 1.85}, "CM": {"DC": 3.13, "SE": 3.27, "RD": 2.76, "MT": 2.79, "VB": 2.8, "AR": 2.97, "BS": 3.42, "RV": 2.81, "IN": 2.69, "CL": 3.15, "NL": 3.06, "PF": 2.64, "CA": 2.63, "FI": 2.24}, "CA": {"DC": 3.56, "SE": 3.68, "RD": 3.24, "MT": 3.26, "VB": 3.27, "AR": 3.42, "BS": 3.81, "RV": 3.28, "IN": 3.17, "CL": 3.57, "NL": 3.5, "PF": 3.14, "CM": 3.58, "FI": 2.56}, "FI": {"DC": 3.02, "SE": 3.17, "RD": 2.64, "MT": 2.66, "VB": 2.68, "AR": 2.86, "BS": 3.32, "RV": 2.69, "IN": 2.56, "CL": 3.04, "NL": 2.95, "PF": 2.51, "CM": 3.05, "CA": 3.49}}, "B4": [null, [45.7, 41.5, 40.2, 40.6], [31.9, 29, 24, 22.8], [19.4, 17.2, 14.3, 13], [10.3, 9.2, 8.7, 8.1], [5.3, 4.6, 5, 5], [2.6, 2.9, 3.4, 3.2], [1.4, 1.7, 2.4, 2.1], [0.6, 0.8, 1.7, 1.4], [0.3, 0.8, 1.2, 1], [0, 0.6, 0.4, 0.6], [0, 0.3, 0.3, 0.3], [0, 0.2, 0.1, 0.2], [0, 0.2, 0, 0], [0, 0.1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]};
+  var DISC = [
+    { lvl: "ix", a: "ICV", b: "IRP", k: 0 }, { lvl: "ix", a: "ICV", b: "IMT", k: 1 }, { lvl: "ix", a: "ICV", b: "IVP", k: 2 },
+    { lvl: "ix", a: "IRP", b: "IMT", k: 3 }, { lvl: "ix", a: "IRP", b: "IVP", k: 4 }, { lvl: "ix", a: "IMT", b: "IVP", k: 5 },
+    { lvl: "sb", a: "RD", b: "AR", k: 0 }, { lvl: "sb", a: "BS", b: "CL", k: 1 }
+  ];
+  var dcLast = [], dcNoteTxt = "";
+  function capKey(v) { return v <= 79 ? "L79" : v <= 89 ? "80" : v <= 109 ? "90" : v <= 119 ? "110" : "120"; }
+  var CAPLAB = { L79: "CIT ≤ 79", "80": "CIT 80 a 89", "90": "CIT 90 a 109", "110": "CIT 110 a 119", "120": "CIT ≥ 120" };
+  function renderDisc() {
+    var sigKey = $("dcSig").value, cap = $("dcCap").checked, allAges = $("dcAge").value === "all";
+    $("dcCritHead").textContent = sigKey;
+    var cit = comp.CIT ? comp.CIT.v : null, capTab = cit !== null ? capKey(cit) : null;
+    var html = "", lastLvl = "";
+    dcLast = [];
+    DISC.forEach(function (d) {
+      var s1, s2;
+      if (d.lvl === "ix") { s1 = comp[d.a] ? comp[d.a].v : null; s2 = comp[d.b] ? comp[d.b].v : null; }
+      else { s1 = state[d.a] ? state[d.a].pe : null; s2 = state[d.b] ? state[d.b].pe : null; }
+      var crit;
+      if (d.lvl === "ix") crit = (allAges ? D.B1.all : D.B1.ages[ageIdx])[sigKey][d.k];
+      else crit = sigKey === "0.15" ? D.B3[d.a][d.b] : D.B3[d.b][d.a];
+      var diff = (s1 !== null && s2 !== null) ? s1 - s2 : null;
+      var sig = diff !== null && Math.abs(diff) >= crit - 1e-9;
+      var rate = "-";
+      if (sig) {
+        var amt = Math.abs(diff);
+        if (d.lvl === "sb") rate = D.B4[Math.min(amt, 18)][d.k * 2 + (diff < 0 ? 0 : 1)].toFixed(1) + " %";
+        else {
+          var tab = cap ? capTab : "T";
+          if (tab) rate = D.B2[tab][Math.min(amt, 40)][d.k * 2 + (diff < 0 ? 0 : 1)].toFixed(1) + " %";
+          else rate = "Falta CIT";
+        }
+      }
+      var diffTxt = diff === null ? "-" : (diff > 0 ? "+" : "") + diff;
+      var label = d.a + " − " + d.b;
+      dcLast.push({ lvl: d.lvl, label: label, s1: s1 === null ? "-" : d.a + " " + s1, s2: s2 === null ? "-" : d.b + " " + s2, diff: diffTxt, crit: crit.toFixed(2), sig: diff === null ? "" : (sig ? "S" : "N"), rate: rate });
+      if (d.lvl !== lastLvl) { html += "<tr class='grp'><td colspan='7'>" + (d.lvl === "ix" ? "Nivel índice" : "Nivel subprueba") + "</td></tr>"; lastLvl = d.lvl; }
+      html += "<tr" + (sig ? " class='sigF'" : "") + "><td>" + label + "</td><td>" + (s1 === null ? "-" : d.a + " " + s1) + "</td><td>" + (s2 === null ? "-" : d.b + " " + s2) + "</td><td>" + diffTxt + "</td><td>" + crit.toFixed(2) + "</td><td class='fd " + (sig ? "F" : "") + "'>" + (diff === null ? "" : (sig ? "S" : "N")) + "</td><td>" + rate + "</td></tr>";
+    });
+    $("dcBody").innerHTML = html;
+    dcNoteTxt = cap ? (capTab ? "Nivel de capacidad: " + CAPLAB[capTab] + " (CIT " + cit + "). Las tasas base de los índices usan esa tabla; las de subpruebas usan la tabla B-4." : "Para usar el nivel de capacidad hace falta el CIT completo; mientras tanto no se muestran tasas base de los índices.")
+      : "Base de comparación: muestra general.";
+    $("dcNote").textContent = dcNoteTxt;
+  }
+  ["dcGen", "dcCap", "dcSig", "dcAge"].forEach(function (id) { $(id).addEventListener("change", renderDisc); });
+
+  // ---- Fortalezas y debilidades (tabla B-5) ----
+  var SW_ROWS = CORE10.map(function (c) { return [c, NAMES[c]]; });
+  var SW_GROUPS = { ICV: ["SE","VB","IN"], IRP: ["DC","MT","RV"], P10: CORE10 };
+  var BR_PCT = ["1","2","5","10","15","25"];
+  var swLast = [];
+  function swPanel(code, vp) {
+    if (!vp) return "P10";
+    if (SW_GROUPS.ICV.indexOf(code) >= 0) return "ICV";
+    if (SW_GROUPS.IRP.indexOf(code) >= 0) return "IRP";
+    return "P10";
+  }
+  function renderSW() {
+    var vp = $("swVp").checked, sigIdx = $("swSig").value === "0.15" ? 0 : 1;
+    $("swCritHead").textContent = sigIdx === 0 ? "0.15" : "0.05";
+    var html = "", anyPE = false;
+    swLast = [];
+    SW_ROWS.forEach(function (r) {
+      var code = r[0], pe = state[code] ? state[code].pe : null;
+      if (pe !== null) anyPE = true;
+      var panel = swPanel(code, vp), grp = SW_GROUPS[panel], sum = 0, n = 0;
+      grp.forEach(function (c) { if (state[c]) { sum += state[c].pe; n++; } });
+      var meanOk = n === grp.length, mean = meanOk ? sum / grp.length : null;
+      var row = B5[panel][code], crit = row[sigIdx];
+      var diff = (pe !== null && meanOk) ? Math.round((pe - mean) * 100) / 100 : null;
+      var sig = diff !== null && Math.abs(diff) >= crit - 1e-9;
+      var fd = sig ? (diff > 0 ? "F" : "D") : "";
+      var br = "-";
+      if (sig) {
+        var a = Math.abs(diff); br = "> 25%";
+        for (var k = 0; k < 6; k++) if (a >= row[2 + k] - 1e-9) { br = "≤ " + BR_PCT[k] + "%"; break; }
+      }
+      var meanTxt = meanOk ? mean.toFixed(panel === "P10" ? 1 : 2) : "-";
+      var diffTxt = diff !== null ? (diff > 0 ? "+" : "") + diff.toFixed(2) : "-";
+      swLast.push({ name: r[1], pe: pe, mean: meanTxt, diff: diffTxt, crit: crit.toFixed(2), fd: fd, br: br });
+      html += "<tr" + (sig ? " class='sig" + fd + "'" : "") + "><td>" + r[1] + "</td><td>" + (pe !== null ? pe : "-") + "</td><td>" + meanTxt + "</td><td>" + diffTxt + "</td><td>" + crit.toFixed(2) + "</td><td class='fd " + fd + "'>" + fd + "</td><td>" + br + "</td></tr>";
+    });
+    $("swBody").innerHTML = html;
+    var missing = CORE10.filter(function (c) { return !state[c]; });
+    $("swMsg").textContent = !anyPE ? "Captura las pruebas principales para ver la determinación."
+      : (missing.length ? "Pruebas principales sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando están completas las subpruebas de la base elegida." : "");
+  }
+  ["swAll", "swVp", "swSig"].forEach(function (id) { $(id).addEventListener("change", renderSW); });
+
+  // ---- Exportación ----
+  var FB = '"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+  var FM = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+  function fontsReady() {
+    if (!(document.fonts && document.fonts.load)) return Promise.resolve();
+    return Promise.all([document.fonts.load('400 27px "Public Sans"'), document.fonts.load('500 29px "Public Sans"'), document.fonts.load('700 38px "Public Sans"'), document.fonts.load('400 40px "IBM Plex Mono"')]).catch(function () {});
+  }
+  function offer(blob, name, msgEl) {
+    function say(t) { msgEl.textContent = t; }
+    var p;
+    try { p = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads") : null; } catch (e) { p = null; }
+    Promise.resolve(p).catch(function () { return null; }).then(function (d) {
+      if (d) {
+        return d.save({ filename: name, data: blob }).then(
+          function () { say("Guardado: " + name); },
+          function (e) { say(e && e.code === "declined" ? "Descarga cancelada" : "No se pudo guardar el archivo"); });
+      }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      say("Descarga iniciada: " + name);
+    });
+  }
+  function exportSpec(spec, name, type, ext, msgEl) {
+    fontsReady().then(function () {
+      var S = 2, c = document.createElement("canvas");
+      c.width = spec.W * S; c.height = spec.H * S;
+      var ctx = c.getContext("2d"); ctx.scale(S, S);
+      spec.draw(ctx, spec.W, spec.H);
+      c.toBlob(function (blob) {
+        if (!blob) { msgEl.textContent = "No se pudo generar la imagen"; return; }
+        offer(blob, name + "." + ext, msgEl);
+      }, type, 0.95);
+    });
+  }
+  // Tabla genérica: heads = arreglos de líneas, cols = anchos, rows = arreglos de texto
+  function tableSpec(title, sub, heads, cols, rows, foot, color) {
+    var X0 = 48, Y0 = 48, TH = 84, HH = 130, RH = 70, TW = cols.reduce(function (a, b) { return a + b; }, 0);
+    var W = TW + 96, yRows = Y0 + TH + HH, yEnd = yRows + RH * rows.length, H = yEnd + 60 + foot.length * 40;
+    return { W: W, H: H, draw: function (ctx) {
+      ctx.save(); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = color; ctx.fillRect(X0, Y0, TW, TH + HH);
+      ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 40px " + FB; ctx.fillText(title, X0 + 18, Y0 + 56);
+      if (sub) { ctx.textAlign = "right"; ctx.font = "400 26px " + FB; ctx.fillText(sub, X0 + TW - 18, Y0 + 56); }
+      ctx.textAlign = "center"; ctx.font = "700 26px " + FB;
+      var x = X0;
+      heads.forEach(function (lines, i) {
+        var cx = x + cols[i] / 2, y = Y0 + TH + HH / 2 - (lines.length - 1) * 16 + 9;
+        ctx.textAlign = i === 0 ? "left" : "center"; if (i === 0) cx = x + 18;
+        lines.forEach(function (ln, k) { ctx.fillText(ln, cx, y + k * 32); });
+        x += cols[i];
+      });
+      rows.forEach(function (r, i) {
+        var y = yRows + i * RH, cx = X0;
+        if (r.tint) { ctx.fillStyle = r.tint; ctx.fillRect(X0, y, TW, RH); }
+        r.cells.forEach(function (v, k) {
+          ctx.fillStyle = "#1c1f22";
+          if (k === 0) { ctx.textAlign = "left"; ctx.font = "500 29px " + FB; ctx.fillText(v, cx + 18, y + 46); }
+          else { ctx.textAlign = "center"; ctx.font = "400 29px " + FM; ctx.fillText(v, cx + cols[k] / 2, y + 46); }
+          cx += cols[k];
+        });
+      });
+      ctx.strokeStyle = "#555a5e"; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (var i = 0; i <= rows.length; i++) { ctx.moveTo(X0, yRows + i * RH); ctx.lineTo(X0 + TW, yRows + i * RH); }
+      var vx = X0;
+      for (var k = 0; k <= cols.length; k++) { ctx.moveTo(vx, yRows); ctx.lineTo(vx, yEnd); if (k < cols.length) vx += cols[k]; }
+      ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeRect(X0, Y0, TW, yEnd - Y0);
+      ctx.textAlign = "left"; ctx.fillStyle = "#4a5054"; ctx.font = "400 25px " + FB;
+      foot.forEach(function (t, i) { ctx.fillText(t, X0, yEnd + 46 + i * 40); });
+      ctx.restore();
+    } };
+  }
+  $("scPng").addEventListener("click", function () {
+    var m = $("scMsg"), codes = CODES.filter(function (c) { return state[c]; });
+    if (!codes.length) { m.textContent = "Captura al menos una prueba para descargar"; return; }
+    var rows = codes.map(function (c) {
+      var s = state[c];
+      return { cells: [NAMES[c] + " (" + c + ")" + (SUPP[c] ? " *" : ""), String(s.raw), String(s.pe), s.lo === s.hi ? String(s.lo) : s.lo + " a " + s.hi],
+        tint: s.pe <= 4 ? "#fbe6e4" : (s.pe <= 7 ? "#fbeed5" : (s.pe >= 13 ? "#dcefef" : null)) };
+    });
+    var foot = ["Grupo de edad " + AGES[ageIdx].label + ". Tabla A-1."];
+    if (codes.some(function (c) { return SUPP[c]; })) foot.push("* Prueba complementaria.");
+    exportSpec(tableSpec("Puntuaciones escalares", AGES[ageIdx].label, [["Subprueba"], ["Puntuación", "natural"], ["Puntuación", "escalar"], ["Rango de PN", "en la tabla"]], [640, 260, 260, 360], rows, foot, "#0e6a72"), "puntuaciones-escalares", "image/png", "png", m);
+  });
+  $("ixPng").addEventListener("click", function () {
+    var m = $("ixMsg"), ciIdx = ciLevel === 90 ? 2 : 3, rows = [], subsNote = [];
+    GROUPS.concat([{ id: "CIT", name: "CI total" }]).forEach(function (g) {
+      var d = idxInfo[g.id];
+      if (!d) return;
+      var used = g.id === "CIT" ? "10 pruebas" + (d.subsN ? " (" + d.subsN + " sust.)" : "") : d.used.join(" + ");
+      if (d.sub) subsNote.push(d.sub.to + " por " + d.sub.from);
+      rows.push({ cells: [g.id + "  " + g.name, String(d.sum), String(d.cv[0]), d.cv[ciIdx], d.cv[1], used], tint: g.id === "CIT" ? "#dcefef" : null });
+    });
+    if (!rows.length) { m.textContent = "Completa al menos un índice para descargar"; return; }
+    var foot = ["Grupo de edad " + AGES[ageIdx].label + ". Tablas A-3 a A-7."];
+    if (subsNote.length) foot.push("Sustituciones: " + subsNote.join(", ") + ".");
+    exportSpec(tableSpec("Índices compuestos", "IC " + ciLevel + " %", [["Índice"], ["Suma", "de PE"], ["Puntaje", "compuesto"], ["IC " + ciLevel + " %"], ["Rango", "percentil"], ["Pruebas usadas"]], [470, 170, 200, 250, 200, 360], rows, foot, "#0e6a72"), "indices-compuestos", "image/png", "png", m);
+  });
+
+  $("dcPng").addEventListener("click", function () {
+    var m = $("dcMsg");
+    var rows = dcLast.map(function (r) { return { cells: [r.label + (r.lvl === "sb" ? "  (subpruebas)" : ""), r.s1, r.s2, r.diff, r.crit, r.sig, r.rate], tint: r.sig === "S" ? "#dcefef" : null }; });
+    var foot = ["Grupo de edad " + AGES[ageIdx].label + ". Significación " + $("dcSig").value + ". " + dcNoteTxt, "Para la comparación de discrepancias, véanse las tablas B-1, B-2, B-3 y B-4."];
+    exportSpec(tableSpec("Comparación de discrepancias", "Significación " + $("dcSig").value, [["Comparación"], ["Puntuación 1"], ["Puntuación 2"], ["Diferencia"], ["Valor crítico", "(" + $("dcSig").value + ")"], ["Diferencia", "significativa", "(S o N)"], ["Tasa base"]], [470, 230, 230, 200, 230, 260, 240], rows, foot, "#8a5a5c"), "comparacion-de-discrepancias", "image/png", "png", m);
+  });
+
+  // Exportacion de la tabla como imagen
+  var SWW = 1800, SWH = 1102;
+  function drawSW(ctx, W, H) {
+    var vp = document.getElementById("swVp").checked;
+    var sigTxt = document.getElementById("swSig").value === "0.15" ? "0.15" : "0.05";
+    var cols = [480, 200, 200, 200, 190, 220, 214];
+    var heads = [["Subprueba"], ["Puntuaci\u00f3n", "escalar de", "subprueba"], ["Puntuaci\u00f3n", "escalar", "media"],
+      ["Diferencia", "de la media"], ["Valor", "cr\u00edtico", "(" + sigTxt + ")"], ["Fortaleza", "o debilidad", "(F o D)"], ["Tasa", "base"]];
+    var X0 = 48, Y0 = 48, TH = 84, HH = 140, RH = 72, TW = 1704;
+    var yRows = Y0 + TH + HH, yEnd = yRows + RH * SW_ROWS.length;
+    ctx.save();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = "#8a5a5c"; ctx.fillRect(X0, Y0, TW, TH + HH);
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 42px " + FB;
+    ctx.fillText("Determinaci\u00f3n de fortalezas y debilidades", X0 + 18, Y0 + 58);
+
+    ctx.textAlign = "center"; ctx.font = "700 26px " + FB;
+    var x = X0;
+    heads.forEach(function (lines, i) {
+      var cx = x + cols[i] / 2;
+      var y = Y0 + TH + HH / 2 - (lines.length - 1) * 16 + 9;
+      lines.forEach(function (ln, k) { ctx.fillText(ln, cx, y + k * 32); });
+      x += cols[i];
+    });
+
+    swLast.forEach(function (r, i) {
+      var y = yRows + i * RH;
+      if (r.fd === "F") { ctx.fillStyle = "#dcefef"; ctx.fillRect(X0, y, TW, RH); }
+      if (r.fd === "D") { ctx.fillStyle = "#fbe6e4"; ctx.fillRect(X0, y, TW, RH); }
+      var cx = X0;
+      ctx.fillStyle = "#1c1f22"; ctx.textAlign = "left"; ctx.font = "500 29px " + FB;
+      ctx.fillText(r.name, cx + 18, y + 47);
+      cx += cols[0];
+      var vals = [r.pe === null ? "-" : String(r.pe), r.mean, r.diff, r.crit];
+      ctx.textAlign = "center"; ctx.font = "400 30px " + FM;
+      vals.forEach(function (v, k) {
+        ctx.fillStyle = "#1c1f22";
+        ctx.fillText(v, cx + cols[k + 1] / 2, y + 47);
+        cx += cols[k + 1];
+      });
+      if (r.fd) {
+        ctx.font = "700 40px " + FB;
+        ctx.fillStyle = r.fd === "F" ? "#0e6a72" : "#b3261e";
+        ctx.fillText(r.fd, cx + cols[5] / 2, y + 49);
+      }
+      cx += cols[5];
+      ctx.font = "400 30px " + FM; ctx.fillStyle = "#1c1f22";
+      ctx.fillText(r.br, cx + cols[6] / 2, y + 47);
+    });
+
+    ctx.strokeStyle = "#555a5e"; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var i = 0; i <= SW_ROWS.length; i++) { ctx.moveTo(X0, yRows + i * RH); ctx.lineTo(X0 + TW, yRows + i * RH); }
+    var vx = X0;
+    for (var k = 0; k <= cols.length; k++) {
+      ctx.moveTo(vx, yRows); ctx.lineTo(vx, yEnd);
+      if (k < cols.length) vx += cols[k];
+    }
+    ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.strokeRect(X0, Y0, TW, yEnd - Y0);
+
+    ctx.textAlign = "left"; ctx.fillStyle = "#4a5054"; ctx.font = "400 26px " + FB;
+    ctx.fillText("Base para la comparaci\u00f3n: " + (vp ? "Medias de Comprensi\u00f3n verbal y Razonamiento perceptual" : "Media de las 10 subpruebas principales") + ". Significaci\u00f3n " + sigTxt + ".", X0, yEnd + 48);
+    ctx.fillStyle = "#7b8286"; ctx.font = "400 23px " + FB;
+    ctx.fillText("Para fortalezas y debilidades, v\u00e9ase tabla B-5. La tasa base se calcula con la diferencia absoluta.", X0, yEnd + 86);
+    ctx.restore();
+  }
+
+
+  $("swPng").addEventListener("click", function () {
+    var m = $("swDlMsg");
+    fontsReady().then(function () {
+      var S = 2, c = document.createElement("canvas");
+      c.width = SWW * S; c.height = SWH * S;
+      var ctx = c.getContext("2d"); ctx.scale(S, S);
+      drawSW(ctx, SWW, SWH);
+      c.toBlob(function (blob) {
+        if (!blob) { m.textContent = "No se pudo generar la imagen"; return; }
+        offer(blob, "fortalezas-y-debilidades.png", m);
+      }, "image/png");
+    });
+  });
+
+/*CHART_START*/
+  var CLS = [
+    { name: "Muy superior", rng: "≥130", bar: "#4B3F8A", band: "#DCE0EE", lo: 130, hi: 165, min: 130 },
+    { name: "Superior", rng: "120–129", bar: "#3B5FB5", band: "#DDE5F5", lo: 120, hi: 130, min: 120 },
+    { name: "Medio-alto", rng: "110–119", bar: "#2DAE8A", band: "#DCF0E8", lo: 110, hi: 120, min: 110 },
+    { name: "Medio", rng: "90–109", bar: "#7DB77C", band: "#E6F0E6", lo: 90, hi: 110, min: 90 },
+    { name: "Medio-bajo", rng: "80–89", bar: "#EBAE49", band: "#F8F0DA", lo: 80, hi: 90, min: 80 },
+    { name: "Inferior", rng: "70–79", bar: "#E07B2A", band: "#F9E4D3", lo: 70, hi: 80, min: 70 },
+    { name: "Muy bajo", rng: "≤69", bar: "#DC5040", band: "#FBE0DE", lo: 40, hi: 70, min: 0 }
+  ];
+  var CH_ITEMS = [
+    ["ICV", "Comprensión", "Verbal"],
+    ["IRP", "Razonamiento", "Perceptual"],
+    ["IMT", "Memoria de", "Trabajo"],
+    ["IVP", "Velocidad de", "Procesamiento"],
+    ["CIT", "CI Total", ""]
+  ];
+  function clsOf(v) {
+    for (var i = 0; i < CLS.length; i++) if (v >= CLS[i].min) return CLS[i];
+    return CLS[CLS.length - 1];
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  function rrTop(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+  }
+
+  function drawChart(ctx, W, H) {
+    var title = (document.getElementById("chTitle").value || "").trim() || "Puntuaciones compuestas";
+    var showCI = document.getElementById("chCI").checked;
+    var YMIN = 40, YMAX = 165, L = 380, R = W - 48, T = 290, B = 1190;
+    function Y(v) { return B - (v - YMIN) / (YMAX - YMIN) * (B - T); }
+
+    ctx.save();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+
+    ctx.textAlign = "left"; ctx.fillStyle = "#858a8f"; ctx.font = "400 40px " + FM;
+    ctx.fillText(title, 48, 96);
+    if (showCI) {
+      ctx.textAlign = "right"; ctx.font = "400 27px " + FB; ctx.fillStyle = "#858a8f";
+      ctx.fillText("Barras de error: IC " + ciLevel + "%", W - 48, 96);
+    }
+
+    ctx.textAlign = "left"; ctx.font = "400 27px " + FB;
+    var lx = 48, ly = 162;
+    CLS.forEach(function (c) {
+      var label = c.name + " " + c.rng;
+      var w = 36 + ctx.measureText(label).width + 34;
+      if (lx + w > W - 48) { lx = 48; ly += 44; }
+      ctx.fillStyle = c.bar; ctx.beginPath(); ctx.arc(lx + 11, ly - 9, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2b2f33"; ctx.fillText(label, lx + 36, ly);
+      lx += w;
+    });
+
+    CLS.forEach(function (c) {
+      ctx.fillStyle = c.band; ctx.fillRect(L, Y(c.hi), R - L, Y(c.lo) - Y(c.hi));
+    });
+    ctx.fillStyle = "#ffffff";
+    CLS.forEach(function (c) { if (c.lo > YMIN) ctx.fillRect(L, Y(c.lo) - 1.5, R - L, 3); });
+
+    ctx.textAlign = "right"; ctx.font = "500 29px " + FB; ctx.fillStyle = "#2b2f33";
+    CLS.forEach(function (c) { ctx.fillText(c.name, L - 90, (Y(c.hi) + Y(c.lo)) / 2 + 10); });
+    ctx.font = "400 25px " + FB; ctx.fillStyle = "#8d9297";
+    for (var t = 50; t <= 160; t += 10) ctx.fillText(String(t), L - 14, Y(t) + 9);
+
+    var sw = (R - L) / CH_ITEMS.length, bw = Math.min(sw * 0.62, 230);
+    CH_ITEMS.forEach(function (it, i) {
+      var cx = L + sw * (i + 0.5), d = comp[it[0]];
+      ctx.textAlign = "center"; ctx.fillStyle = "#1c1f22"; ctx.font = "700 42px " + FB;
+      ctx.fillText(it[0], cx, B + 62);
+      ctx.fillStyle = "#8d9297"; ctx.font = "400 29px " + FB;
+      ctx.fillText(it[1], cx, B + 104);
+      if (it[2]) ctx.fillText(it[2], cx, B + 140);
+      if (showCI && d && d.ci) {
+        ctx.font = "400 25px " + FB;
+        ctx.fillText("IC " + ciLevel + "%: " + d.ci[0] + "-" + d.ci[1], cx, B + 180);
+      }
+      if (!d) {
+        ctx.fillStyle = "#a9aeb3"; ctx.font = "400 26px " + FB;
+        ctx.fillText("Sin dato", cx, B - 24);
+        return;
+      }
+      var top = Y(d.v);
+      ctx.fillStyle = clsOf(d.v).bar; rrTop(ctx, cx - bw / 2, top, bw, B - top, 14); ctx.fill();
+      var labTop = top;
+      if (showCI && d.ci) {
+        var yh = Y(Math.min(d.ci[1], YMAX)), yl = Y(Math.max(d.ci[0], YMIN));
+        [["#ffffff", 11], ["#1c1f22", 5]].forEach(function (s) {
+          ctx.strokeStyle = s[0]; ctx.lineWidth = s[1]; ctx.lineCap = "butt";
+          ctx.beginPath();
+          ctx.moveTo(cx, yh); ctx.lineTo(cx, yl);
+          ctx.moveTo(cx - 20, yh); ctx.lineTo(cx + 20, yh);
+          ctx.moveTo(cx - 20, yl); ctx.lineTo(cx + 20, yl);
+          ctx.stroke();
+        });
+        labTop = Math.min(top, yh);
+      }
+      ctx.font = "700 38px " + FB;
+      var txt = String(d.v), tw = ctx.measureText(txt).width;
+      var bwid = tw + 40, bh = 58, bx = cx - bwid / 2, by = labTop - 16 - bh;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.14)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = "#ffffff"; rr(ctx, bx, by, bwid, bh, 14); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#17191b"; ctx.textAlign = "center"; ctx.fillText(txt, cx, by + 42);
+    });
+    ctx.restore();
+  }
+  /*CHART_END*/
+
+  var chartEl = $("chart");
+  function renderChart() {
+    var ctx = chartEl.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawChart(ctx, 1800, 1400);
+  }
+  $("chTitle").addEventListener("input", renderChart);
+  $("chCI").addEventListener("change", renderChart);
+  fontsReady().then(renderChart);
+  function exportChart(type, ext) {
+    exportSpec({ W: 1800, H: 1400, draw: drawChart }, "puntuaciones-compuestas", type, ext, $("dlMsg"));
+  }
+  $("dlPng").addEventListener("click", function () { exportChart("image/png", "png"); });
+  $("dlJpg").addEventListener("click", function () { exportChart("image/jpeg", "jpg"); });
+
+  $("clearBtn").addEventListener("click", function () {
+    saved = {}; CODES.forEach(function (c) { cells[c].input.value = ""; });
+    update(); cells[CODES[0]].input.focus();
+  });
+  var copyBtn = $("copyBtn");
+  copyBtn.addEventListener("click", function () {
+    var lines = CODES.filter(function (c) { return state[c]; }).map(function (c) { return c + ": PN " + state[c].raw + " = PE " + state[c].pe; });
+    function reset() { copyBtn.textContent = "Copiar resultados"; }
+    if (!lines.length) { copyBtn.textContent = "Nada que copiar"; setTimeout(reset, 1400); return; }
+    var ciI = ciLevel === 90 ? 2 : 3;
+    GROUPS.concat([{ id: "CIT" }]).forEach(function (g) {
+      var d = idxInfo[g.id];
+      if (d) lines.push(g.id + ": suma " + d.sum + ", compuesto " + d.cv[0] + ", percentil " + d.cv[1] + ", IC " + ciLevel + "% " + d.cv[ciI] + (d.sub ? " (" + d.sub.to + " por " + d.sub.from + ")" : ""));
+      else if (g.id !== "CIT") lines.push(g.id + ": incompleto");
+    });
+    var dc = dcLast.filter(function (r) { return r.sig; });
+    if (dc.length) { lines.push("Comparación de discrepancias (significación " + $("dcSig").value + "):"); dc.forEach(function (r) { lines.push(r.label + ": diferencia " + r.diff + ", valor crítico " + r.crit + ", " + (r.sig === "S" ? "significativa" : "no significativa") + (r.rate !== "-" ? ", tasa base " + r.rate : "")); }); }
+    var sw = swLast.filter(function (r) { return r.fd; });
+    if (sw.length) { lines.push("Fortalezas y debilidades (" + ($("swVp").checked ? "medias de ICV e IRP" : "media de 10 subpruebas") + ", significación " + $("swSig").value + "):"); sw.forEach(function (r) { lines.push(r.name + ": " + r.fd + ", diferencia " + r.diff + ", tasa base " + r.br); }); }
+    lines.unshift("Grupo de edad: " + AGES[ageIdx].full + " (" + AGES[ageIdx].label + ")");
+    var text = lines.join("\n");
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); copyBtn.textContent = ok ? "Copiado" : "No se pudo copiar"; setTimeout(reset, 1400);
+    }
+    try { navigator.clipboard.writeText(text).then(function () { copyBtn.textContent = "Copiado"; setTimeout(reset, 1400); }, fallback); } catch (e) { fallback(); }
+  });
+  grid.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    var i = CODES.indexOf(e.target.id.replace("in-", ""));
+    var nx = cells[CODES[(i + 1) % CODES.length]]; nx.input.focus(); nx.input.select();
+  });
+
+  setAge(0);
+})();
+
+</script>
+</body></html>

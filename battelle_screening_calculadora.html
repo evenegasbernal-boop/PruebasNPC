@@ -1075,7 +1075,7 @@ function calcular(){
        <td class="num"><span class="pill ${cls}">${txt}</span></td></tr>`);
     if(areasPerfil[k]){
       const hayDatos=ITEMS.some(i=>(i.s ? i.s.toLowerCase() : i.a)===k && score[i.n]!==undefined);
-      barras.push({nom:areasPerfil[k],val:hayDatos?medio(eq):null,cls:hayDatos?cls:'p-na'});
+      barras.push({nom:areasPerfil[k],val:hayDatos?medio(eq):null,dif:hayDatos?dif:null,cls:hayDatos?cls:'p-na'});
     }
   });
   PERFIL = barras;
@@ -1092,11 +1092,13 @@ function calcular(){
 let PERFIL=[];
 const areasPerfil={ps:'Socioemocional',ad:'Autonomía diaria',mg:'Movimiento grande',
   mf:'Movimiento fino',rec:'Comprende',exp:'Se expresa',cg:'Pensamiento'};
-const acorde=['#13805e','Va a su ritmo','A su edad o por encima'];
-const niveles={'p-ve':acorde,'p-az':acorde,
-  'p-am':['#c57b08','Un poco por debajo','Hasta 6 meses por debajo'],
-  'p-ro':['#c54042','Necesita apoyo','Más de 6 meses por debajo'],
-  'p-na':['#8796a9','Sin comparación']};
+const niveles={
+  'p-az':['#2E75B6','Por arriba'],
+  'p-ve':['#2E7D4F','Acorde a su edad'],
+  'p-am':['#B7791F','Hasta 6 meses por debajo'],
+  'p-ro':['#C0392B','Más de 6 meses por debajo'],
+  'p-na':['#8796a9','Sin comparación']
+};
 
 function dibujar(cv, escala, fondo='#fff'){
   const ec=edadCron(), F=ficha(), W=1500, H=1350;
@@ -1115,34 +1117,54 @@ function dibujar(cv, escala, fondo='#fff'){
   texto('Desarrollo por área',40,63,50,azul,true);
   texto('Battelle · Screening',1460,60,32,gris,false,'right');
   texto([F.nombre,fechaCorta(F.fecha)].filter(Boolean).join('  ·  '),40,115,34,gris);
-  const L=470, R=1250, top=232, alto=126, fin=top+alto*PERFIL.length;
+  const L=490, R=1240, top=232, alto=126, fin=top+alto*PERFIL.length;
   const max=Math.max(4,ec?.meses||0,...PERFIL.map(r=>r.val||0));
-  const paso=Math.ceil(max/4), X=n=>L+n/(4*paso)*(R-L);
+  const paso=12*Math.ceil(max/108), limite=Math.ceil(max/paso)*paso;
+  const X=n=>L+n/limite*(R-L);
   const resumen=[];
-  PERFIL.forEach(({nom,val,cls},i)=>{
+  PERFIL.forEach(({nom,val,dif,cls},i)=>{
     const y=top+i*alto, [color,frase]=niveles[cls];
-    const mensaje=val==null?'Sin respuestas':frase;
+    const mensaje=val==null?'Sin respuestas':dif==null||dif===0?frase:
+      meses(Math.abs(dif))+(dif<0?' por debajo':' por arriba');
     const valor=val==null?'—':meses(val);
     if(i%2===0) barra(16,y,1468,alto,'#f3f7fb');
     texto(nom,40,y+53,40,azul,true,'left',410);
-    texto(mensaje,40,y+98,34,gris);
+    texto(mensaje,40,y+98,34,gris,false,'left',430);
     barra(L,y+44,R-L,38,'#dfe7ef');
     if(val>0) barra(L,y+44,X(val)-L,38,color);
     if(val===0) barra(L-8,y+55,16,16,color);
+    if(ec && dif!=null && dif!==0){
+      const inicio=X(Math.min(val,ec.meses)), ancho=Math.abs(X(val)-X(ec.meses));
+      c.save();
+      c.beginPath(); c.rect(inicio,y+44,ancho,38); c.clip();
+      c.fillStyle='white'; c.fillRect(inicio,y+44,ancho,38);
+      c.strokeStyle=color; c.lineWidth=5; c.beginPath();
+      for(let x=inicio-38;x<inicio+ancho;x+=13){
+        c.moveTo(x,y+82); c.lineTo(x+38,y+44);
+      }
+      c.stroke();
+      c.restore();
+      c.fillStyle=color; c.fillRect(X(val)-3,y+39,6,48);
+    }
     texto(valor,1460,y+76,36,azul,true,'right',190);
     resumen.push([nom,valor,mensaje].join(', '));
   });
-  for(let i=0;i<=4;i++) texto(i*paso,X(i*paso),fin+44,32,gris,false,'center');
-  texto('Meses',40,fin+44,32,gris);
+  texto('Meses',40,fin+39,30,gris);
+  texto('Años',40,fin+76,30,gris);
+  for(let m=0;m<=limite;m+=paso){
+    c.fillStyle=gris; c.fillRect(X(m)-2,fin,4,10);
+    texto(m,X(m),fin+39,30,azul,true,'center',78);
+    texto(m/12,X(m),fin+76,28,gris,false,'center',78);
+  }
   if(ec){
     const x=X(ec.meses), centro=Math.min(x,W-305);
     barra(centro-285,145,570,68,azul);
     texto('Edad del niño/a · '+meses(ec.meses),centro,191,36,'white',true,'center',530);
     c.strokeStyle=azul; c.lineWidth=6; c.beginPath(); c.moveTo(x,210); c.lineTo(x,fin); c.stroke();
-    [acorde,niveles['p-am'],niveles['p-ro']].forEach(([color,,leyenda],i)=>{
-      const x=[40,495,975][i];
-      barra(x,1211,30,30,color);
-      texto(leyenda,x+44,1239,34,azul,false,'left',i===0?400:440);
+    ['p-az','p-ve','p-am','p-ro'].forEach((cls,i)=>{
+      const [color,leyenda]=niveles[cls], x=[40,260,585,1020][i];
+      barra(x,1221,27,27,color);
+      texto(leyenda,x+37,1245,31,azul,false,'left',[175,275,385,410][i]);
     });
   }else texto(avisoEdad(),40,194,36,gris);
   texto('Las edades son aproximadas. Los resultados son orientativos y dependen de las respuestas registradas.',40,1310,30,gris);

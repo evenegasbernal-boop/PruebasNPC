@@ -1390,50 +1390,107 @@ function documentoWord(lib,{F,datos,titulos,resumen,areas}){
   const parrafo=(texto,estilo={},opciones={})=>new Paragraph({
     spacing:{before:0,after:0},...opciones,
     children:String(texto).split(/\r?\n/).map((text,i)=>new TextRun({
-      text,font:'Arial',size:18,color:color('ink'),...estilo,break:i?1:0
+      text,font:'Arial',size:14,color:color('ink'),...estilo,break:i?1:0
     }))
   });
-  const nota={size:15,color:muted};
+  const nota={size:12,color:muted};
   const titulo=(texto,nueva=false)=>contenido.push(parrafo('  '+texto.toUpperCase(),
-    {bold:true,color:blanco,size:20},{pageBreakBefore:nueva,keepNext:true,
-      shading:{fill:navy2},spacing:{before:nueva?0:180,after:0,line:380}}));
-  const etiqueta=(fill,size=17)=>({size,bold:true,color:blanco,shading:{fill}});
-  function celda(texto,anchoCelda,{fill,estilo,centro,span,bordes,unir,extra}={}){
-    const children=[parrafo(texto,estilo,{alignment:centro?'center':'left',keepNext:unir})];
-    if(extra) children.push(parrafo(extra,nota,{alignment:centro?'center':'left'}));
-    return new TableCell({width:medida(anchoCelda),columnSpan:span,verticalAlign:'center',
+    {bold:true,color:blanco,size:14},{pageBreakBefore:nueva,keepNext:true,
+      shading:{fill:navy2},spacing:{before:nueva?0:180,after:0,line:350}}),
+    new Paragraph({keepNext:true,spacing:{before:0,after:0,line:110,lineRule:'exact'}}));
+  // Escala de la tabla HTML (986 px) al ancho útil de la página (624 px).
+  function capsula(valor,fill,opciones=false,automatica=false){
+    const cv=document.createElement('canvas'), ctx=cv.getContext('2d');
+    const fuente='bold '+(opciones?15:12)+'px Arial';
+    ctx.font=fuente;
+    const w=opciones?98:Math.ceil(ctx.measureText(valor).width)+16, h=opciones?32:22;
+    cv.width=w*3; cv.height=h*3;
+    ctx.scale(3,3);
+    ctx.font=fuente;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.beginPath();
+    ctx.roundRect(0,0,w,h,opciones?4:10);
+    ctx.clip();
+    ctx.fillStyle='#'+(opciones?color('line'):fill);
+    ctx.fillRect(0,0,w,h);
+    if(opciones){
+      ['2','1','0'].forEach((n,j)=>{
+        const x=1+j*32;
+        ctx.fillStyle='#fff';
+        ctx.fillRect(x,1,31,30);
+        if(valor!==n) {
+          ctx.fillStyle='#'+muted;
+          ctx.fillText(n,x+16,17);
+          return;
+        }
+        ctx.globalAlpha=automatica?0.62:1;
+        ctx.fillStyle='#'+fill;
+        ctx.fillRect(x,1,31,30);
+        ctx.globalAlpha=1;
+        ctx.fillStyle='#fff';
+        ctx.fillText(n,x+16,17);
+      });
+    }else{
+      ctx.fillStyle='#fff';
+      ctx.fillText(valor,w/2,h/2+0.5);
+    }
+    return new ImageRun({type:'png',data:cv.toDataURL(),altText:{name:valor,title:valor,description:valor},
+      transformation:{width:w*624/986,height:h*624/986}});
+  }
+  function celda(texto,anchoCelda,{fill,estilo,centro,span,bordes,unir,extra,imagen,margins}={}){
+    const formato={alignment:centro?'center':'left',keepNext:unir};
+    const children=[imagen?new Paragraph({...formato,spacing:{before:0,after:0},
+      children:[imagen]}):parrafo(texto,estilo,formato)];
+    if(extra && imagen) children.unshift(parrafo(extra,{size:10,bold:true,
+      color:extra.startsWith('C')?color('verde'):'98a4b6'},{alignment:'center'}));
+    else if(extra) children.push(parrafo(extra,nota,{spacing:{before:45,after:0}}));
+    return new TableCell({width:medida(anchoCelda),margins,columnSpan:span,verticalAlign:'center',
       shading:fill?{fill}:undefined,borders:bordes,children});
   }
-  const fila=(children,tableHeader=false)=>new TableRow({children,tableHeader,cantSplit:true});
-  function tabla(columnWidths,rows,alto=75){
+  const fila=(children,tableHeader=false,minimo=0)=>new TableRow({children,
+    height:minimo?{value:minimo,rule:'atLeast'}:undefined,tableHeader,cantSplit:true});
+  function tabla(columnWidths,rows,alto=75,lateral=85,divisor=color('line')){
     contenido.push(new Table({columnWidths,rows,width:medida(ancho),layout:'fixed',
-      margins:{top:alto,bottom:alto,left:85,right:85},
-      borders:{top:sin,bottom:sin,left:sin,right:sin,insideVertical:sin,insideHorizontal:linea(color('line'))}}));
+      margins:{top:alto,bottom:alto,left:lateral,right:lateral},
+      borders:{top:sin,bottom:sin,left:sin,right:sin,insideVertical:sin,insideHorizontal:linea(divisor)}}));
   }
   const texto=selector=>document.querySelector(selector).textContent.trim();
   tabla([ancho],[fila([new TableCell({shading:{fill:navy},width:medida(ancho),children:[
-    parrafo(texto('header h1'),{size:27,bold:true,color:blanco}),
+    parrafo(texto('header h1'),{size:19,bold:true,color:blanco}),
     parrafo(texto('header p'),{color:blanco},{spacing:{before:60,after:0}})
   ]})])],160);
   titulo(texto('.wrap > .card h2'));
-  const fichaAnchos=[2080,2600,2080,2600];
-  tabla(fichaAnchos,datos.map(r=>fila(r.map((v,j)=>celda(v,fichaAnchos[j],
-    j%2?{}:{fill:'f0f3f8',estilo:{bold:true,color:muted}})))));
+  const bordeCampo={...linea(color('line')),space:3};
+  const marco={top:bordeCampo,bottom:bordeCampo,left:bordeCampo,right:bordeCampo};
+  const cuarto=ancho/4;
+  const campo=([label,valor])=>new TableCell({width:medida(cuarto),children:[
+    parrafo(label,{...nota,bold:true},{spacing:{before:0,after:110},keepNext:true}),
+    parrafo(valor,{}, {border:marco,spacing:{before:50,after:50}})
+  ]});
+  tabla(Array(4).fill(cuarto),[
+    fila(datos.map(campo)),
+    fila([campo(datos[1].slice(2)),campo(datos[0].slice(2)),celda('',cuarto*2,{span:2})]),
+    fila([celda('Edad cronológica: '+datos[2][3]+' · Edad en meses: '+datos[3][3],ancho,
+      {span:4,fill:'f4f7fb',estilo:{bold:true,color:navy}})],false,400)
+  ],95,85,blanco);
 
   titulo(el('sumBody').closest('.card').querySelector('h2').textContent);
-  const anchos=[2880,1670,1120,2290,1400];
-  const cabecera=fila(titulos.map((v,j)=>celda(v.toUpperCase(),anchos[j],
-    {centro:j>0,fill:navy,estilo:{size:16,color:blanco,bold:true}})),true);
+  const anchos=[2450,2130,920,2710,1150];
+  const cabecera=fila(titulos.map((v,j)=>celda(v.toUpperCase().replace(/ /g,'\u00a0'),anchos[j],
+    {centro:j>0,fill:navy,margins:{top:85,bottom:85,left:55,right:55},
+      estilo:{size:12,color:blanco,bold:true,characterSpacing:3}})),true,430);
   tabla(anchos,[cabecera,...resumen.map(({k,cls,celdas})=>fila(celdas.map((v,j)=>{
     const total=k==='total', pill=j===4;
-    return celda(pill?'   '+v+'   ':v,anchos[j],{centro:j>0,fill:total?'eaeff6':blanco,
-      estilo:pill?etiqueta(semaforo[cls]):{bold:total},
-      bordes:total?{top:linea(navy,12)}:undefined});
-  })))],90);
+    return celda(v,anchos[j],{centro:j>0,fill:total?'eaeff6':blanco,
+      imagen:pill?capsula(v,semaforo[cls]):undefined,estilo:{bold:total},
+      bordes:total?{top:linea(navy,16)}:undefined});
+  }),false,432))],40,55);
   const leyenda=[...document.querySelectorAll('.legend .pill')];
-  contenido.push(new Paragraph({spacing:{before:160,after:60},children:leyenda.map(p=>
-    new TextRun({text:'  '+p.textContent+'  ',font:'Arial',size:16,bold:true,color:blanco,
-      shading:{fill:semaforo[p.classList[1]]}}))}));
+  contenido.push(new Paragraph({spacing:{before:100,after:60},children:leyenda.flatMap((p,j)=>[
+    ...(j?[new TextRun({text:'  ',size:12,font:'Arial'})]:[]),
+    capsula(p.textContent.trim(),semaforo[p.classList[1]])
+  ])}));
   contenido.push(parrafo(texto('.legend div'),nota));
 
   titulo(texto('.perfil h2'),true);
@@ -1443,12 +1500,12 @@ function documentoWord(lib,{F,datos,titulos,resumen,areas}){
     type:'png',data:cv.toDataURL('image/png'),transformation:{width:624,height:624*cv.height/cv.width}
   })]}));
 
-  const columnas=[800,650,6400,1510];
+  const columnas=[520,380,7280,1180];
   areas.forEach(({nombre,items},indice)=>{
     const seccion=cont.children[indice];
     contenido.push(new Paragraph({pageBreakBefore:true,spacing:{line:20,before:0,after:0}}));
     const filas=[fila([celda(nombre.toUpperCase(),ancho,{
-      span:4,fill:navy2,estilo:{size:20,bold:true,color:blanco}
+      span:4,fill:navy2,estilo:{size:14,bold:true,color:blanco}
     })],true)];
     let bandaActual;
     for(const i of items){
@@ -1456,27 +1513,27 @@ function documentoWord(lib,{F,datos,titulos,resumen,areas}){
         bandaActual=i.b;
         const entrada=seccion.querySelector('tr[data-band="'+i.b+'"]').classList.contains('entry');
         filas.push(fila([celda(i.b+' MESES'+(entrada?' · banda de entrada':''),ancho,{
-          span:4,unir:true,fill:entrada?'dde7f5':'f0f3f8',estilo:{bold:true,size:16,color:navy},
+          span:4,unir:true,fill:entrada?'dde7f5':'f0f3f8',estilo:{bold:true,size:12,color:navy},
           bordes:entrada?{left:linea(navy,18)}:undefined
         })]));
       }
-      const fondo=[color('rojo'),'945a08',color('verde')][i.puntos];
+      const fondo=[color('rojo'),color('ambar'),color('verde')][i.puntos];
       const marca=i.origen==='C'?'C consolidada':i.origen==='T'?'T techo':'';
       filas.push(fila([
         celda('TS '+i.n,columnas[0],{estilo:{...nota,bold:true}}),
-        celda(i.s||'',columnas[1],{centro:true,estilo:{size:15,bold:true,color:navy2}}),
+        celda(i.s||'',columnas[1],{centro:true,estilo:{size:12,bold:true,color:navy2}}),
         celda(i.t,columnas[2],{extra:i.nota}),
-        celda('   '+i.puntos+'   ',columnas[3],{centro:true,extra:marca,
-          estilo:fondo?etiqueta(fondo,18):nota})
+        celda(i.puntos,columnas[3],{centro:true,extra:marca,imagen:capsula(i.puntos,fondo,true,!!marca)})
       ]));
     }
-    tabla(columnas,filas,64);
+    tabla(columnas,filas,66,55,'edf0f4');
     const totales=Array.from(seccion.querySelectorAll('.areafoot span'),s=>s.textContent);
     contenido.push(parrafo(totales.join('     '),{bold:true,color:navy},
-      {alignment:'right',border:{top:linea(navy,12)},spacing:{before:70,after:0}}));
+      {alignment:'right',border:{top:linea(navy,16)},spacing:{before:70,after:0}}));
   });
   titulo(el('obsGen').closest('.card').querySelector('h2').textContent);
-  contenido.push(parrafo(F.obs||'—',{}, {spacing:{before:100,after:100}}),
+  contenido.push(parrafo(F.obs||'—',{}, {spacing:{before:100,after:100},
+    border:marco}),
     parrafo(texto('footer.pie'),nota,{alignment:'center'}));
   return new Document({sections:[{properties:{page:{
     size:{width:12240,height:15840,orientation:'portrait'},

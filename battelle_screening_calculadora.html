@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Battelle Screening · Calculadora de puntuaciones</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{
   --navy:#1F3864; --navy2:#1F4E79; --line:#d7dde6; --paper:#eef1f5;
@@ -43,8 +41,6 @@ tr.band.entry td:after{content:" · banda de entrada";font-weight:600;color:var(
 .tag.c{color:var(--verde)} .tag.t{color:#98a4b6}
 .seg.auto button.on{opacity:.62;box-shadow:inset 0 0 0 2px #fff}
 .btn-line{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn-line button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:5px;
-  border:1px solid var(--navy2);background:#fff;color:var(--navy2);cursor:pointer}
 td.code{width:52px;font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
 td.txt{font-size:13.5px}
 td.sub{width:34px;font-size:10.5px;font-weight:700;color:var(--navy2);text-align:center}
@@ -77,15 +73,208 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar-ref{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--navy)}
 .actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
   padding:9px 12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;z-index:20}
-.actions button{font:inherit;font-weight:600;font-size:14px;padding:10px 16px;border-radius:5px;
-  border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer}
-.actions button.primary{background:var(--navy);color:#fff}
 .actions .prog{align-self:center;font-size:12.5px;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);margin:8px 0 0}
 footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10px 0;line-height:1.6}
 @media (max-width:560px){
   td.txt{font-size:13px} td.sc{width:106px} .seg button{width:29px}
   .bar-row{grid-template-columns:78px 1fr 54px;font-size:11.5px}
+}
+/* ===== Núcleo compartido: botones, avisos, calendario estilo Apple, hoja de copias ===== */
+:root{
+  --np-ease-out: cubic-bezier(.23,1,.32,1);
+  --np-violeta:#6151c2; --np-rojo:#ad3024; --np-azul:#1b639f; --np-ambar:#9a5b0b; --np-turquesa:#0f766e;
+  --np-pizarra:#4a5568; --np-pdf:#8b5917; --np-word:#1d5fb8; --np-verde:#2f7d32; --np-indigo:#3f51b5;
+  --np-acento: var(--accent, #3d6b70);
+}
+.np-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* ---------- Botones: un color por acción ---------- */
+.np-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.03em;
+  text-transform:none;line-height:1;white-space:nowrap;
+  border:1px solid transparent;border-radius:8px;padding:9px 13px;min-height:36px;
+  color:#fff;background:var(--np-c,#4a5568);cursor:pointer;
+  transition: transform 140ms var(--np-ease-out), filter 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.np-btn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.np-btn:active{transform:scale(.97);}
+.np-btn:disabled{opacity:.6;cursor:default;transform:none;}
+.np-btn:focus-visible{outline:2px solid var(--np-c,#4a5568);outline-offset:2px;}
+@media (hover:hover) and (pointer:fine){ .np-btn:hover:not(:disabled){filter:brightness(1.1);} }
+.np-btn.c-violeta{--np-c:var(--np-violeta);} .np-btn.c-rojo{--np-c:var(--np-rojo);} .np-btn.c-azul{--np-c:var(--np-azul);}
+.np-btn.c-ambar{--np-c:var(--np-ambar);} .np-btn.c-turquesa{--np-c:var(--np-turquesa);} .np-btn.c-pizarra{--np-c:var(--np-pizarra);}
+.np-btn.c-pdf{--np-c:var(--np-pdf);} .np-btn.c-word{--np-c:var(--np-word);} .np-btn.c-verde{--np-c:var(--np-verde);}
+.np-btn.c-indigo{--np-c:var(--np-indigo);}
+.np-btn.c-peligro{--np-c:#ad3024;background:#fff;color:#ad3024;border-color:#ad3024;}
+.np-btn.c-claro{--np-c:#4a5568;background:#fff;color:#1c2a33;border-color:#d8dee2;}
+.np-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.np-guardado{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;min-height:14px;}
+
+/* ---------- Avisos (pila inferior) ---------- */
+.np-avisos{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;
+  width:min(600px, calc(100% - 32px));pointer-events:none;}
+.np-aviso{
+  pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#1c2a33;color:#fff;border-radius:12px;padding:11px 14px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.35;
+  box-shadow:0 8px 28px rgba(16,24,32,.22);
+  opacity:1;transform:translateY(0);
+  transition: opacity 220ms var(--np-ease-out), transform 220ms var(--np-ease-out);
+}
+@starting-style{ .np-aviso{opacity:0;transform:translateY(8px);} }
+.np-aviso.saliendo{opacity:0;transform:translateY(6px);transition-duration:160ms;}
+.np-aviso.error{background:#7d2219;}
+.np-aviso.ok{background:#1f5130;}
+.np-aviso .np-aviso-txt{flex:1 1 220px;}
+.np-aviso button{
+  font-family:inherit;font-size:12px;font-weight:600;border-radius:7px;padding:6px 10px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;
+  transition: transform 140ms var(--np-ease-out), filter 150ms ease;
+}
+.np-aviso button.principal{background:#fff;color:#1c2a33;border-color:#fff;}
+.np-aviso button:active{transform:scale(.97);}
+@media (hover:hover) and (pointer:fine){ .np-aviso button:hover{filter:brightness(1.15);} }
+@media (prefers-reduced-motion: reduce){
+  .np-aviso, .np-aviso.saliendo{transform:none !important;}
+  @starting-style{ .np-aviso{transform:none;} }
+}
+
+/* ---------- Zona para soltar archivos ---------- */
+.np-drop{position:fixed;inset:12px;z-index:70;border:2px dashed var(--np-acento);border-radius:18px;
+  background:rgba(251,250,247,.9);display:flex;align-items:center;justify-content:center;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:18px;font-weight:600;color:var(--np-acento);
+  opacity:0;pointer-events:none;transition:opacity 160ms ease;}
+.np-drop.visible{opacity:1;}
+
+/* ---------- Campo de fecha + edad ---------- */
+input.np-fecha-alt{cursor:pointer;}
+input[aria-invalid="true"]{border-bottom-color:#a5473a !important;}
+.np-edad{font-family:'Helvetica Neue',Arial,sans-serif;font-size:13.5px;color:var(--ink,#1c2a33);padding:3px 1px;border-bottom:1px solid var(--line,#d8dee2);min-height:26px;}
+.np-edad.vacio{color:#8a969c;font-style:italic;font-size:12px;}
+.np-edad.error{color:#a5473a;font-size:12px;}
+
+/* ---------- Calendario estilo Apple (flatpickr) ---------- */
+.flatpickr-calendar.np-cal{
+  width:308px;padding:12px 12px 10px;box-sizing:border-box;
+  background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+  border-radius:14px;border:1px solid rgba(28,42,51,.1);
+  box-shadow:0 12px 34px rgba(16,24,32,.16), 0 2px 6px rgba(16,24,32,.06);
+  font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;color:#1c2a33;
+  opacity:0;transform:scale(.96);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.flatpickr-calendar.np-cal.open{
+  opacity:1;transform:scale(1);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out);
+}
+@starting-style{ .flatpickr-calendar.np-cal.open{opacity:0;transform:scale(.96);} }
+.flatpickr-calendar.np-cal.np-cerrando{display:block;visibility:visible;pointer-events:none;opacity:0;transform:scale(.96);}
+.flatpickr-calendar.np-cal:before,.flatpickr-calendar.np-cal:after{display:none;}
+.np-cal .flatpickr-months{display:flex;align-items:center;gap:2px;padding:0 0 8px;position:relative;}
+.np-cal .flatpickr-months .flatpickr-month{order:0;flex:1;height:34px;color:#1c2a33;fill:#1c2a33;overflow:visible;text-align:left;}
+.np-cal .flatpickr-current-month{position:static;width:auto;left:0;padding:0;height:34px;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700;transform:none;}
+.np-cal .flatpickr-months .flatpickr-prev-month,.np-cal .flatpickr-months .flatpickr-next-month{
+  position:static;order:1;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  color:var(--np-acento);fill:var(--np-acento);transition: transform 140ms var(--np-ease-out);}
+.np-cal .flatpickr-months .flatpickr-next-month{order:2;}
+.np-cal .flatpickr-months .flatpickr-prev-month svg,.np-cal .flatpickr-months .flatpickr-next-month svg{width:12px;height:12px;}
+.np-cal .flatpickr-months .flatpickr-prev-month:active,.np-cal .flatpickr-months .flatpickr-next-month:active{transform:scale(.94);}
+.np-cal .flatpickr-disabled{opacity:.3;}
+.np-cal .np-sel{position:relative;display:inline-flex;align-items:center;}
+.np-cal .np-sel::after{content:'▾';position:absolute;right:6px;font-size:11px;color:var(--np-acento);pointer-events:none;}
+.np-cal .np-sel select, .np-cal .flatpickr-current-month .flatpickr-monthDropdown-months{
+  appearance:none;-webkit-appearance:none;margin:0;
+  font:inherit;font-weight:700;font-size:15px;color:#1c2a33;background:transparent;border:none;border-radius:7px;
+  padding:4px 20px 4px 6px;cursor:pointer;height:auto;line-height:1.2;}
+.np-cal .np-sel select:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-current-month .numInputWrapper{display:none;}
+@media (hover:hover) and (pointer:fine){
+  .np-cal .np-sel select:hover{background:rgba(61,107,112,.08);}
+  .np-cal .flatpickr-months .flatpickr-prev-month:hover,.np-cal .flatpickr-months .flatpickr-next-month:hover{background:rgba(61,107,112,.1);}
+  .np-cal .flatpickr-day:hover:not(.selected):not(.flatpickr-disabled){background:rgba(61,107,112,.1);border-color:transparent;}
+}
+.np-cal .flatpickr-innerContainer,.np-cal .flatpickr-rContainer{display:block;width:280px;margin:0 auto;}
+.np-cal .flatpickr-weekdays{height:auto;margin-bottom:2px;}
+.np-cal .flatpickr-weekdaycontainer{display:grid;grid-template-columns:repeat(7,40px);}
+.np-cal span.flatpickr-weekday{font-size:11px;font-weight:600;color:#8a969c;text-transform:uppercase;line-height:24px;}
+.np-cal .flatpickr-days{width:280px !important;border:none;}
+.np-cal .dayContainer{width:280px;min-width:280px;max-width:280px;display:grid;grid-template-columns:repeat(7,40px);grid-auto-rows:40px;padding:0;}
+.np-cal .flatpickr-day{
+  width:36px;height:36px;max-width:none;line-height:36px;margin:2px;flex-basis:auto;
+  border-radius:50%;border:none;font-size:14px;color:#1c2a33;
+  transition: transform 140ms var(--np-ease-out);
+}
+.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:scale(.94);}
+.np-cal .flatpickr-day.prevMonthDay,.np-cal .flatpickr-day.nextMonthDay{color:#b5bec3;}
+.np-cal .flatpickr-day.today{color:var(--np-acento);font-weight:700;border:none;}
+.np-cal .flatpickr-day.selected,.np-cal .flatpickr-day.selected:focus{background:var(--np-acento);color:#fff;font-weight:700;}
+.np-cal .flatpickr-day:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-day.flatpickr-disabled{color:#c9d0d4;}
+.np-cal .np-fp-pie{display:flex;justify-content:space-between;padding:8px 2px 0;border-top:1px solid rgba(28,42,51,.08);margin-top:6px;}
+.np-cal .np-fp-pie button{
+  font:inherit;font-size:13px;font-weight:600;color:var(--np-acento);background:transparent;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;
+  transition: transform 140ms var(--np-ease-out);}
+.np-cal .np-fp-pie button:active{transform:scale(.97);}
+.np-cal .np-fp-pie button:focus-visible{outline:2px solid var(--np-acento);}
+@media (hover:hover) and (pointer:fine){ .np-cal .np-fp-pie button:hover{background:rgba(61,107,112,.08);} }
+@media (prefers-reduced-motion: reduce){
+  .flatpickr-calendar.np-cal, .flatpickr-calendar.np-cal.open, .flatpickr-calendar.np-cal.np-cerrando{transform:none;}
+  @starting-style{ .flatpickr-calendar.np-cal.open{transform:none;} }
+  .np-cal .flatpickr-day:active{transform:none;}
+}
+
+/* ---------- Hoja de copias de seguridad (<dialog>) ---------- */
+dialog.np-hoja{
+  border:none;border-radius:16px;padding:0;width:min(760px, calc(100% - 32px));max-height:min(80vh, 720px);
+  background:rgba(255,255,255,.98);color:#1c2a33;box-shadow:0 24px 60px rgba(16,24,32,.25);
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  opacity:0;transform:scale(.96);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+dialog.np-hoja[open]{opacity:1;transform:scale(1);}
+@starting-style{ dialog.np-hoja[open]{opacity:0;transform:scale(.96);} }
+dialog.np-hoja::backdrop{background:rgba(16,24,32,.32);opacity:0;transition: opacity 200ms ease, display 200ms allow-discrete, overlay 200ms allow-discrete;}
+dialog.np-hoja[open]::backdrop{opacity:1;}
+@starting-style{ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);opacity:0;} }
+@media (prefers-reduced-motion: reduce){ dialog.np-hoja, dialog.np-hoja[open]{transform:none;} @starting-style{ dialog.np-hoja[open]{transform:none;} } }
+.np-hoja-cab{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #e9edf0;}
+.np-hoja-cab h2{margin:0;flex:1;font-size:16px;letter-spacing:0;text-transform:none;color:#1c2a33;border:none;padding:0;display:block;}
+.np-hoja-cuerpo{padding:6px 18px 18px;overflow:auto;max-height:calc(min(80vh,720px) - 70px);}
+.np-hoja table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.np-hoja th{background:#f4f6f5;color:#5b6b73;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px;border:none;border-bottom:1px solid #e9edf0;}
+.np-hoja td{padding:8px;border:none;border-bottom:1px solid #f0f2f3;text-align:left;vertical-align:middle;}
+.np-hoja td.acciones{white-space:nowrap;text-align:right;}
+.np-hoja td.acciones .np-btn{padding:6px 9px;min-height:30px;font-size:11px;margin-left:4px;}
+.np-hoja .vacio{padding:24px 4px;color:#7a8890;font-style:italic;}
+.np-tipo{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;background:#eef0ee;color:#4a5568;white-space:nowrap;}
+.np-tipo.manual{background:#e5efe5;color:#2f7d32;}
+
+.perfil .body{overflow-x:auto}
+#chart{min-width:570px}
+.seg button:focus-visible{outline-offset:-3px}
+.seg button.on[data-v="1"]{background:#945a08}
+.actions{position:sticky}
+.wrap{padding-bottom:20px}
+.np-btn{font-size:13px}
+#btnJpg{--np-c:#873364}
+#btnBase{--np-c:#285076}
+#btnUndo{--np-c:#4a5568}
+.np-avisos{bottom:var(--barra,110px)}
+@media(max-width:760px),(max-height:550px){
+ .actions{position:static}
+ .np-avisos{bottom:12px}
+}
+.teclado *{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .np-btn:active,.np-cal .flatpickr-day:active,.np-aviso button:active,.np-cal button:active,.np-cal .flatpickr-months span:active{transform:none!important}
+}
+@media print{
+ .actions,.btn-line,.np-avisos,.flatpickr-calendar{display:none!important}
+ .perfil{break-before:page;break-inside:avoid}
+ #chart{min-width:0}
 }
 </style>
 </head>
@@ -108,7 +297,7 @@ footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10
       <div><label for="f-nac">Fecha de nacimiento</label><input type="date" id="f-nac"></div>
       <div><label for="f-fecha">Fecha de examen</label><input type="date" id="f-fecha"></div>
     </div>
-    <div class="age-out" id="edadOut" style="margin-top:10px">Registre ambas fechas para calcular la edad cronológica.</div>
+    <div class="age-out" id="edadOut" role="status" style="margin-top:10px">Registre ambas fechas para calcular la edad cronológica.</div>
     <div class="btn-line">
       <button id="btnBase">Completar línea base y techo</button>
       <button id="btnUndo">Quitar autocompletado</button>
@@ -140,10 +329,10 @@ footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10
   </div>
 </section>
 
-<section class="card">
+<section class="card perfil">
   <h2>Perfil gráfico de edades equivalentes</h2>
   <div class="body">
-    <canvas id="chart" style="width:100%;height:auto;display:block"></canvas>
+    <canvas role="img" id="chart" style="width:100%;height:auto;display:block"></canvas>
     <div class="btn-line">
       <button id="btnPng">Descargar PNG</button>
       <button id="btnJpg">Descargar JPG</button>
@@ -165,14 +354,451 @@ footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10
 
 <div class="actions">
   <span class="prog" id="prog">0 de 96 ítems calificados</span>
-  <button class="primary" id="btnPdf">Guardar PDF</button>
-  <button id="btnJson">Guardar respaldo</button>
-  <button id="btnLoad">Abrir respaldo</button>
-  <button id="btnClear">Limpiar</button>
+  <span class="prog" id="estado" role="status" aria-live="polite"></span>
+  <button id="btnSave">Guardar</button>
+  <button id="btnJson">Descargar avance</button>
+  <button id="btnLoad">Cargar avance o ficha</button>
+  <button id="btnCopies">Copias de seguridad</button>
+  <button id="btnPdf">Guardar PDF</button>
+  <button id="btnClear">Limpiar caso</button>
   <input type="file" id="fileIn" accept=".json" style="display:none">
 </div>
 
 <script>
+/* ===================== NÚCLEO COMPARTIDO (calculadora y protocolo) ===================== */
+
+/* ---------- Almacenamiento local seguro ---------- */
+function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function storageDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+/* ---------- Fechas y edad cronológica ---------- */
+const NP_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// Cuenta los meses completos desde el nacimiento (si el día no existe en el mes,
+// cuenta el último día de ese mes) y después los días restantes.
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+function edadTexto(e){
+  if(!e) return '';
+  const p = (n, s, pl) => n + ' ' + (n === 1 ? s : pl);
+  return `${p(e.anios,'año','años')} ${p(e.meses,'mes','meses')} ${p(e.dias,'día','días')}`;
+}
+function isoValida(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if(!m) return false;
+  const d = new Date(+m[1], +m[2]-1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2]-1 && d.getDate() === +m[3];
+}
+function isoADate(s){ if(!isoValida(s)) return null; const [a,m,d] = s.split('-').map(Number); return new Date(a, m-1, d); }
+function dateAIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hoyIso(){ return dateAIso(new Date()); }
+function fechaLarga(iso){ const d = isoADate(iso); return d ? `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}` : ''; }
+function fechaCorta(iso){ const d = isoADate(iso); return d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : ''; }
+function sinAcentos(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/* Acepta dd/mm/aaaa (también con - o .), "14 de marzo de 2019" e ISO AAAA-MM-DD. Devuelve ISO o null. */
+function parseFechaFlexible(texto){
+  const s = sinAcentos(String(texto || '').trim().toLowerCase());
+  if(!s) return null;
+  let m, a, mes, d;
+  if((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))){ a = +m[1]; mes = +m[2]; d = +m[3]; }
+  else if((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))){ d = +m[1]; mes = +m[2]; a = +m[3]; }
+  else if((m = /^(\d{1,2})\s*(?:de\s+)?([a-z]+)\.?\s*(?:de(?:l)?\s+)?(\d{4})$/.exec(s))){
+    const idx = NP_MESES.findIndex(x => x === m[2] || (m[2].length >= 3 && x.startsWith(m[2])) || (m[2] === 'setiembre' && x === 'septiembre'));
+    if(idx < 0) return null;
+    d = +m[1]; mes = idx + 1; a = +m[3];
+  } else return null;
+  const iso = `${a}-${String(mes).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  return isoValida(iso) ? iso : null;
+}
+
+/* ---------- Nombres de archivo: {Paciente}_{Prueba}_{Documento}_{AAAA-MM-DD}.{ext} ---------- */
+function limpiarParaArchivo(s){
+  return sinAcentos(s)
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Za-z0-9_\-]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^[_\-]+|[_\-]+$/g, '');
+}
+function nombreArchivo(paciente, prueba, documento, fecha, ext){
+  let pac = limpiarParaArchivo(paciente).slice(0, 60).replace(/[_\-]+$/,'');
+  if(!pac) pac = 'Sin_nombre';
+  const f = fecha || hoyIso();
+  const base = [pac, prueba, documento, f].filter(Boolean).join('_');
+  return ext ? `${base}.${ext}` : base;
+}
+function fechaHoraArchivo(d){
+  d = d || new Date();
+  return `${dateAIso(d)}_${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function descargarBlob(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function descargarJSON(obj, nombre){ descargarBlob(new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'}), nombre); }
+/* Imprimir / Guardar en PDF proponiendo el nombre de archivo correcto */
+function imprimirConNombre(nombreSinExt){
+  const anterior = document.title;
+  document.title = nombreSinExt;
+  window.addEventListener('afterprint', ()=>{ document.title = anterior; }, {once:true});
+  window.print();
+}
+
+/* ---------- Avisos con aria-live (sin alert) ---------- */
+function npContenedorAvisos(){
+  let c = document.getElementById('npAvisos');
+  if(!c){ c = document.createElement('div'); c.id = 'npAvisos'; c.className = 'np-avisos'; c.setAttribute('role','status'); c.setAttribute('aria-live','polite'); document.body.appendChild(c); }
+  return c;
+}
+/* npAviso(texto, {tipo:'info'|'ok'|'error', acciones:[{texto, fn, principal}], duracion:ms, id}) */
+function npAviso(texto, opt = {}){
+  const c = npContenedorAvisos();
+  if(opt.id){ const prev = document.getElementById(opt.id); if(prev) prev.remove(); }
+  const el = document.createElement('div');
+  el.className = 'np-aviso' + (opt.tipo ? ' ' + opt.tipo : '');
+  if(opt.id) el.id = opt.id;
+  const t = document.createElement('span'); t.className = 'np-aviso-txt'; t.textContent = texto; el.appendChild(t);
+  const cerrar = ()=>{ if(!el.isConnected) return; el.classList.add('saliendo'); setTimeout(()=>el.remove(), 170); };
+  (opt.acciones || []).forEach(a=>{
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = a.texto;
+    if(a.principal) b.className = 'principal';
+    b.addEventListener('click', ()=>{ cerrar(); a.fn && a.fn(); });
+    el.appendChild(b);
+  });
+  if(opt.cerrable !== false && (opt.acciones || []).length === 0 && !opt.duracion){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Cerrar'; b.addEventListener('click', cerrar); el.appendChild(b);
+  }
+  c.appendChild(el);
+  const dur = opt.duracion === undefined ? ((opt.acciones || []).length ? 0 : 5000) : opt.duracion;
+  if(dur) setTimeout(cerrar, dur);
+  el.cerrar = cerrar;
+  return el;
+}
+function npAnunciar(texto){
+  let r = document.getElementById('npAnuncio');
+  if(!r){ r = document.createElement('div'); r.id = 'npAnuncio'; r.className = 'np-sr'; r.setAttribute('aria-live','assertive'); document.body.appendChild(r); }
+  r.textContent = ''; setTimeout(()=>{ r.textContent = texto; }, 30);
+}
+
+/* ---------- Carga de librerías externas ---------- */
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+/* ---------- Calendario estilo Apple (flatpickr 4.6.13) ---------- */
+function npFechaInit(input, opt = {}){
+  const etiqueta = opt.etiqueta || 'Fecha';
+  const notificar = ()=>{ input.dispatchEvent(new Event('input', {bubbles:true})); input.dispatchEvent(new Event('change', {bubbles:true})); };
+  if(!window.flatpickr){
+    // Respaldo: campo nativo <input type="date">
+    input.type = 'date';
+    if(opt.maxHoy) input.max = hoyIso();
+    return null;
+  }
+  input.type = 'text';
+  const locale = Object.assign({}, (flatpickr.l10ns && flatpickr.l10ns.es) || {}, {firstDayOfWeek: 1});
+  const anioMax = new Date().getFullYear() + 1;
+  let selAnio = null;
+  const sincronizar = (fp)=>{
+    if(!selAnio) return;
+    const y = String(fp.currentYear);
+    if(![...selAnio.options].some(o=>o.value === y)){ const o = document.createElement('option'); o.value = o.textContent = y; selAnio.appendChild(o); }
+    selAnio.value = y;
+  };
+  const fp = flatpickr(input, {
+    locale, dateFormat: 'Y-m-d', altInput: true, altFormat: 'larga', altInputClass: (input.className || '') + ' np-fecha-alt',
+    allowInput: true, disableMobile: true, monthSelectorType: 'dropdown', animate: false,
+    maxDate: opt.maxHoy ? 'today' : null,
+    ariaDateFormat: 'larga',
+    formatDate: (d, f)=> f === 'Y-m-d' ? dateAIso(d) : `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}`,
+    parseDate: (s)=>{ const iso = parseFechaFlexible(s); return iso ? isoADate(iso) : undefined; },
+    onReady: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cal');
+      cal.setAttribute('aria-label', 'Calendario: ' + etiqueta);
+      // Mes: desplegable con flechita
+      const mesSel = fp.monthsDropdownContainer;
+      if(mesSel){
+        mesSel.setAttribute('aria-label', 'Mes');
+        const envMes = document.createElement('span'); envMes.className = 'np-sel';
+        mesSel.parentNode.insertBefore(envMes, mesSel); envMes.appendChild(mesSel);
+      }
+      // Año: desplegable propio (año actual + 1 → 1920)
+      const wrap = fp.currentYearElement && fp.currentYearElement.parentNode;
+      selAnio = document.createElement('select');
+      selAnio.className = 'selector-anio'; selAnio.setAttribute('aria-label', 'Año');
+      for(let y = anioMax; y >= 1920; y--){ const o = document.createElement('option'); o.value = o.textContent = String(y); o.disabled = opt.maxHoy && y === anioMax; selAnio.appendChild(o); }
+      selAnio.addEventListener('change', ()=> fp.changeYear(+selAnio.value));
+      const envAnio = document.createElement('span'); envAnio.className = 'np-sel'; envAnio.appendChild(selAnio);
+      if(wrap && wrap.parentNode) wrap.parentNode.insertBefore(envAnio, wrap.nextSibling);
+      sincronizar(fp);
+      // Pie: Hoy / Borrar
+      const pie = document.createElement('div'); pie.className = 'np-fp-pie';
+      const bHoy = document.createElement('button'); bHoy.type = 'button'; bHoy.textContent = 'Hoy';
+      bHoy.addEventListener('click', ()=>{ fp.setDate(new Date(), true); fp.close(); });
+      const bBorrar = document.createElement('button'); bBorrar.type = 'button'; bBorrar.textContent = 'Borrar';
+      bBorrar.addEventListener('click', ()=>{ fp.clear(); fp.close(); notificar(); });
+      pie.appendChild(bHoy); pie.appendChild(bBorrar); cal.appendChild(pie);
+      // Normaliza lo escrito al salir del campo
+      const alt = fp.altInput;
+      if(alt){
+        alt.setAttribute('aria-label', etiqueta + ' (dd/mm/aaaa)');
+        alt.placeholder = opt.placeholder || 'dd/mm/aaaa';
+        alt.addEventListener('blur', ()=>{
+          const txt = alt.value.trim();
+          if(!txt){ alt.removeAttribute('aria-invalid'); if(input.value){ fp.clear(); notificar(); } return; }
+          const iso = parseFechaFlexible(txt);
+          if(!iso || (opt.maxHoy && iso > hoyIso())){
+            alt.setAttribute('aria-invalid','true');
+            npAviso(`${etiqueta}: "${txt}" no es una fecha válida${iso ? ' (no puede ser futura)' : ''}. Escriba dd/mm/aaaa o "14 de marzo de 2019".`, {tipo:'error', id:'aviso-fecha-' + input.id});
+            return;
+          }
+          alt.removeAttribute('aria-invalid');
+          if(iso !== input.value){ fp.setDate(iso, true); }
+          else alt.value = fechaLarga(iso);
+        });
+      }
+    },
+    onOpen: (sel, str, fp)=>{
+      sincronizar(fp);
+      const cal = fp.calendarContainer;
+      cal.classList.remove('np-cerrando');
+      const arriba = cal.classList.contains('arrowBottom');
+      const derecha = cal.classList.contains('arrowRight');
+      cal.style.transformOrigin = `${derecha ? 'right' : 'left'} ${arriba ? 'bottom' : 'top'}`;
+    },
+    onClose: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cerrando');
+      clearTimeout(cal._npT); cal._npT = setTimeout(()=>cal.classList.remove('np-cerrando'), 160);
+    },
+    onYearChange: (s, t, fp)=> sincronizar(fp),
+    onMonthChange: (s, t, fp)=> sincronizar(fp),
+    onChange: (sel, str, fp)=>{
+      sincronizar(fp);
+      if(fp.altInput) fp.altInput.removeAttribute('aria-invalid');
+      if(sel[0]) npAnunciar(`${etiqueta}: ${fechaLarga(dateAIso(sel[0]))}`);
+      notificar();
+    }
+  });
+  input._fp = fp;
+  return fp;
+}
+/* Asigna una fecha ISO a un campo (con o sin flatpickr) sin disparar eventos */
+function npFechaSet(input, iso){
+  if(input._fp){ if(iso && isoValida(iso)) input._fp.setDate(iso, false); else input._fp.clear(false); }
+  else input.value = (iso && isoValida(iso)) ? iso : '';
+}
+function npCargarFlatpickr(){
+  return new Promise((res)=>{
+    if(window.flatpickr) return res(true);
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css';
+    const estilos = new Promise((ok,fallo)=>{ css.onload=ok; css.onerror=fallo; });
+    document.head.insertBefore(css, document.head.firstChild);
+    const t = setTimeout(()=>res(false), 6000);
+    Promise.all([estilos,loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js')])
+      .then(()=>loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js'))
+      .then(()=>{ clearTimeout(t); res(!!window.flatpickr); })
+      .catch(()=>{ clearTimeout(t); res(false); });
+  });
+}
+
+/* ---------- Copias de seguridad en IndexedDB ---------- */
+const NPCopias = {
+  _db: null,
+  abrir(){
+    if(this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej)=>{
+      if(!window.indexedDB) return rej(new Error('Este navegador no permite copias de seguridad (IndexedDB).'));
+      const r = indexedDB.open('np_copias_seguridad', 1);
+      r.onupgradeneeded = ()=>{ const s = r.result.createObjectStore('copias', {keyPath:'id', autoIncrement:true}); s.createIndex('app', 'app'); };
+      r.onsuccess = ()=>{ this._db = r.result; res(this._db); };
+      r.onerror = ()=> rej(r.error);
+    });
+  },
+  async _tx(modo, fn){
+    const db = await this.abrir();
+    return new Promise((res, rej)=>{
+      const tx = db.transaction('copias', modo); const st = tx.objectStore('copias');
+      let out; const p = fn(st); if(p) p.onsuccess = ()=>{ out = p.result; };
+      tx.oncomplete = ()=>res(out); tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error);
+    });
+  },
+  async agregar(app, tipo, paciente, datos, fecha){
+    const reg = {app, tipo, paciente: paciente || '', fecha: fecha || new Date().toISOString(), datos};
+    reg.tamano = new Blob([JSON.stringify(datos)]).size;
+    const id = await this._tx('readwrite', st=>st.add(reg));
+    await this.podar(app, 30);
+    return id;
+  },
+  async listar(app){
+    const todas = await this._tx('readonly', st=>st.index('app').getAll(app));
+    return (todas || []).sort((a,b)=> b.fecha.localeCompare(a.fecha));
+  },
+  obtener(id){ return this._tx('readonly', st=>st.get(id)); },
+  borrar(id){ return this._tx('readwrite', st=>st.delete(id)); },
+  async podar(app, max){
+    const autos = (await this.listar(app)).filter(c=>c.tipo !== 'Manual');
+    for(const c of autos.slice(max)) await this.borrar(c.id);
+  }
+};
+function npTamano(b){ return b < 1024 ? b + ' B' : (b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB'); }
+function npHoraHHMM(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function npFechaHoraLegible(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return fechaCorta(dateAIso(d)) + ' ' + npHoraHHMM(d); }
+
+/* Panel de copias. cfg = {app, prueba, restaurar(datos), antesDeRestaurar()} */
+async function npAbrirCopias(cfg){
+  let dlg = document.getElementById('npHojaCopias');
+  if(!dlg){
+    dlg = document.createElement('dialog');
+    dlg.id = 'npHojaCopias'; dlg.className = 'np-hoja';
+    dlg.setAttribute('aria-labelledby', 'npHojaCopiasTit');
+    dlg.innerHTML = `<div class="np-hoja-cab"><h2 id="npHojaCopiasTit">Copias de seguridad</h2>
+      <button type="button" class="np-btn c-turquesa" id="npCopiasTodas">${NP_ICON.descargar}Descargar todas</button>
+      <button type="button" class="np-btn c-claro" id="npCopiasCerrar" aria-label="Cerrar">Cerrar</button></div>
+      <div class="np-hoja-cuerpo" id="npCopiasCuerpo"></div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e=>{ if(e.target === dlg) dlg.close(); });
+    dlg.querySelector('#npCopiasCerrar').addEventListener('click', ()=>dlg.close());
+  }
+  const pintar = async ()=>{
+    const cuerpo = dlg.querySelector('#npCopiasCuerpo');
+    let lista = [];
+    try{ lista = await NPCopias.listar(cfg.app); }catch(e){ cuerpo.innerHTML = `<div class="vacio">${e.message}</div>`; return; }
+    if(!lista.length){ cuerpo.innerHTML = '<div class="vacio">Todavía no hay copias. Se crean solas cada 5 minutos si hubo cambios, y antes de limpiar, cargar o restaurar.</div>'; return; }
+    cuerpo.innerHTML = `<table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th></th></tr></thead><tbody>${
+      lista.map(c=>`<tr data-id="${c.id}"><td>${npFechaHoraLegible(c.fecha)}</td><td>${(c.paciente || 'Sin nombre').replace(/</g,'&lt;')}</td>
+        <td><span class="np-tipo${c.tipo === 'Manual' ? ' manual' : ''}">${c.tipo.replace(/</g,'&lt;')}</span></td><td>${npTamano(c.tamano || 0)}</td>
+        <td class="acciones"><button type="button" class="np-btn c-verde" data-acc="restaurar">Restaurar</button><button type="button" class="np-btn c-turquesa" data-acc="descargar">Descargar</button><button type="button" class="np-btn c-peligro" data-acc="eliminar">Eliminar</button></td></tr>`).join('')
+    }</tbody></table>`;
+  };
+  dlg.onclick = async (e)=>{
+    const b = e.target.closest('button[data-acc]'); if(!b) return;
+    const id = +b.closest('tr').dataset.id;
+    const c = await NPCopias.obtener(id); if(!c) return;
+    if(b.dataset.acc === 'restaurar'){
+      if(!confirm(`¿Restaurar la copia del ${npFechaHoraLegible(c.fecha)} (${c.paciente || 'sin nombre'})? Antes se guardará una copia del estado actual.`)) return;
+      if(!await cfg.antesDeRestaurar()) return;
+      cfg.restaurar(c.datos);
+      dlg.close();
+      npAviso('Copia restaurada (' + npFechaHoraLegible(c.fecha) + ').', {tipo:'ok'});
+    } else if(b.dataset.acc === 'descargar'){
+      descargarJSON({app: cfg.app, tipo: 'avance', version: cfg.version, guardado: c.fecha, datos: c.datos},
+        nombreArchivo(c.paciente, cfg.prueba, 'Copia_de_seguridad', fechaHoraArchivo(new Date(c.fecha)), 'json'));
+    } else if(b.dataset.acc === 'eliminar'){
+      if(!confirm('¿Eliminar esta copia de seguridad?')) return;
+      await NPCopias.borrar(id); pintar();
+    }
+  };
+  dlg.querySelector('#npCopiasTodas').onclick = async ()=>{
+    const lista = await NPCopias.listar(cfg.app);
+    if(!lista.length){ npAviso('No hay copias para descargar.'); return; }
+    descargarJSON({app: cfg.app, tipo: 'copias', version: cfg.version, guardado: new Date().toISOString(), copias: lista.map(({id, ...r})=>r)},
+      nombreArchivo(cfg.pacienteActual ? cfg.pacienteActual() : '', cfg.prueba, 'Copias_de_seguridad', fechaHoraArchivo(), 'json'));
+  };
+  await pintar();
+  if(!dlg.open) dlg.showModal();
+}
+async function npImportarPaqueteCopias(app, paquete){
+  let n = 0;
+  for(const c of (paquete.copias || [])){
+    if(!c || typeof c !== 'object' || !c.datos) continue;
+    await NPCopias.agregar(app, c.tipo === 'Manual' ? 'Manual' : (c.tipo || 'Importada'), c.paciente || '', c.datos, c.fecha);
+    n++;
+  }
+  return n;
+}
+
+/* ---------- Ficha de paciente (np-ficha-paciente v1) ---------- */
+function npValidarFicha(f){
+  if(!f || typeof f !== 'object' || f.formato !== 'np-ficha-paciente' || !f.paciente || typeof f.paciente !== 'object') return null;
+  const p = f.paciente, out = {};
+  ['nombre','sexo','edad','escolaridad','escuela','lateralidad','evaluador','motivo'].forEach(k=>{ out[k] = typeof p[k] === 'string' ? p[k].trim() : ''; });
+  ['fechaNacimiento','fechaEvaluacion'].forEach(k=>{ out[k] = (typeof p[k] === 'string' && isoValida(p[k])) ? p[k] : ''; });
+  return {formato: f.formato, version: f.version, exportado: typeof f.exportado === 'string' ? f.exportado : '', origen: typeof f.origen === 'string' ? f.origen : '', paciente: out};
+}
+function npMapearSexo(s, opciones){
+  const v = sinAcentos(s).toLowerCase();
+  if(!v) return '';
+  const fem = /^(f|femenino|mujer)$/.test(v), mas = /^(m|masculino|hombre|varon)$/.test(v);
+  const buscar = (cands)=> opciones.find(o=> cands.includes(sinAcentos(o).toLowerCase())) || '';
+  if(fem) return buscar(['mujer','f','femenino']);
+  if(mas) return buscar(['hombre','varon','m','masculino']);
+  return buscar([v]);
+}
+/* Escucha la ficha que deja el reporte, archivos arrastrados y pegados.
+   cfg = {app, alRecibirJSON(obj, origen), revisarPendiente()} */
+function npConfigurarEntradas(cfg){
+  // Arrastrar y soltar
+  let zona = document.getElementById('npDrop');
+  if(!zona){ zona = document.createElement('div'); zona.id = 'npDrop'; zona.className = 'np-drop'; zona.textContent = 'Suelta la ficha o el avance aquí'; document.body.appendChild(zona); }
+  let cont = 0;
+  const esArchivo = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  window.addEventListener('dragenter', e=>{ if(!esArchivo(e)) return; e.preventDefault(); cont++; zona.classList.add('visible'); });
+  window.addEventListener('dragover', e=>{ if(esArchivo(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', e=>{ if(!esArchivo(e)) return; cont = Math.max(0, cont-1); if(!cont) zona.classList.remove('visible'); });
+  window.addEventListener('drop', e=>{
+    if(!esArchivo(e)) return;
+    e.preventDefault(); cont = 0; zona.classList.remove('visible');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) npLeerArchivoJSON(f).then(obj=>cfg.alRecibirJSON(obj, 'archivo')).catch(err=>npAviso(err.message, {tipo:'error'}));
+  });
+  // Pegar (fuera de campos de texto)
+  document.addEventListener('paste', e=>{
+    const t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const txt = e.clipboardData && e.clipboardData.getData('text');
+    if(!txt || !/^\s*\{/.test(txt)) return;
+    try{ cfg.alRecibirJSON(JSON.parse(txt), 'pegado'); e.preventDefault(); }
+    catch(err){ npAviso('Lo pegado no es una ficha ni un avance válido.', {tipo:'error'}); }
+  });
+  // Ficha enviada desde el reporte
+  const revisar = ()=>{ try{ cfg.revisarPendiente(); }catch(e){} };
+  window.addEventListener('focus', revisar);
+  window.addEventListener('storage', e=>{ if(!e.key || cfg.clavesVigiladas.includes(e.key)) revisar(); });
+  revisar();
+}
+function npLeerArchivoJSON(file){
+  return new Promise((res, rej)=>{
+    const r = new FileReader();
+    r.onload = ()=>{ try{ res(JSON.parse(r.result)); }catch(e){ rej(new Error('El archivo "' + file.name + '" no es un JSON válido.')); } };
+    r.onerror = ()=>rej(new Error('No se pudo leer el archivo.'));
+    r.readAsText(file);
+  });
+}
+
+/* ---------- Íconos SVG ---------- */
+const NP_ICON = {
+  guardar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3z"/><path d="M7 3v6h9V3M7 21v-7h10v7"/></svg>',
+  cargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M12 17v-6M9 14l3-3 3 3"/></svg>',
+  descargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>',
+  copias:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>',
+  word:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11l1.3 6 1.7-4 1.7 4 1.3-6"/></svg>',
+  imprimir:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/></svg>',
+  limpiar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  borrar:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+  tablet:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+  enviar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
+  ejemplo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>'
+};
+
 /* ---------- Ítems ---------- */
 const ITEMS = [
  // Personal / Social
@@ -344,15 +970,18 @@ document.addEventListener('input',e=>{
 ['f-nac','f-fecha'].forEach(id=>document.getElementById(id).addEventListener('change',calcular));
 
 /* ---------- Edad cronológica ---------- */
+const el = id=>document.getElementById(id);
 function edadCron(){
-  const n=document.getElementById('f-nac').value, f=document.getElementById('f-fecha').value;
-  if(!n||!f) return null;
-  const d1=new Date(n+'T00:00:00'), d2=new Date(f+'T00:00:00');
-  if(isNaN(d1)||isNaN(d2)||d2<d1) return null;
-  let y=d2.getFullYear()-d1.getFullYear(), m=d2.getMonth()-d1.getMonth(), d=d2.getDate()-d1.getDate();
-  if(d<0){ m--; const prev=new Date(d2.getFullYear(),d2.getMonth(),0).getDate(); d+=prev; }
-  if(m<0){ y--; m+=12; }
-  return {y,m,d,meses:y*12+m};
+  const n=isoADate(el('f-nac').value), f=isoADate(el('f-fecha').value);
+  if(!n || !f || el('f-nac').value>hoyIso()) return null;
+  const edad=edadCronologica(n,f);
+  return edad && {texto:edadTexto(edad), meses:edad.anios*12+edad.meses};
+}
+function avisoEdad(){
+  const n=el('f-nac').value, f=el('f-fecha').value;
+  if(n && f && f<n) return 'La fecha de evaluación es anterior al nacimiento';
+  if(n>hoyIso()) return 'La fecha de nacimiento no puede ser futura';
+  return 'Registre ambas fechas para calcular la edad cronológica.';
 }
 
 /* ---------- Repintado de ítems ---------- */
@@ -419,8 +1048,8 @@ function calcular(){
   });
   const ec=edadCron();
   document.getElementById('edadOut').innerHTML = ec
-    ? `Edad cronológica: <b>${ec.y} años, ${ec.m} meses, ${ec.d} días</b> · Edad en meses: <b>${ec.meses}</b>`
-    : 'Registre ambas fechas para calcular la edad cronológica.';
+    ? `Edad cronológica: <b>${ec.texto}</b> · Edad en meses: <b>${ec.meses}</b>`
+    : avisoEdad();
 
   const filas=[
     ['Personal / social','ps',40,eqComp('ps',p.ps)],
@@ -444,7 +1073,10 @@ function calcular(){
       `<tr class="${k==='total'?'tot':''}"><td>${nom}</td><td class="num">${p[k]}</td>
        <td class="num">${max}</td><td class="num">${eq??'—'}</td>
        <td class="num"><span class="pill ${cls}">${txt}</span></td></tr>`);
-    if(['ps','ad','mg','mf','rec','exp','cg'].includes(k)) barras.push({nom,val:medio(eq)});
+    if(areasPerfil[k]){
+      const hayDatos=ITEMS.some(i=>(i.s ? i.s.toLowerCase() : i.a)===k && score[i.n]!==undefined);
+      barras.push({nom:areasPerfil[k],val:hayDatos?medio(eq):null,cls:hayDatos?cls:'p-na'});
+    }
   });
   PERFIL = barras;
   dibujar(document.getElementById('chart'),1);
@@ -458,86 +1090,77 @@ function calcular(){
 
 /* ---------- Gráfica de perfil ---------- */
 let PERFIL=[];
-const ROJO='#C0392B', NAVY='#1F3864', GRIS='#3a3a3a';
+const areasPerfil={ps:'Socioemocional',ad:'Autonomía diaria',mg:'Movimiento grande',
+  mf:'Movimiento fino',rec:'Comprende',exp:'Se expresa',cg:'Pensamiento'};
+const acorde=['#13805e','Va a su ritmo','A su edad o por encima'];
+const niveles={'p-ve':acorde,'p-az':acorde,
+  'p-am':['#c57b08','Un poco por debajo','Hasta 6 meses por debajo'],
+  'p-ro':['#c54042','Necesita apoyo','Más de 6 meses por debajo'],
+  'p-na':['#8796a9','Sin comparación']};
 
-function dibujar(cv, escala, fondo){
-  const rows=PERFIL, ec=edadCron(), F=ficha();
-  const W=1500, top=rows.length?(F.nombre?200:150):150, rowH=100, bot=130;
-  const H=top+rows.length*rowH+bot;
+function dibujar(cv, escala, fondo='#fff'){
+  const ec=edadCron(), F=ficha(), W=1500, H=1350;
   cv.width=W*escala; cv.height=H*escala;
-  cv.style.height=(cv.clientWidth?cv.clientWidth*H/W:H/2)+'px';
-  const c=cv.getContext('2d');
-  c.setTransform(escala,0,0,escala,0,0);
-  c.fillStyle=fondo||'#ffffff'; c.fillRect(0,0,W,H);
-  const fam='"Segoe UI",Helvetica,Arial,sans-serif';
-
-  c.textAlign='center'; c.fillStyle=NAVY; c.font='bold 34px '+fam;
-  c.fillText('Inventario de Desarrollo Battelle · Prueba de Screening',W/2,58);
-  if(F.nombre) c.fillText(F.nombre+' · Edad equivalente por área',W/2,100);
-  else c.fillText('Edad equivalente por área',W/2,100);
-
-  const L=330, R=W-215, plot=R-L, y0=top, y1=top+rows.length*rowH;
-  const maxBar=Math.max(0,...rows.map(r=>r.val||0));
-  const maxVal=Math.max(1, maxBar*1.12, ec?ec.meses:0);
-  const paso=maxVal<=24?5:maxVal<=60?10:20;
-  const xmax=Math.ceil(maxVal/paso)*paso;
-  const X=v=>L+v/xmax*plot;
-
-  c.strokeStyle='#d0d5dd'; c.lineWidth=1.5;
-  for(let t=paso;t<=xmax;t+=paso){ c.beginPath(); c.moveTo(X(t),y0); c.lineTo(X(t),y1); c.stroke(); }
-  c.strokeStyle='#7a7a7a'; c.lineWidth=2;
-  c.beginPath(); c.moveTo(L,y1); c.lineTo(R,y1); c.stroke();
-  c.beginPath(); c.moveTo(L,y0); c.lineTo(L,y1); c.stroke();
-
-  const fam2='24px '+fam;
-  let CR=null;
-  if(ec){
-    c.font=fam2;
-    const w=Math.max(c.measureText('Edad cronológica').width,c.measureText('('+ec.meses+' meses)').width);
-    const x=X(ec.meses), cabe=x+w+38<W-8, xl=cabe?x+30:x-30;
-    CR={x,xl,cabe,rango:cabe?[xl-16,xl+w+10]:[xl-w-10,xl+16]};
+  const c=cv.getContext('2d'), azul='#18365b', gris='#485e76';
+  c.scale(escala,escala);
+  c.fillStyle=fondo; c.fillRect(0,0,W,H);
+  function texto(t,x,y,size,color=azul,bold=false,align='left',ancho=W-80){
+    c.font=(bold?'bold ':'')+size+'px Arial,sans-serif';
+    c.fillStyle=color; c.textAlign=align; c.fillText(t,x,y,ancho);
   }
-
-  c.font='26px '+fam; c.fillStyle=GRIS; c.textAlign='center'; c.textBaseline='top';
-  for(let t=0;t<=xmax;t+=paso){
-    const xt=X(t);
-    if(CR && xt>CR.rango[0] && xt<CR.rango[1]) continue;
-    c.fillText(String(t),xt,y1+14);
+  function barra(x,y,w,h,color){
+    c.fillStyle=color; c.beginPath(); c.roundRect(x,y,w,h,h/2); c.fill();
   }
-  c.font='28px '+fam; c.fillText('Edad equivalente (meses)',L+plot/2,y1+62);
-
-  rows.forEach((r,i)=>{
-    const cy=y0+rowH*i+rowH/2;
-    c.textAlign='right'; c.textBaseline='middle'; c.fillStyle=GRIS; c.font='27px '+fam;
-    c.fillText(r.nom,L-18,cy);
-    c.strokeStyle='#7a7a7a'; c.lineWidth=2;
-    c.beginPath(); c.moveTo(L-8,cy); c.lineTo(L,cy); c.stroke();
-    if(r.val==null){ c.textAlign='left'; c.fillStyle='#98a4b6'; c.fillText('sin dato',L+14,cy); return; }
-    const w=Math.max(2,X(r.val)-L);
-    c.fillStyle=ROJO; c.fillRect(L,cy-29,w,58);
-    c.textAlign='left'; c.fillStyle=GRIS; c.font='26px '+fam;
-    c.fillText(r.val+' m',L+w+14,cy);
+  const meses=n=>n.toLocaleString('es')+(n===1?' mes':' meses');
+  texto('Desarrollo por área',40,63,50,azul,true);
+  texto('Battelle · Screening',1460,60,32,gris,false,'right');
+  texto([F.nombre,fechaCorta(F.fecha)].filter(Boolean).join('  ·  '),40,115,34,gris);
+  const L=470, R=1250, top=232, alto=126, fin=top+alto*PERFIL.length;
+  const max=Math.max(4,ec?.meses||0,...PERFIL.map(r=>r.val||0));
+  const paso=Math.ceil(max/4), X=n=>L+n/(4*paso)*(R-L);
+  const resumen=[];
+  PERFIL.forEach(({nom,val,cls},i)=>{
+    const y=top+i*alto, [color,frase]=niveles[cls];
+    const mensaje=val==null?'Sin respuestas':frase;
+    const valor=val==null?'—':meses(val);
+    if(i%2===0) barra(16,y,1468,alto,'#f3f7fb');
+    texto(nom,40,y+53,40,azul,true,'left',410);
+    texto(mensaje,40,y+98,34,gris);
+    barra(L,y+44,R-L,38,'#dfe7ef');
+    if(val>0) barra(L,y+44,X(val)-L,38,color);
+    if(val===0) barra(L-8,y+55,16,16,color);
+    texto(valor,1460,y+76,36,azul,true,'right',190);
+    resumen.push([nom,valor,mensaje].join(', '));
   });
-
-  if(CR){
-    c.save(); c.strokeStyle=NAVY; c.lineWidth=5; c.setLineDash([14,11]);
-    c.beginPath(); c.moveTo(CR.x,y0-14); c.lineTo(CR.x,y1); c.stroke(); c.restore();
-    c.fillStyle=NAVY; c.font=fam2; c.textBaseline='top'; c.textAlign=CR.cabe?'left':'right';
-    c.fillText('Edad cronológica',CR.xl,y1+14);
-    c.fillText('('+ec.meses+' meses)',CR.xl,y1+44);
-  }
+  for(let i=0;i<=4;i++) texto(i*paso,X(i*paso),fin+44,32,gris,false,'center');
+  texto('Meses',40,fin+44,32,gris);
+  if(ec){
+    const x=X(ec.meses), centro=Math.min(x,W-305);
+    barra(centro-285,145,570,68,azul);
+    texto('Edad del niño/a · '+meses(ec.meses),centro,191,36,'white',true,'center',530);
+    c.strokeStyle=azul; c.lineWidth=6; c.beginPath(); c.moveTo(x,210); c.lineTo(x,fin); c.stroke();
+    [acorde,niveles['p-am'],niveles['p-ro']].forEach(([color,,leyenda],i)=>{
+      const x=[40,495,975][i];
+      barra(x,1211,30,30,color);
+      texto(leyenda,x+44,1239,34,azul,false,'left',i===0?400:440);
+    });
+  }else texto(avisoEdad(),40,194,36,gris);
+  texto('Las edades son aproximadas. Los resultados son orientativos y dependen de las respuestas registradas.',40,1310,30,gris);
+  cv.setAttribute('aria-label',[ec?'Edad del niño/a '+meses(ec.meses):avisoEdad(),...resumen].join('. '));
   return cv;
 }
 
+function archivo(documento,ext){
+  const F=ficha();
+  return nombreArchivo(F.nombre,'Battelle_Screening',documento,F.fecha,ext);
+}
 function descargar(tipo){
   if(!PERFIL.length) return;
   const off=document.createElement('canvas');
   dibujar(off,3,'#ffffff');
-  const F=ficha(), base=`Battelle_perfil_${(F.nombre||'protocolo').replace(/\s+/g,'_')}`;
+  const nombre=archivo('Perfil',tipo);
   off.toBlob(b=>{
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(b); a.download=base+(tipo==='jpg'?'.jpg':'.png'); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    descargarBlob(b,nombre);
   }, tipo==='jpg'?'image/jpeg':'image/png', tipo==='jpg'?0.95:undefined);
 }
 document.getElementById('btnPng').onclick=()=>descargar('png');
@@ -549,43 +1172,162 @@ const ficha = ()=>({nombre:v('f-nombre'),inst:v('f-inst'),doc:v('f-doc'),exam:v(
   nac:v('f-nac'),fecha:v('f-fecha'),obs:v('obsGen')});
 const v = id => document.getElementById(id).value.trim();
 
-document.getElementById('btnJson').onclick=()=>{
-  const data={ficha:ficha(),score,notas,src};
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-  a.download=`battelle_${(ficha().nombre||'protocolo').replace(/\s+/g,'_')}.json`; a.click();
+const app='Battelle_Screening', clave=app+'_avance', version=1;
+const campos=['nombre','inst','doc','exam','nac','fecha','obs'];
+const datos=()=>({ficha:ficha(),score:{...score},src:{...src},notas:{...notas}});
+const avance=()=>({app,tipo:'avance',version,guardado:new Date().toISOString(),datos:datos()});
+const tieneDatos=()=>Object.values(ficha()).some(Boolean)||Object.keys(score).length||Object.values(notas).some(Boolean);
+let timer, pendiente=false, cambios=false;
+function guardar(){
+  clearTimeout(timer);
+  const ok=storageSet(clave,JSON.stringify(avance()));
+  pendiente=!ok;
+  el('estado').textContent=ok?'Guardado automáticamente · '+npHoraHHMM(new Date()):'No se pudo guardar. Descargue el avance.';
+}
+function cambio(){
+  pendiente=cambios=true;
+  el('deshacerFicha')?.remove();
+  el('recuperado')?.remove();
+  clearTimeout(timer); timer=setTimeout(guardar,800);
+}
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.grid input[id], [data-obs], #obsGen')) return;
+  if(e.target.id==='f-nombre') dibujar(el('chart'),1);
+  cambio();
+});
+document.addEventListener('click',e=>{
+  if(e.target.closest('.seg button,#btnBase,#btnUndo')) cambio();
+});
+for(const evento of ['pagehide','visibilitychange']){
+  window.addEventListener(evento,()=>{ if(pendiente) guardar(); });
+}
+async function copia(tipo){
+  if(tipo!=='Manual' && !tieneDatos()) return true;
+  try{
+    await NPCopias.agregar(app,tipo,ficha().nombre,datos());
+    return true;
+  }catch{
+    el('estado').textContent='No se pudo crear la copia de seguridad.';
+    return false;
+  }
+}
+setInterval(async()=>{
+  if(!cambios) return;
+  cambios=false;
+  if(!await copia('Automática')) cambios=true;
+},300000);
+el('btnSave').onclick=async()=>{
+  guardar();
+  if(await copia('Manual')) npAviso('Copia manual guardada.',{tipo:'ok'});
 };
-document.getElementById('btnLoad').onclick=()=>document.getElementById('fileIn').click();
-document.getElementById('fileIn').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{ try{
-    const d=JSON.parse(r.result);
-    Object.keys(score).forEach(k=>delete score[k]);
-    Object.keys(src).forEach(k=>delete src[k]);
-    Object.assign(score,d.score||{}); Object.assign(notas,d.notas||{});
-    if(d.src) Object.assign(src,d.src);
-    else Object.keys(score).forEach(k=>src[k]='app');
-    const F=d.ficha||{};
-    ['nombre','inst','doc','exam','nac','fecha'].forEach(k=>{ if(F[k]!=null) document.getElementById('f-'+k).value=F[k]; });
-    if(F.obs!=null) document.getElementById('obsGen').value=F.obs;
-    document.querySelectorAll('[data-obs]').forEach(i=>i.value=notas[+i.dataset.obs]||'');
-    calcular();
-  }catch(err){ alert('El archivo no tiene el formato del respaldo. Elija un .json generado por esta calculadora.'); } };
-  r.readAsText(f); e.target.value='';
-};
-document.getElementById('btnClear').onclick=()=>{
-  if(!confirm('Se borrarán la ficha, las puntuaciones y las observaciones. ¿Continuar?')) return;
-  Object.keys(score).forEach(k=>delete score[k]); Object.keys(notas).forEach(k=>delete notas[k]);
-  Object.keys(src).forEach(k=>delete src[k]);
-  document.querySelectorAll('input,textarea').forEach(i=>{ if(i.type!=='file') i.value=''; });
+document.addEventListener('keydown',e=>{
+  document.body.classList.add('teclado');
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+    e.preventDefault(); el('btnSave').click();
+  }
+});
+document.addEventListener('pointerdown',()=>document.body.classList.remove('teclado'),true);
+
+function valido(d){
+  const objeto=x=>x && typeof x==='object' && !Array.isArray(x);
+  const mapa=(x,fn)=>objeto(x)&&Object.entries(x).every(([n,v])=>ITEMS.some(i=>String(i.n)===n)&&fn(v,n));
+  return objeto(d) && objeto(d.ficha) && typeof d.ficha.nombre==='string'
+    && campos.every(k=>d.ficha[k]===undefined||typeof d.ficha[k]==='string')
+    && ['nac','fecha'].every(k=>!d.ficha[k]||isoValida(d.ficha[k]))
+    && (!d.ficha.nac||d.ficha.nac<=hoyIso())
+    && mapa(d.score,v=>[0,1,2].includes(v)) && mapa(d.notas,v=>typeof v==='string')
+    && (d.src===undefined||mapa(d.src,(v,n)=>['app','con','tec'].includes(v)&&n in d.score));
+}
+function ponerFicha(F){
+  for(const k of campos){
+    const campo=el(k==='obs'?'obsGen':'f-'+k);
+    if(k==='nac'||k==='fecha') npFechaSet(campo,F[k]);
+    else campo.value=F[k]||'';
+  }
+}
+function restaurar(d,inicial=false){
+  for(const obj of [score,src,notas]) for(const k of Object.keys(obj)) delete obj[k];
+  Object.assign(score,d.score); Object.assign(notas,d.notas);
+  for(const k of Object.keys(score)) src[k]=d.src?.[k]||'app';
+  ponerFicha(d.ficha);
+  document.querySelectorAll('[data-obs]').forEach(i=>i.value=notas[i.dataset.obs]||'');
   calcular();
+  if(!inicial){ cambio(); guardar(); }
+}
+async function limpiar(){
+  if(tieneDatos()&&!confirm('¿Limpiar la ficha, las puntuaciones y las observaciones?')) return;
+  if(!await copia('Antes de limpiar')) return;
+  restaurar({ficha:{},score:{},notas:{}},true);
+  clearTimeout(timer); cambios=pendiente=false; storageDel(clave);
+  el('deshacerFicha')?.remove();
+  el('recuperado')?.remove(); el('estado').textContent='Caso vacío';
+}
+el('btnClear').onclick=limpiar;
+el('btnCopies').onclick=()=>npAbrirCopias({app,prueba:app,version,pacienteActual:()=>ficha().nombre,
+  antesDeRestaurar:()=>copia('Antes de restaurar'),restaurar});
+el('btnJson').onclick=()=>descargarJSON(avance(),archivo('Avance','json'));
+el('btnLoad').onclick=()=>el('fileIn').click();
+el('fileIn').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value='';
+  if(file) try{ await recibir(await npLeerArchivoJSON(file)); }catch(err){ npAviso(err.message); }
 };
+const fichaClave=app+'_ficha_aplicada';
+async function aplicarFicha(obj){
+  const p=npValidarFicha(obj)?.paciente;
+  if(!p || ![p.nombre,p.escuela,p.evaluador,p.fechaNacimiento,p.fechaEvaluacion].some(Boolean)
+    || p.fechaNacimiento>hoyIso() || ['fechaNacimiento','fechaEvaluacion'].some(k=>obj.paciente[k]&&!p[k])){
+    npAviso('Ficha de paciente no válida.'); return;
+  }
+  const anterior=ficha();
+  if(tieneDatos()&&!confirm('¿Reemplazar los datos de '+(anterior.nombre||'este caso')+' por los de '+(p.nombre||'la ficha')+'? Las puntuaciones se conservan.')) return;
+  if(!await copia('Antes de importar ficha')) return;
+  function aplicar(F){
+    ponerFicha(F);
+    for(const campo of document.querySelectorAll('.grid input[id]')){
+      for(const evento of ['input','change']) campo.dispatchEvent(new Event(evento,{bubbles:true}));
+    }
+    guardar();
+  }
+  aplicar({...anterior,nombre:p.nombre,inst:p.escuela,exam:p.evaluador,nac:p.fechaNacimiento,fecha:p.fechaEvaluacion,doc:''});
+  storageSet(fichaClave,JSON.stringify(obj));
+  npAviso('Ficha aplicada.',{id:'deshacerFicha',duracion:9000,acciones:[{texto:'Deshacer',fn:async()=>{
+    if(await copia('Antes de deshacer')) aplicar({...anterior,obs:ficha().obs});
+  }}]});
+}
+function revisarPendiente(){
+  const obj=JSON.parse(storageGet('np_ficha_paciente'));
+  const p=npValidarFicha(obj)?.paciente;
+  if(!p||storageGet(fichaClave)===JSON.stringify(obj)) return;
+  if(!tieneDatos()) return aplicarFicha(obj);
+  npAviso('Hay datos de '+(p.nombre||'un paciente')+' ('+fechaCorta(p.fechaEvaluacion)+') enviados desde el reporte.',{
+    id:'fichaPendiente',acciones:[{texto:'Usar datos',fn:()=>aplicarFicha(obj)},
+      {texto:'Ignorar',fn:()=>storageSet(fichaClave,JSON.stringify(obj))}]});
+}
+async function recibir(obj){
+  const propio=obj?.app===app&&obj.version===version;
+  if(obj?.formato==='np-ficha-paciente') return aplicarFicha(obj);
+  if(propio&&obj.tipo==='copias'&&Array.isArray(obj.copias)&&obj.copias.length&&
+    obj.copias.every(c=>valido(c?.datos)&&typeof c.tipo==='string'&&typeof c.paciente==='string'
+      &&typeof c.fecha==='string'&&Number.isFinite(Date.parse(c.fecha)))){
+    try{ npAviso('Copias importadas · '+await npImportarPaqueteCopias(app,obj)); }
+    catch{ npAviso('No se pudieron importar todas las copias.'); }
+    return;
+  }
+  const d=propio&&obj.tipo==='avance'?obj.datos:obj&&!obj.app?obj:null;
+  if(!valido(d)){ npAviso('Seleccione un avance de Battelle, una ficha o un paquete de copias válido.'); return; }
+  if(await copia('Antes de cargar')) restaurar(d);
+}
 
 /* ---------- PDF ---------- */
-document.getElementById('btnPdf').onclick=()=>{
-  const lib=window.jspdf&&window.jspdf.jsPDF;
-  if(!lib){ alert('No se pudo cargar el generador de PDF. Use la impresión del navegador y elija Guardar como PDF.'); window.print(); return; }
+el('btnPdf').onclick=async()=>{
+  if(!navigator.onLine && !window.jspdf?.jsPDF?.API?.autoTable){ imprimirConNombre(archivo('Reporte','')); return; }
+  try{
+    if(!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if(!window.jspdf.jsPDF.API.autoTable) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  }catch{
+    imprimirConNombre(archivo('Reporte','')); return;
+  }
+  const lib=window.jspdf.jsPDF;
   const p=calcular(), ec=edadCron(), F=ficha();
   const doc=new lib({unit:'pt',format:'letter'});
   const W=doc.internal.pageSize.getWidth(), M=42;
@@ -605,7 +1347,7 @@ document.getElementById('btnPdf').onclick=()=>{
     body:[
       ['Nombre del evaluado',F.nombre||'—','Fecha de examen',fmt(F.fecha)],
       ['Institución',F.inst||'—','Fecha de nacimiento',fmt(F.nac)],
-      ['Docente',F.doc||'—','Edad',ec?`${ec.y} a, ${ec.m} m, ${ec.d} d`:'—'],
+      ['Docente',F.doc||'—','Edad',ec?ec.texto:'—'],
       ['Examinador',F.exam||'—','Edad en meses',ec?String(ec.meses):'—']
     ],
     columnStyles:{0:{fontStyle:'bold',fillColor:[240,243,248],cellWidth:104},
@@ -708,10 +1450,37 @@ document.getElementById('btnPdf').onclick=()=>{
     doc.text('Mariano Matamoros 191, Tlalpan Centro II, 14000 CDMX · Tel. 55 1694 2680 · medicinacognitiva@gmail.com',W/2,H-26,{align:'center'});
     doc.text(`Página ${i} de ${n}`,W-M,H-26,{align:'right'});
   }
-  doc.save(`Battelle_Screening_${(F.nombre||'protocolo').replace(/\s+/g,'_')}.pdf`);
+  doc.save(archivo('Reporte','pdf'));
 };
 
+for(const [id,color,icono] of [
+  ['Save','verde','guardar'],['Load','azul','cargar'],['Json','turquesa','descargar'],
+  ['Copies','indigo','copias'],['Pdf','pdf','pdf'],['Clear','rojo','limpiar'],
+  ['Base','azul','ejemplo'],['Undo','pizarra','borrar'],['Png','violeta','descargar'],['Jpg','violeta','descargar']
+]){
+  const boton=el('btn'+id);
+  boton.className='np-btn c-'+color;
+  boton.insertAdjacentHTML('afterbegin',NP_ICON[icono]);
+}
+new ResizeObserver(([e])=>document.body.style.setProperty('--barra',e.target.offsetHeight+10+'px'))
+  .observe(document.querySelector('.actions'));
+el('f-nac').max=hoyIso();
 calcular();
+try{
+  const a=JSON.parse(storageGet(clave));
+  if(a?.app===app && a.version===version && valido(a.datos)){
+    restaurar(a.datos,true);
+    npAviso('Se recuperó el avance guardado el '+npFechaHoraLegible(a.guardado),{
+      id:'recuperado',acciones:[{texto:'Descartar',fn:limpiar},{texto:'Continuar'}]});
+  }
+}catch{ npAviso('No se pudo recuperar el avance local.'); }
+npConfigurarEntradas({alRecibirJSON:recibir,revisarPendiente,clavesVigiladas:['np_ficha_paciente']});
+if(navigator.onLine) npCargarFlatpickr().then(ok=>{
+  if(!ok || !window.flatpickr?.l10ns?.es) return;
+  el('f-nac').removeAttribute('max');
+  npFechaInit(el('f-nac'),{etiqueta:'Fecha de nacimiento',maxHoy:true});
+  npFechaInit(el('f-fecha'),{etiqueta:'Fecha de examen'});
+});
 </script>
 </body>
 </html>

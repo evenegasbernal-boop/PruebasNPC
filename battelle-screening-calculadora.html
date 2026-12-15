@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battelle Screening · Calculadora de puntuaciones</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --navy:#1F3864; --navy2:#1F4E79; --line:#d7dde6; --paper:#eef1f5;
+  --ink:#12203a; --muted:#5a6a83;
+  --azul:#2E75B6; --verde:#2E7D4F; --ambar:#B7791F; --rojo:#C0392B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:1040px;margin:0 auto;padding:0 14px 90px}
+header.top{background:var(--navy);color:#fff;padding:18px 14px}
+header.top .in{max-width:1040px;margin:0 auto}
+header.top h1{margin:0;font-size:19px;letter-spacing:.2px;font-weight:600}
+header.top p{margin:4px 0 0;font-size:13px;opacity:.85}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:16px;overflow:hidden}
+.card > h2{margin:0;background:var(--navy2);color:#fff;font-size:14px;font-weight:600;
+  letter-spacing:.4px;text-transform:uppercase;padding:9px 12px}
+.card .body{padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600;letter-spacing:.2px}
+input[type=text],input[type=date],textarea{width:100%;padding:7px 8px;border:1px solid var(--line);
+  border-radius:4px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+.age-out{background:#f4f7fb;border:1px solid var(--line);border-radius:4px;padding:9px 10px;font-size:14px}
+.age-out b{color:var(--navy)}
+table.items{width:100%;border-collapse:collapse}
+table.items td{border-bottom:1px solid #edf0f4;padding:6px 4px;vertical-align:middle}
+tr.band td{background:#f0f3f8;font-size:11.5px;font-weight:700;color:var(--navy);
+  letter-spacing:.6px;text-transform:uppercase;padding:5px 6px}
+tr.band.entry td{background:#dde7f5;border-left:3px solid var(--navy)}
+tr.band.entry td:after{content:" · banda de entrada";font-weight:600;color:var(--navy2);text-transform:none;letter-spacing:0}
+.tag{display:block;font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+  margin-bottom:2px;height:12px;color:var(--muted)}
+.tag.c{color:var(--verde)} .tag.t{color:#98a4b6}
+.seg.auto button.on{opacity:.62;box-shadow:inset 0 0 0 2px #fff}
+.btn-line{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-line button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:5px;
+  border:1px solid var(--navy2);background:#fff;color:var(--navy2);cursor:pointer}
+td.code{width:52px;font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+td.txt{font-size:13.5px}
+td.sub{width:34px;font-size:10.5px;font-weight:700;color:var(--navy2);text-align:center}
+td.sc{width:118px;text-align:right;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--muted);width:32px;height:30px;font:inherit;
+  font-weight:700;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on[data-v="2"]{background:var(--verde);color:#fff}
+.seg button.on[data-v="1"]{background:var(--ambar);color:#fff}
+.seg button.on[data-v="0"]{background:var(--rojo);color:#fff}
+.obs-in{width:100%;margin-top:4px;font-size:12px;padding:4px 6px;border:1px dashed var(--line);border-radius:4px}
+.areafoot{display:flex;justify-content:flex-end;gap:18px;padding:10px 6px 2px;font-size:13px;
+  border-top:2px solid var(--navy);margin-top:4px;flex-wrap:wrap}
+.areafoot span b{color:var(--navy);font-size:16px}
+table.sum{width:100%;border-collapse:collapse;font-size:13.5px}
+table.sum th{background:var(--navy);color:#fff;font-size:11.5px;text-transform:uppercase;
+  letter-spacing:.4px;padding:7px 6px;text-align:left;font-weight:600}
+table.sum td{border-bottom:1px solid var(--line);padding:7px 6px}
+table.sum tr.tot td{background:#eaeff6;font-weight:700;border-top:2px solid var(--navy)}
+td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;color:#fff;font-size:12px;font-weight:700}
+.p-az{background:var(--azul)} .p-ve{background:var(--verde)} .p-am{background:var(--ambar)} .p-ro{background:var(--rojo)} .p-na{background:#98a4b6}
+.legend{margin-top:10px;font-size:12px;color:var(--muted)}
+.legend .pill{margin-right:6px}
+.bar-wrap{margin-top:14px}
+.bar-row{display:grid;grid-template-columns:104px 1fr 62px;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px}
+.bar-track{position:relative;height:16px;background:#eef1f5;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px}
+.bar-ref{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--navy)}
+.actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+  padding:9px 12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;z-index:20}
+.actions button{font:inherit;font-weight:600;font-size:14px;padding:10px 16px;border-radius:5px;
+  border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer}
+.actions button.primary{background:var(--navy);color:#fff}
+.actions .prog{align-self:center;font-size:12.5px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10px 0;line-height:1.6}
+@media (max-width:560px){
+  td.txt{font-size:13px} td.sc{width:106px} .seg button{width:29px}
+  .bar-row{grid-template-columns:78px 1fr 54px;font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>Inventario de Desarrollo Battelle · Prueba de Screening</h1>
+  <p>Calificación automática de puntuaciones directas y edades equivalentes por componente</p>
+</div></header>
+
+<div class="wrap">
+
+<section class="card">
+  <h2>Ficha de aplicación</h2>
+  <div class="body">
+    <div class="grid">
+      <div><label for="f-nombre">Nombre del evaluado</label><input type="text" id="f-nombre"></div>
+      <div><label for="f-inst">Institución</label><input type="text" id="f-inst"></div>
+      <div><label for="f-doc">Docente</label><input type="text" id="f-doc"></div>
+      <div><label for="f-exam">Examinador</label><input type="text" id="f-exam"></div>
+      <div><label for="f-nac">Fecha de nacimiento</label><input type="date" id="f-nac"></div>
+      <div><label for="f-fecha">Fecha de examen</label><input type="date" id="f-fecha"></div>
+    </div>
+    <div class="age-out" id="edadOut" style="margin-top:10px">Registre ambas fechas para calcular la edad cronológica.</div>
+    <div class="btn-line">
+      <button id="btnBase">Completar línea base y techo</button>
+      <button id="btnUndo">Quitar autocompletado</button>
+    </div>
+    <p class="note">Califique solo los ítems que aplicó. El botón acredita con 2 los ítems de las bandas
+    inferiores a la primera que calificó en cada área (destrezas consolidadas) y asigna 0 a los de las bandas
+    superiores a la última calificada (por encima del techo). Los ítems acreditados quedan marcados con C y los
+    de techo con T, para distinguirlos de los que aplicó directamente.</p>
+  </div>
+</section>
+
+<div id="areas"></div>
+
+<section class="card">
+  <h2>Resumen de puntuaciones</h2>
+  <div class="body">
+    <table class="sum">
+      <thead><tr>
+        <th>Área</th><th class="num">Puntuación directa</th><th class="num">Máximo</th>
+        <th class="num">Edad equivalente (meses)</th><th class="num">Desfase</th>
+      </tr></thead>
+      <tbody id="sumBody"></tbody>
+    </table>
+    <div class="legend">
+      <span class="pill p-az">Por arriba</span><span class="pill p-ve">Acorde</span>
+      <span class="pill p-am">1 a 6 meses por debajo</span><span class="pill p-ro">7 meses o más por debajo</span>
+      <div style="margin-top:6px">El color es una ayuda visual de lectura rápida del desfase respecto a la edad cronológica, no un punto de corte normativo del manual. El desfase se calcula con el punto medio del intervalo de edad equivalente.</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Perfil gráfico de edades equivalentes</h2>
+  <div class="body">
+    <canvas id="chart" style="width:100%;height:auto;display:block"></canvas>
+    <div class="btn-line">
+      <button id="btnPng">Descargar PNG</button>
+      <button id="btnJpg">Descargar JPG</button>
+    </div>
+    <p class="note">La gráfica se descarga a 4500 px de ancho, resolución suficiente para impresión y para
+    insertarse en el reporte. También se incluye como página dentro del PDF.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Observaciones</h2>
+  <div class="body"><textarea id="obsGen" placeholder="Conducta durante la aplicación, condiciones del encuadre, apoyos otorgados, hallazgos cualitativos."></textarea></div>
+</section>
+
+<footer class="pie">
+  Mariano Matamoros 191, Tlalpan Centro II, 14000 CDMX · Tel. 55 1694 2680 · medicinacognitiva@gmail.com
+</footer>
+</div>
+
+<div class="actions">
+  <span class="prog" id="prog">0 de 96 ítems calificados</span>
+  <button class="primary" id="btnPdf">Guardar PDF</button>
+  <button id="btnJson">Guardar respaldo</button>
+  <button id="btnLoad">Abrir respaldo</button>
+  <button id="btnClear">Limpiar</button>
+  <input type="file" id="fileIn" accept=".json" style="display:none">
+</div>
+
+<script>
+/* ---------- Ítems ---------- */
+const ITEMS = [
+ // Personal / Social
+ {n:1,a:'ps',b:'0 - 5',t:'Muestra conocimiento de sus manos'},
+ {n:2,a:'ps',b:'0 - 5',t:'Muestra deseos por ser cogido en brazos por una persona conocida'},
+ {n:3,a:'ps',b:'6 - 11',t:'Participa en juegos como el escondite'},
+ {n:4,a:'ps',b:'6 - 11',t:'Responde a su nombre'},
+ {n:5,a:'ps',b:'12 - 17',t:'Inicia contacto social con sus compañeros'},
+ {n:6,a:'ps',b:'12 - 17',t:'Imita a otro niño'},
+ {n:7,a:'ps',b:'18 - 23',t:'Sigue normas de la vida cotidiana'},
+ {n:8,a:'ps',b:'18 - 23',t:'Juega solo junto a otros compañeros'},
+ {n:9,a:'ps',b:'24 - 35',t:'Conoce su nombre'},
+ {n:10,a:'ps',b:'24 - 35',t:'Utiliza un pronombre o su nombre para referirse a sí mismo'},
+ {n:11,a:'ps',b:'36 - 47',t:'Reconoce las diferencias entre un hombre y una mujer'},
+ {n:12,a:'ps',b:'36 - 47',t:'Responde el contacto social con los adultos conocidos'},
+ {n:13,a:'ps',b:'48 - 59',t:'Describe sus sentimientos'},
+ {n:14,a:'ps',b:'48 - 59',t:'Escoge a sus amigos'},
+ {n:15,a:'ps',b:'60 - 71',t:'Participa en juegos competitivos'},
+ {n:16,a:'ps',b:'60 - 71',t:'Distingue las conductas aceptables de las no aceptables'},
+ {n:17,a:'ps',b:'72 - 83',t:'Actúa como líder en las relaciones con los compañeros'},
+ {n:18,a:'ps',b:'72 - 83',t:'Pide ayuda al adulto cuando lo necesita'},
+ {n:19,a:'ps',b:'84 - 95',t:'Utiliza al adulto para defenderse'},
+ {n:20,a:'ps',b:'84 - 95',t:'Reconoce la responsabilidad de sus errores'},
+ // Adaptativa
+ {n:21,a:'ad',b:'0 - 5',t:'Come papilla con cuchara'},
+ {n:22,a:'ad',b:'0 - 5',t:'Presta atención a un sonido continuo'},
+ {n:23,a:'ad',b:'6 - 11',t:'Sostiene su biberón'},
+ {n:24,a:'ad',b:'6 - 11',t:'Come trocitos de comida'},
+ {n:25,a:'ad',b:'12 - 17',t:'Comienza a usar la cuchara o el tenedor para comer'},
+ {n:26,a:'ad',b:'12 - 17',t:'Se quita prendas de ropa pequeñas'},
+ {n:27,a:'ad',b:'18 - 23',t:'Distingue lo comestible de lo no comestible'},
+ {n:28,a:'ad',b:'18 - 23',t:'Se quita una prenda de ropa'},
+ {n:29,a:'ad',b:'24 - 35',t:'Indica la necesidad de ir al baño'},
+ {n:30,a:'ad',b:'24 - 35',t:'Obtiene el agua del grifo'},
+ {n:31,a:'ad',b:'36 - 47',t:'Se abrocha uno o dos botones'},
+ {n:32,a:'ad',b:'36 - 47',t:'Duerme sin mojar la cama'},
+ {n:33,a:'ad',b:'48 - 59',t:'Se viste y se desnuda'},
+ {n:34,a:'ad',b:'48 - 59',t:'Completa tareas de dos acciones'},
+ {n:35,a:'ad',b:'60 - 71',t:'Va al colegio solo'},
+ {n:36,a:'ad',b:'60 - 71',t:'Contesta preguntas del tipo, ¿qué harías si...?'},
+ {n:37,a:'ad',b:'72 - 83',t:'Conoce su dirección'},
+ {n:38,a:'ad',b:'72 - 83',t:'Utiliza el teléfono'},
+ {n:39,a:'ad',b:'84 - 95',t:'Maneja pequeñas cantidades de dinero'},
+ {n:40,a:'ad',b:'84 - 95',t:'Realiza tareas domésticas'},
+ // Motricidad
+ {n:41,a:'mo',s:'MG',b:'0 - 5',t:'Se lleva un objeto a la boca'},
+ {n:42,a:'mo',s:'MF',b:'0 - 5',t:'Toca un objeto'},
+ {n:43,a:'mo',s:'MG',b:'6 - 11',t:'Gatea'},
+ {n:44,a:'mo',s:'MF',b:'6 - 11',t:'Coge un caramelo con varios dedos en oposición al pulgar (prensión digital parcial)'},
+ {n:45,a:'mo',s:'MG',b:'12 - 17',t:'Sube escaleras con ayuda'},
+ {n:46,a:'mo',s:'MF',b:'12 - 17',t:'Coge un caramelo con los dedos índice y pulgar (pinza superior)'},
+ {n:47,a:'mo',s:'MG',b:'17 - 23',t:'Sube y baja escaleras sin ayuda, colocando ambos pies en cada escalón'},
+ {n:48,a:'mo',s:'MF',b:'17 - 23',t:'Mete anillas en un soporte'},
+ {n:49,a:'mo',s:'MG',b:'24 - 35',t:'Salta con los pies juntos'},
+ {n:50,a:'mo',s:'MF',b:'24 - 35',t:'Abre una puerta'},
+ {n:51,a:'mo',s:'MF',b:'36 - 47',t:'Corta con tijeras'},
+ {n:52,a:'mo',s:'MF',b:'36 - 47',t:'Dobla dos veces un papel'},
+ {n:53,a:'mo',s:'MG',b:'48 - 59',t:'Recorre tres metros saltando en un pie'},
+ {n:54,a:'mo',s:'MF',b:'48 - 59',t:'Copia un triángulo'},
+ {n:55,a:'mo',s:'MG',b:'60 - 71',t:'Se mantiene sobre un solo pie alternativamente con los ojos cerrados'},
+ {n:56,a:'mo',s:'MF',b:'60 - 71',t:'Copia los números del 1 al 5'},
+ {n:57,a:'mo',s:'MG',b:'72 - 83',t:'Anda por una línea (punta-tacón)'},
+ {n:58,a:'mo',s:'MF',b:'72 - 83',t:'Copia palabras con letras mayúsculas y minúsculas'},
+ {n:59,a:'mo',s:'MG',b:'84 - 95',t:'Salta la cuerda'},
+ {n:60,a:'mo',s:'MF',b:'84 - 95',t:'Copia un triángulo inscrito en otro triángulo'},
+ // Comunicación
+ {n:61,a:'cm',s:'REC',b:'0 - 5',t:'Vuelve la cabeza hacia un sonido'},
+ {n:62,a:'cm',s:'EXP',b:'0 - 5',t:'Emite sonidos para expresar su estado de ánimo'},
+ {n:63,a:'cm',s:'REC',b:'6 - 11',t:'Asocia palabras con acciones u objetos'},
+ {n:64,a:'cm',s:'EXP',b:'6 - 11',t:'Emite sonidos consonante-vocal'},
+ {n:65,a:'cm',s:'REC',b:'12 - 23',t:'Sigue órdenes acompañadas de gestos'},
+ {n:66,a:'cm',s:'EXP',b:'12 - 23',t:'Utiliza diez o más palabras'},
+ {n:67,a:'cm',s:'REC',b:'24 - 35',t:'Comprende los conceptos dentro, fuera, encima, delante, detrás, hacia'},
+ {n:68,a:'cm',s:'EXP',b:'24 - 35',t:'Utiliza los pronombres yo, tú, mi'},
+ {n:69,a:'cm',s:'REC',b:'36 - 47',t:'Sigue órdenes verbales que implican dos acciones'},
+ {n:70,a:'cm',s:'EXP',b:'36 - 47',t:'Utiliza el plural terminado en S'},
+ {n:71,a:'cm',s:'REC',b:'48 - 59',t:'Comprende el plural'},
+ {n:72,a:'cm',s:'EXP',b:'48 - 59',t:'Utiliza frases de 5 a 8 palabras'},
+ {n:73,a:'cm',s:'REC',b:'60 - 71',t:'Comprende el futuro de los verbos ser y estar'},
+ {n:74,a:'cm',s:'EXP',b:'60 - 71',t:'Utiliza el comparativo'},
+ {n:75,a:'cm',s:'REC',b:'72 - 83',t:'Reconoce palabras que no pertenecen a una categoría'},
+ {n:76,a:'cm',s:'EXP',b:'72 - 83',t:'Habla sobre cosas que pueden suceder'},
+ {n:77,a:'cm',s:'REC',b:'84 - 95',t:'Comprende los conceptos dulce, duro, brillante'},
+ {n:78,a:'cm',s:'EXP',b:'84 - 95',t:'Define palabras'},
+ // Cognitiva
+ {n:79,a:'cg',b:'0 - 5',t:'Sigue un estímulo visual'},
+ {n:80,a:'cg',b:'0 - 5',t:'Explora objetos'},
+ {n:81,a:'cg',b:'6 - 11',t:'Levanta una taza para conseguir un juguete'},
+ {n:82,a:'cg',b:'6 - 11',t:'Busca un objeto desaparecido'},
+ {n:83,a:'cg',b:'12 - 23',t:'Extiende los brazos para obtener un juguete colocado detrás de una barrera'},
+ {n:84,a:'cg',b:'12 - 23',t:'Se reconoce a sí mismo como causa de acontecimientos'},
+ {n:85,a:'cg',b:'24 - 35',t:'Empareja un círculo, un cuadrado y un triángulo'},
+ {n:86,a:'cg',b:'24 - 35',t:'Repite secuencias de dos dígitos'},
+ {n:87,a:'cg',b:'36 - 47',t:'Identifica los tamaños grande y pequeño'},
+ {n:88,a:'cg',b:'36 - 47',t:'Identifica objetos sencillos por el tacto'},
+ {n:89,a:'cg',b:'48 - 59',t:'Responde a preguntas lógicas sencillas'},
+ {n:90,a:'cg',b:'48 - 59',t:'Completa analogías opuestas'},
+ {n:91,a:'cg',b:'60 - 71',t:'Identifica colores'},
+ {n:92,a:'cg',b:'60 - 71',t:'Identifica los objetos primero y último de la fila'},
+ {n:93,a:'cg',b:'72 - 83',t:'Recuerda hechos de una historia contada'},
+ {n:94,a:'cg',b:'72 - 83',t:'Resuelve sumas y restas sencillas (números del 0 al 5)'},
+ {n:95,a:'cg',b:'84 - 95',t:'Resuelve problemas sencillos, presentados claramente, que incluyan la sustracción'},
+ {n:96,a:'cg',b:'84 - 95',t:'Resuelve multiplicaciones sencillas'}
+];
+const AREA_NOMBRE = {ps:'Área personal / social', ad:'Área adaptativa', mo:'Área de motricidad',
+  cm:'Área de comunicación', cg:'Área cognitiva'};
+
+/* ---------- Tablas de edades equivalentes (meses) ---------- */
+const EQ = {
+ ps:["0","1","2","3","3","4","5","5","6","7","7","9","10-11","12-13","14-15","16-17","18-19","20","21","22-23","24-25","26-27","28-29","30","31-32","33","34-35","36","37-38","39","40-41","42-43","44-46","47-49","50-52","53-56","57-60","61-66","67-76","77-87","88-95"],
+ ad:["0","1","2","3","4","5","5","6","7","8","9-10","11-12","13-14","15","16-17","18","19-20","21-22","23-25","26-28","29-30","31-32","33-34","35-36","37-38","39-40","41-42","43-44","45-46","47-48","49-50","51-52","53-56","57-60","61-65","66-69","70-73","74-77","78-83","84-89","90-95"],
+ mg:["0-2","3-4","5-7","8-10","11-13","14-16","17-18","19-20","21-24","25-28","29-35","36-41","42-44","45-47","48-50","51-60","61-70","71-80","81-95"],
+ mf:["0-2","3","4-5","6","7","8-10","11-13","14-16","17-19","20-22","23-25","26-28","29-33","34-38","39-43","44-48","49-53","54-58","59-63","64-68","69-75","76-83","84-95"],
+ mo:["0-1","2","3","4","5","5","6","7","8","9-10","11-12","13-14","15","16","17","18","19","20-21","22-23","24-25","26-27","28-30","31-33","34-36","37-39","40-41","42-43","44-45","46-47","48-49","50-51","52-54","55-57","58-60","61-63","64-67","68-72","73-77","78-82","83-87","88-95"],
+ rec:["0-1","2-3","4-5","6-7","8-12","13-17","18-22","23-25","26-28","29-35","36-42","43-47","48-52","53-59","60-65","66-71","72-77","78-89","90-95"],
+ exp:["0-1","2-3","4-5","6-10","11-15","16-17","18-19","20-23","24-27","28-32","33-37","38-42","43-47","48-52","53-60","61-68","69-77","78-89","90-95"],
+ cm:["0","1","2","3-4","5","6-7","8","9-10","11-12","13-14","15-16","17-18","19-20","21","22-23","24","25-26","27-28","29-30","31-33","34-36","37-39","40-42","43-44","45-46","47-48","49-50","51-52","53-59","60-65","66-68","69-71","72-74","75-77","78-89","90-92","93-95"],
+ cg:["0-1","2","3","4","4","5","6","6","7","8-10","11-13","14-16","17-19","20-22","23-24","25-26","27-28","29-30","31-33","34-35","36-38","39-40","41-43","44-45","46-48","49-50","51-52","53-58","59-63","64-68","69-72","73-76","77-79","80-84","85-89","90-92","93-95"]
+};
+const EQ_TOTAL = [[0,3,"0"],[4,7,"1"],[8,11,"2"],[12,17,"3"],[18,23,"4"],[24,29,"5"],[30,35,"6"],[36,41,"7"],[42,45,"8"],[46,47,"9"],[48,49,"10"],[50,51,"11"],[52,53,"12"],[54,55,"13"],[56,57,"14"],[58,60,"15"],[61,63,"16"],[64,66,"17"],[67,69,"18"],[70,72,"19"],[73,75,"20"],[76,78,"21"],[79,82,"22"],[83,85,"23"],[86,87,"24"],[88,90,"25"],[91,93,"26"],[94,95,"27"],[96,98,"28"],[99,101,"29"],[102,103,"30"],[104,105,"31"],[106,107,"32"],[108,109,"33"],[110,111,"34"],[112,113,"35"],[114,115,"36"],[116,117,"37"],[118,119,"38"],[120,121,"39"],[122,123,"40"],[124,125,"41"],[126,127,"42"],[128,129,"43"],[130,132,"44"],[133,134,"45"],[135,136,"46"],[137,139,"47"],[140,141,"48"],[142,143,"49"],[144,146,"50"],[147,148,"51"],[149,150,"52"],[151,153,"53"],[154,154,"54"],[155,155,"55"],[156,156,"56"],[157,157,"57"],[158,158,"58"],[159,159,"59"],[160,160,"60"],[161,161,"61"],[162,162,"62"],[163,163,"63"],[164,164,"64"],[165,165,"65"],[166,166,"66"],[167,167,"67"],[168,168,"68"],[169,170,"69"],[171,171,"70"],[172,172,"71"],[173,173,"72"],[174,175,"73"],[176,176,"74"],[177,177,"75"],[178,178,"76"],[179,180,"77"],[181,181,"78"],[182,182,"79-80"],[183,183,"81-82"],[184,184,"83-85"],[185,185,"86-87"],[186,186,"88-89"],[187,187,"90"],[188,188,"91"],[189,189,"92"],[190,190,"93"],[191,191,"94"],[192,192,"95"]];
+
+const eqComp = (k,p)=> (p==null||p<0||p>=EQ[k].length)?null:EQ[k][p];
+const eqTotal = p => { for(const [a,b,v] of EQ_TOTAL) if(p>=a&&p<=b) return v; return null; };
+const medio = s => { if(!s) return null; const p=s.split('-').map(Number); return p.length===2?(p[0]+p[1])/2:p[0]; };
+
+/* ---------- Estado ---------- */
+const score = {};   // n -> 0|1|2
+const notas  = {};  // n -> texto
+const src    = {};  // n -> 'app' aplicado | 'con' consolidada | 'tec' techo
+const banda = b => { const m=b.match(/(\d+)\s*-\s*(\d+)/); return {min:+m[1],max:+m[2]}; };
+
+/* ---------- Render de áreas ---------- */
+const cont = document.getElementById('areas');
+['ps','ad','mo','cm','cg'].forEach(a=>{
+  const sec=document.createElement('section'); sec.className='card';
+  const its=ITEMS.filter(i=>i.a===a);
+  let band='', rows='';
+  its.forEach(i=>{
+    if(i.b!==band){ band=i.b; rows+=`<tr class="band" data-band="${band}"><td colspan="4">${band} meses</td></tr>`; }
+    rows+=`<tr>
+      <td class="code">TS ${i.n}</td>
+      ${i.s?`<td class="sub">${i.s}</td>`:'<td class="sub"></td>'}
+      <td class="txt">${i.t}
+        <input class="obs-in" data-obs="${i.n}" placeholder="Observaciones del ítem"></td>
+      <td class="sc"><span class="tag" data-tag="${i.n}"></span><span class="seg" data-item="${i.n}">
+        <button data-v="2">2</button><button data-v="1">1</button><button data-v="0">0</button></span></td>
+    </tr>`;
+  });
+  let foot='';
+  if(a==='mo') foot=`<span>Gruesa <b id="st-mg">0</b>/18</span><span>Fina <b id="st-mf">0</b>/22</span><span>Total <b id="st-mo">0</b>/40</span>`;
+  else if(a==='cm') foot=`<span>Receptiva <b id="st-rec">0</b>/18</span><span>Expresiva <b id="st-exp">0</b>/18</span><span>Total <b id="st-cm">0</b>/36</span>`;
+  else foot=`<span>Total <b id="st-${a}">0</b>/${a==='cg'?36:40}</span>`;
+  sec.innerHTML=`<h2>${AREA_NOMBRE[a]}</h2><div class="body">
+    <table class="items"><tbody>${rows}</tbody></table><div class="areafoot">${foot}</div></div>`;
+  cont.appendChild(sec);
+});
+
+/* ---------- Interacción ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.seg button'); if(!b) return;
+  const seg=b.parentElement, n=+seg.dataset.item, v=+b.dataset.v;
+  if(score[n]===v && src[n]==='app'){ delete score[n]; delete src[n]; }
+  else { score[n]=v; src[n]='app'; }
+  calcular();
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset.obs) notas[+e.target.dataset.obs]=e.target.value;
+});
+['f-nac','f-fecha'].forEach(id=>document.getElementById(id).addEventListener('change',calcular));
+
+/* ---------- Edad cronológica ---------- */
+function edadCron(){
+  const n=document.getElementById('f-nac').value, f=document.getElementById('f-fecha').value;
+  if(!n||!f) return null;
+  const d1=new Date(n+'T00:00:00'), d2=new Date(f+'T00:00:00');
+  if(isNaN(d1)||isNaN(d2)||d2<d1) return null;
+  let y=d2.getFullYear()-d1.getFullYear(), m=d2.getMonth()-d1.getMonth(), d=d2.getDate()-d1.getDate();
+  if(d<0){ m--; const prev=new Date(d2.getFullYear(),d2.getMonth(),0).getDate(); d+=prev; }
+  if(m<0){ y--; m+=12; }
+  return {y,m,d,meses:y*12+m};
+}
+
+/* ---------- Repintado de ítems ---------- */
+function pintar(){
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const n=+seg.dataset.item;
+    seg.classList.toggle('auto', src[n]==='con'||src[n]==='tec');
+    [...seg.children].forEach(x=>x.classList.toggle('on', score[n]!==undefined && +x.dataset.v===+score[n]));
+  });
+  document.querySelectorAll('[data-tag]').forEach(el=>{
+    const s=src[+el.dataset.tag];
+    el.textContent = s==='con'?'C consolidada' : s==='tec'?'T techo' : '';
+    el.className='tag'+(s==='con'?' c':s==='tec'?' t':'');
+  });
+  const ec=edadCron();
+  document.querySelectorAll('tr.band').forEach(tr=>{
+    const {min,max}=banda(tr.dataset.band);
+    tr.classList.toggle('entry', !!ec && ec.meses>=min && ec.meses<=max);
+  });
+}
+
+/* ---------- Línea base y techo ---------- */
+document.getElementById('btnBase').onclick=()=>{
+  let con=0, tec=0, huecos=0;
+  ['ps','ad','mo','cm','cg'].forEach(a=>{
+    const its=ITEMS.filter(i=>i.a===a);
+    const bandas=[...new Set(its.map(i=>i.b))];
+    const conPunt=bandas.filter(b=>its.some(i=>i.b===b && src[i.n]==='app'));
+    if(!conPunt.length) return;
+    const iMin=bandas.indexOf(conPunt[0]), iMax=bandas.indexOf(conPunt[conPunt.length-1]);
+    its.forEach(i=>{
+      const idx=bandas.indexOf(i.b);
+      if(src[i.n]==='app') return;
+      if(idx<iMin){ score[i.n]=2; src[i.n]='con'; con++; }
+      else if(idx>iMax){ score[i.n]=0; src[i.n]='tec'; tec++; }
+      else if(score[i.n]===undefined) huecos++;
+    });
+  });
+  calcular();
+  const msg=[`${con} ítems acreditados con 2 como destrezas consolidadas`,
+             `${tec} ítems asignados con 0 por encima del techo`];
+  if(huecos) msg.push(`${huecos} ítems sin calificar quedan dentro del rango aplicado, revíselos`);
+  alert(msg.join('.\n')+'.');
+};
+document.getElementById('btnUndo').onclick=()=>{
+  Object.keys(src).forEach(n=>{ if(src[n]!=='app'){ delete score[n]; delete src[n]; } });
+  calcular();
+};
+
+/* ---------- Cálculo ---------- */
+const suma = f => ITEMS.filter(f).reduce((s,i)=>s+(score[i.n]||0),0);
+
+function calcular(){
+  pintar();
+  const p={
+    ps:suma(i=>i.a==='ps'), ad:suma(i=>i.a==='ad'),
+    mg:suma(i=>i.s==='MG'), mf:suma(i=>i.s==='MF'),
+    rec:suma(i=>i.s==='REC'), exp:suma(i=>i.s==='EXP'), cg:suma(i=>i.a==='cg')
+  };
+  p.mo=p.mg+p.mf; p.cm=p.rec+p.exp;
+  p.total=p.ps+p.ad+p.mo+p.cm+p.cg;
+  ['ps','ad','mg','mf','mo','rec','exp','cm','cg'].forEach(k=>{
+    const el=document.getElementById('st-'+k); if(el) el.textContent=p[k];
+  });
+  const ec=edadCron();
+  document.getElementById('edadOut').innerHTML = ec
+    ? `Edad cronológica: <b>${ec.y} años, ${ec.m} meses, ${ec.d} días</b> · Edad en meses: <b>${ec.meses}</b>`
+    : 'Registre ambas fechas para calcular la edad cronológica.';
+
+  const filas=[
+    ['Personal / social','ps',40,eqComp('ps',p.ps)],
+    ['Adaptativa','ad',40,eqComp('ad',p.ad)],
+    ['Motricidad gruesa','mg',18,eqComp('mg',p.mg)],
+    ['Motricidad fina','mf',22,eqComp('mf',p.mf)],
+    ['Motricidad (total)','mo',40,eqComp('mo',p.mo)],
+    ['Comunicación receptiva','rec',18,eqComp('rec',p.rec)],
+    ['Comunicación expresiva','exp',18,eqComp('exp',p.exp)],
+    ['Comunicación (total)','cm',36,eqComp('cm',p.cm)],
+    ['Cognitiva','cg',36,eqComp('cg',p.cg)],
+    ['PUNTUACIÓN TOTAL','total',192,eqTotal(p.total)]
+  ];
+  const tb=document.getElementById('sumBody'); tb.innerHTML='';
+  const barras=[];
+  filas.forEach(([nom,k,max,eq])=>{
+    const dif = (ec&&eq!=null)? Math.round((medio(eq)-ec.meses)*10)/10 : null;
+    const cls = dif==null?'p-na': dif>0?'p-az': dif===0?'p-ve': dif>=-6?'p-am':'p-ro';
+    const txt = dif==null?'—': (dif>0?'+':'')+dif+' m';
+    tb.insertAdjacentHTML('beforeend',
+      `<tr class="${k==='total'?'tot':''}"><td>${nom}</td><td class="num">${p[k]}</td>
+       <td class="num">${max}</td><td class="num">${eq??'—'}</td>
+       <td class="num"><span class="pill ${cls}">${txt}</span></td></tr>`);
+    if(['ps','ad','mg','mf','rec','exp','cg'].includes(k)) barras.push({nom,val:medio(eq)});
+  });
+  PERFIL = barras;
+  dibujar(document.getElementById('chart'),1);
+
+  const nApp=Object.values(src).filter(s=>s==='app').length;
+  const nAuto=Object.keys(score).length-nApp;
+  document.getElementById('prog').textContent=
+    `${Object.keys(score).length} de 96 ítems (${nApp} aplicados, ${nAuto} acreditados)`;
+  return p;
+}
+
+/* ---------- Gráfica de perfil ---------- */
+let PERFIL=[];
+const ROJO='#C0392B', NAVY='#1F3864', GRIS='#3a3a3a';
+
+function dibujar(cv, escala, fondo){
+  const rows=PERFIL, ec=edadCron(), F=ficha();
+  const W=1500, top=rows.length?(F.nombre?200:150):150, rowH=100, bot=130;
+  const H=top+rows.length*rowH+bot;
+  cv.width=W*escala; cv.height=H*escala;
+  cv.style.height=(cv.clientWidth?cv.clientWidth*H/W:H/2)+'px';
+  const c=cv.getContext('2d');
+  c.setTransform(escala,0,0,escala,0,0);
+  c.fillStyle=fondo||'#ffffff'; c.fillRect(0,0,W,H);
+  const fam='"Segoe UI",Helvetica,Arial,sans-serif';
+
+  c.textAlign='center'; c.fillStyle=NAVY; c.font='bold 34px '+fam;
+  c.fillText('Inventario de Desarrollo Battelle · Prueba de Screening',W/2,58);
+  if(F.nombre) c.fillText(F.nombre+' · Edad equivalente por área',W/2,100);
+  else c.fillText('Edad equivalente por área',W/2,100);
+
+  const L=330, R=W-215, plot=R-L, y0=top, y1=top+rows.length*rowH;
+  const maxBar=Math.max(0,...rows.map(r=>r.val||0));
+  const maxVal=Math.max(1, maxBar*1.12, ec?ec.meses:0);
+  const paso=maxVal<=24?5:maxVal<=60?10:20;
+  const xmax=Math.ceil(maxVal/paso)*paso;
+  const X=v=>L+v/xmax*plot;
+
+  c.strokeStyle='#d0d5dd'; c.lineWidth=1.5;
+  for(let t=paso;t<=xmax;t+=paso){ c.beginPath(); c.moveTo(X(t),y0); c.lineTo(X(t),y1); c.stroke(); }
+  c.strokeStyle='#7a7a7a'; c.lineWidth=2;
+  c.beginPath(); c.moveTo(L,y1); c.lineTo(R,y1); c.stroke();
+  c.beginPath(); c.moveTo(L,y0); c.lineTo(L,y1); c.stroke();
+
+  const fam2='24px '+fam;
+  let CR=null;
+  if(ec){
+    c.font=fam2;
+    const w=Math.max(c.measureText('Edad cronológica').width,c.measureText('('+ec.meses+' meses)').width);
+    const x=X(ec.meses), cabe=x+w+38<W-8, xl=cabe?x+30:x-30;
+    CR={x,xl,cabe,rango:cabe?[xl-16,xl+w+10]:[xl-w-10,xl+16]};
+  }
+
+  c.font='26px '+fam; c.fillStyle=GRIS; c.textAlign='center'; c.textBaseline='top';
+  for(let t=0;t<=xmax;t+=paso){
+    const xt=X(t);
+    if(CR && xt>CR.rango[0] && xt<CR.rango[1]) continue;
+    c.fillText(String(t),xt,y1+14);
+  }
+  c.font='28px '+fam; c.fillText('Edad equivalente (meses)',L+plot/2,y1+62);
+
+  rows.forEach((r,i)=>{
+    const cy=y0+rowH*i+rowH/2;
+    c.textAlign='right'; c.textBaseline='middle'; c.fillStyle=GRIS; c.font='27px '+fam;
+    c.fillText(r.nom,L-18,cy);
+    c.strokeStyle='#7a7a7a'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(L-8,cy); c.lineTo(L,cy); c.stroke();
+    if(r.val==null){ c.textAlign='left'; c.fillStyle='#98a4b6'; c.fillText('sin dato',L+14,cy); return; }
+    const w=Math.max(2,X(r.val)-L);
+    c.fillStyle=ROJO; c.fillRect(L,cy-29,w,58);
+    c.textAlign='left'; c.fillStyle=GRIS; c.font='26px '+fam;
+    c.fillText(r.val+' m',L+w+14,cy);
+  });
+
+  if(CR){
+    c.save(); c.strokeStyle=NAVY; c.lineWidth=5; c.setLineDash([14,11]);
+    c.beginPath(); c.moveTo(CR.x,y0-14); c.lineTo(CR.x,y1); c.stroke(); c.restore();
+    c.fillStyle=NAVY; c.font=fam2; c.textBaseline='top'; c.textAlign=CR.cabe?'left':'right';
+    c.fillText('Edad cronológica',CR.xl,y1+14);
+    c.fillText('('+ec.meses+' meses)',CR.xl,y1+44);
+  }
+  return cv;
+}
+
+function descargar(tipo){
+  if(!PERFIL.length) return;
+  const off=document.createElement('canvas');
+  dibujar(off,3,'#ffffff');
+  const F=ficha(), base=`Battelle_perfil_${(F.nombre||'protocolo').replace(/\s+/g,'_')}`;
+  off.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b); a.download=base+(tipo==='jpg'?'.jpg':'.png'); a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  }, tipo==='jpg'?'image/jpeg':'image/png', tipo==='jpg'?0.95:undefined);
+}
+document.getElementById('btnPng').onclick=()=>descargar('png');
+document.getElementById('btnJpg').onclick=()=>descargar('jpg');
+window.addEventListener('resize',()=>dibujar(document.getElementById('chart'),1));
+
+/* ---------- Respaldo ---------- */
+const ficha = ()=>({nombre:v('f-nombre'),inst:v('f-inst'),doc:v('f-doc'),exam:v('f-exam'),
+  nac:v('f-nac'),fecha:v('f-fecha'),obs:v('obsGen')});
+const v = id => document.getElementById(id).value.trim();
+
+document.getElementById('btnJson').onclick=()=>{
+  const data={ficha:ficha(),score,notas,src};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=`battelle_${(ficha().nombre||'protocolo').replace(/\s+/g,'_')}.json`; a.click();
+};
+document.getElementById('btnLoad').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const d=JSON.parse(r.result);
+    Object.keys(score).forEach(k=>delete score[k]);
+    Object.keys(src).forEach(k=>delete src[k]);
+    Object.assign(score,d.score||{}); Object.assign(notas,d.notas||{});
+    if(d.src) Object.assign(src,d.src);
+    else Object.keys(score).forEach(k=>src[k]='app');
+    const F=d.ficha||{};
+    ['nombre','inst','doc','exam','nac','fecha'].forEach(k=>{ if(F[k]!=null) document.getElementById('f-'+k).value=F[k]; });
+    if(F.obs!=null) document.getElementById('obsGen').value=F.obs;
+    document.querySelectorAll('[data-obs]').forEach(i=>i.value=notas[+i.dataset.obs]||'');
+    calcular();
+  }catch(err){ alert('El archivo no tiene el formato del respaldo. Elija un .json generado por esta calculadora.'); } };
+  r.readAsText(f); e.target.value='';
+};
+document.getElementById('btnClear').onclick=()=>{
+  if(!confirm('Se borrarán la ficha, las puntuaciones y las observaciones. ¿Continuar?')) return;
+  Object.keys(score).forEach(k=>delete score[k]); Object.keys(notas).forEach(k=>delete notas[k]);
+  Object.keys(src).forEach(k=>delete src[k]);
+  document.querySelectorAll('input,textarea').forEach(i=>{ if(i.type!=='file') i.value=''; });
+  calcular();
+};
+
+/* ---------- PDF ---------- */
+document.getElementById('btnPdf').onclick=()=>{
+  const lib=window.jspdf&&window.jspdf.jsPDF;
+  if(!lib){ alert('No se pudo cargar el generador de PDF. Use la impresión del navegador y elija Guardar como PDF.'); window.print(); return; }
+  const p=calcular(), ec=edadCron(), F=ficha();
+  const doc=new lib({unit:'pt',format:'letter'});
+  const W=doc.internal.pageSize.getWidth(), M=42;
+  const navy=[31,56,100], navy2=[31,78,121];
+
+  doc.setFillColor(...navy); doc.rect(0,0,W,58,'F');
+  doc.setTextColor(255).setFont('helvetica','bold').setFontSize(13);
+  doc.text('Inventario de Desarrollo Battelle · Prueba de Screening',M,26);
+  doc.setFont('helvetica','normal').setFontSize(9);
+  doc.text('Centro de Neuropsicología Infantil y del Adulto Mayor · Medicina Cognitiva',M,42);
+  doc.setTextColor(0);
+
+  const fmt=d=>{ if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; };
+  doc.autoTable({
+    startY:74, margin:{left:M,right:M}, theme:'grid',
+    styles:{font:'helvetica',fontSize:9,cellPadding:4,lineColor:[215,221,230]},
+    body:[
+      ['Nombre del evaluado',F.nombre||'—','Fecha de examen',fmt(F.fecha)],
+      ['Institución',F.inst||'—','Fecha de nacimiento',fmt(F.nac)],
+      ['Docente',F.doc||'—','Edad',ec?`${ec.y} a, ${ec.m} m, ${ec.d} d`:'—'],
+      ['Examinador',F.exam||'—','Edad en meses',ec?String(ec.meses):'—']
+    ],
+    columnStyles:{0:{fontStyle:'bold',fillColor:[240,243,248],cellWidth:104},
+                  2:{fontStyle:'bold',fillColor:[240,243,248],cellWidth:104}}
+  });
+
+  const filas=[
+    ['Personal / social',p.ps,40,eqComp('ps',p.ps)],
+    ['Adaptativa',p.ad,40,eqComp('ad',p.ad)],
+    ['Motricidad gruesa',p.mg,18,eqComp('mg',p.mg)],
+    ['Motricidad fina',p.mf,22,eqComp('mf',p.mf)],
+    ['Motricidad (total)',p.mo,40,eqComp('mo',p.mo)],
+    ['Comunicación receptiva',p.rec,18,eqComp('rec',p.rec)],
+    ['Comunicación expresiva',p.exp,18,eqComp('exp',p.exp)],
+    ['Comunicación (total)',p.cm,36,eqComp('cm',p.cm)],
+    ['Cognitiva',p.cg,36,eqComp('cg',p.cg)],
+    ['PUNTUACIÓN TOTAL',p.total,192,eqTotal(p.total)]
+  ];
+  doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy);
+  doc.text('Resumen de puntuaciones',M,doc.lastAutoTable.finalY+22); doc.setTextColor(0);
+  doc.autoTable({
+    startY:doc.lastAutoTable.finalY+28, margin:{left:M,right:M}, theme:'grid',
+    head:[['Área','Puntuación directa','Máximo','Edad equivalente (meses)','Desfase']],
+    body:filas.map(([nom,pt,max,eq])=>{
+      const dif=(ec&&eq!=null)?Math.round((medio(eq)-ec.meses)*10)/10:null;
+      return [nom,pt,max,eq??'—',dif==null?'—':(dif>0?'+':'')+dif+' m'];
+    }),
+    styles:{font:'helvetica',fontSize:9,cellPadding:4,lineColor:[215,221,230]},
+    headStyles:{fillColor:navy,textColor:255,fontSize:8.5},
+    columnStyles:{1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'}},
+    didParseCell:d=>{
+      if(d.section==='body'){
+        if(d.row.index===9){ d.cell.styles.fontStyle='bold'; d.cell.styles.fillColor=[234,239,246]; }
+        if(d.column.index===4 && ec){
+          const t=d.cell.raw; if(typeof t==='string'&&t!=='—'){
+            const val=parseFloat(t);
+            d.cell.styles.textColor = val>0?[46,117,182]: val===0?[46,125,79]: val>=-6?[183,121,31]:[192,57,43];
+            d.cell.styles.fontStyle='bold';
+          }
+        }
+      }
+    }
+  });
+
+  doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(110);
+  doc.text(doc.splitTextToSize('Origen de la puntuación: A, ítem aplicado directamente. C, destreza consolidada acreditada con 2 por corresponder a bandas de edad inferiores a la de entrada. T, ítem por encima del techo, puntuado con 0. El desfase se calcula con el punto medio del intervalo de edad equivalente y se ofrece como lectura descriptiva, no como punto de corte del manual.',W-M*2),M,doc.lastAutoTable.finalY+14);
+  doc.setTextColor(0);
+
+  const areasPDF=[['ps','Área personal / social'],['ad','Área adaptativa'],['mo','Área de motricidad'],
+                  ['cm','Área de comunicación'],['cg','Área cognitiva']];
+  areasPDF.forEach(([a,nom])=>{
+    doc.addPage();
+    doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy2);
+    doc.text(nom,M,54); doc.setTextColor(0);
+    doc.autoTable({
+      startY:62, margin:{left:M,right:M,top:54}, theme:'grid',
+      head:[['Ítem','Edad (meses)','Conducta','Comp.','Punt.','Origen','Observaciones']],
+      body:ITEMS.filter(i=>i.a===a).map(i=>['TS '+i.n,i.b,i.t,i.s||'',
+        score[i.n]===undefined?'—':String(score[i.n]),
+        src[i.n]==='con'?'C':src[i.n]==='tec'?'T':src[i.n]==='app'?'A':'—',
+        notas[i.n]||'']),
+      styles:{font:'helvetica',fontSize:8,cellPadding:3,lineColor:[215,221,230],valign:'middle'},
+      headStyles:{fillColor:navy,textColor:255,fontSize:8},
+      columnStyles:{0:{cellWidth:34},1:{cellWidth:52,halign:'center'},3:{cellWidth:28,halign:'center'},
+                    4:{cellWidth:28,halign:'center',fontStyle:'bold'},5:{cellWidth:32,halign:'center'},
+                    6:{cellWidth:84}},
+      didParseCell:d=>{
+        if(d.section==='body'&&d.column.index===4){
+          const t=d.cell.raw;
+          if(t==='2') d.cell.styles.textColor=[46,125,79];
+          else if(t==='1') d.cell.styles.textColor=[183,121,31];
+          else if(t==='0') d.cell.styles.textColor=[192,57,43];
+        }
+        if(d.section==='body'&&d.column.index===5&&d.cell.raw!=='A') d.cell.styles.textColor=[120,130,145];
+      }
+    });
+  });
+
+  if(PERFIL.length){
+    doc.addPage();
+    doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy2);
+    doc.text('Perfil de edades equivalentes',M,54); doc.setTextColor(0);
+    const off=document.createElement('canvas'); dibujar(off,2,'#ffffff');
+    const ratio=off.height/off.width, wImg=W-M*2;
+    doc.addImage(off.toDataURL('image/png'),'PNG',M,68,wImg,wImg*ratio);
+  }
+
+  if(F.obs){
+    doc.addPage();
+    doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy2);
+    doc.text('Observaciones',M,54); doc.setTextColor(0);
+    doc.setFont('helvetica','normal').setFontSize(9.5);
+    doc.text(doc.splitTextToSize(F.obs,W-M*2),M,72,{lineHeightFactor:1.45});
+  }
+
+  const n=doc.internal.getNumberOfPages(), H=doc.internal.pageSize.getHeight();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i); doc.setFontSize(7.5).setTextColor(120);
+    doc.setDrawColor(215,221,230); doc.line(M,H-38,W-M,H-38);
+    doc.text('Mariano Matamoros 191, Tlalpan Centro II, 14000 CDMX · Tel. 55 1694 2680 · medicinacognitiva@gmail.com',W/2,H-26,{align:'center'});
+    doc.text(`Página ${i} de ${n}`,W-M,H-26,{align:'right'});
+  }
+  doc.save(`Battelle_Screening_${(F.nombre||'protocolo').replace(/\s+/g,'_')}.pdf`);
+};
+
+calcular();
+</script>
+</body>
+</html>

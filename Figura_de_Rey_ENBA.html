@@ -22240,6 +22240,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <div class="sh" style="margin-top:6px"><h2>Análisis cualitativo</h2><span class="hint">Se redacta al calificar; puedes editarlo. Se incluye en las tablas del reporte.</span></div>
     <div class="conds" id="obsBox"></div>
     <div class="qa"><button type="button" id="copyAll">Copiar los tres análisis</button></div>
+    <div class="sh" style="margin-top:6px"><h2>Indicadores cualitativos</h2><span class="hint">Proporciones, ubicación, omisiones, rotaciones, fragmentación, planificación y más. Se llenan al calificar; puedes editarlos. Los vacíos no se incluyen en el reporte.</span></div>
+    <div class="conds" id="cualBox"></div>
+    <div class="sh" style="margin-top:6px"><h2>Integración cualitativa</h2><span class="hint">Une los análisis, los indicadores y el baremo de las tres condiciones en un texto para el informe. Puedes editarlo.</span></div>
+    <div class="qa"><button class="primary" type="button" id="btnInteg">Integrar con IA</button><button type="button" id="cpInteg">Copiar</button></div>
+    <div class="aist" id="ast_integ">Pendiente</div>
+    <textarea id="integ" rows="9" placeholder="Integración cualitativa del caso"></textarea>
   </section>
 
   <section class="card">
@@ -22311,8 +22317,9 @@ const BAND_FILL={"Máximo":["DBE5F4","1F3864"],"Medio":["E2EFDA","375623"],"Lím
 const NAVY="1F3864", ALT="F2F5FA", TOTFILL="E3E9F4";
 const KEY="fcr-enba-calc-v1";
 
-function blankCond(){return {applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
-function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
+const CUAL=[["prop","Proporciones y distorsiones"],["ubic","Ubicación en la hoja y posición relativa"],["omis","Omisiones"],["rot","Rotaciones"],["frag","Fragmentación"],["plan","Planificación y orden de trazado"],["pulc","Pulcritud del trazo"],["pers","Perseveraciones"],["tam","Tamaño (expansión o reducción)"],["conf","Adiciones o confabulaciones"],["asim","Simetría y asimetría"]];
+function blankCond(){return {cual:{},applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
+function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
 function exampleState(){
   const s=blankState(); s.example=true;
   s.patient={name:"Paciente de ejemplo",exp:"",age:"58",esc:"16",date:""}; s.tipo="II. Detalles englobados en un armazón";
@@ -22340,12 +22347,12 @@ function normalize(o){
   s.tipo=TIPOS.includes(o.tipo)?o.tipo:"";
   s.font=["Arial","Calibri"].includes(o.font)?o.font:"Times New Roman";
   s.layout=o.layout==="v"?"v":"h";
-  s.evalNotes=literal(o.evalNotes);
+  s.evalNotes=literal(o.evalNotes); s.integracion=literal(o.integracion);
   s.ageMode=Object.hasOwn(GROUPS,o.group)&&(o.ageMode==="manual"||o.ageMode==null)?"manual":"auto";
   s.group=s.ageMode==="manual"?o.group:null;
   for(const {k} of CONDS){
     const x=o.cond[k]||{}, d=s.cond[k];
-    d.time=literal(x.time); d.obs=literal(x.obs); d.blank=x.blank===true; d.applied=x.applied!==false;
+    d.time=literal(x.time); d.obs=literal(x.obs); d.cual=Object.fromEntries(CUAL.map(([q])=>[q,literal(x.cual?.[q])])); d.blank=x.blank===true; d.applied=x.applied!==false;
     d.scores=Array.from({length:18},(_,i)=>[0,0.5,1,2].includes(x.scores?.[i])?x.scores[i]:null);
     d.notes=Array.from({length:18},(_,i)=>literal(x.notes?.[i]));
     const im=x.img;
@@ -22592,6 +22599,11 @@ function buildModels(){
   // 5. Análisis cualitativo
   const wa=aplicadas.filter(c=>(S.cond[c.k].obs||"").trim());
   if(wa.length){const r5=[[hdr("Condición","left"),hdr("Análisis cualitativo","left")]]; wa.forEach((c,j)=>{const fill=j%2?ALT:null; r5.push([cell([{t:c.n,b:true}],{fill}),cell(clean(S.cond[c.k].obs),{fill})]);}); models.push({id:"analisis",file:"Analisis",title:"Figura Compleja de Rey-Osterrieth: análisis cualitativo",cols:[24,76],rows:r5,header:1,caption:""});}
+  // 6. Indicadores cualitativos
+  const ind=CUAL.filter(([q])=>aplicadas.some(c=>(S.cond[c.k].cual?.[q]||"").trim()));
+  if(ind.length){const r6=[[hdr("Indicador","left"),...aplicadas.map(c=>hdr(c.s,"left"))]]; ind.forEach(([q,nm],j)=>{const fill=j%2?ALT:null; r6.push([cell([{t:nm,b:true}],{fill}),...aplicadas.map(c=>cell(clean(S.cond[c.k].cual?.[q]||"")||"–",{fill}))]);}); models.push({id:"indicadores",file:"Indicadores_cualitativos",title:"Figura Compleja de Rey-Osterrieth: indicadores cualitativos",cols:columnas([24],76),rows:r6,header:1,caption:""});}
+  // 7. Integración cualitativa
+  if((S.integracion||"").trim()) models.push({id:"integracion",file:"Integracion",title:"Figura Compleja de Rey-Osterrieth: integración cualitativa",cols:[100],rows:[[hdr("Integración cualitativa","left")],[cell(S.integracion.trim().split(/\n{2,}/).map(x=>({t:x})))]],header:1,caption:""});
   return models;
 }
 
@@ -22803,14 +22815,15 @@ function renderAIStatic(){
     <label class="chk"><input type="checkbox" id="blank_${c.k}"> Ejecución en blanco (no dibujó nada)</label>
     <div class="qa"><button type="button" id="an_${c.k}">Calificar ${c.n.toLowerCase()}</button></div>
     <div class="aist" id="ast_${c.k}">Pendiente</div></div>`).join("");
+  $("cualBox").innerHTML=CONDS.map(c=>`<div class="obsc"><b>${c.n}</b>${CUAL.map(([q,n])=>`<label class="f">${n}<input id="cu_${c.k}_${q}" autocomplete="off"></label>`).join("")}</div>`).join("");
   $("obsBox").innerHTML=CONDS.map(c=>`<div class="obsc"><div class="row"><b>${c.n}</b><button type="button" id="cp_${c.k}">Copiar</button></div><textarea id="obs_${c.k}" rows="5" placeholder="Análisis cualitativo de ${c.n.toLowerCase()}"></textarea></div>`).join("");
 }
 function fillAI(){
-  $("evalNotes").value=S.evalNotes||"";
-  CONDS.forEach(c=>{const d=S.cond[c.k]; $("blank_"+c.k).checked=!!d.blank; $("an_"+c.k).disabled=!!d.blank; $("obs_"+c.k).value=d.obs||"";
+  $("evalNotes").value=S.evalNotes||""; $("integ").value=S.integracion||"";
+  CONDS.forEach(c=>{const d=S.cond[c.k]; $("blank_"+c.k).checked=!!d.blank; $("an_"+c.k).disabled=!!d.blank; $("obs_"+c.k).value=d.obs||""; CUAL.forEach(([q])=>{$("cu_"+c.k+"_"+q).value=(d.cual&&d.cual[q])||"";});
     if(d.blank) aiStatus(c.k,"ok","En blanco · 0 / 36"); else if(d.scores.every(v=>v==null)||!$("ast_"+c.k).classList.contains("ok")) aiStatus(c.k,"",d.img?"Imagen lista para calificar":"Sube la imagen en Ejecuciones");});
 }
-function aiStatus(k,cls,msg){const s=$("ast_"+k); s.className="aist"+(cls?" "+cls:""); s.textContent=msg;}
+function aiStatus(k,cls,msg){const s=$("ast_"+k); if(!s) return; s.className="aist"+(cls?" "+cls:""); s.textContent=msg;}
 
 function patientCtx(){
   const P=S.patient, s=[]; if(P.age) s.push(`Edad: ${P.age} años.`); if(P.esc) s.push(`Escolaridad: ${P.esc} años.`);
@@ -22851,6 +22864,21 @@ Cómo redactar "nota" de cada unidad (va a la tabla del informe):
 - Máximo 15 palabras, una sola oración, en español, con verbo en tercera persona y sin sujeto (nada de "el paciente" ni "la paciente").
 - No repitas el nombre de la unidad ni la puntuación. No menciones imágenes, fotos, escaneos, calidad de la imagen, modelos, sistemas ni análisis automáticos. No uses "parece", "posiblemente", "aparentemente", "se observa que" ni guiones largos.
 
+Cómo llenar "cualitativo" (indicadores del proceso, no de la puntuación; basados en Rey-Osterrieth y en los sistemas cualitativos tipo Boston):
+- Una frase breve (máximo 15 palabras, sin sujeto) por indicador; deja la cadena vacía si no hay hallazgo.
+- prop: proporciones y distorsiones de los elementos (alargados, comprimidos, ángulos abiertos).
+- ubic: ubicación de la figura en la hoja y posición incorrecta de elementos respecto al conjunto.
+- omis: elementos omitidos.
+- rot: rotaciones de elementos o de la figura completa.
+- frag: fragmentación, es decir trazos por segmentos o elementos sueltos que no se integran.
+- plan: planificación, si hay orden lógico (armazón primero) o desorden; solo si se infiere del trazo o de las observaciones del evaluador.
+- pulc: pulcritud del trazo (temblor, retoques, líneas dobles, borrones).
+- pers: perseveraciones, es decir elementos repetidos de más.
+- tam: reducción o expansión del tamaño frente al modelo.
+- conf: elementos añadidos que no existen en la figura.
+- asim: simetría o asimetría del conjunto.
+- Describe solo lo que se ve en la ejecución; no inventes hallazgos para llenar campos.
+
 Cómo redactar "analisis" (análisis cualitativo de esta condición, va al informe):
 - Entre 2 y 4 oraciones en prosa clínica sobria, en tercera persona sin sujeto explícito (por ejemplo "Reproduce…", "Conserva…", "Omite…").
 - Describe la organización global, la integridad del armazón, el tipo de errores predominantes (omisiones, distorsiones, desplazamientos, perseveraciones, rotaciones, cierre de figuras) y la zona de la figura más afectada${cond.k==="copia"?", y la estrategia de construcción":""}.
@@ -22868,7 +22896,8 @@ ${cond.k==="copia"?`- OBLIGATORIO: en "tipo_copia" elige SIEMPRE uno de los 7 ti
 }
 const SCHEMA_BASE={type:"OBJECT",properties:{
   elementos:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"INTEGER"},puntuacion:{type:"STRING",enum:["2","1","0.5","0"]},nota:{type:"STRING"}},required:["n","puntuacion","nota"]}},
-  analisis:{type:"STRING"}},required:["elementos","analisis"]};
+  analisis:{type:"STRING"},
+  cualitativo:{type:"OBJECT",properties:Object.fromEntries(CUAL.map(([q])=>[q,{type:"STRING"}])),required:CUAL.map(([q])=>q)}},required:["elementos","analisis","cualitativo"]};
 function schemaFor(cond){const s=JSON.parse(JSON.stringify(SCHEMA_BASE)); if(cond.k==="copia"){s.properties.tipo_copia={type:"STRING",enum:TIPOS.slice(1)}; s.required.push("tipo_copia");} return s;}
 function matchTipo(v){
   if(!v) return ""; const s=String(v).trim();
@@ -22932,7 +22961,7 @@ async function analyze(k){
     const got=new Map((o.elementos||[]).map(e=>[+e.n,e])); let n=0;
     UNITS.forEach((u,i)=>{const e=got.get(i+1); const v=e?parseFloat(e.puntuacion):NaN;
       if([0,0.5,1,2].includes(v)){c.scores[i]=v; const nt=String(e.nota||"").trim(); c.notes[i]=v===2&&/^(correct|bien)/i.test(nt)?"":clean(nt); n++;} else {c.scores[i]=null;c.notes[i]="";}});
-    c.obs=clean(o.analisis);
+    c.obs=clean(o.analisis); c.cual=Object.fromEntries(CUAL.map(([q])=>[q,clean(String(o.cualitativo?.[q]||""))]));
     if(k==="copia"){const tp=matchTipo(o.tipo_copia); if(tp) S.tipo=tp;}
     S.example=false; fillInputs();
     UNITS.forEach((u,i)=>{if(CONDS.some(x=>S.cond[x.k].notes[i].trim())){$("nrow_"+i).hidden=false; $("un_"+i).setAttribute("aria-expanded","true");}});
@@ -22942,9 +22971,59 @@ async function analyze(k){
   }catch(err){aiStatus(k,"err",err.message||"Error al calificar");return false;}
   finally{b.disabled=!!S.cond[k].blank;}
 }
+function promptIntegracion(){
+  const P=S.patient, ap=condicionesAplicadas();
+  const datos=[P.age&&`Edad: ${ageLabel()||P.age+" años"}.`,P.esc&&`Escolaridad: ${P.esc} años.`,S.tipo&&`Tipo de copia (Osterrieth): ${S.tipo}.`,(S.evalNotes||"").trim()&&`Observaciones del evaluador: ${S.evalNotes.trim()}`].filter(Boolean).join("\n");
+  const bar=barRows().map(r=>`- ${r.label}: ${r.disp}${r.pc!=null?`, percentil ${pcText(r.pc)} (${r.band})`:""}`).join("\n");
+  const cond=ap.map(c=>{const d=S.cond[c.k], ind=CUAL.filter(([q])=>(d.cual&&d.cual[q]||"").trim()).map(([q,n])=>`  · ${n}: ${clean(d.cual[q])}`).join("\n");
+    return `${c.n.toUpperCase()}${d.blank?" (en blanco)":""}\n  Análisis: ${clean(d.obs)||"sin análisis"}${ind?"\n"+ind:""}`;}).join("\n\n");
+  return `Actúa como neuropsicólogo clínico. Redacta la INTEGRACIÓN CUALITATIVA de la Figura Compleja de Rey-Osterrieth de este paciente para el informe, firmado por el evaluador. Marco: el análisis cualitativo se centra en el proceso con que se dibuja la copia y la reproducción (proporciones y distorsiones, ubicación, omisiones, rotaciones), y se complementa con la planificación, fragmentación, perseveración y pulcritud del trazo.
+
+${datos?"Datos del caso:\n"+datos+"\n\n":""}Resultados cuantitativos (baremo ENBA-Neuronorma):
+${bar||"sin datos"}
+
+Hallazgos por condición:
+${cond||"sin hallazgos"}
+
+Redacta entre 2 y 3 párrafos en prosa clínica sobria, en tercera persona y español:
+1. Perfil de procesamiento: estrategia de construcción, organización global, tipo de errores predominantes.
+2. Impacto cualitativo sobre la lectura de las puntuaciones: cómo los hallazgos matizan o explican la puntuación (por ejemplo, si el rendimiento en memoria cae por pérdida de organización desde la copia o por olvido de detalles), comparando copia con memoria inmediata y diferida.
+3. Implicaciones funcionales descritas con cautela (habilidades visoespaciales, planificación, memoria visual) y qué conviene contrastar con otras pruebas.
+Reglas: basa cada afirmación en los datos anteriores, sin inventar hallazgos; no des diagnósticos; no menciones imágenes, sistemas ni inteligencia artificial; sin guiones largos, sin listas ni negritas, sin repetir cifras de puntuación.`;
+}
+async function callText(prompt){
+  const P=PROVIDERS[prov()], key=$("apiKey").value.trim(), model=$("model").value.trim()||P.models[0];
+  if(!key) throw new Error("Falta la "+P.keyLabel);
+  const schema={type:"OBJECT",properties:{texto:{type:"STRING"}},required:["texto"]};
+  let r,j,txt;
+  if(prov()==="openai"){
+    try{r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model,messages:[{role:"user",content:prompt}],response_format:{type:"json_schema",json_schema:{name:"integracion_fcr",strict:true,schema:toOpenAISchema(schema)}}})});}
+    catch(e){throw new Error("No se pudo conectar con OpenAI. Revisa tu conexión.");}
+    j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||`Error HTTP ${r.status}`);
+    const m=j.choices&&j.choices[0]&&j.choices[0].message; if(!m) throw new Error("El servicio no devolvió respuesta");
+    if(m.refusal) throw new Error("El servicio rechazó la solicitud: "+m.refusal); txt=String(m.content||"");
+  }else{
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:schema}})});
+    j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||`Error HTTP ${r.status}`);
+    const cand=(j.candidates||[])[0]; if(!cand||!cand.content) throw new Error("El servicio no devolvió respuesta");
+    txt=(cand.content.parts||[]).filter(x=>x.text&&!x.thought).map(x=>x.text).join("");
+  }
+  try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,"")).texto||"";}catch(e){throw new Error("Respuesta no válida del servicio; vuelve a intentarlo");}
+}
+async function integrar(){
+  const hay=condicionesAplicadas().some(c=>{const d=S.cond[c.k]; return (d.obs||"").trim()||Object.values(d.cual||{}).some(Boolean);});
+  if(!hay){aiStatus("integ","err","Primero califica al menos una condición");return;}
+  const b=$("btnInteg"); b.disabled=true; aiStatus("integ","run","Integrando…");
+  try{
+    const txt=await callText(promptIntegracion());
+    S.integracion=String(txt).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n"); S.example=false;
+    $("integ").value=S.integracion; changed(); aiStatus("integ","ok","Listo. Revisa y edita el texto.");
+  }catch(err){aiStatus("integ","err",err.message||"Error al integrar");}
+  finally{b.disabled=false;}
+}
 function setBlank(k,on){
   const c=S.cond[k]; c.blank=on;
-  c.scores=Array(18).fill(on?0:null); c.notes=Array(18).fill(on?"Ejecución en blanco":""); c.obs=on?"No produce ningún trazo en esta condición.":"";
+  c.scores=Array(18).fill(on?0:null); c.notes=Array(18).fill(on?"Ejecución en blanco":""); c.obs=on?"No produce ningún trazo en esta condición.":""; c.cual={};
   if(!on) $("ast_"+k).className="aist";
   fillInputs(); changed();
 }
@@ -22968,7 +23047,11 @@ function bindAI(){
     $("blank_"+k).addEventListener("change",e=>setBlank(k,e.target.checked));
     $("obs_"+k).addEventListener("input",e=>{S.cond[k].obs=e.target.value; changed();});
     $("cp_"+k).addEventListener("click",()=>copyText(clean(S.cond[k].obs)));
+    CUAL.forEach(([q])=>$("cu_"+k+"_"+q).addEventListener("input",e=>{S.cond[k].cual[q]=e.target.value; changed();}));
   });
+  $("integ").addEventListener("input",e=>{S.integracion=e.target.value; changed();});
+  $("cpInteg").addEventListener("click",()=>copyText(clean(S.integracion)));
+  $("btnInteg").addEventListener("click",integrar);
   $("copyAll").addEventListener("click",()=>copyText(CONDS.filter(c=>(S.cond[c.k].obs||"").trim()).map(c=>`${c.n}. ${clean(S.cond[c.k].obs)}`).join("\n\n")));
   $("btnAll").addEventListener("click",async e=>{
     const b=e.currentTarget, ks=CONDS.filter(c=>S.cond[c.k].img&&!S.cond[c.k].blank).map(c=>c.k);
@@ -23277,8 +23360,8 @@ function agregarCopias(rows){
   });
 }
 function hayCaso(){
-  return !S.example&&(Object.values(S.patient).some(Boolean)||S.tipo||S.evalNotes||S.ageMode==="manual"||
-    CONDS.some(({k})=>{const d=S.cond[k]; return d.img||d.time||d.obs||d.blank||!d.applied||d.scores.some(v=>v!=null)||d.notes.some(Boolean);}));
+  return !S.example&&(Object.values(S.patient).some(Boolean)||S.tipo||S.evalNotes||S.integracion||S.ageMode==="manual"||
+    CONDS.some(({k})=>{const d=S.cond[k]; return d.img||d.time||d.obs||Object.values(d.cual||{}).some(Boolean)||d.blank||!d.applied||d.scores.some(v=>v!=null)||d.notes.some(Boolean);}));
 }
 async function respaldo(tipo){
   const version=revision;

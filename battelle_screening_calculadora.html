@@ -84,7 +84,7 @@ footer.pie{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 10
 :root{
   --np-ease-out: cubic-bezier(.23,1,.32,1);
   --np-violeta:#6151c2; --np-rojo:#ad3024; --np-azul:#1b639f; --np-ambar:#9a5b0b; --np-turquesa:#0f766e;
-  --np-pizarra:#4a5568; --np-pdf:#8b5917; --np-word:#1d5fb8; --np-verde:#2f7d32; --np-indigo:#3f51b5;
+  --np-pizarra:#4a5568; --np-pdf:#8b5917; --np-word:#8a2f6b; --np-verde:#2f7d32; --np-indigo:#3f51b5;
   --np-acento: var(--accent, #3d6b70);
 }
 .np-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
@@ -360,6 +360,7 @@ dialog.np-hoja[open]::backdrop{opacity:1;}
   <button id="btnLoad">Cargar avance o ficha</button>
   <button id="btnCopies">Copias de seguridad</button>
   <button id="btnPdf">Guardar PDF</button>
+  <button id="btnWord">Exportar a Word</button>
   <button id="btnClear">Limpiar caso</button>
   <input type="file" id="fileIn" accept=".json" style="display:none">
 </div>
@@ -932,7 +933,7 @@ const banda = b => { const m=b.match(/(\d+)\s*-\s*(\d+)/); return {min:+m[1],max
 
 /* ---------- Render de áreas ---------- */
 const cont = document.getElementById('areas');
-['ps','ad','mo','cm','cg'].forEach(a=>{
+Object.keys(AREA_NOMBRE).forEach(a=>{
   const sec=document.createElement('section'); sec.className='card';
   const its=ITEMS.filter(i=>i.a===a);
   let band='', rows='';
@@ -1006,7 +1007,7 @@ function pintar(){
 /* ---------- Línea base y techo ---------- */
 document.getElementById('btnBase').onclick=()=>{
   let con=0, tec=0, huecos=0;
-  ['ps','ad','mo','cm','cg'].forEach(a=>{
+  Object.keys(AREA_NOMBRE).forEach(a=>{
     const its=ITEMS.filter(i=>i.a===a);
     const bandas=[...new Set(its.map(i=>i.b))];
     const conPunt=bandas.filter(b=>its.some(i=>i.b===b && src[i.n]==='app'));
@@ -1065,18 +1066,25 @@ function calcular(){
   ];
   const tb=document.getElementById('sumBody'); tb.innerHTML='';
   const barras=[];
-  filas.forEach(([nom,k,max,eq])=>{
+  const resumen=filas.map(([nom,k,max,eq])=>{
     const dif = (ec&&eq!=null)? Math.round((medio(eq)-ec.meses)*10)/10 : null;
     const cls = dif==null?'p-na': dif>0?'p-az': dif===0?'p-ve': dif>=-6?'p-am':'p-ro';
     const txt = dif==null?'—': (dif>0?'+':'')+dif+' m';
-    tb.insertAdjacentHTML('beforeend',
-      `<tr class="${k==='total'?'tot':''}"><td>${nom}</td><td class="num">${p[k]}</td>
-       <td class="num">${max}</td><td class="num">${eq??'—'}</td>
-       <td class="num"><span class="pill ${cls}">${txt}</span></td></tr>`);
+    const celdas=[nom,p[k],max,eq??'—',txt];
+    const tr=tb.insertRow();
+    if(k==='total') tr.className='tot';
+    celdas.forEach((valor,j)=>{
+      const td=tr.insertCell();
+      if(j) td.className='num';
+      const destino=j===4?td.appendChild(document.createElement('span')):td;
+      if(j===4) destino.className='pill '+cls;
+      destino.textContent=valor;
+    });
     if(areasPerfil[k]){
       const hayDatos=ITEMS.some(i=>(i.s ? i.s.toLowerCase() : i.a)===k && score[i.n]!==undefined);
       barras.push({nom:areasPerfil[k],val:hayDatos?medio(eq):null,dif:hayDatos?dif:null,cls:hayDatos?cls:'p-na'});
     }
+    return {k,cls,celdas};
   });
   PERFIL = barras;
   dibujar(document.getElementById('chart'),1);
@@ -1085,7 +1093,7 @@ function calcular(){
   const nAuto=Object.keys(score).length-nApp;
   document.getElementById('prog').textContent=
     `${Object.keys(score).length} de 96 ítems (${nApp} aplicados, ${nAuto} acreditados)`;
-  return p;
+  return {ec,resumen};
 }
 
 /* ---------- Gráfica de perfil ---------- */
@@ -1340,6 +1348,160 @@ async function recibir(obj){
   if(await copia('Antes de cargar')) restaurar(d);
 }
 
+function modeloReporte(){
+  const {ec,resumen}=calcular(), F=ficha();
+  const fmt=d=>{ if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; };
+  const datos=[
+    ['Nombre del evaluado',F.nombre||'—','Fecha de examen',fmt(F.fecha)],
+    ['Institución',F.inst||'—','Fecha de nacimiento',fmt(F.nac)],
+    ['Docente',F.doc||'—','Edad',ec?ec.texto:'—'],
+    ['Examinador',F.exam||'—','Edad en meses',ec?String(ec.meses):'—']
+  ];
+  const titulos=Array.from(document.querySelectorAll('.sum th'),th=>th.textContent);
+  const areas=Object.entries(AREA_NOMBRE).map(([a,nombre])=>({
+    nombre,items:ITEMS.filter(i=>i.a===a).map(i=>({
+      ...i,puntos:String(score[i.n]??'—'),nota:notas[i.n]||'',
+      origen:src[i.n]==='con'?'C':src[i.n]==='tec'?'T':src[i.n]==='app'?'A':'—'
+    }))
+  }));
+  return {F,datos,titulos,resumen,areas};
+}
+
+/* ---------- Word ---------- */
+async function cargarWord(){
+  for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+    if(window.docx?.Packer) break;
+    try{ await loadScript(base+'docx@9.7.1/dist/index.iife.js'); }catch{}
+  }
+  return window.docx?.Packer ? window.docx : null;
+}
+
+function documentoWord(lib,{F,datos,titulos,resumen,areas}){
+  const {Document,Table,TableRow,TableCell,Paragraph,TextRun,ImageRun}=lib;
+  const css=getComputedStyle(document.documentElement);
+  const color=k=>css.getPropertyValue('--'+k).trim().slice(1);
+  const navy=color('navy'), navy2=color('navy2'), muted=color('muted'), blanco='FFFFFF';
+  const semaforo={'p-az':color('azul'),'p-ve':color('verde'),'p-am':color('ambar'),
+    'p-ro':color('rojo'),'p-na':'98a4b6'};
+  const ancho=9360, contenido=[];
+  const medida=size=>({size,type:'dxa'});
+  const linea=(hex,size=6)=>({style:'single',size,color:hex});
+  const sin={style:'none',size:0,color:blanco};
+  const parrafo=(texto,estilo={},opciones={})=>new Paragraph({
+    spacing:{before:0,after:0},...opciones,
+    children:String(texto).split(/\r?\n/).map((text,i)=>new TextRun({
+      text,font:'Arial',size:18,color:color('ink'),...estilo,break:i?1:0
+    }))
+  });
+  const nota={size:15,color:muted};
+  const titulo=(texto,nueva=false)=>contenido.push(parrafo('  '+texto.toUpperCase(),
+    {bold:true,color:blanco,size:20},{pageBreakBefore:nueva,keepNext:true,
+      shading:{fill:navy2},spacing:{before:nueva?0:180,after:0,line:380}}));
+  const etiqueta=(fill,size=17)=>({size,bold:true,color:blanco,shading:{fill}});
+  function celda(texto,anchoCelda,{fill,estilo,centro,span,bordes,unir,extra}={}){
+    const children=[parrafo(texto,estilo,{alignment:centro?'center':'left',keepNext:unir})];
+    if(extra) children.push(parrafo(extra,nota,{alignment:centro?'center':'left'}));
+    return new TableCell({width:medida(anchoCelda),columnSpan:span,verticalAlign:'center',
+      shading:fill?{fill}:undefined,borders:bordes,children});
+  }
+  const fila=(children,tableHeader=false)=>new TableRow({children,tableHeader,cantSplit:true});
+  function tabla(columnWidths,rows,alto=75){
+    contenido.push(new Table({columnWidths,rows,width:medida(ancho),layout:'fixed',
+      margins:{top:alto,bottom:alto,left:85,right:85},
+      borders:{top:sin,bottom:sin,left:sin,right:sin,insideVertical:sin,insideHorizontal:linea(color('line'))}}));
+  }
+  const texto=selector=>document.querySelector(selector).textContent.trim();
+  tabla([ancho],[fila([new TableCell({shading:{fill:navy},width:medida(ancho),children:[
+    parrafo(texto('header h1'),{size:27,bold:true,color:blanco}),
+    parrafo(texto('header p'),{color:blanco},{spacing:{before:60,after:0}})
+  ]})])],160);
+  titulo(texto('.wrap > .card h2'));
+  const fichaAnchos=[2080,2600,2080,2600];
+  tabla(fichaAnchos,datos.map(r=>fila(r.map((v,j)=>celda(v,fichaAnchos[j],
+    j%2?{}:{fill:'f0f3f8',estilo:{bold:true,color:muted}})))));
+
+  titulo(el('sumBody').closest('.card').querySelector('h2').textContent);
+  const anchos=[2880,1670,1120,2290,1400];
+  const cabecera=fila(titulos.map((v,j)=>celda(v.toUpperCase(),anchos[j],
+    {centro:j>0,fill:navy,estilo:{size:16,color:blanco,bold:true}})),true);
+  tabla(anchos,[cabecera,...resumen.map(({k,cls,celdas})=>fila(celdas.map((v,j)=>{
+    const total=k==='total', pill=j===4;
+    return celda(pill?'   '+v+'   ':v,anchos[j],{centro:j>0,fill:total?'eaeff6':blanco,
+      estilo:pill?etiqueta(semaforo[cls]):{bold:total},
+      bordes:total?{top:linea(navy,12)}:undefined});
+  })))],90);
+  const leyenda=[...document.querySelectorAll('.legend .pill')];
+  contenido.push(new Paragraph({spacing:{before:160,after:60},children:leyenda.map(p=>
+    new TextRun({text:'  '+p.textContent+'  ',font:'Arial',size:16,bold:true,color:blanco,
+      shading:{fill:semaforo[p.classList[1]]}}))}));
+  contenido.push(parrafo(texto('.legend div'),nota));
+
+  titulo(texto('.perfil h2'),true);
+  const cv=document.createElement('canvas');
+  dibujar(cv,3);
+  contenido.push(new Paragraph({alignment:'center',children:[new ImageRun({
+    type:'png',data:cv.toDataURL('image/png'),transformation:{width:624,height:624*cv.height/cv.width}
+  })]}));
+
+  const columnas=[800,650,6400,1510];
+  areas.forEach(({nombre,items},indice)=>{
+    const seccion=cont.children[indice];
+    contenido.push(new Paragraph({pageBreakBefore:true,spacing:{line:20,before:0,after:0}}));
+    const filas=[fila([celda(nombre.toUpperCase(),ancho,{
+      span:4,fill:navy2,estilo:{size:20,bold:true,color:blanco}
+    })],true)];
+    let bandaActual;
+    for(const i of items){
+      if(i.b!==bandaActual){
+        bandaActual=i.b;
+        const entrada=seccion.querySelector('tr[data-band="'+i.b+'"]').classList.contains('entry');
+        filas.push(fila([celda(i.b+' MESES'+(entrada?' · banda de entrada':''),ancho,{
+          span:4,unir:true,fill:entrada?'dde7f5':'f0f3f8',estilo:{bold:true,size:16,color:navy},
+          bordes:entrada?{left:linea(navy,18)}:undefined
+        })]));
+      }
+      const fondo=[color('rojo'),'945a08',color('verde')][i.puntos];
+      const marca=i.origen==='C'?'C consolidada':i.origen==='T'?'T techo':'';
+      filas.push(fila([
+        celda('TS '+i.n,columnas[0],{estilo:{...nota,bold:true}}),
+        celda(i.s||'',columnas[1],{centro:true,estilo:{size:15,bold:true,color:navy2}}),
+        celda(i.t,columnas[2],{extra:i.nota}),
+        celda('   '+i.puntos+'   ',columnas[3],{centro:true,extra:marca,
+          estilo:fondo?etiqueta(fondo,18):nota})
+      ]));
+    }
+    tabla(columnas,filas,64);
+    const totales=Array.from(seccion.querySelectorAll('.areafoot span'),s=>s.textContent);
+    contenido.push(parrafo(totales.join('     '),{bold:true,color:navy},
+      {alignment:'right',border:{top:linea(navy,12)},spacing:{before:70,after:0}}));
+  });
+  titulo(el('obsGen').closest('.card').querySelector('h2').textContent);
+  contenido.push(parrafo(F.obs||'—',{}, {spacing:{before:100,after:100}}),
+    parrafo(texto('footer.pie'),nota,{alignment:'center'}));
+  return new Document({sections:[{properties:{page:{
+    size:{width:12240,height:15840,orientation:'portrait'},
+    margin:{top:1440,bottom:1440,left:1440,right:1440}
+  }},children:contenido}]});
+}
+
+el('btnWord').onclick=async function(){
+  this.disabled=true;
+  try{
+    const lib=await cargarWord();
+    if(!lib){
+      npAviso('No se pudo cargar Word. Revisa la conexión e inténtalo de nuevo.',{tipo:'error'});
+      return;
+    }
+    const modelo=modeloReporte();
+    const documento=documentoWord(lib,modelo);
+    const blob=await lib.Packer.toBlob(documento);
+    descargarBlob(blob,nombreArchivo(modelo.F.nombre,'Battelle_Screening','Reporte',modelo.F.fecha,'docx'));
+  }catch(error){
+    console.error(error);
+    npAviso('No se pudo generar el documento de Word.',{tipo:'error'});
+  }finally{ this.disabled=false; }
+};
+
 /* ---------- PDF ---------- */
 el('btnPdf').onclick=async()=>{
   if(!navigator.onLine && !window.jspdf?.jsPDF?.API?.autoTable){ imprimirConNombre(archivo('Reporte','')); return; }
@@ -1350,7 +1512,7 @@ el('btnPdf').onclick=async()=>{
     imprimirConNombre(archivo('Reporte','')); return;
   }
   const lib=window.jspdf.jsPDF;
-  const p=calcular(), ec=edadCron(), F=ficha();
+  const {F,datos,titulos,resumen,areas}=modeloReporte();
   const doc=new lib({unit:'pt',format:'letter'});
   const W=doc.internal.pageSize.getWidth(), M=42;
   const navy=[31,56,100], navy2=[31,78,121];
@@ -1362,53 +1524,29 @@ el('btnPdf').onclick=async()=>{
   doc.text('Centro de Neuropsicología Infantil y del Adulto Mayor · Medicina Cognitiva',M,42);
   doc.setTextColor(0);
 
-  const fmt=d=>{ if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; };
   doc.autoTable({
     startY:74, margin:{left:M,right:M}, theme:'grid',
     styles:{font:'helvetica',fontSize:9,cellPadding:4,lineColor:[215,221,230]},
-    body:[
-      ['Nombre del evaluado',F.nombre||'—','Fecha de examen',fmt(F.fecha)],
-      ['Institución',F.inst||'—','Fecha de nacimiento',fmt(F.nac)],
-      ['Docente',F.doc||'—','Edad',ec?ec.texto:'—'],
-      ['Examinador',F.exam||'—','Edad en meses',ec?String(ec.meses):'—']
-    ],
+    body:datos,
     columnStyles:{0:{fontStyle:'bold',fillColor:[240,243,248],cellWidth:104},
                   2:{fontStyle:'bold',fillColor:[240,243,248],cellWidth:104}}
   });
 
-  const filas=[
-    ['Personal / social',p.ps,40,eqComp('ps',p.ps)],
-    ['Adaptativa',p.ad,40,eqComp('ad',p.ad)],
-    ['Motricidad gruesa',p.mg,18,eqComp('mg',p.mg)],
-    ['Motricidad fina',p.mf,22,eqComp('mf',p.mf)],
-    ['Motricidad (total)',p.mo,40,eqComp('mo',p.mo)],
-    ['Comunicación receptiva',p.rec,18,eqComp('rec',p.rec)],
-    ['Comunicación expresiva',p.exp,18,eqComp('exp',p.exp)],
-    ['Comunicación (total)',p.cm,36,eqComp('cm',p.cm)],
-    ['Cognitiva',p.cg,36,eqComp('cg',p.cg)],
-    ['PUNTUACIÓN TOTAL',p.total,192,eqTotal(p.total)]
-  ];
   doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy);
   doc.text('Resumen de puntuaciones',M,doc.lastAutoTable.finalY+22); doc.setTextColor(0);
   doc.autoTable({
     startY:doc.lastAutoTable.finalY+28, margin:{left:M,right:M}, theme:'grid',
-    head:[['Área','Puntuación directa','Máximo','Edad equivalente (meses)','Desfase']],
-    body:filas.map(([nom,pt,max,eq])=>{
-      const dif=(ec&&eq!=null)?Math.round((medio(eq)-ec.meses)*10)/10:null;
-      return [nom,pt,max,eq??'—',dif==null?'—':(dif>0?'+':'')+dif+' m'];
-    }),
+    head:[titulos], body:resumen.map(r=>r.celdas),
     styles:{font:'helvetica',fontSize:9,cellPadding:4,lineColor:[215,221,230]},
     headStyles:{fillColor:navy,textColor:255,fontSize:8.5},
     columnStyles:{1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'}},
     didParseCell:d=>{
       if(d.section==='body'){
-        if(d.row.index===9){ d.cell.styles.fontStyle='bold'; d.cell.styles.fillColor=[234,239,246]; }
-        if(d.column.index===4 && ec){
-          const t=d.cell.raw; if(typeof t==='string'&&t!=='—'){
-            const val=parseFloat(t);
-            d.cell.styles.textColor = val>0?[46,117,182]: val===0?[46,125,79]: val>=-6?[183,121,31]:[192,57,43];
-            d.cell.styles.fontStyle='bold';
-          }
+        const {k,cls}=resumen[d.row.index];
+        if(k==='total'){ d.cell.styles.fontStyle='bold'; d.cell.styles.fillColor=[234,239,246]; }
+        if(d.column.index===4 && cls!=='p-na'){
+          d.cell.styles.textColor=niveles[cls][0].slice(1).match(/../g).map(x=>parseInt(x,16));
+          d.cell.styles.fontStyle='bold';
         }
       }
     }
@@ -1418,19 +1556,14 @@ el('btnPdf').onclick=async()=>{
   doc.text(doc.splitTextToSize('Origen de la puntuación: A, ítem aplicado directamente. C, destreza consolidada acreditada con 2 por corresponder a bandas de edad inferiores a la de entrada. T, ítem por encima del techo, puntuado con 0. El desfase se calcula con el punto medio del intervalo de edad equivalente y se ofrece como lectura descriptiva, no como punto de corte del manual.',W-M*2),M,doc.lastAutoTable.finalY+14);
   doc.setTextColor(0);
 
-  const areasPDF=[['ps','Área personal / social'],['ad','Área adaptativa'],['mo','Área de motricidad'],
-                  ['cm','Área de comunicación'],['cg','Área cognitiva']];
-  areasPDF.forEach(([a,nom])=>{
+  areas.forEach(({nombre:nom,items})=>{
     doc.addPage();
     doc.setFont('helvetica','bold').setFontSize(10).setTextColor(...navy2);
     doc.text(nom,M,54); doc.setTextColor(0);
     doc.autoTable({
       startY:62, margin:{left:M,right:M,top:54}, theme:'grid',
       head:[['Ítem','Edad (meses)','Conducta','Comp.','Punt.','Origen','Observaciones']],
-      body:ITEMS.filter(i=>i.a===a).map(i=>['TS '+i.n,i.b,i.t,i.s||'',
-        score[i.n]===undefined?'—':String(score[i.n]),
-        src[i.n]==='con'?'C':src[i.n]==='tec'?'T':src[i.n]==='app'?'A':'—',
-        notas[i.n]||'']),
+      body:items.map(i=>['TS '+i.n,i.b,i.t,i.s||'',i.puntos,i.origen,i.nota]),
       styles:{font:'helvetica',fontSize:8,cellPadding:3,lineColor:[215,221,230],valign:'middle'},
       headStyles:{fillColor:navy,textColor:255,fontSize:8},
       columnStyles:{0:{cellWidth:34},1:{cellWidth:52,halign:'center'},3:{cellWidth:28,halign:'center'},
@@ -1477,7 +1610,7 @@ el('btnPdf').onclick=async()=>{
 
 for(const [id,color,icono] of [
   ['Save','verde','guardar'],['Load','azul','cargar'],['Json','turquesa','descargar'],
-  ['Copies','indigo','copias'],['Pdf','pdf','pdf'],['Clear','rojo','limpiar'],
+  ['Copies','indigo','copias'],['Pdf','pdf','pdf'],['Word','word','word'],['Clear','rojo','limpiar'],
   ['Base','azul','ejemplo'],['Undo','pizarra','borrar'],['Png','violeta','descargar'],['Jpg','violeta','descargar']
 ]){
   const boton=el('btn'+id);

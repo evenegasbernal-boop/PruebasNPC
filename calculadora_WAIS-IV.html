@@ -502,6 +502,8 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
   .pi-opts { grid-column: 1 / -1; flex-wrap: wrap; }
   .pi-rd { grid-template-columns: minmax(0, 1fr); }
 }
+.proto-directa { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); max-width: 26rem; }
+.proto-directa input { font-size: 1.1rem; max-width: 10rem; }
 @page { size: letter portrait; margin: 1in; }
 @media print {
   html, body, .wrap, #preview { margin: 0; padding: 0; border: 0; background: white; width: auto; max-width: none; }
@@ -2485,7 +2487,7 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     }
     return {total, hay, completo: hay && ok, parada, span, est, fuera};
   }
-  function evaluar(c) {
+  function evaluarProto(c) {
     const def = PROTO[c], st = protocolo[c];
     if (!st) return null;
     const v = st.v;
@@ -2541,17 +2543,25 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     }
     return null;
   }
+  // Si el usuario captura la puntuación natural directa, esa manda sobre los reactivos.
+  function evaluar(c) {
+    const st = protocolo[c], inner = evaluarProto(c);
+    if (!st || st.d == null) return inner;
+    const base = inner && !inner.vacio ? inner : {};
+    return Object.assign({}, base, {vacio: false, total: st.d, completo: true, pend: [], faltan: [], directa: true,
+      avisos: (base.avisos || []).concat(inner && !inner.vacio ? ["Se usa la puntuación natural directa; los reactivos capturados no se suman."] : [])});
+  }
   const protoCompleta = ev => !!ev && !ev.vacio && ev.completo && !ev.pend.length && ev.total !== null;
 
   // ----- Estado -----
   function protoEstado(c) {
     const def = PROTO[c];
-    if (!protocolo[c]) protocolo[c] = {v: Array(def.len).fill(null), t: def.kind === "dc" ? Array(def.len).fill(null) : [], done: false};
+    if (!protocolo[c]) protocolo[c] = {v: Array(def.len).fill(null), t: def.kind === "dc" ? Array(def.len).fill(null) : [], done: false, d: null};
     return protocolo[c];
   }
   function protoLimpiaSiVacio(c) {
     const st = protocolo[c];
-    if (st && st.v.every(x => x === null) && !st.t.some(x => x !== null)) delete protocolo[c];
+    if (st && st.v.every(x => x === null) && !st.t.some(x => x !== null) && st.d == null) delete protocolo[c];
   }
   function copiaProtocolo(p = protocolo) { return JSON.parse(JSON.stringify(p)); }
   function protocoloValido(p) {
@@ -2560,7 +2570,7 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     return registro(p) && Object.entries(p).every(([c, st]) => PROTO[c] && registro(st) &&
       Array.isArray(st.v) && st.v.length === PROTO[c].len && st.v.every(entero) &&
       (PROTO[c].kind === "dc" ? Array.isArray(st.t) && st.t.length === PROTO[c].len && st.t.every(entero) : Array.isArray(st.t) && !st.t.length) &&
-      typeof st.done === "boolean");
+      typeof st.done === "boolean" && (st.d == null || (Number.isInteger(st.d) && st.d >= 0 && st.d <= PROTO[c].max)));
   }
   // Pasa la PN al calculador. Devuelve true si algún valor cambió.
   function protoPasar() {
@@ -2592,7 +2602,8 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     return '<dl class="proto-info">' + def.info.map(([k, t]) => "<div><dt>" + k + "</dt><dd>" + t + "</dd></div>").join("") + "</dl>";
   }
   function htmlPie() {
-    return '<div class="proto-foot"><div class="proto-total" id="protoTotal"></div><p class="proto-extra" id="protoExtra"></p>' +
+    return '<div class="proto-foot"><label class="proto-directa">¿Ya tienes la puntuación natural? Captúrala aquí y se usará en lugar de los reactivos<input type="number" inputmode="numeric" min="0" step="1" id="protoDirecta" data-d="1" aria-label="Puntuación natural directa"></label>' +
+      '<div class="proto-total" id="protoTotal"></div><p class="proto-extra" id="protoExtra"></p>' +
       '<p id="protoEstado" role="status"></p><ul class="proto-avisos" id="protoAvisos"></ul>' +
       '<div class="proto-acc"><label class="proto-done"><input type="checkbox" id="protoDone"> Dar la prueba por terminada (suspender sin llegar al criterio)</label>' +
       '<button type="button" id="protoClear" class="proto-clear">Borrar el protocolo de esta prueba</button></div></div>';
@@ -2663,7 +2674,7 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       const g = c => { const ev = evaluar(c); return ev && !ev.vacio ? ev : null; };
       const dc = g("DC"), rd = g("RD"), nl = g("NL");
       const fila = (nombre, valor) => "<tr><td>" + nombre + "</td><td>" + (valor === null || valor === undefined ? "—" : valor) + "</td></tr>";
-      const rdv = (k, campo) => rd && rd.sec[k].hay ? rd.sec[k][campo] : null;
+      const rdv = (k, campo) => rd && rd.sec && rd.sec[k].hay ? rd.sec[k][campo] : null;
       $("protoProc").innerHTML = fila("Diseño con cubos sin bonificación por tiempo (DCS), máx. 48", dc ? dc.dcs : null) +
         fila("Retención de dígitos en orden directo (RDD), máx. 16", rdv(0, "total")) +
         fila("Retención de dígitos en orden inverso (RDI), máx. 16", rdv(1, "total")) +
@@ -2675,6 +2686,10 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       return;
     }
     const c = protoTab, def = PROTO[c], st = protocolo[c] || null, ev = evaluar(c), hay = !!ev && !ev.vacio;
+    const evp = evaluarProto(c), hayP = !!evp && !evp.vacio;
+    const dd = $("protoDirecta");
+    if (document.activeElement !== dd) { dd.value = st && st.d != null ? st.d : ""; }
+    dd.max = def.max;
     protoPanel.querySelectorAll(".pi-opts button").forEach(b => {
       const x = st ? st.v[+b.dataset.i] : null;
       b.setAttribute("aria-pressed", String(x !== null && x === +b.dataset.v));
@@ -2688,21 +2703,21 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     let total = hay ? ev.total : null, extra = [];
     if (def.kind === "dc" || def.kind === "items") {
       protoPanel.querySelectorAll(".pi[data-i]").forEach(row => {
-        const i = +row.dataset.i, e = hay ? ev.est[i] : "vacio", x = st ? st.v[i] : null;
+        const i = +row.dataset.i, e = hayP ? evp.est[i] : "vacio", x = st ? st.v[i] : null;
         row.className = "pi" + (e === "credito" ? " credito" : e === "fuera" ? " fuera" : "");
         const s = row.querySelector(".pi-st");
         let t = "";
-        if (e === "credito") t = "Crédito automático: +" + ev.pts[i];
+        if (e === "credito") t = "Crédito automático: +" + evp.pts[i];
         else if (e === "fuera") t = "Después de la suspensión: no se suma";
-        else if (def.kind === "dc" && i >= 4 && x === 1 && e === "puntuado") t = i >= 8 && st.t[i] === null ? "Captura el tiempo para la bonificación" : "+" + ev.pts[i] + " puntos";
+        else if (def.kind === "dc" && i >= 4 && x === 1 && e === "puntuado") t = i >= 8 && st.t[i] === null ? "Captura el tiempo para la bonificación" : "+" + evp.pts[i] + " puntos";
         s.textContent = t;
         const ti = row.querySelector(".pi-t");
         if (ti && document.activeElement !== ti) ti.value = st && st.t[i] !== null ? st.t[i] : "";
       });
-      if (def.kind === "dc") extra.push("Sin bonificación por tiempo (DCS): <b>" + (hay ? ev.dcs : "—") + "</b> de 48");
+      if (def.kind === "dc") extra.push("Sin bonificación por tiempo (DCS): <b>" + (hayP ? evp.dcs : "—") + "</b> de 48");
     } else if (def.kind === "rd") {
       RD_SEC.forEach((s, k) => {
-        const r = hay ? ev.sec[k] : null;
+        const r = hayP ? evp.sec[k] : null;
         $("protoSec" + k).textContent = r && r.hay ? "Puntuación " + r.total + " de 16 · " + s.mr + " " + r.span : "";
         protoPanel.querySelectorAll('.pi[data-s="' + k + '"]').forEach(row => {
           const e = r ? r.est[+row.dataset.k] : "vacio";
@@ -2713,15 +2728,15 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       });
     } else if (def.kind === "nl") {
       protoPanel.querySelectorAll(".pi[data-k]").forEach(row => {
-        const e = hay ? ev.est[+row.dataset.k] : "vacio";
+        const e = hayP ? evp.est[+row.dataset.k] : "vacio";
         row.className = "pi pi-rd" + (e === "fuera" ? " fuera" : "");
         row.querySelector(".pi-st").textContent = e === "fuera" ? "Después de la suspensión: no se suma" : "";
       });
-      if (hay) extra.push("CNL <b>" + ev.cnl + "</b> de 8");
+      if (hayP) extra.push("CNL <b>" + evp.cnl + "</b> de 8");
     } else if (def.kind === "bs") {
-      $("protoCalc").textContent = hay && ev.dif !== null ? "PN = " + st.v[0] + " − " + (st.v[1] || 0) + " = " + ev.dif + (ev.dif < 0 ? " → se anota 0" : "") : "";
+      $("protoCalc").textContent = hayP && evp.dif !== null ? "PN = " + st.v[0] + " − " + (st.v[1] || 0) + " = " + evp.dif + (evp.dif < 0 ? " → se anota 0" : "") : "";
     } else if (def.kind === "ca") {
-      $("protoCalc").textContent = hay ? "Puntuación por reactivo: " + ev.parc.map((p, r) => (r + 1) + ": " + (p === null ? "—" : p)).join(" · ") : "";
+      $("protoCalc").textContent = hayP ? "Puntuación por reactivo: " + evp.parc.map((p, r) => (r + 1) + ": " + (p === null ? "—" : p)).join(" · ") : "";
     }
     $("protoChip").textContent = !aplicadas[c] ? "No aplicada" : sinBaremo ? "Sin baremo para este grupo" : hay ? (protoCompleta(ev) ? "Completa" : "En curso") : "Sin datos";
     $("protoChip").classList.toggle("warn", !aplicadas[c] || sinBaremo || (hay && !protoCompleta(ev)));
@@ -2730,6 +2745,7 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     let msg;
     if (!hay) msg = "Sin datos. Puntúa los reactivos y la PN pasa sola a la calculadora.";
     else if (ev.pend.length) msg = "Falta información para calcular la PN: " + ev.pend.join("; ") + ".";
+    else if (ev.directa) msg = "Se usa la puntuación natural directa " + total + ": ya está en la calculadora" + (sinBaremo ? ", pero este grupo de edad no tiene baremo para esta prueba." : ".");
     else if (protoCompleta(ev)) msg = "Completa: la PN " + total + " ya está en la calculadora" + (sinBaremo ? ", pero este grupo de edad no tiene baremo para esta prueba." : ".");
     else msg = "En curso: la PN pasará a la calculadora cuando termines" + (ev.faltan && ev.faltan.length ? " (falta: " + ev.faltan.join(", ") + ")" : "") + ".";
     $("protoEstado").textContent = msg;
@@ -2760,9 +2776,9 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       if (!x) return;
       const ev = evaluar(c), hay = !!ev && !ev.vacio;
       x.input.readOnly = hay;
-      x.input.title = hay ? "Calculada desde el protocolo. Borra el protocolo de esta prueba para capturarla a mano." : "";
+      x.input.title = hay ? "Viene del protocolo de calificación. Cámbiala en la pestaña de esta prueba (o bórrala ahí)." : "";
       x.badge.hidden = !hay;
-      if (hay) x.badge.textContent = protoCompleta(ev) ? "PN del protocolo" : "Protocolo en curso";
+      if (hay) x.badge.textContent = ev.directa ? "PN directa" : protoCompleta(ev) ? "PN del protocolo" : "Protocolo en curso";
     });
     protoActualizarTabs();
     actualizarPanel();
@@ -2853,7 +2869,8 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     const txt = inp.value.trim(), num = txt === "" ? null : Number(txt);
     if (num !== null && (!Number.isInteger(num) || num < 0 || num > 999)) return;
     const st = protoEstado(c);
-    if (inp.dataset.t !== undefined) st.t[+inp.dataset.t] = num;
+    if (inp.dataset.d !== undefined) { if (num !== null && num > PROTO[c].max) return; st.d = num; }
+    else if (inp.dataset.t !== undefined) st.t[+inp.dataset.t] = num;
     else if (inp.dataset.f !== undefined) st.v[+inp.dataset.f] = num;
     else return;
     protoLimpiaSiVacio(c);

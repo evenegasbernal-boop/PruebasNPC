@@ -1069,8 +1069,12 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       var fd = sig ? (diff > 0 ? "F" : "D") : "";
       var br = "-";
       if (sig) {
+        // Manual: % exacto si la diferencia coincide con una tabulada; si no, rango entre dos porcentajes
         var a = Math.abs(diff); br = "> 25%";
-        for (var k = 0; k < 6; k++) if (a >= row[2 + k] - 1e-9) { br = "≤ " + BR_PCT[k] + "%"; break; }
+        for (var k = 0; k < 6; k++) {
+          if (Math.abs(a - row[2 + k]) < 0.005) { br = BR_PCT[k] + "%"; break; }
+          if (a > row[2 + k]) { br = k === 0 ? "< " + BR_PCT[0] + "%" : "de " + BR_PCT[k - 1] + " a " + BR_PCT[k] + "%"; break; }
+        }
       }
       var critTxt = bloqueoNormativo ? "—" : crit.toFixed(2);
       var meanTxt = meanOk ? mean.toFixed(panel === "P10" ? 1 : 2) : "—";
@@ -1080,8 +1084,9 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     });
     $("swBody").innerHTML = html;
     var missing = CORE10.filter(function (c) { return !state[c]; });
+    var nota = " Manual: si la diferencia ICV–IRP es significativa, o una subprueba influye fuertemente en la media general, pueden usarse las medias de ICV e IRP por separado; RD, AR, BS y CL solo se comparan con la media de 10 subpruebas; sustituir subpruebas agrega error.";
     $("swMsg").textContent = !anyPE ? "Captura las pruebas principales para ver la determinación."
-      : (missing.length ? "Pruebas principales sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando están completas las subpruebas de la base elegida." : "");
+      : (missing.length ? "Pruebas principales sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando están completas las subpruebas de la base elegida." : "") + (anyPE ? nota : "");
   }
   ["swAll", "swVp", "swSig"].forEach(function (id) { $(id).addEventListener("change", update); });
 

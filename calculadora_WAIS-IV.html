@@ -504,6 +504,30 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
 }
 .proto-directa { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); max-width: 26rem; }
 .proto-directa input { font-size: 1.1rem; max-width: 10rem; }
+.viz { margin: 18px 0 4px; }
+.viz:empty { display: none; }
+.viz h3 { font-size: 15px; margin: 18px 0 2px; }
+.viz .vsub { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+.viz .vleg { display: flex; justify-content: center; gap: 28px; font-weight: 700; font-size: 14px; margin: 6px 0 4px; flex-wrap: wrap; }
+.viz .vleg .lo { color: var(--crit); } .viz .vleg .hi { color: var(--accent); }
+.viz .vpill { display: block; width: max-content; margin: 0 auto 8px; background: var(--fg); color: var(--bg); border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 14px; }
+.viz .vix .vrow { grid-template-columns: minmax(120px,210px) 1fr minmax(120px,210px); }
+.viz .vrow { display: grid; grid-template-columns: 112px minmax(120px,190px) 1fr minmax(120px,210px); align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; }
+.viz .vrow.F { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); }
+.viz .vrow.D { background: color-mix(in srgb, var(--crit-soft) 70%, var(--surface)); }
+.viz .vbadge { font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 4px 10px; text-align: center; background: color-mix(in srgb, var(--line) 55%, var(--surface)); color: var(--muted); }
+.viz .F .vbadge { background: var(--accent-soft); color: var(--accent); } .viz .D .vbadge { background: var(--crit-soft); color: var(--crit); }
+.viz .vname b { display: block; font-size: 14px; line-height: 1.2; } .viz .vname span { font-size: 12px; color: var(--muted); }
+.viz .vtrack { position: relative; height: 24px; }
+.viz .vtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--line); }
+.viz .vtrack::after { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1.5px; background: var(--muted); }
+.viz .vbar { position: absolute; top: 4px; height: 16px; border-radius: 8px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); }
+.viz .F .vbar { background: var(--accent); } .viz .D .vbar { background: var(--crit); }
+.viz .vval { position: absolute; top: 2px; font-weight: 700; font-size: 13px; font-family: var(--font-data); color: var(--muted); white-space: nowrap; }
+.viz .F .vval { color: var(--accent); } .viz .D .vval { color: var(--crit); }
+.viz .vnote { font-size: 12.5px; color: var(--muted); line-height: 1.3; } .viz .vnote b { color: var(--fg); display: block; }
+@media (max-width: 720px) { .viz .vrow { grid-template-columns: 1fr 1fr; } .viz .vtrack { grid-column: 1 / -1; } }
+@media print { .viz .vrow { break-inside: avoid; } }
 @page { size: letter portrait; margin: 1in; }
 @media print {
   html, body, .wrap, #preview { margin: 0; padding: 0; border: 0; background: white; width: auto; max-width: none; }
@@ -690,6 +714,8 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
         <tbody id="swBody"></tbody>
       </table>
     </div>
+    <div class="viz" id="swViz" aria-label="Gráfica de subpruebas contra su promedio"></div>
+    <div class="viz" id="ixViz" aria-label="Gráfica de índices contra su promedio"></div>
     <div class="swdl">
       <button type="button" id="swPng" class="primary">Descargar PNG</button>
       <span class="dlmsg" id="swDlMsg" role="status">Alta resolución: 3600 px de ancho, fondo blanco</span>
@@ -1079,14 +1105,62 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       var critTxt = bloqueoNormativo ? "—" : crit.toFixed(2);
       var meanTxt = meanOk ? mean.toFixed(panel === "P10" ? 1 : 2) : "—";
       var diffTxt = diff !== null ? (diff > 0 ? "+" : "") + diff.toFixed(2) : "—";
-      swLast.push({ name: r[1], pe: pe, mean: meanTxt, diff: diffTxt, crit: critTxt, fd: fd, br: br });
+      swLast.push({ name: r[1], pe: pe, mean: meanTxt, diff: diffTxt, crit: critTxt, fd: fd, br: br, code: code, diffN: diff, meanN: mean, sig: sig });
       html += "<tr" + (sig ? " class='sig" + fd + "'" : "") + "><td>" + r[1] + "</td><td>" + (pe !== null ? pe : "—") + "</td><td>" + meanTxt + "</td><td>" + diffTxt + "</td><td>" + critTxt + "</td><td class='fd " + fd + "'>" + fd + "</td><td>" + br + "</td></tr>";
     });
     $("swBody").innerHTML = html;
+    renderViz();
     var missing = CORE10.filter(function (c) { return !state[c]; });
     var nota = " Manual: si la diferencia ICV–IRP es significativa, o una subprueba influye fuertemente en la media general, pueden usarse las medias de ICV e IRP por separado; RD, AR, BS y CL solo se comparan con la media de 10 subpruebas; sustituir subpruebas agrega error.";
     $("swMsg").textContent = !anyPE ? "Captura las pruebas principales para ver la determinación."
       : (missing.length ? "Pruebas principales sin capturar: " + missing.join(", ") + ". Las medias y diferencias se calculan cuando están completas las subpruebas de la base elegida." : "") + (anyPE ? nota : "");
+  }
+
+  // ---- Gráficas "contra su promedio" (se conservan las tablas) ----
+  function vizRows(items, scale, fmtV) {
+    var h = "";
+    items.forEach(function (r) {
+      var w = Math.min(50, Math.abs(r.diffN) / scale * 50), pos = r.diffN >= 0;
+      var bar = "left:" + (pos ? 50 : 50 - w) + "%;width:" + w + "%";
+      var lab = pos ? "left:calc(" + (50 + w) + "% + 6px)" : "right:calc(" + (50 + w) + "% + 6px)";
+      h += "<div class='vrow " + r.cls + "'><div class='vbadge'>" + r.badge + "</div><div class='vname'><b>" + r.name + "</b><span>" + r.sub + "</span></div>" +
+        "<div class='vtrack'><div class='vbar' style='" + bar + "'></div><div class='vval' style='" + lab + "'>" + fmtV(r.diffN) + "</div></div>" +
+        "<div class='vnote'>" + r.note + "</div></div>";
+    });
+    return h;
+  }
+  function vizHead(pill) {
+    return "<div class='vleg'><span class='lo'>◀ Más bajo que su promedio</span><span class='hi'>Más alto que su promedio ▶</span></div>" + (pill ? "<span class='vpill'>" + pill + "</span>" : "");
+  }
+  function renderViz() {
+    var f = function (d) { return (d > 0 ? "+" : d < 0 ? "−" : "") + String(parseFloat(Math.abs(d).toFixed(2))); };
+    var rows = swLast.filter(function (r) { return r.diffN !== null && r.diffN !== undefined; });
+    var el = $("swViz"), sigTxt = $("swSig").value.replace("0", "");
+    if (!rows.length) { el.innerHTML = ""; }
+    else {
+      var means = {}; rows.forEach(function (r) { means[r.meanN.toFixed(2)] = 1; });
+      var one = Object.keys(means).length === 1;
+      var pill = one ? "Su promedio · " + (Math.round(rows[0].meanN * 10) / 10) : "Promedios: ICV e IRP por separado";
+      var sorted = rows.slice().sort(function (a, b) { return b.diffN - a.diffN; });
+      var scale = Math.max(3, Math.max.apply(null, sorted.map(function (r) { return Math.abs(r.diffN); })));
+      var items = sorted.map(function (r) {
+        return { cls: r.fd || "", badge: r.fd === "F" ? "▲ Fortaleza" : r.fd === "D" ? "▼ Debilidad" : "• Esperado", name: r.name,
+          sub: r.code + " · PE " + r.pe + (one ? "" : " · prom. " + r.meanN.toFixed(2)), diffN: r.diffN,
+          note: r.fd ? "<b>Significativa (" + sigTxt + ")</b>Tasa base: " + r.br : "Dentro de lo esperado" };
+      });
+      el.innerHTML = "<h3>Subpruebas contra el promedio de las subpruebas</h3><p class='vsub'>Diferencia en puntos escalares. Fortaleza o debilidad solo si alcanza el valor crítico (tabla B-5).</p>" + vizHead(pill) + vizRows(items, scale, f);
+    }
+    var ix = $("ixViz"), ids = ["ICV", "IRP", "IMT", "IVP"], nm = { ICV: "Comprensión verbal", IRP: "Razonamiento perceptual", IMT: "Memoria de trabajo", IVP: "Velocidad de procesamiento" };
+    var have = ids.filter(function (k) { return comp[k]; });
+    if (have.length < 4) { ix.innerHTML = ""; return; }
+    var mean = have.reduce(function (a, k) { return a + comp[k].v; }, 0) / 4;
+    var its = have.map(function (k) {
+      var c = clsOf(comp[k].v);
+      return { cls: "", badge: "", name: nm[k], sub: "", diffN: comp[k].v - mean, note: "<b>" + k + " · " + comp[k].v + "</b>" + c.name };
+    }).sort(function (a, b) { return b.diffN - a.diffN; });
+    var sc = Math.max(10, Math.max.apply(null, its.map(function (r) { return Math.abs(r.diffN); })));
+    var out = vizRows(its, sc, f).replace(/<div class='vbadge'><\/div>/g, "");
+    ix.innerHTML = "<h3>Índices contra el promedio de los cuatro índices</h3><p class='vsub'>Comparación descriptiva (puntos de índice); el manual no define valor crítico para este promedio. Las discrepancias entre pares de índices con significación están en la tabla de comparaciones.</p>" + vizHead("Su promedio · " + (Math.round(mean * 100) / 100)) + "<div class='vix'>" + out + "</div>";
   }
   ["swAll", "swVp", "swSig"].forEach(function (id) { $(id).addEventListener("change", update); });
 

@@ -277,6 +277,7 @@
     .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
     .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
     .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-importar-ficha { --c: #86198F; }  /* Importar ficha: fucsia oscuro */
     .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
     .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
     .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
@@ -449,7 +450,7 @@
         <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
         <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
         <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
-        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()" title="Guarda la ficha para las calculadoras y la descarga en .json">📤 Exportar ficha</button><button type="button" class="btn btn-sm acc acc-importar-ficha" onclick="abrirImportarFicha()" title="Carga la ficha de un paciente (.json) o la última enviada desde otro reporte o población">📥 Importar ficha</button>
         <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
@@ -2022,6 +2023,79 @@
    * lateralidad (Diestra/Zurda/Ambidiestra), evaluador y motivo. Los datos vacíos se envían como "".
    */
   const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  // Importar ficha de paciente (np-ficha-paciente v1): desde un archivo .json o la última ficha
+  // enviada en este navegador. Solo llena datos de identificación; el resto del reporte se conserva.
+  function leerFichaPaciente(texto) {
+    let d;
+    try { d = JSON.parse(texto); } catch { return null; }
+    return d && d.formato === "np-ficha-paciente" && d.paciente && typeof d.paciente === "object" ? d : null;
+  }
+
+  function abrirImportarFicha() {
+    let ultima = null;
+    try { ultima = leerFichaPaciente(localStorage.getItem(CLAVE_FICHA_PACIENTE) || ""); } catch {}
+    if (ultima && String(ultima.paciente.nombre || "").trim()) {
+      const cuando = new Date(ultima.exportado);
+      const fecha = Number.isFinite(cuando.getTime()) ? " (" + cuando.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) + ")" : "";
+      if (confirm(`¿Usar la última ficha enviada: ${String(ultima.paciente.nombre).trim()}${fecha}?\n\nAceptar: usar esa ficha · Cancelar: elegir un archivo .json`)) {
+        importarFichaPaciente(ultima);
+        return;
+      }
+    }
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = ".json,application/json";
+    entrada.onchange = () => {
+      const archivo = entrada.files && entrada.files[0];
+      if (!archivo) return;
+      archivo.text().then(texto => {
+        const ficha = leerFichaPaciente(texto);
+        if (ficha) importarFichaPaciente(ficha);
+        else avisar("El archivo no es una ficha de paciente válida.", "warning");
+      }, () => avisar("No se pudo leer el archivo.", "warning"));
+    };
+    entrada.click();
+  }
+
+  async function importarFichaPaciente(ficha) {
+    const p = ficha.paciente, campos = document.getElementById("reporteForm").elements;
+    const txt = v => typeof v === "string" ? v.trim() : "";
+    const fecha = v => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v));
+      return m ? formatoFechaLarga(new Date(+m[1], +m[2] - 1, +m[3])) : "";
+    };
+    const actual = campos.pacienteNombre.value.trim(), nuevo = txt(p.nombre);
+    if (actual && nuevo && actual !== nuevo &&
+        !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? El resto del reporte se conserva.`)) return;
+    try { await crearCopia("Antes de importar ficha", { silenciosa: true }); } catch {}
+    const poner = (nombre, valor) => {
+      const el = campos.namedItem(nombre);
+      if (!el || !valor) return false;
+      if (el.tagName === "SELECT") {
+        const op = [...el.options].find(o => o.value.toLowerCase() === valor.toLowerCase() || o.text.trim().toLowerCase() === valor.toLowerCase());
+        if (!op) return false;
+        el.value = op.value;
+      } else el.value = valor;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    };
+    poner("pacienteNombre", nuevo);
+    poner("pacienteGenero", txt(p.sexo));
+    poner("pacienteFechaNac", fecha(p.fechaNacimiento));
+    poner("fechaEvaluacion", fecha(p.fechaEvaluacion));
+    poner("pacienteLateralidad", txt(p.lateralidad));
+    poner("escolaridadActual", txt(p.escolaridad)) || poner("escolaridadNivel", txt(p.escolaridad));
+    poner("motivoConsulta", txt(p.motivo));
+    if (!campos.evaluadorNombre?.value.trim()) poner("evaluadorNombre", txt(p.evaluador));
+    sincronizarCalendarios();
+    actualizarEdadCronologica();
+    try { actualizarExpediente(); } catch {}
+    try { actualizarAvance(); } catch {}
+    programarAutoguardado();
+    avisar(`Se importó la ficha de ${nuevo || "el paciente"}.`, "success");
+  }
 
   function enviarFichaPaciente() {
     const campos = document.getElementById("reporteForm").elements;
@@ -4177,6 +4251,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
     .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
     .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-importar-ficha { --c: #86198F; }  /* Importar ficha: fucsia oscuro */
     .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
     .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
     .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
@@ -4324,7 +4399,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
         <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
         <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
-        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()" title="Guarda la ficha para las calculadoras y la descarga en .json">📤 Exportar ficha</button><button type="button" class="btn btn-sm acc acc-importar-ficha" onclick="abrirImportarFicha()" title="Carga la ficha de un paciente (.json) o la última enviada desde otro reporte o población">📥 Importar ficha</button>
         <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <input type="file" id="importFile" style="display:none" accept=".json" onchange="cargarProgreso(event)">
@@ -5879,6 +5954,79 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   //  UTILIDADES
   // ================================================================
   const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  // Importar ficha de paciente (np-ficha-paciente v1): desde un archivo .json o la última ficha
+  // enviada en este navegador. Solo llena datos de identificación; el resto del reporte se conserva.
+  function leerFichaPaciente(texto) {
+    let d;
+    try { d = JSON.parse(texto); } catch { return null; }
+    return d && d.formato === "np-ficha-paciente" && d.paciente && typeof d.paciente === "object" ? d : null;
+  }
+
+  function abrirImportarFicha() {
+    let ultima = null;
+    try { ultima = leerFichaPaciente(localStorage.getItem(CLAVE_FICHA_PACIENTE) || ""); } catch {}
+    if (ultima && String(ultima.paciente.nombre || "").trim()) {
+      const cuando = new Date(ultima.exportado);
+      const fecha = Number.isFinite(cuando.getTime()) ? " (" + cuando.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) + ")" : "";
+      if (confirm(`¿Usar la última ficha enviada: ${String(ultima.paciente.nombre).trim()}${fecha}?\n\nAceptar: usar esa ficha · Cancelar: elegir un archivo .json`)) {
+        importarFichaPaciente(ultima);
+        return;
+      }
+    }
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = ".json,application/json";
+    entrada.onchange = () => {
+      const archivo = entrada.files && entrada.files[0];
+      if (!archivo) return;
+      archivo.text().then(texto => {
+        const ficha = leerFichaPaciente(texto);
+        if (ficha) importarFichaPaciente(ficha);
+        else avisar("El archivo no es una ficha de paciente válida.", "warning");
+      }, () => avisar("No se pudo leer el archivo.", "warning"));
+    };
+    entrada.click();
+  }
+
+  async function importarFichaPaciente(ficha) {
+    const p = ficha.paciente, campos = document.getElementById("reporteForm").elements;
+    const txt = v => typeof v === "string" ? v.trim() : "";
+    const fecha = v => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v));
+      return m ? formatoFechaLarga(new Date(+m[1], +m[2] - 1, +m[3])) : "";
+    };
+    const actual = campos.pacienteNombre.value.trim(), nuevo = txt(p.nombre);
+    if (actual && nuevo && actual !== nuevo &&
+        !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? El resto del reporte se conserva.`)) return;
+    try { await crearCopia("Antes de importar ficha", { silenciosa: true }); } catch {}
+    const poner = (nombre, valor) => {
+      const el = campos.namedItem(nombre);
+      if (!el || !valor) return false;
+      if (el.tagName === "SELECT") {
+        const op = [...el.options].find(o => o.value.toLowerCase() === valor.toLowerCase() || o.text.trim().toLowerCase() === valor.toLowerCase());
+        if (!op) return false;
+        el.value = op.value;
+      } else el.value = valor;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    };
+    poner("pacienteNombre", nuevo);
+    poner("pacienteGenero", txt(p.sexo));
+    poner("pacienteFechaNac", fecha(p.fechaNacimiento));
+    poner("fechaEvaluacion", fecha(p.fechaEvaluacion));
+    poner("pacienteLateralidad", txt(p.lateralidad));
+    poner("escolaridadActual", txt(p.escolaridad)) || poner("escolaridadNivel", txt(p.escolaridad));
+    poner("motivoConsulta", txt(p.motivo));
+    if (!campos.evaluadorNombre?.value.trim()) poner("evaluadorNombre", txt(p.evaluador));
+    sincronizarCalendarios();
+    actualizarEdadCronologica();
+    try { actualizarExpediente(); } catch {}
+    try { actualizarAvance(); } catch {}
+    programarAutoguardado();
+    avisar(`Se importó la ficha de ${nuevo || "el paciente"}.`, "success");
+  }
 
   function enviarFichaPaciente() {
     const campos = document.getElementById("reporteForm").elements;
@@ -8039,6 +8187,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
     .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
     .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-importar-ficha { --c: #86198F; }  /* Importar ficha: fucsia oscuro */
     .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
     .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
     .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
@@ -8211,7 +8360,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
         <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
         <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
-        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()" title="Guarda la ficha para las calculadoras y la descarga en .json">📤 Exportar ficha</button><button type="button" class="btn btn-sm acc acc-importar-ficha" onclick="abrirImportarFicha()" title="Carga la ficha de un paciente (.json) o la última enviada desde otro reporte o población">📥 Importar ficha</button>
         <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resumenNeurologia">🧠 Resumen para neurología o psiquiatría</button>
@@ -9843,6 +9992,79 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   //  UTILIDADES
   // ================================================================
   const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  // Importar ficha de paciente (np-ficha-paciente v1): desde un archivo .json o la última ficha
+  // enviada en este navegador. Solo llena datos de identificación; el resto del reporte se conserva.
+  function leerFichaPaciente(texto) {
+    let d;
+    try { d = JSON.parse(texto); } catch { return null; }
+    return d && d.formato === "np-ficha-paciente" && d.paciente && typeof d.paciente === "object" ? d : null;
+  }
+
+  function abrirImportarFicha() {
+    let ultima = null;
+    try { ultima = leerFichaPaciente(localStorage.getItem(CLAVE_FICHA_PACIENTE) || ""); } catch {}
+    if (ultima && String(ultima.paciente.nombre || "").trim()) {
+      const cuando = new Date(ultima.exportado);
+      const fecha = Number.isFinite(cuando.getTime()) ? " (" + cuando.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) + ")" : "";
+      if (confirm(`¿Usar la última ficha enviada: ${String(ultima.paciente.nombre).trim()}${fecha}?\n\nAceptar: usar esa ficha · Cancelar: elegir un archivo .json`)) {
+        importarFichaPaciente(ultima);
+        return;
+      }
+    }
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = ".json,application/json";
+    entrada.onchange = () => {
+      const archivo = entrada.files && entrada.files[0];
+      if (!archivo) return;
+      archivo.text().then(texto => {
+        const ficha = leerFichaPaciente(texto);
+        if (ficha) importarFichaPaciente(ficha);
+        else avisar("El archivo no es una ficha de paciente válida.", "warning");
+      }, () => avisar("No se pudo leer el archivo.", "warning"));
+    };
+    entrada.click();
+  }
+
+  async function importarFichaPaciente(ficha) {
+    const p = ficha.paciente, campos = document.getElementById("reporteForm").elements;
+    const txt = v => typeof v === "string" ? v.trim() : "";
+    const fecha = v => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v));
+      return m ? formatoFechaLarga(new Date(+m[1], +m[2] - 1, +m[3])) : "";
+    };
+    const actual = campos.pacienteNombre.value.trim(), nuevo = txt(p.nombre);
+    if (actual && nuevo && actual !== nuevo &&
+        !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? El resto del reporte se conserva.`)) return;
+    try { await crearCopia("Antes de importar ficha", { silenciosa: true }); } catch {}
+    const poner = (nombre, valor) => {
+      const el = campos.namedItem(nombre);
+      if (!el || !valor) return false;
+      if (el.tagName === "SELECT") {
+        const op = [...el.options].find(o => o.value.toLowerCase() === valor.toLowerCase() || o.text.trim().toLowerCase() === valor.toLowerCase());
+        if (!op) return false;
+        el.value = op.value;
+      } else el.value = valor;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    };
+    poner("pacienteNombre", nuevo);
+    poner("pacienteGenero", txt(p.sexo));
+    poner("pacienteFechaNac", fecha(p.fechaNacimiento));
+    poner("fechaEvaluacion", fecha(p.fechaEvaluacion));
+    poner("pacienteLateralidad", txt(p.lateralidad));
+    poner("escolaridadActual", txt(p.escolaridad)) || poner("escolaridadNivel", txt(p.escolaridad));
+    poner("motivoConsulta", txt(p.motivo));
+    if (!campos.evaluadorNombre?.value.trim()) poner("evaluadorNombre", txt(p.evaluador));
+    sincronizarCalendarios();
+    actualizarEdadCronologica();
+    try { actualizarExpediente(); } catch {}
+    try { actualizarAvance(); } catch {}
+    programarAutoguardado();
+    avisar(`Se importó la ficha de ${nuevo || "el paciente"}.`, "success");
+  }
 
   function enviarFichaPaciente() {
     const campos = document.getElementById("reporteForm").elements;
@@ -12899,6 +13121,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .acc-copia     { --c: #7C3AED; }  /* Copias de seguridad: morado */
     .acc-descargar { --c: #4338CA; }  /* Descargar archivo: índigo */
     .acc-enviar    { --c: #A21CAF; }  /* Enviar ficha: fucsia */
+    .acc-importar-ficha { --c: #86198F; }  /* Importar ficha: fucsia oscuro */
     .acc-abrir     { --c: #0F766E; }  /* Abrir / cargar archivo: verde azulado */
     .acc-restaurar { --c: #B45309; }  /* Restaurar / recuperar: ámbar */
     .acc-exportar  { --c: #15803D; }  /* Exportar a Word: verde */
@@ -13071,7 +13294,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <button type="button" class="btn btn-sm acc acc-guardar" onclick="guardarAhora()" title="Guarda el avance en este navegador (Ctrl+S)">💾 Guardar</button>
         <button type="button" class="btn btn-sm acc acc-copia" onclick="abrirPanelCopias()" title="Ver, restaurar o descargar las copias de seguridad">🛟 Copias de seguridad</button>
         <button type="button" class="btn btn-sm acc acc-descargar" onclick="guardarProgreso()" title="Descarga el avance como archivo .json">⬇️ Descargar avance</button>
-        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()">📤 Enviar a calculadoras</button>
+        <button type="button" class="btn btn-sm acc acc-enviar" onclick="enviarFichaPaciente()" title="Guarda la ficha para las calculadoras y la descarga en .json">📤 Exportar ficha</button><button type="button" class="btn btn-sm acc acc-importar-ficha" onclick="abrirImportarFicha()" title="Carga la ficha de un paciente (.json) o la última enviada desde otro reporte o población">📥 Importar ficha</button>
         <button type="button" class="btn btn-sm acc acc-abrir" onclick="document.getElementById('importFile').click()" title="Abre un avance o un paquete de copias (.json)">📂 Abrir avance</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#diagnosticoIA">🩺 Integración diagnóstica y conclusiones (IA)</button>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resumenNeurologia">🧠 Resumen para neurología</button>
@@ -14688,6 +14911,79 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   //  UTILIDADES
   // ================================================================
   const CLAVE_FICHA_PACIENTE = "np_ficha_paciente";
+
+  // Importar ficha de paciente (np-ficha-paciente v1): desde un archivo .json o la última ficha
+  // enviada en este navegador. Solo llena datos de identificación; el resto del reporte se conserva.
+  function leerFichaPaciente(texto) {
+    let d;
+    try { d = JSON.parse(texto); } catch { return null; }
+    return d && d.formato === "np-ficha-paciente" && d.paciente && typeof d.paciente === "object" ? d : null;
+  }
+
+  function abrirImportarFicha() {
+    let ultima = null;
+    try { ultima = leerFichaPaciente(localStorage.getItem(CLAVE_FICHA_PACIENTE) || ""); } catch {}
+    if (ultima && String(ultima.paciente.nombre || "").trim()) {
+      const cuando = new Date(ultima.exportado);
+      const fecha = Number.isFinite(cuando.getTime()) ? " (" + cuando.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" }) + ")" : "";
+      if (confirm(`¿Usar la última ficha enviada: ${String(ultima.paciente.nombre).trim()}${fecha}?\n\nAceptar: usar esa ficha · Cancelar: elegir un archivo .json`)) {
+        importarFichaPaciente(ultima);
+        return;
+      }
+    }
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = ".json,application/json";
+    entrada.onchange = () => {
+      const archivo = entrada.files && entrada.files[0];
+      if (!archivo) return;
+      archivo.text().then(texto => {
+        const ficha = leerFichaPaciente(texto);
+        if (ficha) importarFichaPaciente(ficha);
+        else avisar("El archivo no es una ficha de paciente válida.", "warning");
+      }, () => avisar("No se pudo leer el archivo.", "warning"));
+    };
+    entrada.click();
+  }
+
+  async function importarFichaPaciente(ficha) {
+    const p = ficha.paciente, campos = document.getElementById("reporteForm").elements;
+    const txt = v => typeof v === "string" ? v.trim() : "";
+    const fecha = v => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v));
+      return m ? formatoFechaLarga(new Date(+m[1], +m[2] - 1, +m[3])) : "";
+    };
+    const actual = campos.pacienteNombre.value.trim(), nuevo = txt(p.nombre);
+    if (actual && nuevo && actual !== nuevo &&
+        !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? El resto del reporte se conserva.`)) return;
+    try { await crearCopia("Antes de importar ficha", { silenciosa: true }); } catch {}
+    const poner = (nombre, valor) => {
+      const el = campos.namedItem(nombre);
+      if (!el || !valor) return false;
+      if (el.tagName === "SELECT") {
+        const op = [...el.options].find(o => o.value.toLowerCase() === valor.toLowerCase() || o.text.trim().toLowerCase() === valor.toLowerCase());
+        if (!op) return false;
+        el.value = op.value;
+      } else el.value = valor;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    };
+    poner("pacienteNombre", nuevo);
+    poner("pacienteGenero", txt(p.sexo));
+    poner("pacienteFechaNac", fecha(p.fechaNacimiento));
+    poner("fechaEvaluacion", fecha(p.fechaEvaluacion));
+    poner("pacienteLateralidad", txt(p.lateralidad));
+    poner("escolaridadActual", txt(p.escolaridad)) || poner("escolaridadNivel", txt(p.escolaridad));
+    poner("motivoConsulta", txt(p.motivo));
+    if (!campos.evaluadorNombre?.value.trim()) poner("evaluadorNombre", txt(p.evaluador));
+    sincronizarCalendarios();
+    actualizarEdadCronologica();
+    try { actualizarExpediente(); } catch {}
+    try { actualizarAvance(); } catch {}
+    programarAutoguardado();
+    avisar(`Se importó la ficha de ${nuevo || "el paciente"}.`, "success");
+  }
 
   function enviarFichaPaciente() {
     const campos = document.getElementById("reporteForm").elements;

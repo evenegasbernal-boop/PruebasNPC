@@ -3086,6 +3086,109 @@
 <\script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"><\/script>
 <\script>
 (() => {
+// Respaldo de modelo: si OpenAI o Gemini retiran el modelo elegido, se usa el más reciente disponible para la clave.
+(() => {
+  if (window.__respaldoModeloIA) return;
+  window.__respaldoModeloIA = true;
+  const fetchOriginal = window.fetch.bind(window);
+  const retirado = /deprecat|retired|shut ?down|discontinued|no longer (?:available|supported)|model_not_found|does not exist|is not found for api version|not supported for generatecontent/i;
+  const fallidos = new Set();
+  const solicitudesOpenAI = new Map();
+  const textoError = carga => [carga?.error?.message, carga?.error?.code, carga?.error?.status]
+    .filter(valor => typeof valor === "string").join(" ");
+  const version = id => id.match(/(\d+(?:\.\d+)*)/)?.[1] || "0";
+  const masReciente = (a, b) => version(b).localeCompare(version(a), undefined, { numeric: true });
+  const disponible = (id, anterior) => id !== anterior && !fallidos.has(id);
+
+  async function elegirOpenAI(headers, signal, anterior) {
+    const respuesta = await fetchOriginal("https://api.openai.com/v1/models", {
+      headers: { Authorization: headers.get("Authorization") || "" }, signal
+    });
+    const ids = ((await respuesta.json().catch(() => null))?.data || []).map(({ id }) => id)
+      .filter(id => disponible(id, anterior));
+    const generales = ids.filter(id => /^gpt-\d+(?:\.\d+)*$/.test(id));
+    const variantes = ids.filter(id => /^gpt-\d/.test(id) &&
+      !/mini|nano|audio|realtime|search|transcribe|tts|image|codex|chat|oss|instruct|\d{4}-\d{2}-\d{2}/.test(id));
+    return (generales.length ? generales : variantes).sort(masReciente)[0] || "";
+  }
+
+  async function elegirGemini(headers, signal, anterior) {
+    const ids = [];
+    let pagina = "";
+    do {
+      const respuesta = await fetchOriginal(`https://generativelanguage.googleapis.com/v1beta/models${pagina}`, {
+        headers: { "x-goog-api-key": headers.get("x-goog-api-key") || "" }, signal
+      });
+      const carga = await respuesta.json().catch(() => null);
+      ids.push(...(carga?.models || []).filter(m => m.supportedGenerationMethods?.includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, "")));
+      pagina = carga?.nextPageToken ? `?pageToken=${encodeURIComponent(carga.nextPageToken)}` : "";
+    } while (pagina);
+    const utiles = ids.filter(id => /^gemini-/.test(id) && disponible(id, anterior) &&
+      !/tts|image|embedding|audio|live|robotics|computer|lite|exp/i.test(id));
+    const familia = /flash/i.test(anterior) ? "flash" : "pro";
+    const estables = utiles.filter(id => new RegExp(`^gemini-\\d+(?:\\.\\d+)*-${familia}$`).test(id));
+    const parecidos = utiles.filter(id => id.includes(`-${familia}`));
+    return (estables.length ? estables : parecidos.length ? parecidos : utiles).sort(masReciente)[0] || "";
+  }
+
+  function recordarCambio(anterior, nuevo) {
+    fallidos.add(anterior);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const llave = localStorage.key(i);
+        if (/modelo/i.test(llave) && localStorage.getItem(llave) === anterior) localStorage.setItem(llave, nuevo);
+      }
+    } catch {}
+    document.querySelectorAll("input").forEach(campo => {
+      if (campo.value.trim() === anterior) campo.value = nuevo;
+    });
+    try {
+      avisar(`El modelo ${anterior} ya no está disponible. Se usó ${nuevo} y quedó guardado para las próximas veces.`, "warning");
+    } catch {}
+  }
+
+  window.fetch = async (recurso, init = {}) => {
+    const url = typeof recurso === "string" ? recurso : recurso?.url || "";
+    const respuesta = await fetchOriginal(recurso, init);
+    const openai = url.startsWith("https://api.openai.com/v1/") && !url.endsWith("/models");
+    const gemini = /^https:\/\/generativelanguage\.googleapis\.com\/[^?]*\/models\/[^/:?]+:generateContent/.test(url);
+    if (!openai && !gemini) return respuesta;
+    let carga;
+    try { carga = await respuesta.clone().json(); } catch { return respuesta; }
+    const headers = new Headers(init.headers || undefined);
+    let cuerpo = null;
+    try { cuerpo = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch {}
+    if (openai && cuerpo?.model && carga?.id) solicitudesOpenAI.set(carga.id, { url, cuerpo, headers });
+    const fallo = textoError(carga);
+    if (!fallo || !retirado.test(fallo)) return respuesta;
+    try {
+      if (gemini) {
+        const anterior = decodeURIComponent(url.match(/\/models\/([^/:?]+):/)[1]);
+        const nuevo = await elegirGemini(headers, init.signal, anterior);
+        if (!nuevo) return respuesta;
+        recordarCambio(anterior, nuevo);
+        return window.fetch(url.replace(/\/models\/[^/:?]+:/, `/models/${encodeURIComponent(nuevo)}:`), init);
+      }
+      const idConsulta = !cuerpo && url.match(/\/responses\/([^/?]+)$/)?.[1];
+      const original = cuerpo?.model ? { url, cuerpo, headers } : idConsulta ? solicitudesOpenAI.get(idConsulta) : null;
+      if (!original) return respuesta;
+      const anterior = original.cuerpo.model;
+      const nuevo = await elegirOpenAI(original.headers, init.signal, anterior);
+      if (!nuevo) return respuesta;
+      recordarCambio(anterior, nuevo);
+      const reintento = { ...original.cuerpo, model: nuevo };
+      // Si el fallo llegó al consultar una respuesta en segundo plano, se repite la solicitud completa y se espera el resultado.
+      if (idConsulta) reintento.background = false;
+      return window.fetch(original.url, {
+        method: "POST", headers: original.headers, body: JSON.stringify(reintento), signal: init.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      return respuesta;
+    }
+  };
+})();
   const modelos = { gemini: "gemini-2.5-pro", openai: "gpt-5" };
   const limpiar = texto => texto
     .replace(/[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
@@ -7026,6 +7129,109 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 <\script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"><\/script>
 <\script>
 (() => {
+// Respaldo de modelo: si OpenAI o Gemini retiran el modelo elegido, se usa el más reciente disponible para la clave.
+(() => {
+  if (window.__respaldoModeloIA) return;
+  window.__respaldoModeloIA = true;
+  const fetchOriginal = window.fetch.bind(window);
+  const retirado = /deprecat|retired|shut ?down|discontinued|no longer (?:available|supported)|model_not_found|does not exist|is not found for api version|not supported for generatecontent/i;
+  const fallidos = new Set();
+  const solicitudesOpenAI = new Map();
+  const textoError = carga => [carga?.error?.message, carga?.error?.code, carga?.error?.status]
+    .filter(valor => typeof valor === "string").join(" ");
+  const version = id => id.match(/(\d+(?:\.\d+)*)/)?.[1] || "0";
+  const masReciente = (a, b) => version(b).localeCompare(version(a), undefined, { numeric: true });
+  const disponible = (id, anterior) => id !== anterior && !fallidos.has(id);
+
+  async function elegirOpenAI(headers, signal, anterior) {
+    const respuesta = await fetchOriginal("https://api.openai.com/v1/models", {
+      headers: { Authorization: headers.get("Authorization") || "" }, signal
+    });
+    const ids = ((await respuesta.json().catch(() => null))?.data || []).map(({ id }) => id)
+      .filter(id => disponible(id, anterior));
+    const generales = ids.filter(id => /^gpt-\d+(?:\.\d+)*$/.test(id));
+    const variantes = ids.filter(id => /^gpt-\d/.test(id) &&
+      !/mini|nano|audio|realtime|search|transcribe|tts|image|codex|chat|oss|instruct|\d{4}-\d{2}-\d{2}/.test(id));
+    return (generales.length ? generales : variantes).sort(masReciente)[0] || "";
+  }
+
+  async function elegirGemini(headers, signal, anterior) {
+    const ids = [];
+    let pagina = "";
+    do {
+      const respuesta = await fetchOriginal(`https://generativelanguage.googleapis.com/v1beta/models${pagina}`, {
+        headers: { "x-goog-api-key": headers.get("x-goog-api-key") || "" }, signal
+      });
+      const carga = await respuesta.json().catch(() => null);
+      ids.push(...(carga?.models || []).filter(m => m.supportedGenerationMethods?.includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, "")));
+      pagina = carga?.nextPageToken ? `?pageToken=${encodeURIComponent(carga.nextPageToken)}` : "";
+    } while (pagina);
+    const utiles = ids.filter(id => /^gemini-/.test(id) && disponible(id, anterior) &&
+      !/tts|image|embedding|audio|live|robotics|computer|lite|exp/i.test(id));
+    const familia = /flash/i.test(anterior) ? "flash" : "pro";
+    const estables = utiles.filter(id => new RegExp(`^gemini-\\d+(?:\\.\\d+)*-${familia}$`).test(id));
+    const parecidos = utiles.filter(id => id.includes(`-${familia}`));
+    return (estables.length ? estables : parecidos.length ? parecidos : utiles).sort(masReciente)[0] || "";
+  }
+
+  function recordarCambio(anterior, nuevo) {
+    fallidos.add(anterior);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const llave = localStorage.key(i);
+        if (/modelo/i.test(llave) && localStorage.getItem(llave) === anterior) localStorage.setItem(llave, nuevo);
+      }
+    } catch {}
+    document.querySelectorAll("input").forEach(campo => {
+      if (campo.value.trim() === anterior) campo.value = nuevo;
+    });
+    try {
+      avisar(`El modelo ${anterior} ya no está disponible. Se usó ${nuevo} y quedó guardado para las próximas veces.`, "warning");
+    } catch {}
+  }
+
+  window.fetch = async (recurso, init = {}) => {
+    const url = typeof recurso === "string" ? recurso : recurso?.url || "";
+    const respuesta = await fetchOriginal(recurso, init);
+    const openai = url.startsWith("https://api.openai.com/v1/") && !url.endsWith("/models");
+    const gemini = /^https:\/\/generativelanguage\.googleapis\.com\/[^?]*\/models\/[^/:?]+:generateContent/.test(url);
+    if (!openai && !gemini) return respuesta;
+    let carga;
+    try { carga = await respuesta.clone().json(); } catch { return respuesta; }
+    const headers = new Headers(init.headers || undefined);
+    let cuerpo = null;
+    try { cuerpo = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch {}
+    if (openai && cuerpo?.model && carga?.id) solicitudesOpenAI.set(carga.id, { url, cuerpo, headers });
+    const fallo = textoError(carga);
+    if (!fallo || !retirado.test(fallo)) return respuesta;
+    try {
+      if (gemini) {
+        const anterior = decodeURIComponent(url.match(/\/models\/([^/:?]+):/)[1]);
+        const nuevo = await elegirGemini(headers, init.signal, anterior);
+        if (!nuevo) return respuesta;
+        recordarCambio(anterior, nuevo);
+        return window.fetch(url.replace(/\/models\/[^/:?]+:/, `/models/${encodeURIComponent(nuevo)}:`), init);
+      }
+      const idConsulta = !cuerpo && url.match(/\/responses\/([^/?]+)$/)?.[1];
+      const original = cuerpo?.model ? { url, cuerpo, headers } : idConsulta ? solicitudesOpenAI.get(idConsulta) : null;
+      if (!original) return respuesta;
+      const anterior = original.cuerpo.model;
+      const nuevo = await elegirOpenAI(original.headers, init.signal, anterior);
+      if (!nuevo) return respuesta;
+      recordarCambio(anterior, nuevo);
+      const reintento = { ...original.cuerpo, model: nuevo };
+      // Si el fallo llegó al consultar una respuesta en segundo plano, se repite la solicitud completa y se espera el resultado.
+      if (idConsulta) reintento.background = false;
+      return window.fetch(original.url, {
+        method: "POST", headers: original.headers, body: JSON.stringify(reintento), signal: init.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      return respuesta;
+    }
+  };
+})();
   const modelos = { gemini: "gemini-2.5-pro", openai: "gpt-5" };
   const limpiar = texto => texto
     .replace(/[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
@@ -11260,6 +11466,109 @@ Cada elemento de las listas narrativas es un párrafo. Ajusta el número de pár
 
   const centro = "Centro de Neuropsicología Infantil y del Adulto Mayor / Medicina Cognitiva";
   const evaluador = "Emmanuel Venegas Bernal";
+// Respaldo de modelo: si OpenAI o Gemini retiran el modelo elegido, se usa el más reciente disponible para la clave.
+(() => {
+  if (window.__respaldoModeloIA) return;
+  window.__respaldoModeloIA = true;
+  const fetchOriginal = window.fetch.bind(window);
+  const retirado = /deprecat|retired|shut ?down|discontinued|no longer (?:available|supported)|model_not_found|does not exist|is not found for api version|not supported for generatecontent/i;
+  const fallidos = new Set();
+  const solicitudesOpenAI = new Map();
+  const textoError = carga => [carga?.error?.message, carga?.error?.code, carga?.error?.status]
+    .filter(valor => typeof valor === "string").join(" ");
+  const version = id => id.match(/(\d+(?:\.\d+)*)/)?.[1] || "0";
+  const masReciente = (a, b) => version(b).localeCompare(version(a), undefined, { numeric: true });
+  const disponible = (id, anterior) => id !== anterior && !fallidos.has(id);
+
+  async function elegirOpenAI(headers, signal, anterior) {
+    const respuesta = await fetchOriginal("https://api.openai.com/v1/models", {
+      headers: { Authorization: headers.get("Authorization") || "" }, signal
+    });
+    const ids = ((await respuesta.json().catch(() => null))?.data || []).map(({ id }) => id)
+      .filter(id => disponible(id, anterior));
+    const generales = ids.filter(id => /^gpt-\d+(?:\.\d+)*$/.test(id));
+    const variantes = ids.filter(id => /^gpt-\d/.test(id) &&
+      !/mini|nano|audio|realtime|search|transcribe|tts|image|codex|chat|oss|instruct|\d{4}-\d{2}-\d{2}/.test(id));
+    return (generales.length ? generales : variantes).sort(masReciente)[0] || "";
+  }
+
+  async function elegirGemini(headers, signal, anterior) {
+    const ids = [];
+    let pagina = "";
+    do {
+      const respuesta = await fetchOriginal(`https://generativelanguage.googleapis.com/v1beta/models${pagina}`, {
+        headers: { "x-goog-api-key": headers.get("x-goog-api-key") || "" }, signal
+      });
+      const carga = await respuesta.json().catch(() => null);
+      ids.push(...(carga?.models || []).filter(m => m.supportedGenerationMethods?.includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, "")));
+      pagina = carga?.nextPageToken ? `?pageToken=${encodeURIComponent(carga.nextPageToken)}` : "";
+    } while (pagina);
+    const utiles = ids.filter(id => /^gemini-/.test(id) && disponible(id, anterior) &&
+      !/tts|image|embedding|audio|live|robotics|computer|lite|exp/i.test(id));
+    const familia = /flash/i.test(anterior) ? "flash" : "pro";
+    const estables = utiles.filter(id => new RegExp(`^gemini-\\d+(?:\\.\\d+)*-${familia}$`).test(id));
+    const parecidos = utiles.filter(id => id.includes(`-${familia}`));
+    return (estables.length ? estables : parecidos.length ? parecidos : utiles).sort(masReciente)[0] || "";
+  }
+
+  function recordarCambio(anterior, nuevo) {
+    fallidos.add(anterior);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const llave = localStorage.key(i);
+        if (/modelo/i.test(llave) && localStorage.getItem(llave) === anterior) localStorage.setItem(llave, nuevo);
+      }
+    } catch {}
+    document.querySelectorAll("input").forEach(campo => {
+      if (campo.value.trim() === anterior) campo.value = nuevo;
+    });
+    try {
+      avisar(`El modelo ${anterior} ya no está disponible. Se usó ${nuevo} y quedó guardado para las próximas veces.`, "warning");
+    } catch {}
+  }
+
+  window.fetch = async (recurso, init = {}) => {
+    const url = typeof recurso === "string" ? recurso : recurso?.url || "";
+    const respuesta = await fetchOriginal(recurso, init);
+    const openai = url.startsWith("https://api.openai.com/v1/") && !url.endsWith("/models");
+    const gemini = /^https:\/\/generativelanguage\.googleapis\.com\/[^?]*\/models\/[^/:?]+:generateContent/.test(url);
+    if (!openai && !gemini) return respuesta;
+    let carga;
+    try { carga = await respuesta.clone().json(); } catch { return respuesta; }
+    const headers = new Headers(init.headers || undefined);
+    let cuerpo = null;
+    try { cuerpo = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch {}
+    if (openai && cuerpo?.model && carga?.id) solicitudesOpenAI.set(carga.id, { url, cuerpo, headers });
+    const fallo = textoError(carga);
+    if (!fallo || !retirado.test(fallo)) return respuesta;
+    try {
+      if (gemini) {
+        const anterior = decodeURIComponent(url.match(/\/models\/([^/:?]+):/)[1]);
+        const nuevo = await elegirGemini(headers, init.signal, anterior);
+        if (!nuevo) return respuesta;
+        recordarCambio(anterior, nuevo);
+        return window.fetch(url.replace(/\/models\/[^/:?]+:/, `/models/${encodeURIComponent(nuevo)}:`), init);
+      }
+      const idConsulta = !cuerpo && url.match(/\/responses\/([^/?]+)$/)?.[1];
+      const original = cuerpo?.model ? { url, cuerpo, headers } : idConsulta ? solicitudesOpenAI.get(idConsulta) : null;
+      if (!original) return respuesta;
+      const anterior = original.cuerpo.model;
+      const nuevo = await elegirOpenAI(original.headers, init.signal, anterior);
+      if (!nuevo) return respuesta;
+      recordarCambio(anterior, nuevo);
+      const reintento = { ...original.cuerpo, model: nuevo };
+      // Si el fallo llegó al consultar una respuesta en segundo plano, se repite la solicitud completa y se espera el resultado.
+      if (idConsulta) reintento.background = false;
+      return window.fetch(original.url, {
+        method: "POST", headers: original.headers, body: JSON.stringify(reintento), signal: init.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      return respuesta;
+    }
+  };
+})();
   const modelos = { gemini: "gemini-2.5-pro", openai: "gpt-5" };
   const datos = [
     ["paciente", "Paciente"], ["edad", "Edad"], ["expediente", "Expediente"],
@@ -16172,6 +16481,109 @@ Cada elemento de las listas narrativas es un párrafo. Ajusta el número de pár
 
   const centro = "Centro de Neuropsicología Infantil y del Adulto Mayor / Medicina Cognitiva";
   const evaluador = "Emmanuel Venegas Bernal";
+// Respaldo de modelo: si OpenAI o Gemini retiran el modelo elegido, se usa el más reciente disponible para la clave.
+(() => {
+  if (window.__respaldoModeloIA) return;
+  window.__respaldoModeloIA = true;
+  const fetchOriginal = window.fetch.bind(window);
+  const retirado = /deprecat|retired|shut ?down|discontinued|no longer (?:available|supported)|model_not_found|does not exist|is not found for api version|not supported for generatecontent/i;
+  const fallidos = new Set();
+  const solicitudesOpenAI = new Map();
+  const textoError = carga => [carga?.error?.message, carga?.error?.code, carga?.error?.status]
+    .filter(valor => typeof valor === "string").join(" ");
+  const version = id => id.match(/(\d+(?:\.\d+)*)/)?.[1] || "0";
+  const masReciente = (a, b) => version(b).localeCompare(version(a), undefined, { numeric: true });
+  const disponible = (id, anterior) => id !== anterior && !fallidos.has(id);
+
+  async function elegirOpenAI(headers, signal, anterior) {
+    const respuesta = await fetchOriginal("https://api.openai.com/v1/models", {
+      headers: { Authorization: headers.get("Authorization") || "" }, signal
+    });
+    const ids = ((await respuesta.json().catch(() => null))?.data || []).map(({ id }) => id)
+      .filter(id => disponible(id, anterior));
+    const generales = ids.filter(id => /^gpt-\d+(?:\.\d+)*$/.test(id));
+    const variantes = ids.filter(id => /^gpt-\d/.test(id) &&
+      !/mini|nano|audio|realtime|search|transcribe|tts|image|codex|chat|oss|instruct|\d{4}-\d{2}-\d{2}/.test(id));
+    return (generales.length ? generales : variantes).sort(masReciente)[0] || "";
+  }
+
+  async function elegirGemini(headers, signal, anterior) {
+    const ids = [];
+    let pagina = "";
+    do {
+      const respuesta = await fetchOriginal(`https://generativelanguage.googleapis.com/v1beta/models${pagina}`, {
+        headers: { "x-goog-api-key": headers.get("x-goog-api-key") || "" }, signal
+      });
+      const carga = await respuesta.json().catch(() => null);
+      ids.push(...(carga?.models || []).filter(m => m.supportedGenerationMethods?.includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, "")));
+      pagina = carga?.nextPageToken ? `?pageToken=${encodeURIComponent(carga.nextPageToken)}` : "";
+    } while (pagina);
+    const utiles = ids.filter(id => /^gemini-/.test(id) && disponible(id, anterior) &&
+      !/tts|image|embedding|audio|live|robotics|computer|lite|exp/i.test(id));
+    const familia = /flash/i.test(anterior) ? "flash" : "pro";
+    const estables = utiles.filter(id => new RegExp(`^gemini-\\d+(?:\\.\\d+)*-${familia}$`).test(id));
+    const parecidos = utiles.filter(id => id.includes(`-${familia}`));
+    return (estables.length ? estables : parecidos.length ? parecidos : utiles).sort(masReciente)[0] || "";
+  }
+
+  function recordarCambio(anterior, nuevo) {
+    fallidos.add(anterior);
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const llave = localStorage.key(i);
+        if (/modelo/i.test(llave) && localStorage.getItem(llave) === anterior) localStorage.setItem(llave, nuevo);
+      }
+    } catch {}
+    document.querySelectorAll("input").forEach(campo => {
+      if (campo.value.trim() === anterior) campo.value = nuevo;
+    });
+    try {
+      avisar(`El modelo ${anterior} ya no está disponible. Se usó ${nuevo} y quedó guardado para las próximas veces.`, "warning");
+    } catch {}
+  }
+
+  window.fetch = async (recurso, init = {}) => {
+    const url = typeof recurso === "string" ? recurso : recurso?.url || "";
+    const respuesta = await fetchOriginal(recurso, init);
+    const openai = url.startsWith("https://api.openai.com/v1/") && !url.endsWith("/models");
+    const gemini = /^https:\/\/generativelanguage\.googleapis\.com\/[^?]*\/models\/[^/:?]+:generateContent/.test(url);
+    if (!openai && !gemini) return respuesta;
+    let carga;
+    try { carga = await respuesta.clone().json(); } catch { return respuesta; }
+    const headers = new Headers(init.headers || undefined);
+    let cuerpo = null;
+    try { cuerpo = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch {}
+    if (openai && cuerpo?.model && carga?.id) solicitudesOpenAI.set(carga.id, { url, cuerpo, headers });
+    const fallo = textoError(carga);
+    if (!fallo || !retirado.test(fallo)) return respuesta;
+    try {
+      if (gemini) {
+        const anterior = decodeURIComponent(url.match(/\/models\/([^/:?]+):/)[1]);
+        const nuevo = await elegirGemini(headers, init.signal, anterior);
+        if (!nuevo) return respuesta;
+        recordarCambio(anterior, nuevo);
+        return window.fetch(url.replace(/\/models\/[^/:?]+:/, `/models/${encodeURIComponent(nuevo)}:`), init);
+      }
+      const idConsulta = !cuerpo && url.match(/\/responses\/([^/?]+)$/)?.[1];
+      const original = cuerpo?.model ? { url, cuerpo, headers } : idConsulta ? solicitudesOpenAI.get(idConsulta) : null;
+      if (!original) return respuesta;
+      const anterior = original.cuerpo.model;
+      const nuevo = await elegirOpenAI(original.headers, init.signal, anterior);
+      if (!nuevo) return respuesta;
+      recordarCambio(anterior, nuevo);
+      const reintento = { ...original.cuerpo, model: nuevo };
+      // Si el fallo llegó al consultar una respuesta en segundo plano, se repite la solicitud completa y se espera el resultado.
+      if (idConsulta) reintento.background = false;
+      return window.fetch(original.url, {
+        method: "POST", headers: original.headers, body: JSON.stringify(reintento), signal: init.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      return respuesta;
+    }
+  };
+})();
   const modelos = { gemini: "gemini-2.5-pro", openai: "gpt-5" };
   const datos = [
     ["paciente", "Paciente"], ["edad", "Edad"], ["expediente", "Expediente"],

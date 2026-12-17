@@ -511,7 +511,8 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
 .viz .vleg { display: flex; justify-content: center; gap: 28px; font-weight: 700; font-size: 14px; margin: 6px 0 4px; flex-wrap: wrap; }
 .viz .vleg .lo { color: var(--crit); } .viz .vleg .hi { color: var(--accent); }
 .viz .vpill { display: block; width: max-content; margin: 0 auto 8px; background: var(--fg); color: var(--bg); border-radius: 999px; padding: 4px 16px; font-weight: 700; font-size: 14px; }
-.viz .vix .vrow { grid-template-columns: minmax(120px,210px) 1fr minmax(120px,210px); }
+.viz .vix .vrow { grid-template-columns: minmax(150px,250px) 1fr minmax(110px,170px); }
+.viz .vname b { overflow-wrap: anywhere; }
 .viz .vrow { display: grid; grid-template-columns: 112px minmax(120px,190px) 1fr minmax(120px,210px); align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; }
 .viz .vrow.F { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); }
 .viz .vrow.D { background: color-mix(in srgb, var(--crit-soft) 70%, var(--surface)); }
@@ -1132,7 +1133,9 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
   function vizHead(pill) {
     return "<div class='vleg'><span class='lo'>◀ Más bajo que su promedio</span><span class='hi'>Más alto que su promedio ▶</span></div>" + (pill ? "<span class='vpill'>" + pill + "</span>" : "");
   }
+  var vizModelo = [];
   function renderViz() {
+    vizModelo = [];
     var f = function (d) { return (d > 0 ? "+" : d < 0 ? "−" : "") + String(parseFloat(Math.abs(d).toFixed(2))); };
     var rows = swLast.filter(function (r) { return r.diffN !== null && r.diffN !== undefined; });
     var el = $("swViz"), sigTxt = $("swSig").value.replace("0", "");
@@ -1146,8 +1149,10 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
       var items = sorted.map(function (r) {
         return { cls: r.fd || "", badge: r.fd === "F" ? "▲ Fortaleza" : r.fd === "D" ? "▼ Debilidad" : "• Esperado", name: r.name,
           sub: r.code + " · PE " + r.pe + (one ? "" : " · prom. " + r.meanN.toFixed(2)), diffN: r.diffN,
+          t1: r.fd ? "Significativa (" + sigTxt + ")" : "Dentro de lo esperado", t2: r.fd ? "Tasa base: " + r.br : "",
           note: r.fd ? "<b>Significativa (" + sigTxt + ")</b>Tasa base: " + r.br : "Dentro de lo esperado" };
       });
+      vizModelo.push({ titulo: "Subpruebas contra el promedio de las subpruebas", sub: "Diferencia en puntos escalares. Fortaleza o debilidad solo si alcanza el valor crítico (tabla B-5).", pill: pill, items: items, scale: scale, dec: true });
       el.innerHTML = "<h3>Subpruebas contra el promedio de las subpruebas</h3><p class='vsub'>Diferencia en puntos escalares. Fortaleza o debilidad solo si alcanza el valor crítico (tabla B-5).</p>" + vizHead(pill) + vizRows(items, scale, f);
     }
     var ix = $("ixViz"), ids = ["ICV", "IRP", "IMT", "IVP"], nm = { ICV: "Comprensión verbal", IRP: "Razonamiento perceptual", IMT: "Memoria de trabajo", IVP: "Velocidad de procesamiento" };
@@ -1156,9 +1161,10 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     var mean = have.reduce(function (a, k) { return a + comp[k].v; }, 0) / 4;
     var its = have.map(function (k) {
       var c = clsOf(comp[k].v);
-      return { cls: "", badge: "", name: nm[k], sub: "", diffN: comp[k].v - mean, note: "<b>" + k + " · " + comp[k].v + "</b>" + c.name };
+      return { cls: "", badge: "", name: nm[k], sub: "", diffN: comp[k].v - mean, t1: k + " · " + comp[k].v, t2: c.name, note: "<b>" + k + " · " + comp[k].v + "</b>" + c.name };
     }).sort(function (a, b) { return b.diffN - a.diffN; });
     var sc = Math.max(10, Math.max.apply(null, its.map(function (r) { return Math.abs(r.diffN); })));
+    vizModelo.push({ titulo: "Índices contra el promedio de los cuatro índices", sub: "Comparación descriptiva (puntos de índice); el manual no define valor crítico para este promedio.", pill: "Su promedio · " + (Math.round(mean * 100) / 100), items: its, scale: sc });
     var out = vizRows(its, sc, f).replace(/<div class='vbadge'><\/div>/g, "");
     ix.innerHTML = "<h3>Índices contra el promedio de los cuatro índices</h3><p class='vsub'>Comparación descriptiva (puntos de índice); el manual no define valor crítico para este promedio. Las discrepancias entre pares de índices con significación están en la tabla de comparaciones.</p>" + vizHead("Su promedio · " + (Math.round(mean * 100) / 100)) + "<div class='vix'>" + out + "</div>";
   }
@@ -1844,6 +1850,7 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
           filas:swLast.map(r => [r.name,r.pe,r.mean,r.diff,r.crit,r.fd,r.br].map(dato))}
       ].filter(t => t.filas.length),
       notas,
+      graficas:vizModelo.map(g => ({...g, colores})),
       perfil:Object.values(comp).some(Boolean) ? {...datosPerfil(), subtitulo:etiquetaGrupo()} : null,
       firma:p.evaluador || falta
     };
@@ -1859,6 +1866,50 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     canvas.height = 1400;
     drawChart(canvas.getContext("2d"), canvas.width, canvas.height, perfil);
     return canvas;
+  }
+
+
+  function canvasViz(g) {
+    const W = 1800, RH = 84, HH = 190, H = HH + RH * g.items.length + 30, co = g.colores;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    const rojo = "#b3261e", verde = co.accent, gris = "#bcc6c8";
+    const fmt = d => (d > 0 ? "+" : d < 0 ? "−" : "") + String(parseFloat(Math.abs(d).toFixed(2)));
+    const hayBadge = g.items.some(r => r.badge);
+    const X0 = hayBadge ? 250 : 20, XN = X0 + (hayBadge ? 330 : 420), XT0 = XN + 20, XT1 = 1320, XR = 1350;
+    const mid = (XT0 + XT1) / 2, half = (XT1 - XT0) / 2;
+    x.textBaseline = "middle"; x.textAlign = "center";
+    x.font = "700 34px " + FB; x.fillStyle = rojo; x.fillText("◀ Más bajo que su promedio", mid - 330, 30);
+    x.fillStyle = verde; x.fillText("Más alto que su promedio ▶", mid + 330, 30);
+    x.font = "700 36px " + FB; const pw = x.measureText(g.pill).width + 70;
+    x.fillStyle = co.fg; rr(x, mid - pw / 2, 76, pw, 62, 31); x.fill();
+    x.fillStyle = "#ffffff"; x.fillText(g.pill, mid, 108);
+    g.items.forEach((r, i) => {
+      const y = HH + i * RH, cy = y + RH / 2;
+      if (r.cls) { x.fillStyle = r.cls === "F" ? co["accent-soft"] : co["crit-soft"]; rr(x, 8, y + 4, W - 16, RH - 8, 18); x.fill(); }
+      x.textAlign = "center";
+      if (r.badge) {
+        x.fillStyle = r.cls === "F" ? co["accent-soft"] : r.cls === "D" ? co["crit-soft"] : "#e4eaeb";
+        rr(x, 24, cy - 24, 210, 48, 24); x.fill();
+        x.font = "700 27px " + FB; x.fillStyle = r.cls === "F" ? verde : r.cls === "D" ? rojo : co.muted;
+        x.fillText(r.badge, 129, cy + 1);
+      }
+      x.textAlign = "left"; x.font = "700 31px " + FB; x.fillStyle = co.fg;
+      x.fillText(r.name, X0, r.sub ? cy - 14 : cy);
+      if (r.sub) { x.font = "400 25px " + FB; x.fillStyle = co.muted; x.fillText(r.sub, X0, cy + 20); }
+      x.strokeStyle = co.line; x.lineWidth = 3; x.beginPath(); x.moveTo(XT0, cy); x.lineTo(XT1, cy); x.stroke();
+      const w = Math.min(half, Math.abs(r.diffN) / g.scale * half), pos = r.diffN >= 0;
+      const col = r.cls === "F" ? verde : r.cls === "D" ? rojo : gris;
+      x.fillStyle = col; rr(x, pos ? mid : mid - w, cy - 14, Math.max(w, 6), 28, 14); x.fill();
+      x.font = "700 27px " + FM; x.fillStyle = r.cls ? col : co.muted;
+      x.textAlign = pos ? "left" : "right"; x.fillText(fmt(r.diffN), pos ? mid + w + 12 : mid - w - 12, cy);
+      x.strokeStyle = co.muted; x.lineWidth = 3; x.beginPath(); x.moveTo(mid, cy - 30); x.lineTo(mid, cy + 30); x.stroke();
+      x.textAlign = "left"; x.fillStyle = r.cls ? co.fg : co.muted;
+      if (r.t2) { x.font = "700 26px " + FB; x.fillStyle = co.fg; x.fillText(r.t1, XR, cy - 14); x.font = "400 25px " + FB; x.fillStyle = co.muted; x.fillText(r.t2, XR, cy + 20); }
+      else { x.font = "400 26px " + FB; x.fillStyle = co.muted; x.fillText(r.t1, XR, cy); }
+    });
+    return cv;
   }
 
   function nodo(tag, texto, clase) {
@@ -1913,6 +1964,11 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
     for (const t of m.tablas) {
       report.append(nodo("h2", t.titulo), tablaReporte(t));
       if (t.detalle) report.append(nodo("p", t.detalle, "report-note"));
+    }
+    for (const g of m.graficas) {
+      const cv = canvasViz(g);
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", g.titulo); cv.style.cssText = "width:100%;height:auto";
+      report.append(nodo("h2", g.titulo), nodo("p", g.sub, "report-note"), cv);
     }
     for (const nota of m.notas) report.append(nodo("p", nota, "report-note"));
     if (m.perfil) {
@@ -1988,6 +2044,12 @@ button.proto-clear { background: white; border-color: #ad3024; color: #ad3024; }
         rows:[row(t.cabecera,true), ...t.filas.map(f => row(f,false))]
       }));
       if (t.detalle) children.push(nota(t.detalle));
+    }
+    for (const g of m.graficas) {
+      const cv = canvasViz(g), png = cv.toDataURL("image/png").split(",")[1];
+      const data = Uint8Array.from(atob(png), b => b.charCodeAt(0));
+      children.push(titulo(g.titulo), nota(g.sub),
+        new Paragraph({keepLines:true, children:[new ImageRun({type:"png",data,transformation:{width:624,height:Math.round(624*cv.height/cv.width)}})]}));
     }
     children.push(...m.notas.map(nota));
     if (m.perfil) {

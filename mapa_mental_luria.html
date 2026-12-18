@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa mental del análisis sindrómico de Luria</title>
+<style>
+:root{
+  --bg:#f5f2ea; --paper:#fffdf8; --ink:#1c1a16; --muted:#6b665b; --line:#d9d3c4;
+  --primary:#c2410c; --primary-soft:#fde4d3; --direct:#0f766e; --direct-soft:#d6efe9;
+  --second:#5b6b82; --second-soft:#e6eaf0; --ok:#3f7d3a;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:340px 1fr;height:100%}
+aside{background:var(--paper);border-right:1px solid var(--line);padding:20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:18px;margin:0;line-height:1.25}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;letter-spacing:.02em}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;transition:border-color 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(194,65,12,.15)}
+textarea{min-height:170px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.check input{width:auto}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 160ms var(--ease-out),opacity 160ms var(--ease-out)}
+button:active{transform:scale(.97)}
+.btn-main{background:var(--primary);color:#fff}
+.btn-alt{background:#ece7da;color:var(--ink)}
+button[disabled]{opacity:.55;cursor:wait}
+@media (hover:hover) and (pointer:fine){.btn-main:hover{background:#a8370a}.btn-alt:hover{background:#e2dccb}}
+.btns{display:flex;gap:8px}.btns button{flex:1}
+.note{font-size:12px;color:var(--muted);background:#f3efe4;border-radius:8px;padding:9px 10px}
+#status{font-size:13px;min-height:18px}
+#status.err{color:#b42318}
+main{position:relative;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.spacer{flex:1}
+#viewport{flex:1;overflow:auto;position:relative}
+#stage{position:relative;width:1500px;height:980px;transform-origin:0 0}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.edge{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 520ms var(--ease-out),opacity 200ms var(--ease-out);transition-delay:var(--d,0ms)}
+.in .edge{stroke-dashoffset:0}
+.node{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translateY(8px);opacity:0;
+  transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out);transition-delay:var(--d,0ms);cursor:pointer;text-align:center}
+.in .node{opacity:1;transform:translate(-50%,-50%)}
+.settled .node,.settled .edge{transition-delay:0ms!important}
+.dim{opacity:.18!important}
+.in .node.dim{opacity:.18}
+.n-center{width:300px;padding:22px 20px;border-radius:26px;background:var(--primary);color:#fff;box-shadow:0 0 0 10px var(--primary-soft),0 0 0 11px rgba(194,65,12,.35),0 18px 40px -12px rgba(194,65,12,.55);cursor:default}
+.n-center .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
+.n-center .name{font-size:22px;font-weight:800;line-height:1.15;margin:6px 0}
+.n-center .zone{font-size:13px;opacity:.92}
+.n-center .mech{font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.35);opacity:.95}
+.n-area{width:190px;padding:11px 12px;border-radius:14px;font-weight:700;font-size:14.5px;line-height:1.2;background:var(--direct);color:#fff;box-shadow:0 8px 18px -10px rgba(15,118,110,.7)}
+.n-area small{display:block;font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-bottom:3px}
+.n-area.second{background:var(--second);box-shadow:0 8px 18px -10px rgba(91,107,130,.7)}
+.n-leaf{width:178px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.3;background:var(--direct-soft);color:#0b4f4a;border:1px solid rgba(15,118,110,.35)}
+.n-leaf.second{background:var(--second-soft);color:#2f3b4d;border:1px dashed rgba(91,107,130,.65)}
+.focus-ring{box-shadow:0 0 0 3px rgba(28,26,22,.85)}
+.bottom{padding:12px 20px;border-top:1px solid var(--line);background:var(--paper);display:grid;gap:8px;font-size:13.5px}
+.bottom b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid rgba(63,125,58,.5);color:var(--ok);background:#eef6ec;border-radius:999px;padding:2px 10px;font-size:12px}
+.empty[hidden]{display:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:30px}
+@media (max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto}main{min-height:80vh}aside{border-right:0;border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){.node{transform:translate(-50%,-50%)}.edge{transition:opacity 200ms linear;stroke-dashoffset:0}.node,.in .node{transition:opacity 200ms linear}}
+@media print{aside,.topbar .btns{display:none}.app{display:block;height:auto}body{background:#fff}#viewport{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div>
+    <h1>Mapa mental del análisis sindrómico de Luria</h1>
+    <p class="sub">Muestra el factor primario afectado y en qué se expresa.</p>
+  </div>
+  <div class="row">
+    <div><label for="edad">Edad</label><input id="edad" placeholder="p. ej. 9 años"></div>
+    <div><label for="esc">Escolaridad</label><input id="esc" placeholder="p. ej. 4.º primaria"></div>
+  </div>
+  <div>
+    <label for="hallazgos">Hallazgos (pruebas, puntuaciones, observaciones)</label>
+    <textarea id="hallazgos" placeholder="Pegue aquí los resultados y observaciones clínicas. No incluya nombre ni expediente."></textarea>
+  </div>
+  <div class="row">
+    <div><label for="model">Modelo ChatGPT</label>
+      <input id="model" list="models" value="gpt-5-mini"><datalist id="models"><option value="gpt-5-mini"><option value="gpt-5"><option value="gpt-5.1"><option value="gpt-4.1"><option value="gpt-4o-mini"></datalist></div>
+    <div><label for="key">Clave API de OpenAI</label><input id="key" type="password" placeholder="sk-…" autocomplete="off"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label>
+  <div class="btns">
+    <button class="btn-main" id="go">Generar con ChatGPT</button>
+    <button class="btn-alt" id="demo">Ver ejemplo</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div class="note">La clave se usa solo desde su navegador para llamar a la API de OpenAI. Se envían edad, escolaridad y los hallazgos escritos; no se envían nombre ni expediente. La API requiere saldo; ChatGPT Plus no la incluye. El mapa es apoyo para el razonamiento clínico y debe contrastarse con la evaluación completa.</div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="legend">
+      <span><i style="background:var(--primary)"></i>Factor primario</span>
+      <span><i style="background:var(--direct)"></i>Expresión directa</span>
+      <span><i style="background:var(--second)"></i>Efecto secundario</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="btns"><button class="btn-alt" id="print">Imprimir</button></div>
+  </div>
+  <div id="viewport">
+    <div class="empty" id="empty"><div><b>Sin mapa todavía</b><br>Escriba los hallazgos y genere el mapa con ChatGPT, o abra el ejemplo.</div></div>
+    <div id="stage"></div>
+  </div>
+  <div class="bottom" id="bottom" hidden>
+    <div><b>Lectura sindrómica</b><span id="concl"></span></div>
+    <div><b>Funciones conservadas</b><div class="chips" id="cons"></div></div>
+  </div>
+</main>
+</div>
+
+<script>
+const W = 1500, H = 980, CX = 750, CY = 490;
+const stage = document.getElementById('stage'), viewport = document.getElementById('viewport');
+
+const FACTORES = [
+  'Activación inespecífica (estructuras diencéfalo-troncales y límbicas): tono, fatiga, neurodinamia',
+  'Integración cinestésica (región postcentral): praxis oral y digital, esquema corporal',
+  'Organización secuencial motora (región premotora): melodías cinéticas, secuencias',
+  'Integración fonemática (temporal superior izquierda): discriminación de sonidos del habla',
+  'Retención audio-verbal (temporal media y profunda): memoria verbal, interferencia',
+  'Integración espacial simultánea (parieto-occipital): orientación espacial, síntesis simultánea',
+  'Regulación y control (prefrontal): programación, control inhibitorio, flexibilidad, autorregulación'
+];
+
+const DEMO = {
+  primario:{factor:'Regulación y control',zona:'Región prefrontal (tercera unidad funcional)',mecanismo:'Dificultad para programar, sostener y verificar la propia actividad.'},
+  expresiones:[
+    {area:'Control inhibitorio',tipo:'directa',manifestaciones:['Respuestas impulsivas en Stroop','Errores por perseveración','Interrumpe instrucciones']},
+    {area:'Programación y planeación',tipo:'directa',manifestaciones:['Torre con más movimientos de los necesarios','Estrategia desorganizada','Pierde el objetivo a mitad de tarea']},
+    {area:'Flexibilidad cognitiva',tipo:'directa',manifestaciones:['Perseveración en cambio de regla','Dificultad para alternar series']},
+    {area:'Atención sostenida',tipo:'directa',manifestaciones:['Omisiones crecientes','Fluctuación del rendimiento']},
+    {area:'Memoria episódica',tipo:'secundaria',manifestaciones:['Curva de aprendizaje irregular','Reconocimiento mejor que evocación','Intrusiones por falta de monitoreo']},
+    {area:'Lenguaje y discurso',tipo:'secundaria',manifestaciones:['Narración poco organizada','Fluidez verbal reducida por estrategia']},
+    {area:'Conducta académica',tipo:'secundaria',manifestaciones:['Tareas incompletas','Requiere guía externa constante']}
+  ],
+  conservado:['Praxia oral y digital','Discriminación fonemática','Reconocimiento visoespacial','Comprensión de lenguaje simple'],
+  conclusion:'El conjunto es coherente con un factor primario de regulación y control. Las fallas de memoria y lenguaje se explican por la mala programación y verificación, no por una alteración primaria de esos sistemas.'
+};
+
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
+const ns = 'http://www.w3.org/2000/svg';
+
+function place(node, x, y){ node.style.left = x + 'px'; node.style.top = y + 'px'; }
+function curve(x1,y1,x2,y2,bend){
+  const mx = (x1+x2)/2, my = (y1+y2)/2, dx = x2-x1, dy = y2-y1;
+  const cx = mx - dy*bend, cy = my + dx*bend;
+  return `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`;
+}
+
+function render(d){
+  stage.className = '';
+  stage.innerHTML = '';
+  document.getElementById('empty').hidden = true;
+  const svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  stage.appendChild(svg);
+
+  const areas = (d.expresiones || []).slice(0,8);
+  const n = areas.length;
+  const all = []; // elements for focus handling
+
+  const c = el('div','node n-center');
+  const cp = d.primario || {};
+  c.append(el('div','tag','Factor primario'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''), el('div','mech',cp.mecanismo||''));
+  c.style.setProperty('--d','0ms'); place(c,CX,CY); stage.appendChild(c);
+
+  areas.forEach((a,i) => {
+    const sec = /secund/i.test(a.tipo||'');
+    const ang = (-90 + i*360/n) * Math.PI/180;
+    const ax = CX + Math.cos(ang)*300, ay = CY + Math.sin(ang)*205;
+    const base = 120 + i*55;
+
+    const e = document.createElementNS(ns,'path');
+    e.setAttribute('d', curve(CX,CY,ax,ay,0.06)); e.setAttribute('pathLength','1');
+    e.setAttribute('class','edge'); e.dataset.b = i;
+    e.style.stroke = sec ? 'var(--second)' : 'var(--direct)';
+    e.style.strokeWidth = sec ? 3 : 5; e.style.opacity = sec ? .75 : 1;
+    e.style.setProperty('--d', base+'ms'); svg.appendChild(e); all.push(e);
+
+    const an = el('div','node n-area'+(sec?' second':'')); an.dataset.b = i;
+    an.append(el('small','',sec?'Efecto secundario':'Expresión directa'), document.createTextNode(a.area||''));
+    an.style.setProperty('--d',(base+160)+'ms'); place(an,ax,ay); stage.appendChild(an); all.push(an);
+
+    const ms = (a.manifestaciones||[]).slice(0,4), m = ms.length;
+    const horiz = Math.abs(Math.sin(ang)) > 0.7;
+    ms.forEach((t,j) => {
+      const off = (j-(m-1)/2);
+      const lx = CX + Math.cos(ang)*585 + (horiz ? off*186 : 0);
+      const ly = CY + Math.sin(ang)*385 + (horiz ? 0 : off*60);
+      const le = document.createElementNS(ns,'path');
+      le.setAttribute('d', curve(ax,ay,lx,ly,0.04)); le.setAttribute('pathLength','1');
+      le.setAttribute('class','edge'); le.dataset.b = i;
+      le.style.stroke = sec ? 'var(--second)' : 'var(--direct)'; le.style.strokeWidth = 1.8; le.style.opacity = .7;
+      le.style.setProperty('--d',(base+300+j*40)+'ms'); svg.appendChild(le); all.push(le);
+      const ln = el('div','node n-leaf'+(sec?' second':''), t); ln.dataset.b = i;
+      ln.style.setProperty('--d',(base+400+j*40)+'ms'); place(ln,lx,ly); stage.appendChild(ln); all.push(ln);
+    });
+  });
+
+  // Foco por rama: pasar el cursor (puntero fino) o tocar
+  let pinned = null;
+  const focus = b => all.forEach(x => x.classList.toggle('dim', b !== null && x.dataset.b !== String(b)));
+  stage.querySelectorAll('.node[data-b]').forEach(nd => {
+    nd.addEventListener('click', () => { pinned = pinned === nd.dataset.b ? null : nd.dataset.b; focus(pinned); });
+    nd.addEventListener('pointerenter', ev => { if(ev.pointerType === 'mouse' && pinned === null) focus(nd.dataset.b); });
+    nd.addEventListener('pointerleave', ev => { if(ev.pointerType === 'mouse' && pinned === null) focus(null); });
+  });
+
+  document.getElementById('concl').textContent = d.conclusion || '';
+  const cons = document.getElementById('cons'); cons.innerHTML = '';
+  (d.conservado||[]).forEach(t => cons.appendChild(el('span','chip',t)));
+  document.getElementById('bottom').hidden = false;
+
+  fit();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    stage.classList.add('in');
+    setTimeout(() => stage.classList.add('settled'), 1700);
+  }));
+}
+
+function fit(){
+  const s = Math.max(0.55, Math.min(viewport.clientWidth / W, viewport.clientHeight / H));
+  stage.style.transform = `scale(${s})`;
+  stage.style.marginRight = (W*s - W) + 'px';
+  stage.style.marginBottom = (H*s - H) + 'px';
+}
+new ResizeObserver(fit).observe(viewport);
+
+/* ---------- ChatGPT ---------- */
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const $ = id => document.getElementById(id);
+$('key').value = store.get('luria_ai_key') || ''; $('remember').checked = !!store.get('luria_ai_key');
+$('model').value = store.get('luria_ai_model') || 'gpt-5-mini';
+
+function status(msg, err){ const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+function buildPrompt(){
+  return `Haz un análisis sindrómico según A. R. Luria y el enfoque de factores de Quintanar y Solovieva.
+Factores posibles:
+${FACTORES.map(f=>'- '+f).join('\n')}
+
+Datos del caso:
+Edad: ${$('edad').value.trim()||'no indicada'}
+Escolaridad: ${$('esc').value.trim()||'no indicada'}
+Hallazgos:
+${$('hallazgos').value.trim()}
+
+Reglas:
+- Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
+- Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
+- Entre 4 y 7 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 9 palabras y con el dato observado.
+- "conservado": de 2 a 5 funciones que los datos muestran preservadas.
+- "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
+Responde solo con este JSON:
+{"primario":{"factor":"","zona":"","mecanismo":""},"expresiones":[{"area":"","tipo":"directa|secundaria","manifestaciones":[""]}],"conservado":[""],"conclusion":""}`;
+}
+
+async function callOpenAI(key, model, prompt){
+  const body = {model, messages:[
+    {role:'system', content:'Eres un neuropsicólogo clínico. Respondes únicamente con un objeto JSON válido.'},
+    {role:'user', content:prompt}], response_format:{type:'json_object'}};
+  if(!/^(gpt-5|o\d)/i.test(model)) body.temperature = 0.2;
+  const res = await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key}, body:JSON.stringify(body)});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg = (data.error && data.error.message) || ('HTTP '+res.status);
+    if(res.status === 429 && /quota/i.test(msg)) throw new Error(msg+' (la cuenta de la API no tiene saldo; ChatGPT Plus no incluye la API)');
+    throw new Error(msg);
+  }
+  const ch = data.choices && data.choices[0];
+  const text = ch && ch.message ? ch.message.content : '';
+  if(!text) throw new Error('no devolvió contenido.');
+  return text;
+}
+
+$('go').addEventListener('click', async () => {
+  const key = $('key').value.trim(), model = $('model').value.trim() || 'gpt-5-mini';
+  if(!$('hallazgos').value.trim()){ status('Escriba primero los hallazgos.', true); return; }
+  if(!key){ status('Falta la clave API de OpenAI.', true); return; }
+  if($('remember').checked){ store.set('luria_ai_key', key); store.set('luria_ai_model', model); } else { store.del('luria_ai_key'); store.del('luria_ai_model'); }
+  const b = $('go'); b.disabled = true; status('ChatGPT está analizando el caso…');
+  try{
+    const raw = await callOpenAI(key, model, buildPrompt());
+    const d = JSON.parse(raw.replace(/^```json|```$/g,'').trim());
+    if(!d.primario || !Array.isArray(d.expresiones) || !d.expresiones.length) throw new Error('la respuesta no trae el factor primario ni las expresiones.');
+    render(d); status('Mapa generado.');
+  }catch(e){ status('No se pudo generar el mapa: '+e.message, true); }
+  finally{ b.disabled = false; }
+});
+$('demo').addEventListener('click', () => { render(DEMO); status('Ejemplo ilustrativo; no corresponde a un paciente real.'); });
+$('print').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>

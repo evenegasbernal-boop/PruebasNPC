@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculadora ADOS-2 · Módulo 1, Módulo 3 y Módulo T</title>
+<title>Calculadora ADOS-2 · Módulos 1, 3, 4 y T</title>
 <style>
 /* ===== Núcleo compartido: botones, avisos, calendario estilo Apple, hoja de copias ===== */
 :root{
@@ -460,7 +460,7 @@ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
 <body>
 <div class="wrap">
 
-  <h1>Calculadora ADOS-2 · Módulo 1, Módulo 3 y Módulo T</h1>
+  <h1>Calculadora ADOS-2 · Módulos 1, 3, 4 y T</h1>
   <div class="subtitulo">Escala de Observación para el Diagnóstico del Autismo, segunda edición. Estructura de cálculo y resumen explicado para la familia.</div>
 
   <div class="np-toolbar toolbar-main" role="toolbar" aria-label="Acciones del caso">
@@ -494,12 +494,14 @@ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
     <div class="tabs">
       <button class="tab activo" data-modulo="m1" onclick="cambiarModulo('m1')">Módulo 1<small>Pre-verbal / palabras sueltas</small></button>
       <button class="tab" data-modulo="m3" onclick="cambiarModulo('m3')">Módulo 3<small>Lenguaje fluido</small></button>
+      <button class="tab" data-modulo="m4" onclick="cambiarModulo('m4')">Módulo 4<small>Adolescentes y adultos</small></button>
       <button class="tab" data-modulo="t" onclick="cambiarModulo('t')">Módulo T<small>Toddler, 12 a 30 meses</small></button>
     </div>
   </div>
 
   <div id="panel-m1" class="panel activo"></div>
   <div id="panel-m3" class="panel"></div>
+  <div id="panel-m4" class="panel"></div>
   <div id="panel-t" class="panel"></div>
 
   <div class="pie">Esta herramienta contiene solo la estructura de cálculo (códigos, conversión a puntuación de algoritmo y puntos de corte). Los criterios de codificación de cada ítem se consultan en el manual del instrumento. Regla general: 3→2; 7, 8 y 9 no cuentan (0).</div>
@@ -955,7 +957,7 @@ const NP_ICON = {
 /* ===== Aplicación ===== */
 const OPCIONES_PUNTAJE = [0,1,2,3,7,8,9];
 const APP = 'ados2-calculadora';
-const PRUEBAS = { m1: 'ADOS-2_Modulo_1', m3: 'ADOS-2_Modulo_3', t: 'ADOS-2_Modulo_T' };
+const PRUEBAS = { m1: 'ADOS-2_Modulo_1', m3: 'ADOS-2_Modulo_3', m4: 'ADOS-2_Modulo_4', t: 'ADOS-2_Modulo_T' };
 const STORAGE_KEY = 'ados2_calculadora_v1';
 const VERSION_AVANCE = 1;
 const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
@@ -1085,6 +1087,54 @@ const MODULOS = {
       ['D-4','Interés excesivo en temas u objetos inusuales o altamente específicos']
     ]
   },
+  m4: {
+    nombre: 'Módulo 4',
+    subtitulo: 'Adolescentes y adultos con lenguaje fluido. Captura los ítems de Comunicación (C) e Interacción social recíproca (ISR). Para clasificar, las tres puntuaciones (C, ISR y Total C+ISR) deben alcanzar su punto de corte. Imaginación y creatividad y los comportamientos estereotipados se registran aparte y no entran en el algoritmo.',
+    tituloSalida: 'Clasificación ADOS-2',
+    etiquetasSalida: { alto: 'Autismo', medio: 'Espectro Autista', bajo: 'No TEA' },
+    etiquetasCorteInput: { medio: 'Total C+ISR · punto de corte Espectro Autista (≥)', alto: 'Total C+ISR · punto de corte Autismo (≥)' },
+    etiquetasCorteTarjeta: { medio: 'EA', alto: 'Aut' },
+    algoritmos: {
+      unico: { label: 'Módulo 4 (lenguaje fluido, adolescentes y adultos)', cortes: { medio: 7, alto: 10 },
+               hint: 'Algoritmo único del Módulo 4. Autismo: C ≥ 3, ISR ≥ 6 y Total C+ISR ≥ 10. Espectro autista: C ≥ 2, ISR ≥ 4 y Total ≥ 7 (sin llegar a autismo). No TEA: cualquiera de las tres por debajo del corte de espectro.' }
+    },
+    cortesDom: { AS: { medio: 2, alto: 3 }, CRR: { medio: 4, alto: 6 } },
+    doms: {
+      AS: { larga: 'Comunicación (C)', tarjeta: 'Comunicación (C)', corta: 'C', fam: 'Comunicación',
+            famDesc: 'Cómo usa las palabras, la conversación y los gestos para comunicarse.' },
+      CRR: { larga: 'Interacción social recíproca (ISR)', tarjeta: 'Interacción social recíproca (ISR)', corta: 'ISR', fam: 'Interacción social recíproca',
+             famDesc: 'Cómo mira, muestra sus emociones, comprende a los demás y responde en la relación.', lab: 'AS' }
+    },
+    maxAS: 8, maxCRR: 14, maxTotal: 22,
+    severidad: false,
+    excepciones: {},
+    notaConversion: 'Regla de conversión: 0→0, 1→1, 2→2, 3→2, 7→0, 8→0, 9→0. La puntuación comparativa del ADOS-2 se obtiene en www.teacorrige.com.',
+    AS: [
+      ['A-4','Uso estereotipado o idiosincrásico de palabras o frases'],
+      ['A-8','Conversación'],
+      ['A-9','Gestos descriptivos, convencionales, instrumentales o informativos'],
+      ['A-10','Gestos enfáticos o emocionales']
+    ],
+    CRR: [
+      ['B-1','Contacto visual inusual'],
+      ['B-2','Expresiones faciales dirigidas al examinador'],
+      ['B-6','Comentarios sobre las emociones de otros / empatía'],
+      ['B-8','Responsabilidad'],
+      ['B-9','Características de las iniciaciones sociales'],
+      ['B-11','Calidad de la respuesta social'],
+      ['B-12','Cantidad de comunicación social recíproca']
+    ],
+    ext: { titulo: 'Otros dominios (se registran, no entran en la clasificación)', fam: 'Imaginación, estereotipias e intereses restringidos', famDesc: 'Juego imaginativo, movimientos repetitivos, intereses muy específicos y rituales.',
+           grupos: [ { nombre: 'Imaginación y creatividad (C-1)', corto: 'C-1', prefijo: 'C', max: 2, desc: 'Juego imaginativo e invención de historias o situaciones.' },
+                     { nombre: 'Comportamientos estereotipados e intereses restringidos (D)', corto: 'D', prefijo: 'D', max: 8, desc: 'Movimientos repetitivos, intereses muy específicos y rituales.' } ] },
+    EXT: [
+      ['C-1','Imaginación y creatividad'],
+      ['D-1','Interés sensorial inusual en los materiales de juego o en las personas'],
+      ['D-2','Manierismos de manos y dedos y otros manierismos complejos'],
+      ['D-4','Interés excesivo en temas u objetos inusuales o altamente específicos'],
+      ['D-5','Compulsiones o rituales']
+    ]
+  },
   t: {
     nombre: 'Módulo T',
     subtitulo: 'Pre-verbal / palabras sueltas (12 a 30 meses). Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR); los totales y el rango de preocupación se calculan automáticamente.',
@@ -1130,10 +1180,15 @@ const MODULOS = {
 
 // ---- Resumen para la familia: audiencia y descripciones en lenguaje sencillo ----
 const FAM_COL = ['#3f9142', '#e8a33d', '#c0392b'];
+const DOMS_DEF = {
+  AS: { larga: 'Afectación Social (AS)', tarjeta: 'Afectación Social (AS)', corta: 'AS', fam: 'Comunicación y relación con los demás', famDesc: 'Cómo se comunica, mira, comparte y se relaciona con otras personas.' },
+  CRR: { larga: 'Comportamiento Restringido y Repetitivo (CRR)', tarjeta: 'Comp. restringido y repetitivo (CRR)', corta: 'CRR', fam: 'Intereses y conductas repetitivas', famDesc: 'Movimientos, palabras o intereses que se repiten o son muy específicos.' }
+};
 const FAM_LAB = {
   AS:  ['Sin diferencias', 'Diferencia leve', 'Diferencia clara'],
   CRR: ['No se observó', 'A veces se observó', 'Se observó con claridad']
 };
+FAM_LAB.EXT = FAM_LAB.CRR;
 const FAM_DESC_COMUN = {
   'A-2':'Dirigir sonidos o palabras a otras personas por iniciativa propia',
   'A-7':'Señalar con el dedo para mostrar interés o pedir algo',
@@ -1168,6 +1223,24 @@ const FAM_DESC = {
     'A-4':'Uso repetitivo o poco habitual de palabras o frases',
     'D-4':'Interés excesivo en temas u objetos muy específicos o poco comunes'
   }),
+  m4: {
+    'A-4':'Uso repetitivo o poco habitual de palabras o frases',
+    'A-8':'Mantener una conversación de ida y vuelta',
+    'A-9':'Usar gestos al hablar para explicar o dar énfasis',
+    'A-10':'Usar gestos y expresiones para dar énfasis o mostrar emociones',
+    'B-1':'Mirar a los ojos de forma natural al comunicarse',
+    'B-2':'Mostrar con la cara lo que siente al hablar con otra persona',
+    'B-6':'Comentar y comprender lo que sienten los demás (empatía)',
+    'B-8':'Asumir responsabilidad por lo que hace o dice',
+    'B-9':'Iniciar interacciones sociales de forma adecuada',
+    'B-11':'Responder de forma adecuada a lo que dice o hace la otra persona',
+    'B-12':'Cantidad de comunicación de ida y vuelta con la otra persona',
+    'C-1':'Imaginar y crear (inventar historias o situaciones de juego)',
+    'D-1':'Interés poco común por texturas, olores, luces o sonidos de los materiales y de las personas',
+    'D-2':'Movimientos repetitivos de manos, dedos o cuerpo',
+    'D-4':'Interés excesivo en temas u objetos muy específicos o poco comunes',
+    'D-5':'Compulsiones o rituales (hacer las cosas siempre igual y con malestar si cambian)'
+  },
   t: Object.assign({}, FAM_DESC_COMUN, {
     'B-4':'Mostrar con la cara lo que siente al dirigirse a otra persona',
     'B-5':'Combinar mirada, gestos y sonidos al iniciar una interacción',
@@ -1224,19 +1297,47 @@ function gaugeSVG(total, max, medio, alto, et){
     ${leyenda}
   </svg>`;
 }
-function areasSVG(vAS, mAS, vCRR, mCRR){
-  const W = 640, H = 150, X0 = 20, AN = 600;
+function gaugeMultiSVG(items, et){
+  const W = 640, X0 = 20, AN = 600, BH = 24, BLOQ = 96;
+  const H = 18 + items.length * BLOQ + 82;
+  let g = '';
+  items.forEach((it, k) => {
+    const Y = 18 + k * BLOQ + 40;
+    const x = v => X0 + AN * Math.min(Math.max(v, 0), it.max) / it.max;
+    const xm = x(it.medio), xa = x(it.alto), xt = x(it.v);
+    const bx = Math.min(Math.max(xt, 62), W - 62);
+    g += `<text x="${X0}" y="${Y - 22}" font-size="13" font-weight="700" fill="#222">${svgTxt(it.nombre)}</text>
+      <rect x="${X0}" y="${Y}" width="${xm - X0}" height="${BH}" fill="${FAM_COL[0]}" rx="4"/>
+      <rect x="${xm}" y="${Y}" width="${xa - xm}" height="${BH}" fill="${FAM_COL[1]}"/>
+      <rect x="${xa}" y="${Y}" width="${X0 + AN - xa}" height="${BH}" fill="${FAM_COL[2]}" rx="4"/>
+      <line x1="${xt}" y1="${Y - 6}" x2="${xt}" y2="${Y + BH + 5}" stroke="#222" stroke-width="3"/>
+      <polygon points="${xt - 7},${Y - 14} ${xt + 7},${Y - 14} ${xt},${Y - 4}" fill="#222"/>
+      <rect x="${bx - 52}" y="${Y - 36}" width="104" height="19" rx="9.5" fill="#222"/>
+      <text x="${bx}" y="${Y - 22.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Resultado: ${it.v}</text>
+      <g font-size="11" fill="#555" text-anchor="middle"><text x="${X0}" y="${Y + BH + 14}">0</text><text x="${xm}" y="${Y + BH + 14}">${it.medio}</text><text x="${xa}" y="${Y + BH + 14}">${it.alto}</text><text x="${X0 + AN}" y="${Y + BH + 14}">${it.max}</text></g>`;
+  });
+  const y0 = 18 + items.length * BLOQ + 6;
+  const leyenda = [
+    [FAM_COL[0], `${et.bajo}: por debajo del punto de corte de espectro`],
+    [FAM_COL[1], `${et.medio}: desde el primer punto de corte`],
+    [FAM_COL[2], `${et.alto}: desde el segundo punto de corte`]
+  ].map((l, i) => `<rect x="24" y="${y0 + i * 20}" width="12" height="12" rx="3" fill="${l[0]}"/><text x="44" y="${y0 + 10 + i * 20}" font-size="13" fill="#222">${svgTxt(l[1])}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Gráficas de las puntuaciones frente a los puntos de corte">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${g}${leyenda}</svg>`;
+}
+function areasSVG(lista){
+  const W = 640, X0 = 20, AN = 600;
+  const H = 64 * lista.length + 22;
   const pct = (v, m) => m ? Math.min(100, Math.round(v / m * 100)) : 0;
-  const fila = (y, titulo, desc, v, m, color) => `
-    <text x="${X0}" y="${y}" font-size="14" font-weight="700" fill="#222">${svgTxt(titulo)}</text>
-    <text x="${X0 + AN}" y="${y}" font-size="14" font-weight="700" fill="#222" text-anchor="end">${v} de ${m} · ${pct(v, m)}%</text>
-    <text x="${X0}" y="${y + 17}" font-size="12" fill="#666">${svgTxt(desc)}</text>
+  const fila = (y, a) => `
+    <text x="${X0}" y="${y}" font-size="14" font-weight="700" fill="#222">${svgTxt(a.titulo)}</text>
+    <text x="${X0 + AN}" y="${y}" font-size="14" font-weight="700" fill="#222" text-anchor="end">${a.v} de ${a.m} · ${pct(a.v, a.m)}%</text>
+    <text x="${X0}" y="${y + 17}" font-size="12" fill="#666">${svgTxt(a.desc)}</text>
     <rect x="${X0}" y="${y + 26}" width="${AN}" height="16" rx="8" fill="#e3e3e3"/>
-    <rect x="${X0}" y="${y + 26}" width="${Math.max(pct(v, m) ? 4 : 0, AN * pct(v, m) / 100)}" height="16" rx="8" fill="${color}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Gráfica de las dos áreas evaluadas">
+    <rect x="${X0}" y="${y + 26}" width="${Math.max(pct(a.v, a.m) ? 4 : 0, AN * pct(a.v, a.m) / 100)}" height="16" rx="8" fill="${a.color}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Gráfica de las áreas evaluadas">
     <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>
-    ${fila(24, 'Comunicación y relación con los demás', 'Cómo se comunica, mira, comparte y se relaciona con otras personas.', vAS, mAS, '#5b7db1')}
-    ${fila(88, 'Intereses y conductas repetitivas', 'Movimientos, palabras o intereses que se repiten o son muy específicos.', vCRR, mCRR, '#8a6bb8')}
+    ${lista.map((a, i) => fila(24 + 64 * i, a)).join('')}
   </svg>`;
 }
 function sevSVG(sv, nivel){
@@ -1287,6 +1388,8 @@ function crearCalculadora(key, cfg, root){
   const tieneExcepcion = Object.keys(cfg.excepciones).length > 0;
   const usaA1 = key === 'm1' || key === 't';
   const algKeys = Object.keys(cfg.algoritmos);
+  const dm = { AS: Object.assign({}, DOMS_DEF.AS, (cfg.doms || {}).AS), CRR: Object.assign({}, DOMS_DEF.CRR, (cfg.doms || {}).CRR) };
+  const labDe = d => (d === 'EXT' ? 'EXT' : (dm[d].lab || d));
 
   root.innerHTML = `
     <h1>Calculadora de puntuaciones · ADOS-2 ${cfg.nombre}</h1>
@@ -1310,6 +1413,11 @@ function crearCalculadora(key, cfg, root){
         <div><label>Máximo Total Global</label><input type="number" class="cfg-maxTotal" value="${cfg.maxTotal}"></div>
         <div><label>${cfg.etiquetasCorteInput.medio}</label><input type="number" class="cfg-medio"></div>
         <div><label>${cfg.etiquetasCorteInput.alto}</label><input type="number" class="cfg-alto"></div>
+        ${cfg.cortesDom ? `
+        <div><label>${dm.AS.corta} · corte Espectro Autista (≥)</label><input type="number" class="cfg-medioAS"></div>
+        <div><label>${dm.AS.corta} · corte Autismo (≥)</label><input type="number" class="cfg-altoAS"></div>
+        <div><label>${dm.CRR.corta} · corte Espectro Autista (≥)</label><input type="number" class="cfg-medioCRR"></div>
+        <div><label>${dm.CRR.corta} · corte Autismo (≥)</label><input type="number" class="cfg-altoCRR"></div>` : ''}
         ${tieneExcepcion ? `
         <div><label>Excepción en B-1 (1→2)</label>
           <select class="cfg-exc">
@@ -1355,18 +1463,18 @@ function crearCalculadora(key, cfg, root){
     <div class="seccion-titulo">Puntuaciones totales</div>
     <div class="tarjetas">
       <div class="tarjeta">
-        <div class="tarjeta-nombre">Afectación Social (AS)</div>
+        <div class="tarjeta-nombre">${dm.AS.tarjeta}</div>
         <div class="tarjeta-valor val-as">0</div>
         <div class="tarjeta-max">Máximo del dominio: <span class="max-as-texto"></span></div>
         <div class="barra-fondo"><div class="barra-relleno azul barra-as" style="width:0%"></div></div>
-        <div class="tarjeta-nota">Sin punto de corte independiente en este algoritmo</div>
+        <div class="tarjeta-nota nota-as">Sin punto de corte independiente en este algoritmo</div>
       </div>
       <div class="tarjeta">
-        <div class="tarjeta-nombre">Comp. restringido y repetitivo (CRR)</div>
+        <div class="tarjeta-nombre">${dm.CRR.tarjeta}</div>
         <div class="tarjeta-valor val-crr">0</div>
         <div class="tarjeta-max">Máximo del dominio: <span class="max-crr-texto"></span></div>
         <div class="barra-fondo"><div class="barra-relleno azul barra-crr" style="width:0%"></div></div>
-        <div class="tarjeta-nota">Sin punto de corte independiente en este algoritmo</div>
+        <div class="tarjeta-nota nota-crr">Sin punto de corte independiente en este algoritmo</div>
       </div>
       <div class="tarjeta total">
         <div class="tarjeta-nombre">Total Global (AS + CRR)</div>
@@ -1381,7 +1489,7 @@ function crearCalculadora(key, cfg, root){
     <div class="seccion-titulo">Ítems por dominio</div>
 
     <div class="dominio">
-      <div class="dominio-header"><span>Afectación Social (AS)</span><span class="total-dominio">Total: <span class="total-as-header">0</span></span></div>
+      <div class="dominio-header"><span>${dm.AS.larga}</span><span class="total-dominio">Total: <span class="total-as-header">0</span></span></div>
       <table>
         <thead><tr><td class="codigo">Código</td><td>Descripción</td><td class="barra-col"></td><td class="puntaje">Punt.</td><td class="puntaje-final">Alg.</td><td class="borrar"></td></tr></thead>
         <tbody class="tabla-as"></tbody>
@@ -1390,13 +1498,23 @@ function crearCalculadora(key, cfg, root){
     </div>
 
     <div class="dominio">
-      <div class="dominio-header"><span>Comportamiento Restringido y Repetitivo (CRR)</span><span class="total-dominio">Total: <span class="total-crr-header">0</span></span></div>
+      <div class="dominio-header"><span>${dm.CRR.larga}</span><span class="total-dominio">Total: <span class="total-crr-header">0</span></span></div>
       <table>
         <thead><tr><td class="codigo">Código</td><td>Descripción</td><td class="barra-col"></td><td class="puntaje">Punt.</td><td class="puntaje-final">Alg.</td><td class="borrar"></td></tr></thead>
         <tbody class="tabla-crr"></tbody>
       </table>
       <div class="fila-agregar"><button class="btn-agregar-crr">+ Agregar ítem</button></div>
     </div>
+
+    ${cfg.ext ? `
+    <div class="dominio">
+      <div class="dominio-header"><span>${cfg.ext.titulo}</span><span class="total-dominio">${cfg.ext.grupos.map(g => `${g.corto}: <span class="total-ext-${g.prefijo}">0</span>`).join(' · ')}</span></div>
+      <table>
+        <thead><tr><td class="codigo">Código</td><td>Descripción</td><td class="barra-col"></td><td class="puntaje">Punt.</td><td class="puntaje-final">Alg.</td><td class="borrar"></td></tr></thead>
+        <tbody class="tabla-ext"></tbody>
+      </table>
+      <div class="fila-agregar"><button class="btn-agregar-ext">+ Agregar ítem</button></div>
+    </div>` : ''}
 
     <section class="familia" aria-label="Resumen para la familia o la persona evaluada">
       <div class="fam-head">
@@ -1423,6 +1541,29 @@ function crearCalculadora(key, cfg, root){
   root.querySelectorAll('.np-btn').forEach(b => { b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m, k) => NP_ICON[k] || ''); });
 
   function cfgNum(sel){ return parseFloat(q(sel).value) || 0; }
+  function cortesDom(){ return cfg.cortesDom ? { AS: { medio: cfgNum('.cfg-medioAS'), alto: cfgNum('.cfg-altoAS') }, CRR: { medio: cfgNum('.cfg-medioCRR'), alto: cfgNum('.cfg-altoCRR') } } : null; }
+  // Banda de clasificación: en el Módulo 4 deben alcanzarse los tres cortes (C, ISR y Total C+ISR)
+  function bandaDe(totalAS, totalCRR){
+    const total = totalAS + totalCRR, medio = cfgNum('.cfg-medio'), alto = cfgNum('.cfg-alto');
+    const c = cortesDom();
+    if(c){
+      if(totalAS >= c.AS.alto && totalCRR >= c.CRR.alto && total >= alto) return 'alto';
+      if(totalAS >= c.AS.medio && totalCRR >= c.CRR.medio && total >= medio) return 'medio';
+      return 'bajo';
+    }
+    return total >= alto ? 'alto' : (total >= medio ? 'medio' : 'bajo');
+  }
+  function extTotales(){
+    if(!cfg.ext) return [];
+    const out = cfg.ext.grupos.map(g => ({ g, v: 0 }));
+    qa('.tabla-ext tr').forEach(f => {
+      const cod = (f.dataset.codigo || '').trim().toUpperCase();
+      const fin = parseInt(f.querySelector('td.puntaje-final').textContent, 10);
+      const o = out.find(x => cod.startsWith(x.g.prefijo));
+      if(o && !isNaN(fin)) o.v += fin;
+    });
+    return out;
+  }
 
   function puntajeAlgoritmo(raw, codigo){
     const excSel = q('.cfg-exc');
@@ -1487,7 +1628,7 @@ function crearCalculadora(key, cfg, root){
   let algModo = 'auto';
   function algAutomatico(){
     const a1 = q('.cfg-a1') ? q('.cfg-a1').value : '';
-    if(key === 'm3') return { alg: 'fluido', txt: 'Algoritmo único del módulo' };
+    if(algKeys.length === 1) return { alg: algKeys[0], txt: 'Algoritmo único del módulo' };
     if(key === 'm1'){
       if(a1 === '') return { alg: null, txt: 'capture el código del ítem A1 para elegir el algoritmo' };
       const alg = (+a1 >= 3) ? 'pocas' : 'algunas';
@@ -1503,7 +1644,7 @@ function crearCalculadora(key, cfg, root){
   }
   function textoModoAlg(){
     const el = q('.alg-modo');
-    if(key === 'm3'){ el.textContent = 'Algoritmo único del módulo (Lenguaje fluido).'; el.classList.remove('aviso'); return; }
+    if(algKeys.length === 1){ el.textContent = 'Algoritmo único del módulo (' + cfg.algoritmos[algKeys[0]].label + ').'; el.classList.remove('aviso'); return; }
     const auto = algAutomatico(), actual = q('.cfg-alg').value;
     el.classList.remove('aviso');
     if(algModo === 'manual'){
@@ -1538,6 +1679,12 @@ function crearCalculadora(key, cfg, root){
     const totalAS = sumarTabla('.tabla-as');
     const totalCRR = sumarTabla('.tabla-crr');
     const total = totalAS + totalCRR;
+    if(cfg.ext){ sumarTabla('.tabla-ext'); extTotales().forEach(o => { q('.total-ext-' + o.g.prefijo).textContent = o.v; }); }
+    const cd = cortesDom();
+    if(cd){
+      q('.nota-as').textContent = `${cfg.etiquetasCorteTarjeta.medio} ≥ ${cd.AS.medio} · ${cfg.etiquetasCorteTarjeta.alto} ≥ ${cd.AS.alto}`;
+      q('.nota-crr').textContent = `${cfg.etiquetasCorteTarjeta.medio} ≥ ${cd.CRR.medio} · ${cfg.etiquetasCorteTarjeta.alto} ≥ ${cd.CRR.alto}`;
+    }
 
     q('.val-as').textContent = totalAS;
     q('.val-crr').textContent = totalCRR;
@@ -1570,18 +1717,15 @@ function crearCalculadora(key, cfg, root){
       dot.style.background = '#999';
       titulo.textContent = `${cfg.tituloSalida}: no disponible (edad fuera de rango)`;
       nota.textContent = fuera;
-    } else if(total >= alto){
-      dot.style.background = 'var(--rojo)';
-      titulo.textContent = `${cfg.tituloSalida}: ${et.alto}`;
-      nota.textContent = `Total global ≥ ${alto} → ${et.alto}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
-    } else if(total >= medio){
-      dot.style.background = '#d68910';
-      titulo.textContent = `${cfg.tituloSalida}: ${et.medio}`;
-      nota.textContent = `${medio} ≤ Total global ≤ ${alto-1} → ${et.medio}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
     } else {
-      dot.style.background = 'var(--verde)';
-      titulo.textContent = `${cfg.tituloSalida}: ${et.bajo}`;
-      nota.textContent = `Total global ≤ ${medio-1} → ${et.bajo}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+      const banda = bandaDe(totalAS, totalCRR);
+      const cols = { alto: 'var(--rojo)', medio: '#d68910', bajo: 'var(--verde)' };
+      dot.style.background = cols[banda];
+      titulo.textContent = `${cfg.tituloSalida}: ${et[banda]}`;
+      if(cd) nota.textContent = `${dm.AS.corta} = ${totalAS} (cortes ${cd.AS.medio} / ${cd.AS.alto}), ${dm.CRR.corta} = ${totalCRR} (cortes ${cd.CRR.medio} / ${cd.CRR.alto}) y Total C+ISR = ${total} (cortes ${medio} / ${alto}). Deben alcanzarse los tres cortes de un rango → ${et[banda]}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+      else if(banda === 'alto') nota.textContent = `Total global ≥ ${alto} → ${et.alto}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+      else if(banda === 'medio') nota.textContent = `${medio} ≤ Total global ≤ ${alto-1} → ${et.medio}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+      else nota.textContent = `Total global ≤ ${medio-1} → ${et.bajo}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
     }
     actualizarSeveridad();
   }
@@ -1671,7 +1815,7 @@ function crearCalculadora(key, cfg, root){
       const fin = puntajeAlgoritmo(raw, f.dataset.codigo);
       const na = (raw === 7 || raw === 8 || raw === 9);
       const d = (FAM_DESC[key] || {})[cod] || (f.querySelector('.desc-editable').textContent || '').trim() || cod;
-      out.push({ d, dom, na, n: na ? -1 : Math.min(2, fin) });
+      out.push({ d, dom: labDe(dom), na, n: na ? -1 : Math.min(2, fin) });
     });
     return out;
   }
@@ -1694,7 +1838,8 @@ function crearCalculadora(key, cfg, root){
     const et = cfg.etiquetasSalida;
     const esT = key === 't';
     const fuera = fueraDeRango();
-    const banda = total >= alto ? 'alto' : (total >= medio ? 'medio' : 'bajo');
+    const banda = bandaDe(totalAS, totalCRR);
+    const cd = cortesDom();
     const colBanda = banda === 'alto' ? FAM_COL[2] : (banda === 'medio' ? FAM_COL[1] : FAM_COL[0]);
 
     const frases = esT ? {
@@ -1706,24 +1851,35 @@ function crearCalculadora(key, cfg, root){
       medio: ['se ubica en el rango intermedio de la prueba (', {b: et.medio}, '): se observaron ', {b: 'varias'}, ' conductas relacionadas con el autismo en la comunicación, la relación con los demás y/o los comportamientos repetitivos.'],
       bajo: ['queda por debajo de los puntos de corte de la prueba (', {b: et.bajo}, '): se observaron ', {b: 'pocas'}, ' conductas relacionadas con el autismo.']
     };
+    if(cd){
+      const fx = { alto: ['se ubica en el rango más alto de la prueba (', {b: et.alto}, '): las tres puntuaciones (comunicación, interacción social recíproca y total) alcanzaron el punto de corte de autismo, y se observaron ', {b: 'muchas'}, ' conductas relacionadas con el autismo.'],
+        medio: ['se ubica en el rango intermedio de la prueba (', {b: et.medio}, '): las tres puntuaciones alcanzaron el punto de corte de espectro autista, pero al menos una no llegó al de autismo; se observaron ', {b: 'varias'}, ' conductas relacionadas con el autismo.'],
+        bajo: ['queda por debajo de los puntos de corte de la prueba (', {b: et.bajo}, '): al menos una de las tres puntuaciones (comunicación, interacción social recíproca o total) no llegó al corte de espectro autista; se observaron ', {b: 'pocas'}, ' conductas relacionadas con el autismo.'] };
+      frases.alto = fx.alto; frases.medio = fx.medio; frases.bajo = fx.bajo;
+    }
     const resPartes = [`${De} (${total} puntos de ${maxTotal}) `].concat(frases[banda]);
 
     const sv = parseInt(q('.sev-select') ? q('.sev-select').value : '', 10);
     const nivel = (fuera || isNaN(sv)) ? null : NIVELES_SEV.find(n => sv >= n.min && sv <= n.max);
 
     const itemsAS = itemsFam('.tabla-as', 'AS'), itemsCRR = itemsFam('.tabla-crr', 'CRR');
-    const todos = itemsAS.concat(itemsCRR);
+    const itemsEXT = cfg.ext ? itemsFam('.tabla-ext', 'EXT') : [];
+    const todos = itemsAS.concat(itemsCRR, itemsEXT);
+    const grupos = [{ titulo: dm.AS.fam, items: itemsAS }, { titulo: dm.CRR.fam, items: itemsCRR }].concat(cfg.ext ? [{ titulo: cfg.ext.fam, items: itemsEXT }] : []);
+    const exts = extTotales();
+    const areas = [{ titulo: dm.AS.fam, desc: dm.AS.famDesc, v: totalAS, m: maxAS, color: '#5b7db1' }, { titulo: dm.CRR.fam, desc: dm.CRR.famDesc, v: totalCRR, m: maxCRR, color: '#8a6bb8' }]
+      .concat(exts.map(o => ({ titulo: o.g.nombre, desc: o.g.desc || cfg.ext.famDesc, v: o.v, m: o.g.max, color: '#c27d3a' })));
     const cuenta = n => todos.filter(i => i.n === n).length;
     const aviso = `Este resultado no es un diagnóstico por sí solo. ${esT ? 'Indica qué tanto conviene vigilar y apoyar el desarrollo.' : 'Muestra qué tan parecidas son las conductas observadas a las que describe el autismo.'} El especialista lo interpreta junto con la entrevista, la historia del desarrollo y otras pruebas, y es quien puede explicar qué significa en ${ad ? 'su caso' : 'cada caso en particular'}.`;
 
     famData = {
       ad, nom, fuera, colBanda, banda, total, maxTotal, medio, alto, et, esT, totalAS, totalCRR, maxAS, maxCRR,
       resTitulo: `${cfg.tituloSalida}: ${et[banda]}`, resPartes,
-      svgGauge: fuera ? null : gaugeSVG(total, maxTotal, medio, alto, et),
-      svgAreas: areasSVG(totalAS, maxAS, totalCRR, maxCRR),
+      svgGauge: fuera ? null : (cd ? gaugeMultiSVG([{ nombre: dm.AS.larga, v: totalAS, max: maxAS, medio: cd.AS.medio, alto: cd.AS.alto }, { nombre: dm.CRR.larga, v: totalCRR, max: maxCRR, medio: cd.CRR.medio, alto: cd.CRR.alto }, { nombre: 'Total C+ISR', v: total, max: maxTotal, medio, alto }], et) : gaugeSVG(total, maxTotal, medio, alto, et)),
+      svgAreas: areasSVG(areas), grupos, multi: !!cd,
       svgSev: nivel ? sevSVG(sv, nivel) : null, sv, nivel,
-      itemsAS, itemsCRR, cuentas: [cuenta(0), cuenta(1), cuenta(2)],
-      fort: itemsAS.filter(i => i.n === 0).map(i => i.d).slice(0, 6),
+      itemsAS, itemsCRR, itemsEXT, cuentas: [cuenta(0), cuenta(1), cuenta(2)],
+      fort: itemsAS.concat(dm.CRR.lab === 'AS' ? itemsCRR : []).filter(i => i.n === 0).map(i => i.d).slice(0, 6),
       apoyos: todos.filter(i => i.n === 2).map(i => i.d).slice(0, 6),
       aviso, ad
     };
@@ -1737,10 +1893,10 @@ function crearCalculadora(key, cfg, root){
       h += `<div class="fam-resultado" style="border-color:${colBanda}"><span class="dot" style="background:${colBanda}"></span><div>
         <div class="fam-res-t">${esc(dd.resTitulo)}</div><p class="fam-res-p">${partesHTML(resPartes)}</p></div></div>`;
       h += `<h3 class="fam-h3">Gráfica 1 · ¿Dónde se ubica ${ad ? 'su resultado' : 'el resultado'}?</h3>
-        <p class="fam-explica">La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.</p>
+        <p class="fam-explica">${dd.multi ? 'Cada barra compara un puntaje con los puntos de corte de la prueba. Para quedar en un rango, los tres puntajes deben alcanzar el corte de ese rango.' : 'La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.'}</p>
         <div class="fam-grafica">${dd.svgGauge}</div>`;
     }
-    h += `<h3 class="fam-h3">Gráfica 2 · Las dos áreas que se evaluaron</h3>
+    h += `<h3 class="fam-h3">Gráfica 2 · Las áreas que se evaluaron</h3>
       <p class="fam-explica">La barra muestra qué tanto se llenó cada área. Una barra más llena significa que se observaron más diferencias en esa área. No es una calificación de “bien” o “mal”.</p>
       <div class="fam-grafica">${dd.svgAreas}</div>`;
     if(dd.svgSev){
@@ -1762,7 +1918,7 @@ function crearCalculadora(key, cfg, root){
         <div><b style="color:${FAM_COL[2]}">${dd.cuentas[2]}</b>con diferencia clara</div>
       </div>
       <table class="fam-tabla"><thead><tr><th>Conducta observada</th><th>Resultado</th><th>Nivel</th></tr></thead><tbody>
-      ${filas(itemsAS, 'Comunicación y relación con los demás')}${filas(itemsCRR, 'Intereses y conductas repetitivas')}</tbody></table>`;
+      ${grupos.map(g => filas(g.items, esc(g.titulo))).join('')}</tbody></table>`;
     if(dd.fort.length || dd.apoyos.length){
       const ul = a => a.length ? '<ul>' + a.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '<p style="font-size:13px;margin:0;color:#666">Ninguna en esta evaluación.</p>';
       h += `<h3 class="fam-h3">Lo más importante de la tabla</h3><div class="fam-listas">
@@ -1786,8 +1942,9 @@ function crearCalculadora(key, cfg, root){
       colorBanner: ((q('.dot').style.background || '').startsWith('var') ? (q('.dot').style.background.includes('rojo') ? 'C0392B' : '3F9142') : ((q('.dot').style.background === 'rgb(214, 137, 16)') ? 'D68910' : '999999')),
       titulo: q('.titulo-clasif').textContent, nota: q('.banner-nota').textContent, total: q('.total-global-texto').textContent,
       sevLinea: cfg.severidad ? q('.sev-linea-texto').textContent : null, sevEstado: sevEstadoPlano,
-      totales: [['Afectación Social (AS)', q('.val-as').textContent, q('.max-as-texto').textContent],
-                ['Comp. Restringido y Repetitivo (CRR)', q('.val-crr').textContent, q('.max-crr-texto').textContent],
+      doms: { AS: dm.AS.larga, CRR: dm.CRR.larga }, ext: cfg.ext ? { titulo: cfg.ext.titulo, filas: filas('.tabla-ext'), totales: extTotales().map(o => [o.g.nombre, String(o.v), String(o.g.max)]) } : null,
+      totales: [[dm.AS.larga, q('.val-as').textContent, q('.max-as-texto').textContent],
+                [dm.CRR.larga, q('.val-crr').textContent, q('.max-crr-texto').textContent],
                 ['Total Global', q('.val-total').textContent, q('.max-total-texto').textContent]],
       as: filas('.tabla-as'), crr: filas('.tabla-crr'),
       fam: famData, coment: (q('.fam-coment-txt').innerText || '').trim()
@@ -1798,6 +1955,7 @@ function crearCalculadora(key, cfg, root){
     const a = cfg.algoritmos[q('.cfg-alg').value];
     q('.cfg-medio').value = a.cortes.medio;
     q('.cfg-alto').value = a.cortes.alto;
+    if(cfg.cortesDom){ q('.cfg-medioAS').value = cfg.cortesDom.AS.medio; q('.cfg-altoAS').value = cfg.cortesDom.AS.alto; q('.cfg-medioCRR').value = cfg.cortesDom.CRR.medio; q('.cfg-altoCRR').value = cfg.cortesDom.CRR.alto; }
     q('.selector-alg .hint').textContent = a.hint;
     textoModoAlg();
     recalcular();
@@ -1810,7 +1968,8 @@ function crearCalculadora(key, cfg, root){
       alg: q('.cfg-alg').value, algModo, a1: q('.cfg-a1') ? q('.cfg-a1').value : '',
       cfg: { maxAS: q('.cfg-maxAS').value, maxCRR: q('.cfg-maxCRR').value, maxTotal: q('.cfg-maxTotal').value,
              medio: q('.cfg-medio').value, alto: q('.cfg-alto').value, exc: q('.cfg-exc') ? q('.cfg-exc').value : '' },
-      as: rows('.tabla-as'), crr: rows('.tabla-crr'),
+      as: rows('.tabla-as'), crr: rows('.tabla-crr'), ext: rows('.tabla-ext'),
+      cortesDom: cfg.cortesDom ? { mAS: q('.cfg-medioAS').value, aAS: q('.cfg-altoAS').value, mCRR: q('.cfg-medioCRR').value, aCRR: q('.cfg-altoCRR').value } : null,
       sevManual, sevAnios: q('.sev-anios') ? q('.sev-anios').value : '', sevMeses: q('.sev-meses') ? q('.sev-meses').value : '',
       coment: q('.fam-coment-txt').textContent
     };
@@ -1821,6 +1980,8 @@ function crearCalculadora(key, cfg, root){
       alg: algKeys[0], algModo: 'auto', a1: '',
       cfg: { maxAS: cfg.maxAS, maxCRR: cfg.maxCRR, maxTotal: cfg.maxTotal, medio: a0.cortes.medio, alto: a0.cortes.alto, exc: tieneExcepcion ? 'si' : '' },
       as: cfg.AS.map(it => ({ c: it[0], d: it[1], r: '0' })), crr: cfg.CRR.map(it => ({ c: it[0], d: it[1], r: '0' })),
+      ext: (cfg.EXT || []).map(it => ({ c: it[0], d: it[1], r: '0' })),
+      cortesDom: cfg.cortesDom ? { mAS: cfg.cortesDom.AS.medio, aAS: cfg.cortesDom.AS.alto, mCRR: cfg.cortesDom.CRR.medio, aCRR: cfg.cortesDom.CRR.alto } : null,
       sevManual: null, sevAnios: '', sevMeses: '', coment: ''
     };
   }
@@ -1837,6 +1998,8 @@ function crearCalculadora(key, cfg, root){
     q('.tabla-as').innerHTML = ''; q('.tabla-crr').innerHTML = '';
     (Array.isArray(s.as) ? s.as : []).forEach(r => crearFila('.tabla-as', String(r.c || ''), String(r.d || ''), r.r));
     (Array.isArray(s.crr) ? s.crr : []).forEach(r => crearFila('.tabla-crr', String(r.c || ''), String(r.d || ''), r.r));
+    if(cfg.ext){ q('.tabla-ext').innerHTML = ''; (Array.isArray(s.ext) ? s.ext : []).forEach(r => crearFila('.tabla-ext', String(r.c || ''), String(r.d || ''), r.r)); }
+    if(cfg.cortesDom && s.cortesDom){ q('.cfg-medioAS').value = s.cortesDom.mAS; q('.cfg-altoAS').value = s.cortesDom.aAS; q('.cfg-medioCRR').value = s.cortesDom.mCRR; q('.cfg-altoCRR').value = s.cortesDom.aCRR; }
     pendienteSev = (s.sevManual === null || s.sevManual === undefined) ? null : +s.sevManual; sevClave = '';
     if(q('.sev-anios')){ q('.sev-anios').value = s.sevAnios || ''; q('.sev-meses').value = s.sevMeses || ''; }
     q('.fam-coment-txt').textContent = s.coment || '';
@@ -1846,8 +2009,11 @@ function crearCalculadora(key, cfg, root){
   // ---------- Eventos ----------
   cfg.AS.forEach(it => crearFila('.tabla-as', it[0], it[1], 0));
   cfg.CRR.forEach(it => crearFila('.tabla-crr', it[0], it[1], 0));
+  if(cfg.ext) cfg.EXT.forEach(it => crearFila('.tabla-ext', it[0], it[1], 0));
   q('.btn-agregar-as').addEventListener('click', () => { crearFila('.tabla-as', '', ''); recalcular(); });
   q('.btn-agregar-crr').addEventListener('click', () => { crearFila('.tabla-crr', '', ''); recalcular(); });
+  if(cfg.ext) q('.btn-agregar-ext').addEventListener('click', () => { crearFila('.tabla-ext', '', ''); recalcular(); });
+  ['.cfg-medioAS','.cfg-altoAS','.cfg-medioCRR','.cfg-altoCRR'].forEach(sl => { if(q(sl)) q(sl).addEventListener('input', recalcular); });
   q('.cfg-alg').addEventListener('change', () => { algModo = 'manual'; aplicarAlgoritmo(); });
   if(q('.cfg-a1')) q('.cfg-a1').addEventListener('change', aplicarAlgoritmoAuto);
   ['.cfg-maxAS','.cfg-maxCRR','.cfg-maxTotal','.cfg-medio','.cfg-alto'].forEach(s => q(s).addEventListener('input', recalcular));
@@ -2132,7 +2298,7 @@ async function exportDocx(){
     const tcols = [5360, 2000, 2000];
     body.push(Table([
       Row([Cell([T('Dominio', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[0] }), Cell([T('Puntuación', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[1], align: 'center' }), Cell([T('Máximo', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[2], align: 'center' })], true),
-      ...R.totales.map((t, i) => Row([Cell([T(t[0], { bold: i === 2 })], { w: tcols[0], fill: i === 2 ? WC.banner : undefined }), Cell([T(t[1], { bold: true })], { w: tcols[1], align: 'center', fill: i === 2 ? WC.banner : undefined }), Cell(t[2], { w: tcols[2], align: 'center', fill: i === 2 ? WC.banner : undefined })]))
+      ...R.totales.concat(R.ext ? R.ext.totales : []).map((t, i) => Row([Cell([T(t[0], { bold: i === 2 })], { w: tcols[0], fill: i === 2 ? WC.banner : undefined }), Cell([T(t[1], { bold: true })], { w: tcols[1], align: 'center', fill: i === 2 ? WC.banner : undefined }), Cell(t[2], { w: tcols[2], align: 'center', fill: i === 2 ? WC.banner : undefined })]))
     ], tcols));
 
     // Tablas de ítems
@@ -2144,8 +2310,9 @@ async function exportDocx(){
         ...filas.map(f => Row([Cell(f.cod, { w: icols[0], size: 8.5 }), Cell(f.desc, { w: icols[1] }), Cell(f.raw, { w: icols[2], align: 'center' }), Cell([T(f.fin, { bold: true })], { w: icols[3], align: 'center' })]))
       ], icols));
     };
-    tablaItems('Afectación Social (AS)', R.as);
-    tablaItems('Comportamiento Restringido y Repetitivo (CRR)', R.crr);
+    tablaItems(R.doms.AS, R.as);
+    tablaItems(R.doms.CRR, R.crr);
+    if(R.ext) tablaItems(R.ext.titulo, R.ext.filas);
 
     // ---- Resumen para la familia ----
     const nom = fd.nom;
@@ -2164,7 +2331,7 @@ async function exportDocx(){
       body.push(Box([P([T('● ', { size: 12, color: fd.colBanda.slice(1) }), T(fd.resTitulo, { size: 12, bold: true })], { after: 40 }),
         P(fd.resPartes.map(p => typeof p === 'string' ? T(p, { size: 10 }) : T(p.b, { size: 10, bold: true })), { after: 0 })], WC.banner, fd.colBanda.slice(1)));
       body.push(H(`Gráfica 1 · ¿Dónde se ubica ${fd.ad ? 'su resultado' : 'el resultado'}?`, { size: 11 }));
-      body.push(P([T('La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.', { size: 9.5 })]));
+      body.push(P([T(fd.multi ? 'Cada barra compara un puntaje con los puntos de corte de la prueba. Para quedar en un rango, los tres puntajes deben alcanzar el corte de ese rango.' : 'La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.', { size: 9.5 })]));
       body.push(await imagen(fd.svgGauge));
     }
     body.push(H('Gráfica 2 · Las dos áreas que se evaluaron', { size: 11 }));
@@ -2195,8 +2362,7 @@ async function exportDocx(){
     ];
     body.push(Table([
       Row(['Conducta observada', 'Resultado', 'Nivel'].map((t, i) => Cell([T(t, { bold: true, color: 'FFFFFF', size: 8.5 })], { fill: WC.cab, w: cc[i] })), true),
-      ...filasFam(fd.itemsAS, 'Comunicación y relación con los demás'),
-      ...filasFam(fd.itemsCRR, 'Intereses y conductas repetitivas')
+      ...fd.grupos.flatMap(g => filasFam(g.items, g.titulo))
     ], cc));
 
     if(fd.fort.length || fd.apoyos.length){

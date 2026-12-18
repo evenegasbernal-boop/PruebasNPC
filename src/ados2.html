@@ -1164,6 +1164,7 @@ function crearCalculadora(key, cfg, root){
     }));
     return {
       modulo: cfg.nombre, algoritmo: cfg.algoritmos[q('.cfg-alg').value].label, algoModo: q('.alg-modo').textContent,
+      colorBanner: ((q('.dot').style.background || '').startsWith('var') ? (q('.dot').style.background.includes('rojo') ? 'C0392B' : '3F9142') : ((q('.dot').style.background === 'rgb(214, 137, 16)') ? 'D68910' : '999999')),
       titulo: q('.titulo-clasif').textContent, nota: q('.banner-nota').textContent, total: q('.total-global-texto').textContent,
       sevLinea: cfg.severidad ? q('.sev-linea-texto').textContent : null, sevEstado: sevEstadoPlano,
       totales: [['Afectación Social (AS)', q('.val-as').textContent, q('.max-as-texto').textContent],
@@ -1472,7 +1473,7 @@ async function exportDocx(){
       children: (Array.isArray(content) && content[0] instanceof D.Paragraph) ? content : [P(Array.isArray(content) ? content : [T(content === null || content === undefined ? '' : content, o)], { align: o.align || 'left', after: 0 })],
       shading: o.fill ? { fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto' } : undefined,
       borders: o.noBorder ? { top: bn, bottom: bn, left: bn, right: bn } : { top: bs, bottom: bs, left: bs, right: bs },
-      margins: { top: 60, bottom: 60, left: 100, right: 100 }, verticalAlign: D.VerticalAlign.CENTER,
+      margins: { top: 60, bottom: 60, left: 100, right: 100 }, verticalAlign: o.top ? D.VerticalAlign.TOP : D.VerticalAlign.CENTER,
       width: { size: o.w, type: D.WidthType.DXA }, columnSpan: o.span
     });
     const Row = (cells, header) => new D.TableRow({ children: cells, cantSplit: true, tableHeader: !!header });
@@ -1481,6 +1482,8 @@ async function exportDocx(){
     const Note = t => P([T(t, { size: 7.5, italic: true, color: WC.gris })], { before: 40, after: 60 });
     const FULL = 9360;
     const body = [];
+    const Box = (paras, fill, color) => { const b = { style: D.BorderStyle.SINGLE, size: 6, color }; return new D.Table({ width: { size: FULL, type: D.WidthType.DXA }, columnWidths: [FULL], layout: D.TableLayoutType.FIXED,
+      rows: [new D.TableRow({ cantSplit: true, children: [new D.TableCell({ children: paras, width: { size: FULL, type: D.WidthType.DXA }, shading: { fill, type: D.ShadingType.CLEAR, color: 'auto' }, borders: { top: b, bottom: b, left: b, right: b }, margins: { top: 100, bottom: 100, left: 160, right: 160 } })] })] }); };
 
     body.push(P([T(`Calculadora ADOS-2 · ${R.modulo}`, { size: 16, bold: true })], { after: 40 }));
     body.push(P([T('Estructura de cálculo y resumen explicado para la familia', { size: 8, color: WC.gris })], { after: 140 }));
@@ -1496,13 +1499,14 @@ async function exportDocx(){
     body.push(Table(prow, [2340, 2340, 2340, 2340]));
 
     // Banner de clasificación
-    body.push(P([T(R.titulo, { size: 11, bold: true })], { before: 200, after: 40, fill: WC.banner, border: { top: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 4 }, left: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, right: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 } } }));
+    const bannerP = [P([T('● ', { size: 11, color: R.colorBanner }), T(R.titulo, { size: 11, bold: true })], { after: 40 })];
     const lineasBanner = [`Total Global (AS + CRR) = ${R.total}`];
     if(R.sevLinea) lineasBanner.push(`Grado de severidad: ${R.sevLinea}`);
     lineasBanner.push(`Algoritmo: ${R.algoritmo}. ${R.algoModo}`, R.nota);
     if(R.sevEstado) lineasBanner.push(R.sevEstado);
-    lineasBanner.forEach((l, i) => body.push(P([T(l, { size: i < 2 ? 9.5 : 8, italic: i >= 2, color: i >= 2 ? '8A7A2C' : WC.ink })], { after: i === lineasBanner.length - 1 ? 160 : 30, fill: WC.banner,
-      border: { left: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, right: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, bottom: i === lineasBanner.length - 1 ? { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 4 } : undefined } })));
+    lineasBanner.forEach((l, i) => bannerP.push(P([T(l, { size: i < 2 ? 9.5 : 8, italic: i >= 2, color: i >= 2 ? '8A7A2C' : WC.ink })], { after: 30 })));
+    body.push(P([T('')], { after: 100 }));
+    body.push(Box(bannerP, WC.banner, WC.bannerBorde));
 
     // Totales
     body.push(H('Puntuaciones totales', { before: 160 }));
@@ -1537,9 +1541,9 @@ async function exportDocx(){
       body.push(P([T('No se puede mostrar el resultado', { size: 12, bold: true, color: 'C0392B' })], { before: 120, after: 30 }));
       body.push(P([T(fd.fuera, { size: 10 })], { after: 120 }));
     } else {
-      const bordeRes = { style: D.BorderStyle.SINGLE, size: 8, color: fd.colBanda.slice(1), space: 6 };
-      body.push(P([T(fd.resTitulo, { size: 12, bold: true })], { before: 120, after: 30, fill: WC.banner, border: { top: bordeRes, left: bordeRes, right: bordeRes } }));
-      body.push(P(fd.resPartes.map(p => typeof p === 'string' ? T(p, { size: 10 }) : T(p.b, { size: 10, bold: true })), { after: 160, fill: WC.banner, border: { left: bordeRes, right: bordeRes, bottom: bordeRes } }));
+      body.push(P([T('')], { after: 60 }));
+      body.push(Box([P([T('● ', { size: 12, color: fd.colBanda.slice(1) }), T(fd.resTitulo, { size: 12, bold: true })], { after: 40 }),
+        P(fd.resPartes.map(p => typeof p === 'string' ? T(p, { size: 10 }) : T(p.b, { size: 10, bold: true })), { after: 0 })], WC.banner, fd.colBanda.slice(1)));
       body.push(H(`Gráfica 1 · ¿Dónde se ubica ${fd.ad ? 'su resultado' : 'el resultado'}?`, { size: 11 }));
       body.push(P([T('La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.', { size: 9.5 })]));
       body.push(await imagen(fd.svgGauge));
@@ -1566,8 +1570,8 @@ async function exportDocx(){
       ...arr.map(i => {
         const col = i.na ? 'AAAAAA' : FAM_COL[i.n].slice(1);
         const lab = i.na ? 'No se pudo valorar' : FAM_LAB[i.dom][i.n];
-        const nivel = i.na ? '' : (i.n === 0 ? '▫▫' : (i.n === 1 ? '▪▫' : '▪▪'));
-        return Row([Cell(i.d, { w: cc[0] }), Cell([T('● ', { color: col, size: 10 }), T(lab, { bold: true })], { w: cc[1] }), Cell([T(nivel, { color: col, size: 10 })], { w: cc[2], align: 'center' })]);
+        const nivel = i.na ? [] : [1, 2].map(k => T('■ ', { color: i.n >= k ? col : 'D9D9D9', size: 9 }));
+        return Row([Cell(i.d, { w: cc[0] }), Cell([T('● ', { color: col, size: 10 }), T(lab, { bold: true })], { w: cc[1] }), Cell(nivel, { w: cc[2], align: 'center' })]);
       })
     ];
     body.push(Table([
@@ -1580,11 +1584,11 @@ async function exportDocx(){
       body.push(H('Lo más importante de la tabla', { size: 11 }));
       const lcols = [4680, 4680];
       const lista = (tit, col, arr) => Cell([P([T(tit, { bold: true, color: col.slice(1), size: 9.5 })], { after: 40 }),
-        ...(arr.length ? arr.map(t => P([T('• ' + t, { size: 9 })], { after: 20 })) : [P([T('Ninguna en esta evaluación.', { size: 9, color: WC.gris })], { after: 0 })])], { noBorder: true, w: 4680 });
+        ...(arr.length ? arr.map(t => P([T('• ' + t, { size: 9 })], { after: 20 })) : [P([T('Ninguna en esta evaluación.', { size: 9, color: WC.gris })], { after: 0 })])], { noBorder: true, w: 4680, top: true });
       body.push(Table([Row([lista(`Lo que ${fd.ad ? 'usted hizo' : 'se observó'} sin diferencias`, FAM_COL[0], fd.fort), lista('Lo que conviene apoyar', FAM_COL[2], fd.apoyos)])], lcols));
     }
-    const ba = { style: D.BorderStyle.SINGLE, size: 4, color: WC.avisoBorde, space: 6 };
-    body.push(P([T('Importante: ', { bold: true, size: 9, color: '5C4A12' }), T(fd.aviso, { size: 9, color: '5C4A12' })], { before: 240, after: 120, fill: WC.aviso, border: { top: ba, bottom: ba, left: ba, right: ba } }));
+    body.push(P([T('')], { after: 120 }));
+    body.push(Box([P([T('Importante: ', { bold: true, size: 9, color: '5C4A12' }), T(fd.aviso, { size: 9, color: '5C4A12' })], { after: 0 })], WC.aviso, WC.avisoBorde));
     if(R.coment){
       body.push(H('Comentarios y recomendaciones del profesional', { size: 10.5 }));
       R.coment.split(/\n+/).forEach(l => body.push(P([T(l, { size: 10 })])));

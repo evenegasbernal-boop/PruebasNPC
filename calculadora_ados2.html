@@ -403,6 +403,7 @@ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
     .fam-controles,.fam-link{display:none !important;}
     .familia{border:1px solid #999;break-inside:auto;}
     .fam-grafica,.fam-resultado,.fam-area,.fam-tabla tr{break-inside:avoid;}
+    .fam-h3,.fam-explica{break-after:avoid;}
     .fam-coment-txt{border:1px solid #ccc;}
     .fam-coment-txt:empty:before{content:"";}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -708,8 +709,12 @@ function npFechaInit(input, opt = {}){
       if(alt){
         alt.setAttribute('aria-label', etiqueta + ' (dd/mm/aaaa)');
         alt.placeholder = opt.placeholder || 'dd/mm/aaaa';
+        // flatpickr vacía el campo al salir si la fecha escrita está fuera del rango (por ejemplo futura): se recuerda lo escrito para avisar
+        let escrito = '';
+        alt.addEventListener('input', ()=>{ escrito = alt.value; });
         alt.addEventListener('blur', ()=>{
-          const txt = alt.value.trim();
+          const txt = (alt.value.trim() || (input.value ? '' : escrito.trim()));
+          if(txt && !alt.value.trim()) alt.value = txt;
           if(!txt){ alt.removeAttribute('aria-invalid'); if(input.value){ fp.clear(); notificar(); } return; }
           const iso = parseFechaFlexible(txt);
           if(!iso || (opt.maxHoy && iso > hoyIso())){

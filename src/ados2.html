@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora ADOS-2 · Módulo 1, Módulo 3 y Módulo T</title>
+<style>
+/*@CORE_CSS*/
+
+  :root{
+    --naranja:#e8a33d;
+    --azul:#5b7db1;
+    --verde:#3f9142;
+    --rojo:#c0392b;
+    --gris-barra:#e3e3e3;
+    --fondo-clasif:#fdf6d8;
+    --borde-clasif:#e9dfa0;
+    --texto:#222;
+    --texto-suave:#666;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background:#f7f7f7;
+    color:var(--texto);
+    margin:0;
+    padding:24px;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+
+  /* ---- Barra superior: selector de módulo y acciones ---- */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    flex-wrap:wrap;margin-bottom:18px;
+  }
+  .tabs{display:flex;gap:8px;}
+  .tab{
+    padding:9px 18px;border:1px solid #ccc;border-radius:6px;background:#fff;
+    font-size:14px;font-weight:600;color:#444;cursor:pointer;
+  }
+  .tab:hover{background:#f2f2f2;}
+  .tab.activo{background:var(--azul);border-color:var(--azul);color:#fff;}
+  .tab small{display:block;font-weight:400;font-size:10.5px;opacity:.85;}
+
+
+  h1{font-size:18px;margin:0 0 4px 0;}
+  .subtitulo{color:var(--texto-suave);font-size:13px;margin-bottom:16px;}
+
+  /* ---- Selector de algoritmo ---- */
+  .selector-alg{
+    background:#fff;border:1px solid #ddd;border-radius:8px;
+    padding:12px 16px;margin-bottom:14px;font-size:13px;
+  }
+  .selector-alg label{display:block;font-size:11.5px;color:var(--texto-suave);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em;font-weight:600;}
+  .selector-alg select{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:13px;}
+  .selector-alg .hint{font-size:11.5px;color:#8a7a2c;margin-top:6px;font-style:italic;line-height:1.35;}
+
+  .config{
+    background:#fff;border:1px solid #ddd;border-radius:8px;
+    padding:14px 16px;margin-bottom:20px;font-size:13px;
+  }
+  .config summary{cursor:pointer;font-weight:600;color:#444;}
+  .config-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:10px;margin-top:12px;
+  }
+  .config-grid label{display:block;font-size:11.5px;color:var(--texto-suave);margin-bottom:3px;}
+  .config-grid input, .config-grid select{
+    width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:5px;font-size:13px;
+  }
+  .config-nota{font-size:11.5px;color:#8a7a2c;margin-top:10px;font-style:italic;line-height:1.35;}
+
+  /* ---- Banner de clasificación ---- */
+  .banner{
+    background:var(--fondo-clasif);
+    border:1px solid var(--borde-clasif);
+    border-radius:8px;
+    padding:14px 18px;
+    margin-bottom:22px;
+  }
+  .banner-titulo{
+    font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:6px;
+  }
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+  .banner-linea{font-size:13.5px;margin-bottom:4px;}
+  .banner-nota{font-size:12px;color:#8a7a2c;font-style:italic;}
+
+  /* ---- Tarjetas ---- */
+  .seccion-titulo{
+    font-size:12px;letter-spacing:.04em;color:var(--texto-suave);
+    text-transform:uppercase;margin:0 0 10px 2px;font-weight:600;
+  }
+  .tarjetas{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:28px;
+  }
+  .tarjeta{background:#fff;border:1px solid #e2e2e2;border-radius:8px;padding:14px;}
+  .tarjeta.total{background:var(--fondo-clasif);border-color:var(--borde-clasif);}
+  .tarjeta-nombre{font-size:11px;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;min-height:26px;}
+  .tarjeta-valor{font-size:30px;font-weight:700;line-height:1;}
+  .tarjeta-max{font-size:11.5px;color:var(--texto-suave);margin:6px 0 8px 0;}
+  .barra-fondo{background:var(--gris-barra);border-radius:4px;height:8px;overflow:hidden;position:relative;}
+  .barra-relleno{height:100%;border-radius:4px 0 0 4px;}
+  .barra-relleno.azul{background:var(--azul);}
+  .barra-relleno.verde{background:var(--verde);}
+  .marcadores{position:relative;height:14px;margin-top:2px;}
+  .marcador{position:absolute;top:0;font-size:10px;color:var(--naranja);transform:translateX(-50%);}
+  .tarjeta-nota{font-size:11px;color:var(--texto-suave);margin-top:8px;line-height:1.35;font-style:italic;}
+  .tarjeta-cutoffs{font-size:11px;color:var(--texto-suave);margin-top:2px;font-style:italic;}
+
+  /* ---- Tablas de ítems ---- */
+  .dominio{margin-bottom:26px;border:1px solid #e2e2e2;border-radius:8px;overflow:hidden;}
+  .dominio-header{
+    background:#2b2b2b;color:#fff;padding:10px 14px;
+    display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;
+  }
+  .dominio-header .total-dominio{font-weight:400;font-size:13px;color:#ddd;}
+  table{width:100%;border-collapse:collapse;background:#fff;}
+  thead td{
+    background:#f4f4f4;font-size:11px;text-transform:uppercase;color:var(--texto-suave);
+    padding:6px 12px;border-bottom:1px solid #e6e6e6;
+  }
+  tbody tr{border-bottom:1px solid #eee;}
+  tbody tr:last-child{border-bottom:none;}
+  td{padding:10px 12px;font-size:13px;vertical-align:middle;}
+  td.codigo{width:70px;color:var(--texto-suave);font-size:12px;white-space:nowrap;}
+  td.codigo input{
+    width:48px;border:1px solid transparent;background:transparent;font-size:12px;color:#666;padding:2px;
+  }
+  td.codigo input:focus{border-color:#ccc;outline:none;}
+  td.codigo .excep{color:var(--rojo);font-size:11px;font-weight:700;}
+  td.desc{min-width:220px;}
+  td.desc .desc-editable{
+    width:100%;min-height:1.4em;border:1px solid transparent;background:transparent;font-size:13px;
+    padding:4px 6px;border-radius:4px;white-space:normal;word-break:break-word;line-height:1.35;
+    font-family:inherit;color:var(--texto);
+  }
+  td.desc .desc-editable:hover, td.desc .desc-editable:focus{border-color:#ccc;background:#fafafa;outline:none;}
+  td.desc .desc-editable:empty:before{content:attr(data-placeholder);color:#999;}
+  td.barra-col{width:120px;}
+  td.puntaje{width:64px;text-align:center;}
+  td.puntaje select{
+    width:56px;padding:4px;border:1px solid #ccc;border-radius:5px;font-size:13px;text-align:center;
+  }
+  td.puntaje-final{width:44px;text-align:center;font-weight:700;font-size:14px;}
+  .valor-0{color:var(--verde);}
+  .valor-1, .valor-2{color:var(--naranja);}
+  .valor-na{color:#aaa;font-weight:400;}
+  td.borrar{width:30px;text-align:center;}
+  td.borrar button{border:none;background:none;color:#bbb;cursor:pointer;font-size:15px;line-height:1;}
+  td.borrar button:hover{color:var(--rojo);}
+  .fila-agregar{padding:10px 12px;}
+  .fila-agregar button{
+    background:#fff;border:1px dashed #bbb;color:#666;border-radius:6px;
+    padding:6px 12px;font-size:12.5px;cursor:pointer;
+  }
+  .fila-agregar button:hover{border-color:#888;color:#333;}
+
+  .pie{font-size:11px;color:#999;text-align:center;margin-top:10px;line-height:1.4;}
+
+  /* ---- Grado de severidad (Módulo 1) ---- */
+  .sev-caja{
+    display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:14px;align-items:center;
+    background:#fff;border:1px solid #e2e2e2;border-radius:8px;padding:14px;margin-bottom:6px;
+  }
+  .sev-caja label{display:block;font-size:11px;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+  .sev-caja select{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:14px;}
+  .sev-resultado{min-height:44px;}
+  .sev-nivel{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .sev-escala{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;}
+  .sev-escala span{height:8px;border-radius:2px;background:var(--gris-barra);}
+  .sev-hint{font-size:11.5px;color:#8a7a2c;font-style:italic;margin:0 0 28px 2px;line-height:1.35;}
+  @media (max-width:640px){ .sev-caja{grid-template-columns:1fr;} }
+  .sev-edad{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:12px;margin-bottom:10px;}
+  .sev-edad label{display:block;font-size:11px;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+  .sev-edad input{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:14px;background:#fff;}
+  .sev-edad-par{display:flex;gap:8px;}
+  .sev-estado{font-size:12px;color:var(--texto-suave);margin:0 0 8px 2px;line-height:1.4;}
+  .sev-estado .linkbtn{background:none;border:0;padding:0;font:inherit;color:#2f5d9c;text-decoration:underline;cursor:pointer;}
+  @media (max-width:640px){ .sev-edad{grid-template-columns:1fr 1fr;} }
+
+  /* ---- Resumen para la familia / la persona evaluada ---- */
+  .fam-link{display:inline-block;margin-top:6px;font-size:12.5px;color:#2f5d9c;}
+  .familia{margin-top:34px;background:#fff;border:2px solid var(--azul);border-radius:12px;padding:20px 22px;}
+  .fam-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .fam-titulo{font-size:20px;margin:0;color:#2f4a78;}
+  .fam-sub{font-size:13px;color:var(--texto-suave);margin:4px 0 0;}
+  .fam-controles{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;background:#f1f5fb;border-radius:8px;padding:10px 12px;margin-bottom:18px;}
+  .fam-controles label{display:block;font-size:11px;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+  .fam-controles select,.fam-controles input{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;background:#fff;}
+  .fam-resultado{display:flex;gap:14px;align-items:flex-start;border-radius:10px;padding:14px 16px;margin-bottom:18px;border:1px solid var(--borde-clasif);background:var(--fondo-clasif);}
+  .fam-resultado .dot{width:14px;height:14px;margin-top:5px;flex:none;}
+  .fam-res-t{font-size:17px;font-weight:700;margin-bottom:4px;}
+  .fam-res-p{font-size:14.5px;line-height:1.5;margin:0;}
+  .fam-h3{font-size:15px;margin:22px 0 4px;color:#2f4a78;}
+  .fam-explica{font-size:13.5px;color:#444;line-height:1.5;margin:0 0 10px;}
+  .fam-grafica{border:1px solid #e2e2e2;border-radius:10px;padding:14px 14px 10px;background:#fcfcfd;}
+  .fam-grafica svg{width:100%;height:auto;display:block;}
+  .fam-leyenda{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-size:12.5px;}
+  .fam-leyenda span.chip{display:inline-flex;align-items:center;gap:6px;}
+  .fam-leyenda i{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  .fam-area{margin-bottom:14px;}
+  .fam-area-t{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600;margin-bottom:2px;}
+  .fam-area-t span:last-child{font-weight:700;white-space:nowrap;}
+  .fam-area-d{font-size:12.5px;color:var(--texto-suave);margin-bottom:5px;line-height:1.4;}
+  .fam-barra{height:16px;background:var(--gris-barra);border-radius:8px;overflow:hidden;}
+  .fam-barra div{height:100%;border-radius:8px 0 0 8px;min-width:2px;}
+  .fam-sev{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 6px;}
+  .fam-sev span{height:26px;border-radius:4px;background:var(--gris-barra);display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;font-weight:600;}
+  .fam-tabla{width:100%;border-collapse:collapse;font-size:13px;}
+  .fam-tabla th{background:#2b2b2b;color:#fff;text-align:left;padding:7px 10px;font-size:12px;}
+  .fam-tabla td{padding:8px 10px;border-bottom:1px solid #eee;vertical-align:middle;}
+  .fam-tabla tr.fam-grupo td{background:#eef2f9;font-weight:700;color:#2f4a78;font-size:12.5px;}
+  .fam-nivel{display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:600;}
+  .fam-nivel .dot{width:11px;height:11px;}
+  .fam-segs{display:inline-grid;grid-template-columns:repeat(2,18px);gap:2px;}
+  .fam-segs span{height:8px;border-radius:2px;background:var(--gris-barra);}
+  .fam-resumen-n{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 12px;}
+  .fam-resumen-n div{flex:1 1 150px;border:1px solid #e2e2e2;border-radius:8px;padding:8px 12px;font-size:12.5px;background:#fff;}
+  .fam-resumen-n b{display:block;font-size:22px;line-height:1.1;}
+  .fam-listas{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .fam-listas h4{margin:0 0 4px;font-size:13.5px;}
+  .fam-listas ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5;}
+  .fam-aviso{margin-top:20px;background:#fff8e6;border:1px solid #f0dca0;border-radius:8px;padding:11px 14px;font-size:12.5px;line-height:1.5;color:#5c4a12;}
+  .fam-coment{margin-top:16px;}
+  .fam-coment h4{margin:0 0 4px;font-size:13.5px;}
+  .fam-coment-txt{min-height:64px;border:1px dashed #bbb;border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.5;}
+  .fam-coment-txt:empty:before{content:attr(data-placeholder);color:#999;}
+  @media (max-width:640px){ .fam-controles{grid-template-columns:1fr;} .fam-listas{grid-template-columns:1fr;} .familia{padding:14px;} }
+  @media print{
+    body.imp-familia .panel > *:not(.familia){display:none !important;}
+    body.imp-familia .familia{margin-top:0;}
+    .fam-controles,.fam-link{display:none !important;}
+    .familia{border:1px solid #999;break-inside:auto;}
+    .fam-grafica,.fam-resultado,.fam-area,.fam-tabla tr{break-inside:avoid;}
+    .fam-coment-txt{border:1px solid #ccc;}
+    .fam-coment-txt:empty:before{content:"";}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+
+  .panel{display:none;}
+  .panel.activo{display:block;}
+
+  @media (max-width:640px){
+    body{padding:14px;}
+    .tarjetas{grid-template-columns:1fr;}
+  }
+
+  @media print{
+    body{background:#fff;padding:0;}
+    .topbar, .selector-alg .hint, .config, .fila-agregar, td.borrar, .pie, .sev-edad, .sev-estado .linkbtn{display:none !important;}
+    .selector-alg{border:none;padding:0 0 8px 0;}
+    .selector-alg select{border:none;appearance:none;-webkit-appearance:none;padding:0;font-weight:600;}
+    .selector-alg label{display:none;}
+    .dominio{break-inside:avoid;border:1px solid #ccc;}
+    .tarjeta{break-inside:avoid;}
+    td.desc .desc-editable{border:none;}
+  }
+
+  /* ---- Estándar np: barra, paciente, avisos ---- */
+  :root{--accent:#4c6ba0;}
+  .toolbar-main{position:sticky;top:0;z-index:20;background:rgba(247,247,247,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 0;margin:0 0 14px;border-bottom:1px solid #ddd;}
+  .toolbar-main .np-guardado{flex-basis:100%;order:-1;}
+  .paciente{background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px 16px;margin-bottom:16px;}
+  .paciente h2{font-size:12px;letter-spacing:.04em;color:var(--texto-suave);text-transform:uppercase;margin:0 0 10px;font-weight:600;}
+  .pac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 12px;}
+  .pac-grid label{display:block;font-size:11.5px;color:var(--texto-suave);margin-bottom:3px;}
+  .pac-grid input,.pac-grid select{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:13.5px;background:#fff;font-family:inherit;}
+  .pac-grid .np-edad{border:1px solid #e3e3e3;border-radius:5px;padding:7px 8px;background:#fafafa;min-height:34px;}
+  .alg-a1{margin-top:10px;}
+  .alg-a1 label{display:block;font-size:11.5px;color:var(--texto-suave);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em;font-weight:600;}
+  .alg-a1 select{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:5px;font-size:13px;}
+  .alg-modo{font-size:12px;color:#2f5d9c;margin-top:8px;line-height:1.4;}
+  .alg-modo.aviso{color:#8a5a00;}
+  .aviso-rango{margin-top:8px;background:#fdecea;border:1px solid #f1b8b1;color:#8a2a20;border-radius:6px;padding:8px 11px;font-size:12.5px;line-height:1.4;}
+  .aviso-rango:empty{display:none;}
+  .sev-edad{grid-template-columns:1fr 1fr;}
+  .sev-edad input[readonly]{background:#f3f3f3;}
+  .fam-controles{grid-template-columns:1fr auto;}
+  .fam-grafica svg text{font-family:Arial,Helvetica,sans-serif;}
+  @media (max-width:640px){ .fam-controles{grid-template-columns:1fr;} }
+  @media print{
+    .toolbar-main,.tabs,.np-avisos,.np-drop,.alg-a1,.cfg-modo-sel{display:none !important;}
+    body.imp-familia .paciente{display:block;}
+    .alg-modo{color:#222;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Calculadora ADOS-2 · Módulo 1, Módulo 3 y Módulo T</h1>
+  <div class="subtitulo">Escala de Observación para el Diagnóstico del Autismo, segunda edición. Estructura de cálculo y resumen explicado para la familia.</div>
+
+  <div class="np-toolbar toolbar-main" role="toolbar" aria-label="Acciones del caso">
+    <span class="np-guardado" id="npGuardado" role="status" aria-live="polite">Guardado automático activo</span>
+    <button type="button" class="np-btn c-verde" id="btnGuardar" onclick="guardarAhora(true)" title="Guardar (Ctrl/Cmd+S)"><!--I:guardar-->Guardar</button>
+    <button type="button" class="np-btn c-azul" onclick="document.getElementById('loadFile').click()"><!--I:cargar-->Cargar avance o ficha</button>
+    <input type="file" id="loadFile" accept=".json,application/json" style="display:none" data-nosave onchange="loadProgressFile(this)">
+    <button type="button" class="np-btn c-turquesa" onclick="downloadProgress()"><!--I:descargar-->Descargar avance</button>
+    <button type="button" class="np-btn c-indigo" onclick="abrirCopias()"><!--I:copias-->Copias de seguridad</button>
+    <button type="button" class="np-btn c-word" onclick="exportDocx()" id="btnDocx"><!--I:word-->Exportar a Word</button>
+    <button type="button" class="np-btn c-pizarra" onclick="imprimir(false)"><!--I:imprimir-->Imprimir</button>
+    <button type="button" class="np-btn c-pdf" onclick="imprimir(true)"><!--I:pdf-->Guardar en PDF</button>
+    <button type="button" class="np-btn c-rojo" onclick="clearAll()"><!--I:limpiar-->Limpiar caso</button>
+    <button type="button" class="np-btn c-peligro" onclick="borrarDatosGuardados()"><!--I:borrar-->Borrar datos guardados</button>
+  </div>
+
+  <section class="paciente">
+    <h2>Datos del paciente</h2>
+    <div class="pac-grid">
+      <div><label for="p-nombre">Nombre completo</label><input type="text" id="p-nombre" autocomplete="off"></div>
+      <div><label for="p-expediente">Expediente</label><input type="text" id="p-expediente" autocomplete="off"></div>
+      <div><label for="p-examinador">Examinador(a)</label><input type="text" id="p-examinador" autocomplete="off"></div>
+      <div><label for="p-sexo">Sexo</label><select id="p-sexo"><option value=""></option><option>Femenino</option><option>Masculino</option></select></div>
+      <div><label for="p-nac">Fecha de nacimiento</label><input type="date" id="p-nac"></div>
+      <div><label for="p-fecha">Fecha de evaluación</label><input type="date" id="p-fecha"></div>
+      <div><label>Edad cronológica</label><div class="np-edad vacio" id="edadTexto" aria-live="polite">Se calcula con las fechas de nacimiento y de evaluación</div></div>
+    </div>
+  </section>
+
+  <div class="topbar">
+    <div class="tabs">
+      <button class="tab activo" data-modulo="m1" onclick="cambiarModulo('m1')">Módulo 1<small>Pre-verbal / palabras sueltas</small></button>
+      <button class="tab" data-modulo="m3" onclick="cambiarModulo('m3')">Módulo 3<small>Lenguaje fluido</small></button>
+      <button class="tab" data-modulo="t" onclick="cambiarModulo('t')">Módulo T<small>Toddler, 12 a 30 meses</small></button>
+    </div>
+  </div>
+
+  <div id="panel-m1" class="panel activo"></div>
+  <div id="panel-m3" class="panel"></div>
+  <div id="panel-t" class="panel"></div>
+
+  <div class="pie">Esta herramienta contiene solo la estructura de cálculo (códigos, conversión a puntuación de algoritmo y puntos de corte). Los criterios de codificación de cada ítem se consultan en el manual del instrumento. Regla general: 3→2; 7, 8 y 9 no cuentan (0).</div>
+</div>
+
+<script>
+const OPCIONES_PUNTAJE = [0,1,2,3,7,8,9];
+const APP = 'ados2-calculadora';
+const PRUEBAS = { m1: 'ADOS-2_Modulo_1', m3: 'ADOS-2_Modulo_3', t: 'ADOS-2_Modulo_T' };
+const STORAGE_KEY = 'ados2_calculadora_v1';
+const VERSION_AVANCE = 1;
+const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
+
+// <SEV>
+// Tabla 2 (Gotham, Pickles y Lord, 2009): puntuación de severidad calibrada (1 a 10).
+// Cada columna corresponde a un grupo de edad en años cumplidos [desde, hasta]; "bandas" trae,
+// para las severidades 1 a 10 en orden, el intervalo [mínimo, máximo] del Total Global.
+const SEV_TABLAS = {
+  m1: {
+    pocas: { nombre: 'Módulo 1, sin palabras', cols: [
+      { label: '2 años',      desde: 2, hasta: 2,  bandas: [[0,6],[7,8],[9,10],[11,13],[14,15],[16,19],[20,21],[22,22],[23,24],[25,28]] },
+      { label: '3 años',      desde: 3, hasta: 3,  bandas: [[0,6],[7,8],[9,10],[11,14],[15,15],[16,20],[21,22],[23,23],[24,24],[25,28]] },
+      { label: '4 a 5 años',  desde: 4, hasta: 5,  bandas: [[0,3],[4,6],[7,10],[11,12],[13,15],[16,19],[20,21],[22,23],[24,25],[26,28]] },
+      { label: '6 a 14 años', desde: 6, hasta: 14, bandas: [[0,3],[4,6],[7,10],[11,13],[14,15],[16,19],[20,22],[23,24],[25,25],[26,28]] }
+    ]},
+    algunas: { nombre: 'Módulo 1, palabras sueltas', cols: [
+      { label: '2 años',      desde: 2, hasta: 2,  bandas: [[0,3],[4,5],[6,7],[8,10],[11,11],[12,13],[14,16],[17,19],[20,21],[22,28]] },
+      { label: '3 años',      desde: 3, hasta: 3,  bandas: [[0,4],[5,6],[7,7],[8,9],[10,11],[12,14],[15,17],[18,19],[20,21],[22,28]] },
+      { label: '4 años',      desde: 4, hasta: 4,  bandas: [[0,2],[3,4],[5,7],[8,9],[10,11],[12,15],[16,18],[19,20],[21,22],[23,28]] },
+      { label: '5 a 6 años',  desde: 5, hasta: 6,  bandas: [[0,2],[3,4],[5,7],[8,10],[11,11],[12,16],[17,19],[20,21],[22,23],[24,28]] },
+      { label: '7 a 14 años', desde: 7, hasta: 14, bandas: [[0,2],[3,5],[6,7],[8,9],[10,11],[12,18],[19,20],[21,21],[22,23],[24,28]] }
+    ]}
+  },
+  m3: {
+    fluido: { nombre: 'Módulo 3, lenguaje fluido', cols: [
+      { label: '2 a 5 años',   desde: 2,  hasta: 5,  bandas: [[0,3],[4,4],[5,6],[7,7],[8,8],[9,11],[12,12],[13,15],[16,17],[18,28]] },
+      { label: '6 a 9 años',   desde: 6,  hasta: 9,  bandas: [[0,2],[3,4],[5,6],[7,7],[8,8],[9,10],[11,12],[13,14],[15,17],[18,28]] },
+      { label: '10 a 16 años', desde: 10, hasta: 16, bandas: [[0,3],[4,4],[5,6],[7,7],[8,8],[9,10],[11,12],[13,14],[15,17],[18,28]] }
+    ]}
+  }
+};
+
+// Devuelve { sev, col, sobre } o null si no hay columna para esa edad.
+function buscarSeveridad(tabla, anios, total){
+  const col = tabla.cols.find(c => anios >= c.desde && anios <= c.hasta);
+  if(!col) return null;
+  for(let i = 0; i < col.bandas.length; i++){
+    if(total >= col.bandas[i][0] && total <= col.bandas[i][1]) return { sev: i + 1, col, sobre: false };
+  }
+  if(total > col.bandas[col.bandas.length - 1][1]) return { sev: 10, col, sobre: true };
+  return null;
+}
+
+// Edad cronológica (años y meses cumplidos) a partir de 'AAAA-MM-DD'.
+function calcEdad(nac, eval_){
+  const p = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const a = p(nac), b = p(eval_);
+  if(!a || !b) return null;
+  let anios = b[0] - a[0], meses = b[1] - a[1];
+  if(b[2] < a[2]) meses -= 1;
+  if(meses < 0){ anios -= 1; meses += 12; }
+  return anios < 0 ? null : { anios, meses };
+}
+// </SEV>
+
+const MODULOS = {
+  m1: {
+    nombre: 'Módulo 1',
+    subtitulo: 'Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR). Los totales, barras y clasificación se calculan automáticamente.',
+    tituloSalida: 'Clasificación ADOS-2',
+    etiquetasSalida: { alto: 'Autismo', medio: 'Espectro Autista', bajo: 'No TEA' },
+    etiquetasCorteInput: { medio: 'Punto de corte Espectro Autista (≥)', alto: 'Punto de corte Autismo (≥)' },
+    etiquetasCorteTarjeta: { medio: 'EA', alto: 'Aut' },
+    algoritmos: {
+      pocas:   { label: 'Pocas palabras o ninguna', cortes: { medio: 11, alto: 16 },
+                 hint: 'Se usa cuando en el ítem A1 (Nivel general de lenguaje oral no ecolálico) se asignó un código de 3 o 4.' },
+      algunas: { label: 'Algunas palabras', cortes: { medio: 8, alto: 12 },
+                 hint: 'Se usa cuando en el ítem A1 (Nivel general de lenguaje oral no ecolálico) se asignó un código de 0, 1 o 2.' }
+    },
+    maxAS: 22, maxCRR: 10, maxTotal: 32,
+    severidad: true, sevKey: 'm1',
+    excepciones: {},
+    notaConversion: 'Regla de conversión: 0→0, 1→1, 2→2, 3→2, 7→0, 8→0, 9→0.',
+    AS: [
+      ['A-2','Frecuencia de la vocalización espontánea dirigida a otros'],
+      ['A-7','Señalar'],
+      ['A-8','Gestos'],
+      ['B-1','Contacto visual inusual'],
+      ['B-3','Expresiones faciales dirigidas a otros'],
+      ['B-4','Integración de la mirada y otras conductas durante las iniciaciones sociales'],
+      ['B-5','Disfrute compartido durante la interacción'],
+      ['B-9','Mostrar'],
+      ['B-10','Iniciación espontánea de la atención conjunta'],
+      ['B-11','Respuesta a la atención conjunta'],
+      ['B-12','Características de las iniciaciones sociales']
+    ],
+    CRR: [
+      ['A-3','Entonación de las vocalizaciones o verbalizaciones'],
+      ['A-5','Uso estereotipado o idiosincrásico de palabras o frases'],
+      ['D-1','Interés sensorial inusual en los materiales de juego o en las personas'],
+      ['D-2','Manierismos de manos y dedos y otros manierismos complejos'],
+      ['D-4','Intereses inusualmente repetitivos o comportamientos estereotipados']
+    ]
+  },
+  m3: {
+    nombre: 'Módulo 3',
+    subtitulo: 'Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR). Los totales, barras y clasificación se calculan automáticamente.',
+    tituloSalida: 'Clasificación ADOS-2',
+    etiquetasSalida: { alto: 'Autismo', medio: 'Espectro Autista', bajo: 'No TEA' },
+    etiquetasCorteInput: { medio: 'Punto de corte Espectro Autista (≥)', alto: 'Punto de corte Autismo (≥)' },
+    etiquetasCorteTarjeta: { medio: 'EA', alto: 'Aut' },
+    algoritmos: {
+      fluido: { label: 'Lenguaje fluido', cortes: { medio: 7, alto: 9 },
+                hint: 'Algoritmo del Módulo 3, para niños y adolescentes con lenguaje fluido.' }
+    },
+    maxAS: 20, maxCRR: 8, maxTotal: 28,
+    severidad: true, sevKey: 'm3',
+    excepciones: {},
+    notaConversion: 'Regla de conversión: 0→0, 1→1, 2→2, 3→2, 7→0, 8→0, 9→0.',
+    AS: [
+      ['A-7','Narración de sucesos'],
+      ['A-8','Conversación'],
+      ['A-9','Gestos descriptivos, convencionales, instrumentales o informativos'],
+      ['B-1','Contacto visual inusual'],
+      ['B-2','Expresiones faciales dirigidas al examinador'],
+      ['B-4','Disfrute compartido durante la interacción'],
+      ['B-7','Características de las iniciaciones sociales'],
+      ['B-9','Calidad de la respuesta social'],
+      ['B-10','Cantidad de comunicación social recíproca'],
+      ['B-11','Calidad general de la relación']
+    ],
+    CRR: [
+      ['A-4','Uso estereotipado o idiosincrásico de palabras o frases'],
+      ['D-1','Interés sensorial inusual en los materiales de juego o en las personas'],
+      ['D-2','Manierismos de manos y dedos y otros manierismos complejos'],
+      ['D-4','Interés excesivo en temas u objetos inusuales o altamente específicos']
+    ]
+  },
+  t: {
+    nombre: 'Módulo T',
+    subtitulo: 'Pre-verbal / palabras sueltas (12 a 30 meses). Captura los ítems de Afectación Social (AS) y Comportamiento Restringido y Repetitivo (CRR); los totales y el rango de preocupación se calculan automáticamente.',
+    tituloSalida: 'Rango de preocupación',
+    etiquetasSalida: { alto: 'Moderada - Severa', medio: 'Leve - Moderada', bajo: 'Poca - Ninguna' },
+    etiquetasCorteInput: { medio: 'Corte Leve-Moderada (≥)', alto: 'Corte Moderada-Severa (≥)' },
+    etiquetasCorteTarjeta: { medio: 'Leve-Mod', alto: 'Mod-Severa' },
+    algoritmos: {
+      pocas:   { label: 'Todos los niños pequeños / niños mayores con pocas palabras o ninguna', cortes: { medio: 10, alto: 14 },
+                 hint: 'Edad cronológica entre 12 y 20 meses, o entre 21 y 30 meses con un código de 3 o 4 en el ítem A1.' },
+      algunas: { label: 'Niños mayores con algunas palabras', cortes: { medio: 8, alto: 12 },
+                 hint: 'Edad cronológica entre 21 y 30 meses con un código de 0, 1 o 2 en el ítem A1.' }
+    },
+    maxAS: 32, maxCRR: 8, maxTotal: 40,
+    excepciones: { 'B-1': { 1: 2 } },
+    notaConversion: 'Regla de conversión: 0→0, 1→1, 2→2, 3→2, 7→0, 8→0, 9→0. Excepción en B-1 (Contacto visual inusual): 1→2, el resto igual.',
+    AS: [
+      ['A-2','Frecuencia de la vocalización espontánea dirigida a otros'],
+      ['A-7','Señalar'],
+      ['A-8','Gestos'],
+      ['B-1','Contacto visual inusual'],
+      ['B-4','Expresiones faciales dirigidas a otros'],
+      ['B-5','Integración de la mirada y otras conductas durante las iniciaciones sociales'],
+      ['B-6','Disfrute compartido durante la interacción'],
+      ['B-7','Respuesta al nombre'],
+      ['B-8','Ignorar'],
+      ['B-9','Pedir'],
+      ['B-12','Mostrar'],
+      ['B-13','Iniciación espontánea de la atención conjunta'],
+      ['B-14','Respuesta a la atención conjunta'],
+      ['B-15','Características de las iniciaciones sociales'],
+      ['B-16b','Cantidad de las iniciaciones sociales/familiar o cuidador'],
+      ['B-18','Calidad general de la relación']
+    ],
+    CRR: [
+      ['A-3','Entonación de las vocalizaciones o verbalizaciones'],
+      ['D-1','Interés sensorial inusual en los materiales de juego o en las personas'],
+      ['D-2','Movimientos de manos y dedos / postura'],
+      ['D-5','Intereses inusualmente repetitivos o comportamientos estereotipados']
+    ]
+  }
+};
+
+// ---- Resumen para la familia: audiencia y descripciones en lenguaje sencillo ----
+const FAM_COL = ['#3f9142', '#e8a33d', '#c0392b'];
+const FAM_LAB = {
+  AS:  ['Sin diferencias', 'Diferencia leve', 'Diferencia clara'],
+  CRR: ['No se observó', 'A veces se observó', 'Se observó con claridad']
+};
+const FAM_DESC_COMUN = {
+  'A-2':'Dirigir sonidos o palabras a otras personas por iniciativa propia',
+  'A-7':'Señalar con el dedo para mostrar interés o pedir algo',
+  'A-8':'Usar gestos al comunicarse (decir adiós, indicar sí o no, etc.)',
+  'B-1':'Mirar a los ojos de forma natural al comunicarse',
+  'A-3':'Tono de la voz y de los sonidos (muy plano, extraño o repetitivo)',
+  'D-1':'Interés poco común por texturas, olores, luces o sonidos de los juguetes y de las personas',
+  'D-2':'Movimientos repetitivos de manos, dedos o cuerpo'
+};
+const FAM_DESC = {
+  m1: Object.assign({}, FAM_DESC_COMUN, {
+    'B-3':'Mostrar con la cara lo que siente al dirigirse a otra persona',
+    'B-4':'Combinar mirada, gestos y sonidos al iniciar una interacción',
+    'B-5':'Disfrutar y compartir el momento con la otra persona',
+    'B-9':'Mostrar objetos a otra persona para compartirlos',
+    'B-10':'Buscar compartir la atención por iniciativa propia (mirar un juguete y luego a la persona)',
+    'B-11':'Seguir con la mirada lo que la otra persona señala o mira',
+    'B-12':'Iniciar interacciones de forma adecuada y variada',
+    'A-5':'Repetir palabras o frases de forma poco habitual',
+    'D-4':'Intereses muy repetitivos o conductas que se repiten siempre igual'
+  }),
+  m3: Object.assign({}, FAM_DESC_COMUN, {
+    'A-7':'Contar sucesos propios (lo que pasó en la escuela, en un viaje o en una película)',
+    'A-8':'Mantener una conversación de ida y vuelta',
+    'A-9':'Usar gestos al hablar para explicar o dar énfasis',
+    'B-2':'Mostrar con la cara lo que siente al hablar con otra persona',
+    'B-4':'Disfrutar y compartir el momento con la otra persona',
+    'B-7':'Iniciar interacciones sociales de forma adecuada',
+    'B-9':'Responder de forma adecuada a lo que dice o hace la otra persona',
+    'B-10':'Cantidad de comunicación de ida y vuelta con la otra persona',
+    'B-11':'Calidad general de la relación con quien evalúa (comodidad y conexión)',
+    'A-4':'Uso repetitivo o poco habitual de palabras o frases',
+    'D-4':'Interés excesivo en temas u objetos muy específicos o poco comunes'
+  }),
+  t: Object.assign({}, FAM_DESC_COMUN, {
+    'B-4':'Mostrar con la cara lo que siente al dirigirse a otra persona',
+    'B-5':'Combinar mirada, gestos y sonidos al iniciar una interacción',
+    'B-6':'Disfrutar y compartir el momento con la otra persona',
+    'B-7':'Responder cuando lo llaman por su nombre',
+    'B-8':'Prestar atención a las personas sin ignorarlas',
+    'B-9':'Pedir lo que quiere o necesita (con gestos, sonidos o palabras)',
+    'B-12':'Mostrar objetos a otra persona para compartirlos',
+    'B-13':'Buscar compartir la atención por iniciativa propia (mirar un juguete y luego a la persona)',
+    'B-14':'Seguir con la mirada lo que la otra persona señala o mira',
+    'B-15':'Iniciar interacciones de forma adecuada',
+    'B-16b':'Cantidad de intentos de interactuar con la madre, el padre o el cuidador',
+    'B-18':'Calidad general de la relación con quien evalúa (comodidad y conexión)',
+    'D-2':'Movimientos de manos, dedos o postura poco habituales',
+    'D-5':'Intereses muy repetitivos o conductas que se repiten siempre igual'
+  })
+};
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+
+// ---------- Gráficas (SVG compartido por la pantalla, la impresión y el Word) ----------
+const FONT_SVG = 'Arial, Helvetica, sans-serif';
+const NIVELES_SEV = [
+  { min:1, max:2,  texto:'Mínimo o ninguno', color:'#3f9142' },
+  { min:3, max:4,  texto:'Bajo',             color:'#c9a227' },
+  { min:5, max:7,  texto:'Moderado',         color:'#e8a33d' },
+  { min:8, max:10, texto:'Alto',             color:'#c0392b' }
+];
+function svgTxt(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function gaugeSVG(total, max, medio, alto, et){
+  const W = 640, H = 178, X0 = 20, AN = 600, Y = 46, BH = 28;
+  const x = v => X0 + AN * Math.min(Math.max(v, 0), max) / max;
+  const xm = x(medio), xa = x(alto), xt = x(total);
+  const bx = Math.min(Math.max(xt, 62), W - 62);
+  const leyenda = [
+    [FAM_COL[0], `${et.bajo} (menos de ${medio} puntos)`],
+    [FAM_COL[1], `${et.medio} (${medio} a ${alto - 1} puntos)`],
+    [FAM_COL[2], `${et.alto} (${alto} puntos o más)`]
+  ].map((l, i) => `<rect x="24" y="${112 + i * 20}" width="12" height="12" rx="3" fill="${l[0]}"/><text x="44" y="${122 + i * 20}" font-size="13" fill="#222">${svgTxt(l[1])}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Gráfica: el puntaje total es ${total} de ${max}">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>
+    <rect x="${X0}" y="${Y}" width="${xm - X0}" height="${BH}" fill="${FAM_COL[0]}" rx="4"/>
+    <rect x="${xm}" y="${Y}" width="${xa - xm}" height="${BH}" fill="${FAM_COL[1]}"/>
+    <rect x="${xa}" y="${Y}" width="${X0 + AN - xa}" height="${BH}" fill="${FAM_COL[2]}" rx="4"/>
+    <line x1="${xt}" y1="${Y - 8}" x2="${xt}" y2="${Y + BH + 6}" stroke="#222" stroke-width="3"/>
+    <polygon points="${xt - 8},${Y - 18} ${xt + 8},${Y - 18} ${xt},${Y - 6}" fill="#222"/>
+    <rect x="${bx - 56}" y="${Y - 44}" width="112" height="24" rx="12" fill="#222"/>
+    <text x="${bx}" y="${Y - 27}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Resultado: ${total}</text>
+    <g font-size="12" fill="#555" text-anchor="middle">
+      <text x="${X0}" y="${Y + BH + 20}">0</text><text x="${xm}" y="${Y + BH + 20}">${medio}</text>
+      <text x="${xa}" y="${Y + BH + 20}">${alto}</text><text x="${X0 + AN}" y="${Y + BH + 20}">${max}</text>
+    </g>
+    <g stroke="#555" stroke-width="1"><line x1="${xm}" y1="${Y + BH}" x2="${xm}" y2="${Y + BH + 5}"/><line x1="${xa}" y1="${Y + BH}" x2="${xa}" y2="${Y + BH + 5}"/></g>
+    ${leyenda}
+  </svg>`;
+}
+function areasSVG(vAS, mAS, vCRR, mCRR){
+  const W = 640, H = 150, X0 = 20, AN = 600;
+  const pct = (v, m) => m ? Math.min(100, Math.round(v / m * 100)) : 0;
+  const fila = (y, titulo, desc, v, m, color) => `
+    <text x="${X0}" y="${y}" font-size="14" font-weight="700" fill="#222">${svgTxt(titulo)}</text>
+    <text x="${X0 + AN}" y="${y}" font-size="14" font-weight="700" fill="#222" text-anchor="end">${v} de ${m} · ${pct(v, m)}%</text>
+    <text x="${X0}" y="${y + 17}" font-size="12" fill="#666">${svgTxt(desc)}</text>
+    <rect x="${X0}" y="${y + 26}" width="${AN}" height="16" rx="8" fill="#e3e3e3"/>
+    <rect x="${X0}" y="${y + 26}" width="${Math.max(pct(v, m) ? 4 : 0, AN * pct(v, m) / 100)}" height="16" rx="8" fill="${color}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Gráfica de las dos áreas evaluadas">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>
+    ${fila(24, 'Comunicación y relación con los demás', 'Cómo se comunica, mira, comparte y se relaciona con otras personas.', vAS, mAS, '#5b7db1')}
+    ${fila(88, 'Intereses y conductas repetitivas', 'Movimientos, palabras o intereses que se repiten o son muy específicos.', vCRR, mCRR, '#8a6bb8')}
+  </svg>`;
+}
+function sevSVG(sv, nivel){
+  const W = 640, H = 100, X0 = 20, AN = 600, G = 6, BW = (AN - G * 9) / 10;
+  const cajas = [1,2,3,4,5,6,7,8,9,10].map((n, i) => {
+    const lleno = n <= sv;
+    return `<rect x="${X0 + i * (BW + G)}" y="10" width="${BW}" height="28" rx="5" fill="${lleno ? nivel.color : '#e3e3e3'}"/>
+      <text x="${X0 + i * (BW + G) + BW / 2}" y="29" text-anchor="middle" font-size="13" font-weight="700" fill="${lleno ? '#fff' : '#555'}">${n}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_SVG}" role="img" aria-label="Escala de comparación: ${sv} de 10">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${cajas}
+    <text x="${X0}" y="64" font-size="14" font-weight="700" fill="#222">Puntuación ${sv}: nivel ${svgTxt(nivel.texto.toLowerCase())}</text>
+    <text x="${X0}" y="84" font-size="12.5" fill="#444">de conductas relacionadas con el autismo en comparación con su grupo de edad y lenguaje.</text>
+  </svg>`;
+}
+function svgAPng(svg){
+  return new Promise((res, rej) => {
+    const w = +/ width="(\d+)"/.exec(svg)[1], h = +/ height="(\d+)"/.exec(svg)[1];
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = w * 3; c.height = h * 3;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? b.arrayBuffer().then(a => res({ data: new Uint8Array(a), w, h })) : rej(new Error('No se pudo generar la gráfica.')), 'image/png');
+    };
+    img.onerror = () => rej(new Error('No se pudo generar la gráfica.'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+// ---------- Estado global ----------
+const FAM = { aud: 'padres' };
+const instancias = {};
+let moduloActivo = 'm1';
+let edadActual = null;       // {anios, meses, dias} con las fechas del paciente
+const $ = id => document.getElementById(id);
+function nombrePaciente(){ return $('p-nombre').value.trim(); }
+function fechaEvaluacion(){ const v = $('p-fecha').value; return isoValida(v) ? v : hoyIso(); }
+function prueba(){ return PRUEBAS[moduloActivo]; }
+function partesHTML(p){ return p.map(x => typeof x === 'string' ? esc(x) : '<b>' + esc(x.b) + '</b>').join(''); }
+function partesTexto(p){ return p.map(x => typeof x === 'string' ? x : x.b).join(''); }
+
+function crearCalculadora(key, cfg, root){
+  const q = s => root.querySelector(s);
+  const qa = s => root.querySelectorAll(s);
+
+  const opcionesAlg = Object.keys(cfg.algoritmos)
+    .map(k => `<option value="${k}">${cfg.algoritmos[k].label}</option>`).join('');
+  const tieneExcepcion = Object.keys(cfg.excepciones).length > 0;
+  const usaA1 = key === 'm1' || key === 't';
+  const algKeys = Object.keys(cfg.algoritmos);
+
+  root.innerHTML = `
+    <h1>Calculadora de puntuaciones · ADOS-2 ${cfg.nombre}</h1>
+    <div class="subtitulo">${cfg.subtitulo}</div>
+
+    <div class="selector-alg">
+      <label>Algoritmo a utilizar</label>
+      <select class="cfg-alg">${opcionesAlg}</select>
+      ${usaA1 ? `<div class="alg-a1"><label>Código del ítem A1 (nivel general de lenguaje oral no ecolálico)</label>
+        <select class="cfg-a1"><option value="">Sin capturar</option>${[0,1,2,3,4].map(n => `<option value="${n}">${n}</option>`).join('')}</select></div>` : ''}
+      <div class="alg-modo" role="status"></div>
+      <div class="hint"></div>
+      <div class="aviso-rango" role="alert"></div>
+    </div>
+
+    <details class="config">
+      <summary>Configuración avanzada (máximos y puntos de corte)</summary>
+      <div class="config-grid">
+        <div><label>Máximo dominio AS</label><input type="number" class="cfg-maxAS" value="${cfg.maxAS}"></div>
+        <div><label>Máximo dominio CRR</label><input type="number" class="cfg-maxCRR" value="${cfg.maxCRR}"></div>
+        <div><label>Máximo Total Global</label><input type="number" class="cfg-maxTotal" value="${cfg.maxTotal}"></div>
+        <div><label>${cfg.etiquetasCorteInput.medio}</label><input type="number" class="cfg-medio"></div>
+        <div><label>${cfg.etiquetasCorteInput.alto}</label><input type="number" class="cfg-alto"></div>
+        ${tieneExcepcion ? `
+        <div><label>Excepción en B-1 (1→2)</label>
+          <select class="cfg-exc">
+            <option value="si" selected>Aplicar excepción (1→2)</option>
+            <option value="no">Usar regla general (1→1)</option>
+          </select>
+        </div>` : ''}
+      </div>
+      <div class="config-nota">${cfg.notaConversion}</div>
+    </details>
+
+    <div class="banner">
+      <div class="banner-titulo"><span class="dot"></span><span class="titulo-clasif">${cfg.tituloSalida}: -</span></div>
+      <div class="banner-linea">Total Global (AS + CRR) = <b class="total-global-texto">0</b></div>
+      ${cfg.severidad ? '<div class="banner-linea sev-linea">Grado de severidad: <b class="sev-linea-texto">sin asignar</b></div>' : ''}
+      <div class="banner-nota"></div>
+      <a class="fam-link" href="#" onclick="this.closest('.panel').querySelector('.familia').scrollIntoView({behavior:'smooth'});return false;">Ver resumen explicado para la familia o la persona evaluada ↓</a>
+    </div>
+
+    ${cfg.severidad ? `
+    <div class="seccion-titulo">Grado de severidad (puntuación de comparación ADOS-2)</div>
+    <div class="sev-edad">
+      <div><label>Edad cronológica (años)</label><input type="number" class="sev-anios" min="0" max="99" step="1" placeholder="Años" aria-label="Años"></div>
+      <div><label>Edad cronológica (meses)</label><input type="number" class="sev-meses" min="0" max="11" step="1" placeholder="Meses" aria-label="Meses"></div>
+    </div>
+    <div class="sev-caja">
+      <div>
+        <label>Puntuación de comparación (1 a 10)</label>
+        <select class="sev-select">
+          <option value="">Seleccionar</option>
+          ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">${n}</option>`).join('')}
+        </select>
+      </div>
+      <div class="sev-resultado">
+        <div class="sev-nivel"><span class="dot sev-dot" style="background:#bbb"></span><span class="sev-nivel-texto">Selecciona la puntuación de comparación</span></div>
+        <div class="sev-escala">${[1,2,3,4,5,6,7,8,9,10].map(() => '<span></span>').join('')}</div>
+      </div>
+    </div>
+    <div class="sev-estado"></div>
+    <div class="sev-hint">Rangos: 1 a 2 mínimo o ninguno; 3 a 4 bajo; 5 a 7 moderado; 8 a 10 alto (nivel de síntomas relacionados con el autismo). La edad se toma de los datos del paciente y la puntuación de comparación se calcula sola con la Tabla 2 según el Total Global, la edad y el nivel de lenguaje.</div>
+    ` : ''}
+
+    <div class="seccion-titulo">Puntuaciones totales</div>
+    <div class="tarjetas">
+      <div class="tarjeta">
+        <div class="tarjeta-nombre">Afectación Social (AS)</div>
+        <div class="tarjeta-valor val-as">0</div>
+        <div class="tarjeta-max">Máximo del dominio: <span class="max-as-texto"></span></div>
+        <div class="barra-fondo"><div class="barra-relleno azul barra-as" style="width:0%"></div></div>
+        <div class="tarjeta-nota">Sin punto de corte independiente en este algoritmo</div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-nombre">Comp. restringido y repetitivo (CRR)</div>
+        <div class="tarjeta-valor val-crr">0</div>
+        <div class="tarjeta-max">Máximo del dominio: <span class="max-crr-texto"></span></div>
+        <div class="barra-fondo"><div class="barra-relleno azul barra-crr" style="width:0%"></div></div>
+        <div class="tarjeta-nota">Sin punto de corte independiente en este algoritmo</div>
+      </div>
+      <div class="tarjeta total">
+        <div class="tarjeta-nombre">Total Global (AS + CRR)</div>
+        <div class="tarjeta-valor val-total">0</div>
+        <div class="tarjeta-max">Máximo del dominio: <span class="max-total-texto"></span></div>
+        <div class="barra-fondo"><div class="barra-relleno verde barra-total" style="width:0%"></div></div>
+        <div class="marcadores"></div>
+        <div class="tarjeta-cutoffs"></div>
+      </div>
+    </div>
+
+    <div class="seccion-titulo">Ítems por dominio</div>
+
+    <div class="dominio">
+      <div class="dominio-header"><span>Afectación Social (AS)</span><span class="total-dominio">Total: <span class="total-as-header">0</span></span></div>
+      <table>
+        <thead><tr><td class="codigo">Código</td><td>Descripción</td><td class="barra-col"></td><td class="puntaje">Punt.</td><td class="puntaje-final">Alg.</td><td class="borrar"></td></tr></thead>
+        <tbody class="tabla-as"></tbody>
+      </table>
+      <div class="fila-agregar"><button class="btn-agregar-as">+ Agregar ítem</button></div>
+    </div>
+
+    <div class="dominio">
+      <div class="dominio-header"><span>Comportamiento Restringido y Repetitivo (CRR)</span><span class="total-dominio">Total: <span class="total-crr-header">0</span></span></div>
+      <table>
+        <thead><tr><td class="codigo">Código</td><td>Descripción</td><td class="barra-col"></td><td class="puntaje">Punt.</td><td class="puntaje-final">Alg.</td><td class="borrar"></td></tr></thead>
+        <tbody class="tabla-crr"></tbody>
+      </table>
+      <div class="fila-agregar"><button class="btn-agregar-crr">+ Agregar ítem</button></div>
+    </div>
+
+    <section class="familia" aria-label="Resumen para la familia o la persona evaluada">
+      <div class="fam-head">
+        <div>
+          <h2 class="fam-titulo">Resumen de resultados explicado en palabras sencillas</h2>
+          <p class="fam-sub">Evaluación ADOS-2 · ${cfg.nombre}</p>
+        </div>
+      </div>
+      <div class="fam-controles no-print">
+        <div><label>¿Quién leerá el resumen?</label>
+          <select class="fam-aud">
+            <option value="padres">Madre, padre o cuidador</option>
+            <option value="adulto">La persona evaluada (adolescente o adulto)</option>
+          </select></div>
+        <button type="button" class="np-btn c-azul fam-imprimir" onclick="imprimirFamilia()"><!--I:imprimir-->Imprimir solo el resumen</button>
+      </div>
+      <div class="fam-body" aria-live="polite"></div>
+      <div class="fam-coment">
+        <h4>Comentarios y recomendaciones del profesional</h4>
+        <div class="fam-coment-txt" contenteditable="true" data-placeholder="Escribe aquí comentarios o recomendaciones para la familia (se imprimen con el resumen)."></div>
+      </div>
+    </section>
+  `;
+  root.querySelectorAll('.np-btn').forEach(b => { b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m, k) => NP_ICON[k] || ''); });
+
+  function cfgNum(sel){ return parseFloat(q(sel).value) || 0; }
+
+  function puntajeAlgoritmo(raw, codigo){
+    const excSel = q('.cfg-exc');
+    const excActiva = !excSel || excSel.value === 'si';
+    const exc = cfg.excepciones[codigo];
+    if(exc && excActiva && exc[raw] !== undefined) return exc[raw];
+    if(raw === 3) return 2;
+    if(raw === 7 || raw === 8 || raw === 9) return 0;
+    return raw;
+  }
+
+  function crearFila(tbodySel, codigo, desc, raw){
+    const tbody = q(tbodySel);
+    const tr = document.createElement('tr');
+    tr.dataset.codigo = codigo;
+    const opciones = OPCIONES_PUNTAJE.map(v => `<option value="${v}">${v}</option>`).join('');
+    const marca = cfg.excepciones[codigo] ? '<span class="excep" title="Este ítem tiene una regla de conversión especial">*</span>' : '';
+    tr.innerHTML = `
+      <td class="codigo"><input value="${esc(codigo || '')}" aria-label="Código del ítem">${marca}</td>
+      <td class="desc"><div class="desc-editable" contenteditable="true" data-placeholder="Descripción del ítem" aria-label="Descripción del ítem">${esc(desc || '')}</div></td>
+      <td class="barra-col"><div class="barra-fondo"><div class="barra-relleno" style="background:var(--naranja);width:0%"></div></div></td>
+      <td class="puntaje"><select aria-label="Puntuación del ítem">${opciones}</select></td>
+      <td class="puntaje-final">0</td>
+      <td class="borrar"><button title="Eliminar ítem" aria-label="Eliminar ítem">✕</button></td>
+    `;
+    if(raw !== undefined && raw !== null && raw !== '') tr.querySelector('select').value = String(raw);
+    tr.querySelector('.codigo input').addEventListener('change', e => { tr.dataset.codigo = e.target.value; recalcular(); });
+    tr.querySelector('select').addEventListener('change', recalcular);
+    tr.querySelector('.borrar button').addEventListener('click', () => { tr.remove(); recalcular(); document.dispatchEvent(new Event('change')); });
+    tr.querySelector('.desc-editable').addEventListener('paste', e => {
+      e.preventDefault();
+      const txt = (e.clipboardData || window.clipboardData).getData('text');
+      document.execCommand('insertText', false, txt);
+    });
+    tbody.appendChild(tr);
+  }
+
+  function sumarTabla(tbodySel){
+    let total = 0;
+    qa(tbodySel + ' tr').forEach(fila => {
+      const raw = parseInt(fila.querySelector('select').value, 10);
+      const final = puntajeAlgoritmo(raw, fila.dataset.codigo);
+      total += final;
+      const noAplica = (raw === 7 || raw === 8 || raw === 9);
+      const celda = fila.querySelector('td.puntaje-final');
+      celda.textContent = noAplica ? 'N/A' : final;
+      celda.className = 'puntaje-final ' + (noAplica ? 'valor-na' : (final === 0 ? 'valor-0' : 'valor-1'));
+      fila.querySelector('.barra-col .barra-relleno').style.width = Math.min(100, (final/2)*100) + '%';
+    });
+    return total;
+  }
+
+  // ---------- Rango de edad y algoritmo automático ----------
+  function mesesTotales(){ return edadActual ? edadActual.anios * 12 + edadActual.meses : null; }
+  // Módulo T: 12 a 30 meses. Fuera de ese rango no se calcula la clasificación.
+  function fueraDeRango(){
+    if(key !== 't' || mesesTotales() === null) return null;
+    const m = mesesTotales();
+    if(m >= 12 && m <= 30) return null;
+    return `La edad (${edadTexto(edadActual)}) está fuera del rango del Módulo T (12 a 30 meses). No se calcula la clasificación; use el módulo que corresponda a la edad y al nivel de lenguaje.`;
+  }
+  let algModo = 'auto';
+  function algAutomatico(){
+    const a1 = q('.cfg-a1') ? q('.cfg-a1').value : '';
+    if(key === 'm3') return { alg: 'fluido', txt: 'Algoritmo único del módulo' };
+    if(key === 'm1'){
+      if(a1 === '') return { alg: null, txt: 'capture el código del ítem A1 para elegir el algoritmo' };
+      const alg = (+a1 >= 3) ? 'pocas' : 'algunas';
+      return { alg, txt: `A1 = ${a1}` };
+    }
+    // Módulo T
+    const m = mesesTotales();
+    if(m !== null && m >= 12 && m <= 20) return { alg: 'pocas', txt: `edad ${edadTexto(edadActual)} (12 a 20 meses)` };
+    if(a1 === '') return { alg: null, txt: m === null ? 'capture las fechas y el código del ítem A1' : 'a partir de los 21 meses capture el código del ítem A1' };
+    if(+a1 >= 3) return { alg: 'pocas', txt: `A1 = ${a1}` };
+    if(m === null) return { alg: null, txt: 'con A1 de 0 a 2 se necesita la edad exacta (capture las fechas)' };
+    return { alg: 'algunas', txt: `edad ${edadTexto(edadActual)} (21 a 30 meses) y A1 = ${a1}` };
+  }
+  function textoModoAlg(){
+    const el = q('.alg-modo');
+    if(key === 'm3'){ el.textContent = 'Algoritmo único del módulo (Lenguaje fluido).'; el.classList.remove('aviso'); return; }
+    const auto = algAutomatico(), actual = q('.cfg-alg').value;
+    el.classList.remove('aviso');
+    if(algModo === 'manual'){
+      if(auto.alg && auto.alg !== actual){
+        el.classList.add('aviso');
+        el.textContent = `Manual · la regla automática (${auto.txt}) indicaría «${cfg.algoritmos[auto.alg].label}».`;
+      } else el.textContent = 'Manual' + (auto.alg ? ' · coincide con la regla automática.' : ' · ' + auto.txt + '.');
+    } else {
+      el.textContent = 'Automático · ' + (auto.alg ? `${auto.txt} → ${cfg.algoritmos[auto.alg].label}.` : auto.txt + '.');
+    }
+  }
+  function aplicarAlgoritmoAuto(){
+    if(algModo === 'auto'){
+      const auto = algAutomatico();
+      if(auto.alg && auto.alg !== q('.cfg-alg').value){ q('.cfg-alg').value = auto.alg; aplicarAlgoritmo(); return; }
+    }
+    textoModoAlg();
+    recalcular();
+  }
+
+  function recalcular(){
+    const maxAS = cfgNum('.cfg-maxAS'), maxCRR = cfgNum('.cfg-maxCRR'), maxTotal = cfgNum('.cfg-maxTotal');
+    const medio = cfgNum('.cfg-medio'), alto = cfgNum('.cfg-alto');
+    const algKey = q('.cfg-alg').value;
+    const algLabel = cfg.algoritmos[algKey].label;
+
+    q('.max-as-texto').textContent = maxAS;
+    q('.max-crr-texto').textContent = maxCRR;
+    q('.max-total-texto').textContent = maxTotal;
+    q('.tarjeta-cutoffs').textContent = `${cfg.etiquetasCorteTarjeta.medio} ≥ ${medio}  ·  ${cfg.etiquetasCorteTarjeta.alto} ≥ ${alto}`;
+
+    const totalAS = sumarTabla('.tabla-as');
+    const totalCRR = sumarTabla('.tabla-crr');
+    const total = totalAS + totalCRR;
+
+    q('.val-as').textContent = totalAS;
+    q('.val-crr').textContent = totalCRR;
+    q('.val-total').textContent = total;
+    q('.total-as-header').textContent = totalAS;
+    q('.total-crr-header').textContent = totalCRR;
+    q('.total-global-texto').textContent = total;
+
+    q('.barra-as').style.width = Math.min(100, maxAS ? (totalAS/maxAS)*100 : 0) + '%';
+    q('.barra-crr').style.width = Math.min(100, maxCRR ? (totalCRR/maxCRR)*100 : 0) + '%';
+    q('.barra-total').style.width = Math.min(100, maxTotal ? (total/maxTotal)*100 : 0) + '%';
+
+    const marcadores = q('.marcadores');
+    marcadores.innerHTML = '';
+    if(maxTotal > 0){
+      [medio, alto].forEach(v => {
+        const s = document.createElement('span');
+        s.className = 'marcador';
+        s.style.left = Math.min(100, (v/maxTotal)*100) + '%';
+        s.textContent = '▲';
+        marcadores.appendChild(s);
+      });
+    }
+
+    const dot = q('.dot'), titulo = q('.titulo-clasif'), nota = q('.banner-nota');
+    const et = cfg.etiquetasSalida;
+    const fuera = fueraDeRango();
+    q('.aviso-rango').textContent = fuera || '';
+    if(fuera){
+      dot.style.background = '#999';
+      titulo.textContent = `${cfg.tituloSalida}: no disponible (edad fuera de rango)`;
+      nota.textContent = fuera;
+    } else if(total >= alto){
+      dot.style.background = 'var(--rojo)';
+      titulo.textContent = `${cfg.tituloSalida}: ${et.alto}`;
+      nota.textContent = `Total global ≥ ${alto} → ${et.alto}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+    } else if(total >= medio){
+      dot.style.background = '#d68910';
+      titulo.textContent = `${cfg.tituloSalida}: ${et.medio}`;
+      nota.textContent = `${medio} ≤ Total global ≤ ${alto-1} → ${et.medio}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+    } else {
+      dot.style.background = 'var(--verde)';
+      titulo.textContent = `${cfg.tituloSalida}: ${et.bajo}`;
+      nota.textContent = `Total global ≤ ${medio-1} → ${et.bajo}. Algoritmo ${cfg.nombre} · ${algLabel}.`;
+    }
+    actualizarSeveridad();
+  }
+
+  let sevManual = null, pendienteSev = null;
+  let sevClave = '';
+  let sevEstadoPlano = '';
+
+  function edadModulo(){
+    if(edadActual) return { anios: edadActual.anios, meses: edadActual.meses, conMeses: true };
+    const a = q('.sev-anios'), m = q('.sev-meses');
+    if(!a || a.value === '') return null;
+    const anios = parseInt(a.value, 10);
+    if(isNaN(anios) || anios < 0) return null;
+    const conMeses = m.value !== '';
+    const meses = conMeses ? Math.max(0, Math.min(11, parseInt(m.value, 10) || 0)) : 0;
+    return { anios, meses, conMeses };
+  }
+
+  // La puntuación de comparación se calcula sola con la Tabla 2 según módulo, algoritmo, edad y Total Global.
+  function actualizarSeveridad(){
+    const sel = q('.sev-select');
+    if(!sel){ actualizarFamilia(); return; }
+    const total = parseInt(q('.val-total').textContent, 10) || 0;
+    const algKey = q('.cfg-alg').value;
+    const aIn = q('.sev-anios'), mIn = q('.sev-meses');
+    if(edadActual){ aIn.value = edadActual.anios; mIn.value = edadActual.meses; }
+    aIn.readOnly = mIn.readOnly = !!edadActual;
+    const edad = edadModulo();
+    const tabla = (SEV_TABLAS[cfg.sevKey] || {})[algKey] || null;
+    const auto = (tabla && edad) ? buscarSeveridad(tabla, edad.anios, total) : null;
+    const fueraTabla = !!(tabla && edad && !auto);
+
+    const clave = [algKey, edad ? edad.anios : '', total].join('|');
+    if(clave !== sevClave){ sevManual = pendienteSev; pendienteSev = null; sevClave = clave; }
+    if(fueraTabla) sevManual = null;
+
+    const v = sevManual !== null ? sevManual : (auto ? auto.sev : null);
+    sel.value = v === null ? '' : String(v);
+    sel.disabled = fueraTabla;
+
+    const nivel = NIVELES_SEV.find(n => v >= n.min && v <= n.max);
+    const dot = q('.sev-dot'), txt = q('.sev-nivel-texto'), lin = q('.sev-linea-texto');
+    const segs = qa('.sev-escala span');
+    if(!nivel){
+      dot.style.background = '#bbb';
+      txt.textContent = fueraTabla ? 'Edad fuera del rango de la Tabla 2' : 'Captura la edad cronológica para calcular la puntuación de comparación';
+      lin.textContent = 'sin asignar';
+      segs.forEach(sg => sg.style.background = '');
+    } else {
+      dot.style.background = nivel.color;
+      txt.textContent = `Puntuación de comparación ${v}: nivel de síntomas ${nivel.texto.toLowerCase()}`;
+      lin.textContent = `${nivel.texto} (puntuación de comparación ${v})`;
+      segs.forEach((sg, i) => { sg.style.background = (i + 1) <= v ? nivel.color : ''; });
+    }
+
+    const txtEdad = edad ? `Edad cronológica: ${edadActual ? edadTexto(edadActual) : edad.anios + (edad.anios === 1 ? ' año' : ' años') + (edad.conMeses ? ' ' + edad.meses + (edad.meses === 1 ? ' mes' : ' meses') : '')}. ` : '';
+    let plano;
+    if(!edad) plano = 'Captura las fechas de nacimiento y de evaluación (o la edad) para calcular la puntuación de comparación con la Tabla 2.';
+    else if(fueraTabla){
+      const desde = Math.min(...tabla.cols.map(c => c.desde)), hasta = Math.max(...tabla.cols.map(c => c.hasta));
+      plano = `${txtEdad}La Tabla 2 (${tabla.nombre}) solo cubre de ${desde} a ${hasta} años. No se calcula la puntuación de comparación para esta edad.`;
+    }
+    else if(!auto) plano = `${txtEdad}No hay Tabla 2 para este algoritmo.`;
+    else plano = `${txtEdad}Baremo: Tabla 2, columna «${auto.col.label}» (${tabla.nombre}), modo automático; Total global ${total} → puntuación ${auto.sev}.` + (auto.sobre ? ' El total supera el último intervalo de la tabla.' : '');
+    let html = esc(plano);
+    if(sevManual !== null && auto && sevManual !== auto.sev){
+      plano = `${txtEdad}Baremo: Tabla 2, columna «${auto.col.label}» (${tabla.nombre}). Puntuación elegida manualmente (${sevManual}); la Tabla 2 indica ${auto.sev}.`;
+      html = esc(plano) + ' <button type="button" class="linkbtn">Volver al cálculo automático</button>';
+    }
+    sevEstadoPlano = plano;
+    const est = q('.sev-estado');
+    est.innerHTML = html;
+    const volver = est.querySelector('.linkbtn');
+    if(volver) volver.addEventListener('click', () => { sevManual = null; actualizarSeveridad(); document.dispatchEvent(new Event('change')); });
+    actualizarFamilia();
+  }
+
+  // ---------- Resumen para la familia / la persona evaluada ----------
+  let famData = null;
+
+  function itemsFam(sel, dom){
+    const out = [];
+    qa(sel + ' tr').forEach(f => {
+      const cod = f.querySelector('td.codigo input').value || '';
+      const raw = parseInt(f.querySelector('select').value, 10);
+      const fin = puntajeAlgoritmo(raw, f.dataset.codigo);
+      const na = (raw === 7 || raw === 8 || raw === 9);
+      const d = (FAM_DESC[key] || {})[cod] || (f.querySelector('.desc-editable').textContent || '').trim() || cod;
+      out.push({ d, dom, na, n: na ? -1 : Math.min(2, fin) });
+    });
+    return out;
+  }
+
+  function actualizarFamilia(){
+    const F = q('.familia');
+    if(!F) return;
+    const selAud = q('.fam-aud');
+    if(selAud.value !== FAM.aud) selAud.value = FAM.aud;
+
+    const ad = FAM.aud === 'adulto';
+    const nom = nombrePaciente();
+    const sujeto = ad ? 'usted' : (nom || 'su hijo o hija');
+    const De = ad ? 'Su resultado' : 'El resultado de ' + sujeto;
+    const maxAS = cfgNum('.cfg-maxAS'), maxCRR = cfgNum('.cfg-maxCRR'), maxTotal = cfgNum('.cfg-maxTotal');
+    const medio = cfgNum('.cfg-medio'), alto = cfgNum('.cfg-alto');
+    const totalAS = parseInt(q('.val-as').textContent, 10) || 0;
+    const totalCRR = parseInt(q('.val-crr').textContent, 10) || 0;
+    const total = totalAS + totalCRR;
+    const et = cfg.etiquetasSalida;
+    const esT = key === 't';
+    const fuera = fueraDeRango();
+    const banda = total >= alto ? 'alto' : (total >= medio ? 'medio' : 'bajo');
+    const colBanda = banda === 'alto' ? FAM_COL[2] : (banda === 'medio' ? FAM_COL[1] : FAM_COL[0]);
+
+    const frases = esT ? {
+      alto: ['se ubica en el rango de preocupación ', {b: et.alto}, ': durante la evaluación se observaron muchas conductas que conviene revisar con atención y apoyar de cerca.'],
+      medio: ['se ubica en el rango de preocupación ', {b: et.medio}, ': se observaron algunas conductas que conviene vigilar y comentar con el equipo de salud.'],
+      bajo: ['se ubica en el rango de preocupación ', {b: et.bajo}, ': durante la evaluación se observaron pocas conductas de las que esta prueba busca.']
+    } : {
+      alto: ['se ubica en el rango más alto de la prueba (', {b: et.alto}, '): se observaron ', {b: 'muchas'}, ' conductas relacionadas con el autismo en la comunicación, la relación con los demás y/o los comportamientos repetitivos.'],
+      medio: ['se ubica en el rango intermedio de la prueba (', {b: et.medio}, '): se observaron ', {b: 'varias'}, ' conductas relacionadas con el autismo en la comunicación, la relación con los demás y/o los comportamientos repetitivos.'],
+      bajo: ['queda por debajo de los puntos de corte de la prueba (', {b: et.bajo}, '): se observaron ', {b: 'pocas'}, ' conductas relacionadas con el autismo.']
+    };
+    const resPartes = [`${De} (${total} puntos de ${maxTotal}) `].concat(frases[banda]);
+
+    const sv = parseInt(q('.sev-select') ? q('.sev-select').value : '', 10);
+    const nivel = (fuera || isNaN(sv)) ? null : NIVELES_SEV.find(n => sv >= n.min && sv <= n.max);
+
+    const itemsAS = itemsFam('.tabla-as', 'AS'), itemsCRR = itemsFam('.tabla-crr', 'CRR');
+    const todos = itemsAS.concat(itemsCRR);
+    const cuenta = n => todos.filter(i => i.n === n).length;
+    const aviso = `Este resultado no es un diagnóstico por sí solo. ${esT ? 'Indica qué tanto conviene vigilar y apoyar el desarrollo.' : 'Muestra qué tan parecidas son las conductas observadas a las que describe el autismo.'} El especialista lo interpreta junto con la entrevista, la historia del desarrollo y otras pruebas, y es quien puede explicar qué significa en ${ad ? 'su caso' : 'cada caso en particular'}.`;
+
+    famData = {
+      ad, nom, fuera, colBanda, banda, total, maxTotal, medio, alto, et, esT, totalAS, totalCRR, maxAS, maxCRR,
+      resTitulo: `${cfg.tituloSalida}: ${et[banda]}`, resPartes,
+      svgGauge: fuera ? null : gaugeSVG(total, maxTotal, medio, alto, et),
+      svgAreas: areasSVG(totalAS, maxAS, totalCRR, maxCRR),
+      svgSev: nivel ? sevSVG(sv, nivel) : null, sv, nivel,
+      itemsAS, itemsCRR, cuentas: [cuenta(0), cuenta(1), cuenta(2)],
+      fort: itemsAS.filter(i => i.n === 0).map(i => i.d).slice(0, 6),
+      apoyos: todos.filter(i => i.n === 2).map(i => i.d).slice(0, 6),
+      aviso, ad
+    };
+    const dd = famData;
+
+    // ----- HTML -----
+    let h = '';
+    if(fuera){
+      h += `<div class="fam-resultado" style="border-color:#c0392b;background:#fdecea"><span class="dot" style="background:#c0392b"></span><div><div class="fam-res-t">No se puede mostrar el resultado</div><p class="fam-res-p">${esc(fuera)}</p></div></div>`;
+    } else {
+      h += `<div class="fam-resultado" style="border-color:${colBanda}"><span class="dot" style="background:${colBanda}"></span><div>
+        <div class="fam-res-t">${esc(dd.resTitulo)}</div><p class="fam-res-p">${partesHTML(resPartes)}</p></div></div>`;
+      h += `<h3 class="fam-h3">Gráfica 1 · ¿Dónde se ubica ${ad ? 'su resultado' : 'el resultado'}?</h3>
+        <p class="fam-explica">La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.</p>
+        <div class="fam-grafica">${dd.svgGauge}</div>`;
+    }
+    h += `<h3 class="fam-h3">Gráfica 2 · Las dos áreas que se evaluaron</h3>
+      <p class="fam-explica">La barra muestra qué tanto se llenó cada área. Una barra más llena significa que se observaron más diferencias en esa área. No es una calificación de “bien” o “mal”.</p>
+      <div class="fam-grafica">${dd.svgAreas}</div>`;
+    if(dd.svgSev){
+      h += `<h3 class="fam-h3">Gráfica 3 · Comparación con otras personas de la misma edad y nivel de lenguaje</h3>
+        <p class="fam-explica">Esta escala va de 1 a 10. Compara ${ad ? 'su resultado' : 'el resultado'} con el de otras personas con autismo de edad y nivel de lenguaje parecidos: 1 es el nivel más bajo de conductas relacionadas con el autismo y 10 el más alto.</p>
+        <div class="fam-grafica">${dd.svgSev}</div>`;
+    }
+    const filas = (arr, titulo) => `<tr class="fam-grupo"><td colspan="3">${titulo}</td></tr>` + arr.map(i => {
+      const col = i.na ? '#aaa' : FAM_COL[i.n];
+      const lab = i.na ? 'No se pudo valorar' : FAM_LAB[i.dom][i.n];
+      const segs = [1, 2].map(s => `<span style="${!i.na && i.n >= s ? 'background:' + col : ''}"></span>`).join('');
+      return `<tr><td>${esc(i.d)}</td><td><div class="fam-nivel"><span class="dot" style="background:${col}"></span>${lab}</div></td><td><span class="fam-segs">${segs}</span></td></tr>`;
+    }).join('');
+    h += `<h3 class="fam-h3">Tabla · Qué se observó en cada conducta</h3>
+      <p class="fam-explica">Cada renglón es una conducta que el evaluador observó durante la prueba. El color indica si ${ad ? 'usted la presentó con normalidad' : 'se presentó con normalidad'} (verde), con alguna diferencia (amarillo) o con una diferencia clara (rojo).</p>
+      <div class="fam-resumen-n">
+        <div><b style="color:${FAM_COL[0]}">${dd.cuentas[0]}</b>conductas sin diferencias</div>
+        <div><b style="color:${FAM_COL[1]}">${dd.cuentas[1]}</b>con diferencia leve o a veces</div>
+        <div><b style="color:${FAM_COL[2]}">${dd.cuentas[2]}</b>con diferencia clara</div>
+      </div>
+      <table class="fam-tabla"><thead><tr><th>Conducta observada</th><th>Resultado</th><th>Nivel</th></tr></thead><tbody>
+      ${filas(itemsAS, 'Comunicación y relación con los demás')}${filas(itemsCRR, 'Intereses y conductas repetitivas')}</tbody></table>`;
+    if(dd.fort.length || dd.apoyos.length){
+      const ul = a => a.length ? '<ul>' + a.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '<p style="font-size:13px;margin:0;color:#666">Ninguna en esta evaluación.</p>';
+      h += `<h3 class="fam-h3">Lo más importante de la tabla</h3><div class="fam-listas">
+        <div><h4 style="color:${FAM_COL[0]}">Lo que ${ad ? 'usted hizo' : 'se observó'} sin diferencias</h4>${ul(dd.fort)}</div>
+        <div><h4 style="color:${FAM_COL[2]}">Lo que conviene apoyar</h4>${ul(dd.apoyos)}</div></div>`;
+    }
+    h += `<div class="fam-aviso"><b>Importante:</b> ${esc(aviso)}</div>`;
+    q('.fam-body').innerHTML = h;
+    F.querySelector('.fam-titulo').textContent = 'Resumen de resultados explicado en palabras sencillas' + (nom ? ' · ' + nom : '');
+  }
+
+  function datosReporte(){
+    const filas = sel => [...qa(sel + ' tr')].map(f => ({
+      cod: f.querySelector('td.codigo input').value || '',
+      desc: f.querySelector('.desc-editable').textContent || '',
+      raw: f.querySelector('select').value,
+      fin: f.querySelector('td.puntaje-final').textContent
+    }));
+    return {
+      modulo: cfg.nombre, algoritmo: cfg.algoritmos[q('.cfg-alg').value].label, algoModo: q('.alg-modo').textContent,
+      titulo: q('.titulo-clasif').textContent, nota: q('.banner-nota').textContent, total: q('.total-global-texto').textContent,
+      sevLinea: cfg.severidad ? q('.sev-linea-texto').textContent : null, sevEstado: sevEstadoPlano,
+      totales: [['Afectación Social (AS)', q('.val-as').textContent, q('.max-as-texto').textContent],
+                ['Comp. Restringido y Repetitivo (CRR)', q('.val-crr').textContent, q('.max-crr-texto').textContent],
+                ['Total Global', q('.val-total').textContent, q('.max-total-texto').textContent]],
+      as: filas('.tabla-as'), crr: filas('.tabla-crr'),
+      fam: famData, coment: (q('.fam-coment-txt').innerText || '').trim()
+    };
+  }
+
+  function aplicarAlgoritmo(){
+    const a = cfg.algoritmos[q('.cfg-alg').value];
+    q('.cfg-medio').value = a.cortes.medio;
+    q('.cfg-alto').value = a.cortes.alto;
+    q('.selector-alg .hint').textContent = a.hint;
+    textoModoAlg();
+    recalcular();
+  }
+
+  // ---------- Estado (avances, copias, autoguardado) ----------
+  function getState(){
+    const rows = sel => [...qa(sel + ' tr')].map(f => ({ c: f.querySelector('td.codigo input').value, d: f.querySelector('.desc-editable').textContent, r: f.querySelector('select').value }));
+    return {
+      alg: q('.cfg-alg').value, algModo, a1: q('.cfg-a1') ? q('.cfg-a1').value : '',
+      cfg: { maxAS: q('.cfg-maxAS').value, maxCRR: q('.cfg-maxCRR').value, maxTotal: q('.cfg-maxTotal').value,
+             medio: q('.cfg-medio').value, alto: q('.cfg-alto').value, exc: q('.cfg-exc') ? q('.cfg-exc').value : '' },
+      as: rows('.tabla-as'), crr: rows('.tabla-crr'),
+      sevManual, sevAnios: q('.sev-anios') ? q('.sev-anios').value : '', sevMeses: q('.sev-meses') ? q('.sev-meses').value : '',
+      coment: q('.fam-coment-txt').textContent
+    };
+  }
+  function estadoInicial(){
+    const a0 = cfg.algoritmos[algKeys[0]];
+    return {
+      alg: algKeys[0], algModo: 'auto', a1: '',
+      cfg: { maxAS: cfg.maxAS, maxCRR: cfg.maxCRR, maxTotal: cfg.maxTotal, medio: a0.cortes.medio, alto: a0.cortes.alto, exc: tieneExcepcion ? 'si' : '' },
+      as: cfg.AS.map(it => ({ c: it[0], d: it[1], r: '0' })), crr: cfg.CRR.map(it => ({ c: it[0], d: it[1], r: '0' })),
+      sevManual: null, sevAnios: '', sevMeses: '', coment: ''
+    };
+  }
+  function setState(s){
+    s = Object.assign(estadoInicial(), s || {});
+    if(!cfg.algoritmos[s.alg]) s.alg = algKeys[0];
+    q('.cfg-alg').value = s.alg;
+    algModo = s.algModo === 'manual' ? 'manual' : 'auto';
+    if(q('.cfg-a1')) q('.cfg-a1').value = s.a1 || '';
+    q('.selector-alg .hint').textContent = cfg.algoritmos[s.alg].hint;
+    const c = s.cfg || {};
+    [['maxAS','.cfg-maxAS'],['maxCRR','.cfg-maxCRR'],['maxTotal','.cfg-maxTotal'],['medio','.cfg-medio'],['alto','.cfg-alto']].forEach(([k, sel]) => { q(sel).value = c[k]; });
+    if(q('.cfg-exc') && c.exc) q('.cfg-exc').value = c.exc;
+    q('.tabla-as').innerHTML = ''; q('.tabla-crr').innerHTML = '';
+    (Array.isArray(s.as) ? s.as : []).forEach(r => crearFila('.tabla-as', String(r.c || ''), String(r.d || ''), r.r));
+    (Array.isArray(s.crr) ? s.crr : []).forEach(r => crearFila('.tabla-crr', String(r.c || ''), String(r.d || ''), r.r));
+    pendienteSev = (s.sevManual === null || s.sevManual === undefined) ? null : +s.sevManual; sevClave = '';
+    if(q('.sev-anios')){ q('.sev-anios').value = s.sevAnios || ''; q('.sev-meses').value = s.sevMeses || ''; }
+    q('.fam-coment-txt').textContent = s.coment || '';
+    aplicarAlgoritmoAuto();
+  }
+
+  // ---------- Eventos ----------
+  cfg.AS.forEach(it => crearFila('.tabla-as', it[0], it[1], 0));
+  cfg.CRR.forEach(it => crearFila('.tabla-crr', it[0], it[1], 0));
+  q('.btn-agregar-as').addEventListener('click', () => { crearFila('.tabla-as', '', ''); recalcular(); });
+  q('.btn-agregar-crr').addEventListener('click', () => { crearFila('.tabla-crr', '', ''); recalcular(); });
+  q('.cfg-alg').addEventListener('change', () => { algModo = 'manual'; aplicarAlgoritmo(); });
+  if(q('.cfg-a1')) q('.cfg-a1').addEventListener('change', aplicarAlgoritmoAuto);
+  ['.cfg-maxAS','.cfg-maxCRR','.cfg-maxTotal','.cfg-medio','.cfg-alto'].forEach(s => q(s).addEventListener('input', recalcular));
+  const exc = q('.cfg-exc');
+  if(exc) exc.addEventListener('change', recalcular);
+  const sevSel = q('.sev-select');
+  if(sevSel){
+    q('.sev-anios').addEventListener('input', actualizarSeveridad);
+    q('.sev-meses').addEventListener('input', actualizarSeveridad);
+    sevSel.addEventListener('change', e => {
+      sevManual = e.target.value === '' ? null : parseInt(e.target.value, 10);
+      actualizarSeveridad();
+    });
+  }
+  q('.fam-aud').addEventListener('change', e => { FAM.aud = e.target.value; Object.keys(instancias).forEach(k => instancias[k].actualizarFamilia()); });
+  q('.fam-coment-txt').addEventListener('paste', e => {
+    e.preventDefault();
+    document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text'));
+  });
+
+  setState(null);
+
+  return { actualizarFamilia, getState, setState, reset: () => setState(null), alEdad: aplicarAlgoritmoAuto, datosReporte };
+}
+
+function cambiarModulo(key){
+  moduloActivo = key;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activo', t.dataset.modulo === key));
+  Object.keys(MODULOS).forEach(k => {
+    document.getElementById('panel-' + k).classList.toggle('activo', k === key);
+  });
+}
+
+// ---------- Edad cronológica ----------
+function actualizarEdad(){
+  const nac = $('p-nac').value, ev = $('p-fecha').value;
+  const box = $('edadTexto');
+  box.className = 'np-edad';
+  edadActual = null;
+  if(nac && ev && isoValida(nac) && isoValida(ev)){
+    const e = edadCronologica(isoADate(nac), isoADate(ev));
+    if(!e){ box.classList.add('error'); box.textContent = 'La fecha de evaluación es anterior al nacimiento'; }
+    else { edadActual = e; box.textContent = edadTexto(e); }
+  } else {
+    box.classList.add('vacio');
+    box.textContent = 'Se calcula con las fechas de nacimiento y de evaluación';
+  }
+  Object.keys(instancias).forEach(k => instancias[k].alEdad());
+}
+
+// ---------- Guardado, avances y copias de seguridad ----------
+function collectFields(){
+  const f = { paciente: {}, fam: { aud: FAM.aud }, modulo: moduloActivo, modulos: {} };
+  ['p-nombre','p-expediente','p-examinador','p-sexo','p-nac','p-fecha'].forEach(id => { f.paciente[id] = $(id).value; });
+  Object.keys(instancias).forEach(k => { f.modulos[k] = instancias[k].getState(); });
+  return f;
+}
+function collectState(){ return { app: APP, tipo: 'avance', version: VERSION_AVANCE, guardado: new Date().toISOString(), datos: collectFields() }; }
+function camposDeEstado(st){ return st && st.app === APP && st.datos && st.datos.paciente && st.datos.modulos ? st.datos : null; }
+function setFecha(id, v){ npFechaSet($(id), v); }
+function applyFields(f){
+  if(!f || !f.paciente || !f.modulos) return false;
+  Object.keys(f.paciente).forEach(id => {
+    const el = $(id); if(!el) return;
+    const v = typeof f.paciente[id] === 'string' ? f.paciente[id] : '';
+    if(id === 'p-nac' || id === 'p-fecha') setFecha(id, v); else el.value = v;
+  });
+  FAM.aud = (f.fam && f.fam.aud === 'adulto') ? 'adulto' : 'padres';
+  actualizarEdadSinModulos();
+  Object.keys(instancias).forEach(k => { if(f.modulos[k]) instancias[k].setState(f.modulos[k]); });
+  if(f.modulo && MODULOS[f.modulo]) cambiarModulo(f.modulo);
+  actualizarEdad();
+  return true;
+}
+function actualizarEdadSinModulos(){
+  const nac = $('p-nac').value, ev = $('p-fecha').value;
+  edadActual = (isoValida(nac) && isoValida(ev)) ? edadCronologica(isoADate(nac), isoADate(ev)) : null;
+}
+function resetControls(){
+  ['p-nombre','p-expediente','p-examinador','p-sexo'].forEach(id => { $(id).value = ''; });
+  setFecha('p-nac', ''); setFecha('p-fecha', hoyIso());
+  FAM.aud = 'padres';
+  actualizarEdadSinModulos();
+  Object.keys(instancias).forEach(k => instancias[k].reset());
+  actualizarEdad();
+}
+let camposVacios = null;
+function camposComparables(){ const f = collectFields(); delete f.modulo; return JSON.stringify(f); }
+function casoTieneDatos(){ return camposComparables() !== camposVacios; }
+function pacienteVacio(){ return !nombrePaciente() && !$('p-nac').value && !$('p-expediente').value; }
+
+let saveTimer = null, cambiosSinCopia = false;
+function marcaGuardado(){ $('npGuardado').textContent = 'Guardado automáticamente · ' + npHoraHHMM(new Date()); }
+function guardarLocal(){
+  clearTimeout(saveTimer); saveTimer = null;
+  const ok = storageSet(STORAGE_KEY, JSON.stringify(collectState()));
+  if(ok) marcaGuardado();
+  else $('npGuardado').textContent = 'No se pudo guardar en este navegador; use "Descargar avance".';
+  return ok;
+}
+function scheduleSave(){ cambiosSinCopia = true; clearTimeout(saveTimer); saveTimer = setTimeout(guardarLocal, 800); }
+async function crearCopia(tipo){
+  if(tipo !== 'Manual' && !casoTieneDatos()) return;
+  try{ await NPCopias.agregar(APP, tipo, nombrePaciente(), { fields: collectFields() }); if(tipo === 'Automática' || tipo === 'Manual') cambiosSinCopia = false; }
+  catch(e){ if(tipo === 'Manual') npAviso('No se pudo crear la copia de seguridad: ' + e.message, { tipo: 'error' }); }
+}
+async function guardarAhora(manual){
+  guardarLocal();
+  if(manual){ await crearCopia('Manual'); npAviso('Guardado. Se creó una copia de seguridad manual.', { tipo: 'ok', duracion: 3000 }); }
+}
+function downloadProgress(){
+  guardarLocal();
+  descargarJSON(collectState(), nombreArchivo(nombrePaciente(), prueba(), 'Avance', fechaEvaluacion(), 'json'));
+}
+function restaurarCampos(fields){ resetControls(); applyFields(fields); onCambio(); guardarLocal(); }
+async function cargarAvance(st){
+  await crearCopia('Antes de cargar avance');
+  restaurarCampos(camposDeEstado(st));
+  npAviso('Avance cargado' + (st.guardado ? ' (guardado el ' + npFechaHoraLegible(st.guardado) + ')' : '') + '.', { tipo: 'ok' });
+}
+async function recibirJSON(obj, origen){
+  if(obj && obj.formato === 'np-ficha-paciente'){ aplicarFicha(obj, { origen }); return; }
+  if(obj && obj.app === APP && obj.tipo === 'copias'){
+    try{ const n = await npImportarPaqueteCopias(APP, obj); npAviso(`Se importaron ${n} copias de seguridad. Ábralas en "Copias de seguridad".`, { tipo: 'ok' }); }
+    catch(e){ npAviso('No se pudieron importar las copias: ' + e.message, { tipo: 'error' }); }
+    return;
+  }
+  if(obj && obj.app === APP && camposDeEstado(obj)){ await cargarAvance(obj); return; }
+  npAviso('El archivo no es un avance de esta calculadora ni una ficha de paciente.', { tipo: 'error' });
+}
+function loadProgressFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  npLeerArchivoJSON(file).then(obj => recibirJSON(obj, 'archivo')).catch(e => npAviso(e.message, { tipo: 'error' })).finally(() => { input.value = ''; });
+}
+async function clearAll(){
+  if(casoTieneDatos() && !confirm('¿Limpiar el caso? Se borrarán los datos capturados en pantalla. Antes se guardará una copia de seguridad.')) return;
+  await crearCopia('Antes de limpiar');
+  resetControls(); onCambio(); guardarLocal();
+  npAviso('Caso limpio. Puede recuperarlo en "Copias de seguridad".', { tipo: 'ok' });
+}
+async function borrarDatosGuardados(){
+  if(!confirm('¿Borrar TODOS los datos de esta calculadora guardados en este navegador? Se eliminan el guardado automático y todas las copias de seguridad. Esta acción no se puede deshacer.')) return;
+  storageDel(STORAGE_KEY);
+  try{ for(const c of await NPCopias.listar(APP)) await NPCopias.borrar(c.id); }catch(e){}
+  resetControls(); onCambio(); storageDel(STORAGE_KEY);
+  $('npGuardado').textContent = 'Datos guardados borrados';
+  npAviso('Se borraron los datos guardados en este navegador.', { tipo: 'ok' });
+}
+function abrirCopias(){
+  guardarLocal();
+  npAbrirCopias({ app: APP, prueba: prueba(), version: VERSION_AVANCE, pacienteActual: nombrePaciente,
+    antesDeRestaurar: () => crearCopia('Antes de restaurar'),
+    restaurar: datos => restaurarCampos(datos.fields || {}) }).catch(e => npAviso(e.message, { tipo: 'error' }));
+}
+function onCambio(){ scheduleSave(); }
+function imprimir(pdf){
+  if(pdf) npAviso('En el cuadro de impresión elija "Guardar como PDF".', { duracion: 4000 });
+  setTimeout(() => imprimirConNombre(nombreArchivo(nombrePaciente(), prueba(), 'Reporte', fechaEvaluacion(), '')), pdf ? 300 : 0);
+}
+function imprimirFamilia(){
+  const quitar = () => { document.body.classList.remove('imp-familia'); window.removeEventListener('afterprint', quitar); };
+  document.body.classList.add('imp-familia');
+  window.addEventListener('afterprint', quitar);
+  imprimirConNombre(nombreArchivo(nombrePaciente(), prueba(), 'Resumen_familia', fechaEvaluacion(), ''));
+}
+
+// ---------- Ficha de paciente enviada por el reporte ----------
+function asignar(id, valor){
+  const el = $(id); if(!el) return;
+  if(id === 'p-nac' || id === 'p-fecha') setFecha(id, valor); else el.value = valor;
+  el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const CAMPOS_PACIENTE = ['p-nombre','p-expediente','p-examinador','p-sexo','p-nac','p-fecha'];
+function fotoPaciente(){ const o = {}; CAMPOS_PACIENTE.forEach(id => { o[id] = $(id).value; }); return o; }
+function restaurarFotoPaciente(o){
+  CAMPOS_PACIENTE.forEach(id => { if(id === 'p-nac' || id === 'p-fecha') setFecha(id, o[id]); else $(id).value = o[id]; });
+  actualizarEdad(); onCambio();
+}
+async function datosDePaciente(p, origenTxt, opt){
+  const nuevo = p.nombre || 'Sin nombre', actual = nombrePaciente();
+  const otro = actual && sinAcentos(actual).toLowerCase() !== sinAcentos(nuevo).toLowerCase();
+  if(otro && !opt.auto && !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? Las puntuaciones se conservan.`)) return false;
+  if(!pacienteVacio()) await crearCopia('Antes de importar ' + origenTxt);
+  const antes = fotoPaciente();
+  if(otro) asignar('p-expediente', '');
+  if(p.nombre) asignar('p-nombre', p.nombre);
+  const sexo = npMapearSexo(p.sexo, [...$('p-sexo').options].map(o => o.value).filter(Boolean));
+  if(sexo) asignar('p-sexo', sexo);
+  if(p.fechaNacimiento) asignar('p-nac', p.fechaNacimiento);
+  if(p.fechaEvaluacion) asignar('p-fecha', p.fechaEvaluacion);
+  if(p.evaluador) asignar('p-examinador', p.evaluador);
+  actualizarEdad(); onCambio(); guardarLocal();
+  return antes;
+}
+async function aplicarFicha(ficha, opt = {}){
+  const f = npValidarFicha(ficha);
+  if(!f){ npAviso('La ficha no tiene el formato np-ficha-paciente.', { tipo: 'error' }); return false; }
+  const antes = await datosDePaciente(f.paciente, 'ficha', opt);
+  storageSet(CLAVE_FICHA_APLICADA, f.exportado || JSON.stringify(f.paciente));
+  if(antes === false) return false;
+  npAviso(`Se cargaron los datos de ${f.paciente.nombre || 'sin nombre'}${f.origen ? ' desde ' + f.origen : ''}.`, { tipo: 'ok', id: 'aviso-ficha', duracion: 10000,
+    acciones: [{ texto: 'Deshacer', fn: () => { restaurarFotoPaciente(antes); npAviso('Se deshizo la carga de la ficha.'); } }, { texto: 'Cerrar', fn: () => {} }] });
+  return true;
+}
+function revisarPendientes(){
+  let ficha = null; try{ ficha = npValidarFicha(JSON.parse(storageGet(CLAVE_FICHA) || 'null')); }catch(e){}
+  if(!ficha) return;
+  const marca = ficha.exportado || JSON.stringify(ficha.paciente);
+  if(storageGet(CLAVE_FICHA_APLICADA) === marca || $('aviso-ficha')) return;
+  if(pacienteVacio()) aplicarFicha(ficha, { auto: true, origen: 'reporte' });
+  else {
+    const fecha = fechaCorta(ficha.paciente.fechaEvaluacion) || (ficha.exportado ? new Date(ficha.exportado).toLocaleDateString('es-MX') : '');
+    npAviso(`Hay datos de ${ficha.paciente.nombre || 'un paciente'}${fecha ? ' (' + fecha + ')' : ''} enviados desde el reporte.`, { id: 'aviso-ficha',
+      acciones: [{ texto: 'Usar datos', principal: true, fn: () => aplicarFicha(ficha, { origen: 'reporte' }) },
+                 { texto: 'Ignorar', fn: () => storageSet(CLAVE_FICHA_APLICADA, marca) }] });
+  }
+}
+
+// ---------- Exportar a Word (docx) ----------
+const WC = { ink: '222222', gris: '666666', azul: '2F4A78', cab: '2B2B2B', grupo: 'EEF2F9', linea: 'E2E2E2', banner: 'FDF6D8', bannerBorde: 'E9DFA0', aviso: 'FFF8E6', avisoBorde: 'F0DCA0' };
+async function exportDocx(){
+  const btn = $('btnDocx');
+  btn.disabled = true;
+  try{
+    await ensureDocxLib();
+    const D = window.docx;
+    const R = instancias[moduloActivo].datosReporte();
+    const fd = R.fam;
+    const FONT = 'Arial';
+    const T = (text, o = {}) => new D.TextRun({ text: String(text), font: FONT, size: Math.round((o.size || 9) * 2), bold: !!o.bold, italics: !!o.italic, color: o.color || WC.ink });
+    const P = (runs, o = {}) => new D.Paragraph({
+      children: Array.isArray(runs) ? runs : [runs],
+      alignment: o.align === 'center' ? D.AlignmentType.CENTER : (o.align === 'right' ? D.AlignmentType.RIGHT : D.AlignmentType.LEFT),
+      spacing: { before: o.before || 0, after: o.after === undefined ? 60 : o.after },
+      border: o.border, shading: o.fill ? { type: D.ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined,
+      pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext
+    });
+    const bs = { style: D.BorderStyle.SINGLE, size: 4, color: WC.linea };
+    const bn = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    const Cell = (content, o = {}) => new D.TableCell({
+      children: (Array.isArray(content) && content[0] instanceof D.Paragraph) ? content : [P(Array.isArray(content) ? content : [T(content === null || content === undefined ? '' : content, o)], { align: o.align || 'left', after: 0 })],
+      shading: o.fill ? { fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto' } : undefined,
+      borders: o.noBorder ? { top: bn, bottom: bn, left: bn, right: bn } : { top: bs, bottom: bs, left: bs, right: bs },
+      margins: { top: 60, bottom: 60, left: 100, right: 100 }, verticalAlign: D.VerticalAlign.CENTER,
+      width: { size: o.w, type: D.WidthType.DXA }, columnSpan: o.span
+    });
+    const Row = (cells, header) => new D.TableRow({ children: cells, cantSplit: true, tableHeader: !!header });
+    const Table = (rows, cols) => new D.Table({ rows, width: { size: cols.reduce((a, b) => a + b, 0), type: D.WidthType.DXA }, columnWidths: cols, layout: D.TableLayoutType.FIXED });
+    const H = (t, o = {}) => P([T(t, { size: o.size || 12, bold: true, color: WC.azul })], { before: o.before === undefined ? 240 : o.before, after: 80, keepNext: true, pageBreakBefore: o.salto });
+    const Note = t => P([T(t, { size: 7.5, italic: true, color: WC.gris })], { before: 40, after: 60 });
+    const FULL = 9360;
+    const body = [];
+
+    body.push(P([T(`Calculadora ADOS-2 · ${R.modulo}`, { size: 16, bold: true })], { after: 40 }));
+    body.push(P([T('Estructura de cálculo y resumen explicado para la familia', { size: 8, color: WC.gris })], { after: 140 }));
+
+    // Datos del paciente
+    const pf = [['Nombre', $('p-nombre').value], ['Expediente', $('p-expediente').value], ['Examinador(a)', $('p-examinador').value], ['Sexo', $('p-sexo').value],
+                ['Fecha de nacimiento', fechaLarga($('p-nac').value)], ['Fecha de evaluación', fechaLarga($('p-fecha').value)], ['Edad cronológica', edadActual ? edadTexto(edadActual) : ''], ['', '']];
+    const prow = [];
+    for(let i = 0; i < pf.length; i += 4){
+      prow.push(Row(pf.slice(i, i + 4).map(f => Cell(f[0] ? [P([T(f[0], { size: 7, color: WC.gris })], { after: 0 }), P([T(f[1], { size: 10 })], { after: 0 })] : '', { noBorder: true, w: 2340 }))));
+    }
+    body.push(H('Datos del paciente', { before: 120 }));
+    body.push(Table(prow, [2340, 2340, 2340, 2340]));
+
+    // Banner de clasificación
+    body.push(P([T(R.titulo, { size: 11, bold: true })], { before: 200, after: 40, fill: WC.banner, border: { top: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 4 }, left: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, right: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 } } }));
+    const lineasBanner = [`Total Global (AS + CRR) = ${R.total}`];
+    if(R.sevLinea) lineasBanner.push(`Grado de severidad: ${R.sevLinea}`);
+    lineasBanner.push(`Algoritmo: ${R.algoritmo}. ${R.algoModo}`, R.nota);
+    if(R.sevEstado) lineasBanner.push(R.sevEstado);
+    lineasBanner.forEach((l, i) => body.push(P([T(l, { size: i < 2 ? 9.5 : 8, italic: i >= 2, color: i >= 2 ? '8A7A2C' : WC.ink })], { after: i === lineasBanner.length - 1 ? 160 : 30, fill: WC.banner,
+      border: { left: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, right: { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 6 }, bottom: i === lineasBanner.length - 1 ? { style: D.BorderStyle.SINGLE, size: 4, color: WC.bannerBorde, space: 4 } : undefined } })));
+
+    // Totales
+    body.push(H('Puntuaciones totales', { before: 160 }));
+    const tcols = [5360, 2000, 2000];
+    body.push(Table([
+      Row([Cell([T('Dominio', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[0] }), Cell([T('Puntuación', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[1], align: 'center' }), Cell([T('Máximo', { bold: true, color: 'FFFFFF' })], { fill: WC.cab, w: tcols[2], align: 'center' })], true),
+      ...R.totales.map((t, i) => Row([Cell([T(t[0], { bold: i === 2 })], { w: tcols[0], fill: i === 2 ? WC.banner : undefined }), Cell([T(t[1], { bold: true })], { w: tcols[1], align: 'center', fill: i === 2 ? WC.banner : undefined }), Cell(t[2], { w: tcols[2], align: 'center', fill: i === 2 ? WC.banner : undefined })]))
+    ], tcols));
+
+    // Tablas de ítems
+    const icols = [1100, 5660, 1300, 1300];
+    const tablaItems = (titulo, filas) => {
+      body.push(H(titulo));
+      body.push(Table([
+        Row([['Código', 0], ['Descripción', 0], ['Puntuación', 1], ['Punt. algoritmo', 1]].map((c, i) => Cell([T(c[0], { bold: true, color: 'FFFFFF', size: 8.5 })], { fill: WC.cab, w: icols[i], align: c[1] ? 'center' : 'left' })), true),
+        ...filas.map(f => Row([Cell(f.cod, { w: icols[0], size: 8.5 }), Cell(f.desc, { w: icols[1] }), Cell(f.raw, { w: icols[2], align: 'center' }), Cell([T(f.fin, { bold: true })], { w: icols[3], align: 'center' })]))
+      ], icols));
+    };
+    tablaItems('Afectación Social (AS)', R.as);
+    tablaItems('Comportamiento Restringido y Repetitivo (CRR)', R.crr);
+
+    // ---- Resumen para la familia ----
+    const nom = fd.nom;
+    body.push(H('Resumen de resultados explicado en palabras sencillas' + (nom ? ' · ' + nom : ''), { size: 14, salto: true, before: 0 }));
+    body.push(Note(`Evaluación ADOS-2 · ${R.modulo}`));
+    const imagen = async (svg) => {
+      const im = await svgAPng(svg);
+      const w = 624, h = Math.round(w * im.h / im.w);
+      return P([new D.ImageRun({ type: 'png', data: im.data, transformation: { width: w, height: h }, altText: { title: 'Gráfica', description: 'Gráfica del resumen para la familia', name: 'grafica' } })], { after: 80 });
+    };
+    if(fd.fuera){
+      body.push(P([T('No se puede mostrar el resultado', { size: 12, bold: true, color: 'C0392B' })], { before: 120, after: 30 }));
+      body.push(P([T(fd.fuera, { size: 10 })], { after: 120 }));
+    } else {
+      const bordeRes = { style: D.BorderStyle.SINGLE, size: 8, color: fd.colBanda.slice(1), space: 6 };
+      body.push(P([T(fd.resTitulo, { size: 12, bold: true })], { before: 120, after: 30, fill: WC.banner, border: { top: bordeRes, left: bordeRes, right: bordeRes } }));
+      body.push(P(fd.resPartes.map(p => typeof p === 'string' ? T(p, { size: 10 }) : T(p.b, { size: 10, bold: true })), { after: 160, fill: WC.banner, border: { left: bordeRes, right: bordeRes, bottom: bordeRes } }));
+      body.push(H(`Gráfica 1 · ¿Dónde se ubica ${fd.ad ? 'su resultado' : 'el resultado'}?`, { size: 11 }));
+      body.push(P([T('La flecha negra marca el total de puntos obtenido. Mientras más a la derecha, más conductas de las que esta prueba busca se observaron. Los colores muestran los tres rangos de la prueba.', { size: 9.5 })]));
+      body.push(await imagen(fd.svgGauge));
+    }
+    body.push(H('Gráfica 2 · Las dos áreas que se evaluaron', { size: 11 }));
+    body.push(P([T('La barra muestra qué tanto se llenó cada área. Una barra más llena significa que se observaron más diferencias en esa área. No es una calificación de “bien” o “mal”.', { size: 9.5 })]));
+    body.push(await imagen(fd.svgAreas));
+    if(fd.svgSev){
+      body.push(H('Gráfica 3 · Comparación con otras personas de la misma edad y nivel de lenguaje', { size: 11 }));
+      body.push(P([T(`Esta escala va de 1 a 10. Compara ${fd.ad ? 'su resultado' : 'el resultado'} con el de otras personas con autismo de edad y nivel de lenguaje parecidos: 1 es el nivel más bajo de conductas relacionadas con el autismo y 10 el más alto.`, { size: 9.5 })]));
+      body.push(await imagen(fd.svgSev));
+    }
+
+    // Tabla de conductas
+    body.push(H('Tabla · Qué se observó en cada conducta', { size: 11, salto: true, before: 0 }));
+    body.push(P([T(`Cada renglón es una conducta que el evaluador observó durante la prueba. El color indica si ${fd.ad ? 'usted la presentó con normalidad' : 'se presentó con normalidad'} (verde), con alguna diferencia (amarillo) o con una diferencia clara (rojo).`, { size: 9.5 })]));
+    const ccols = [3 * 1000 + 1160, 3000, 1200];
+    const cc = [5160, 2800, 1400];
+    const cuentaCols = [3120, 3120, 3120];
+    body.push(Table([Row(['conductas sin diferencias', 'con diferencia leve o a veces', 'con diferencia clara'].map((t, i) => Cell([P([T(String(fd.cuentas[i]), { size: 18, bold: true, color: FAM_COL[i].slice(1) })], { after: 0 }), P([T(t, { size: 8.5 })], { after: 0 })], { w: cuentaCols[i] })))], cuentaCols));
+    body.push(P([T('')], { after: 60 }));
+    const filasFam = (arr, titulo) => [
+      Row([Cell([T(titulo, { bold: true, color: WC.azul, size: 9 })], { fill: WC.grupo, w: FULL, span: 3 })]),
+      ...arr.map(i => {
+        const col = i.na ? 'AAAAAA' : FAM_COL[i.n].slice(1);
+        const lab = i.na ? 'No se pudo valorar' : FAM_LAB[i.dom][i.n];
+        const nivel = i.na ? '' : (i.n === 0 ? '▫▫' : (i.n === 1 ? '▪▫' : '▪▪'));
+        return Row([Cell(i.d, { w: cc[0] }), Cell([T('● ', { color: col, size: 10 }), T(lab, { bold: true })], { w: cc[1] }), Cell([T(nivel, { color: col, size: 10 })], { w: cc[2], align: 'center' })]);
+      })
+    ];
+    body.push(Table([
+      Row(['Conducta observada', 'Resultado', 'Nivel'].map((t, i) => Cell([T(t, { bold: true, color: 'FFFFFF', size: 8.5 })], { fill: WC.cab, w: cc[i] })), true),
+      ...filasFam(fd.itemsAS, 'Comunicación y relación con los demás'),
+      ...filasFam(fd.itemsCRR, 'Intereses y conductas repetitivas')
+    ], cc));
+
+    if(fd.fort.length || fd.apoyos.length){
+      body.push(H('Lo más importante de la tabla', { size: 11 }));
+      const lcols = [4680, 4680];
+      const lista = (tit, col, arr) => Cell([P([T(tit, { bold: true, color: col.slice(1), size: 9.5 })], { after: 40 }),
+        ...(arr.length ? arr.map(t => P([T('• ' + t, { size: 9 })], { after: 20 })) : [P([T('Ninguna en esta evaluación.', { size: 9, color: WC.gris })], { after: 0 })])], { noBorder: true, w: 4680 });
+      body.push(Table([Row([lista(`Lo que ${fd.ad ? 'usted hizo' : 'se observó'} sin diferencias`, FAM_COL[0], fd.fort), lista('Lo que conviene apoyar', FAM_COL[2], fd.apoyos)])], lcols));
+    }
+    const ba = { style: D.BorderStyle.SINGLE, size: 4, color: WC.avisoBorde, space: 6 };
+    body.push(P([T('Importante: ', { bold: true, size: 9, color: '5C4A12' }), T(fd.aviso, { size: 9, color: '5C4A12' })], { before: 240, after: 120, fill: WC.aviso, border: { top: ba, bottom: ba, left: ba, right: ba } }));
+    if(R.coment){
+      body.push(H('Comentarios y recomendaciones del profesional', { size: 10.5 }));
+      R.coment.split(/\n+/).forEach(l => body.push(P([T(l, { size: 10 })])));
+    }
+
+    const doc = new D.Document({
+      creator: 'Calculadora ADOS-2',
+      styles: { default: { document: { run: { font: FONT, size: 18 } } } },
+      sections: [{ properties: { page: { size: { width: 12240, height: 15840, orientation: D.PageOrientation.PORTRAIT }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } }, children: body }]
+    });
+    const blob = await D.Packer.toBlob(doc);
+    descargarBlob(blob, nombreArchivo(nombrePaciente(), prueba(), 'Reporte', fechaEvaluacion(), 'docx'));
+    npAviso('Se generó el Word.', { tipo: 'ok', duracion: 3000 });
+  }catch(e){
+    npAviso('No se pudo exportar a Word: ' + e.message, { tipo: 'error' });
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+// ---------- Arranque ----------
+document.querySelectorAll('.np-btn').forEach(b => { b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m, k) => NP_ICON[k] || ''); });
+Object.keys(MODULOS).forEach(k => {
+  instancias[k] = crearCalculadora(k, MODULOS[k], document.getElementById('panel-' + k));
+});
+function esFechaAlt(t){ return t.classList && t.classList.contains('np-fecha-alt'); }
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if(esFechaAlt(t) || (t.hasAttribute && t.hasAttribute('data-nosave'))) return;
+  if(t.id === 'p-nac' || t.id === 'p-fecha') actualizarEdad();
+  if(t.id === 'p-nombre') Object.keys(instancias).forEach(k => instancias[k].actualizarFamilia());
+  onCambio();
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if(esFechaAlt(t) || (t.hasAttribute && t.hasAttribute('data-nosave'))) return;
+  if(t.id === 'p-nac' || t.id === 'p-fecha') actualizarEdad();
+  onCambio();
+});
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')){ e.preventDefault(); guardarAhora(true); }
+});
+window.addEventListener('pagehide', () => { if(saveTimer) guardarLocal(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && saveTimer) guardarLocal(); });
+setInterval(() => { if(cambiosSinCopia) crearCopia('Automática'); }, 5 * 60 * 1000);
+
+setFecha('p-fecha', hoyIso());
+actualizarEdad();
+camposVacios = camposComparables();
+(function restore(){
+  const raw = storageGet(STORAGE_KEY);
+  if(!raw) return;
+  try{
+    const st = JSON.parse(raw);
+    const f = camposDeEstado(st);
+    if(f && applyFields(f) && camposComparables() !== camposVacios){
+      const cuando = npFechaHoraLegible(st.guardado);
+      $('npGuardado').textContent = 'Se recuperó el avance guardado el ' + cuando;
+      npAviso('Se recuperó el avance guardado el ' + cuando + '.', { id: 'aviso-recuperado', duracion: 15000,
+        acciones: [{ texto: 'Descartar', fn: async () => { await crearCopia('Antes de descartar'); resetControls(); onCambio(); guardarLocal(); npAviso('Avance descartado. Queda una copia en "Copias de seguridad".'); } },
+                   { texto: 'Cerrar', fn: () => {} }] });
+    }
+  }catch(e){}
+})();
+npConfigurarEntradas({ app: APP, alRecibirJSON: recibirJSON, revisarPendiente: revisarPendientes, clavesVigiladas: [CLAVE_FICHA] });
+npCargarFlatpickr().then(() => {
+  npFechaInit($('p-nac'), { maxHoy: true, etiqueta: 'Fecha de nacimiento' });
+  npFechaInit($('p-fecha'), { etiqueta: 'Fecha de evaluación' });
+  actualizarEdad();
+});
+
+</script>
+</body>
+</html>

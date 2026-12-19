@@ -105,10 +105,10 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   </div>
   <div class="row">
     <div><label for="model">Modelo ChatGPT</label>
-      <input id="model" list="models" value="gpt-5-mini"><datalist id="models"></datalist></div>
+      <select id="model"><option value="">Pulse «Cargar modelos»</option></select></div>
     <div><label for="key">Clave API de OpenAI</label><input id="key" type="password" placeholder="sk-…" autocomplete="off"></div>
   </div>
-  <button class="btn-alt" id="loadModels" type="button" style="padding:7px 10px;font-size:13px">Cargar modelos disponibles de mi cuenta</button>
+  <button class="btn-alt" id="loadModels" type="button" style="padding:7px 10px;font-size:13px">Cargar modelos disponibles de ChatGPT</button>
   <label class="check"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label>
   <div class="btns">
     <button class="btn-main" id="go">Generar con ChatGPT</button>
@@ -269,7 +269,7 @@ const store = {
 };
 const $ = id => document.getElementById(id);
 $('key').value = store.get('luria_ai_key') || ''; $('remember').checked = !!store.get('luria_ai_key');
-$('model').value = store.get('luria_ai_model') || 'gpt-5-mini';
+const savedModel = store.get('luria_ai_model') || '';
 
 function status(msg, err){ const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
 
@@ -323,9 +323,11 @@ async function loadModels(auto){
     const data = await res.json().catch(()=>({}));
     if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP '+res.status));
     const ids = data.data.map(m => m.id).filter(id => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|image|tts|transcribe|search|codex|instruct|embedding|moderation|preview|\d{4}-\d{2}-\d{2})/.test(id)).sort();
-    $('models').innerHTML = ids.map(i => `<option value="${i}">`).join('');
+    const cur = $('model').value || savedModel;
+    $('model').innerHTML = ids.map(i => `<option value="${i}">${i}</option>`).join('');
+    $('model').value = ids.includes(cur) ? cur : '';
     const score = id => { const m = id.match(/^gpt-(\d+(?:\.\d+)?)(-mini)?$/); return m ? parseFloat(m[1])*10 - (m[2] ? 1 : 0) : -1; };
-    if(!ids.includes($('model').value.trim()) || $('model').value.trim() === 'gpt-5-mini'){
+    if(!$('model').value || $('model').value === 'gpt-5-mini'){
       const best = [...ids].sort((a,b) => score(b) - score(a))[0];
       if(best){ $('model').value = best; status('Modelo ajustado a «'+best+'», disponible en su cuenta.'); }
     } else if(!auto) status(ids.length + ' modelos disponibles en su cuenta.');
@@ -336,7 +338,8 @@ $('key').addEventListener('change', () => loadModels(true));
 if($('key').value) loadModels(true);
 
 $('go').addEventListener('click', async () => {
-  const key = $('key').value.trim(), model = $('model').value.trim() || 'gpt-5-mini';
+  const key = $('key').value.trim(), model = $('model').value;
+  if(!model){ status('Pulse «Cargar modelos disponibles de mi cuenta» y elija un modelo.', true); return; }
   if(!$('hallazgos').value.trim()){ status('Escriba primero los hallazgos.', true); return; }
   if(!key){ status('Falta la clave API de OpenAI.', true); return; }
   if($('remember').checked){ store.set('luria_ai_key', key); store.set('luria_ai_model', model); } else { store.del('luria_ai_key'); store.del('luria_ai_model'); }

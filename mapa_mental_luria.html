@@ -48,7 +48,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 .spacer{flex:1}
 #viewport{flex:1;overflow:auto;position:relative}
-#stage{position:relative;width:1500px;height:980px;transform-origin:0 0}
+#stage{position:relative;width:1500px;height:760px;transform-origin:0 0}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .edge{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 520ms var(--ease-out),opacity 200ms var(--ease-out);transition-delay:var(--d,0ms)}
 .in .edge{stroke-dashoffset:0}
@@ -62,11 +62,21 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
 .n-center .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
 .n-center .name{font-size:22px;font-weight:800;line-height:1.15;margin:6px 0}
 .n-center .zone{font-size:13px;opacity:.92}
+.n-center .plain{font-size:15px;font-weight:600;line-height:1.35;margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 11px}
 .n-center .mech{font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.35);opacity:.95}
-.n-area{width:190px;padding:11px 12px;border-radius:14px;font-weight:700;font-size:14.5px;line-height:1.2;background:var(--direct);color:#fff;box-shadow:0 8px 18px -10px rgba(15,118,110,.7)}
+.n-area .simple{display:block;font-weight:500;font-size:12.5px;line-height:1.3;opacity:.95;margin-top:4px}
+.dots{display:flex;gap:4px;justify-content:center;margin-top:7px;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.on{background:#fff}
+.dots em{font-style:normal;margin-left:4px;opacity:.9}
+.colhead{position:absolute;top:22px;width:420px;text-align:center;transform:translateX(-50%);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);opacity:0;transition:opacity 300ms var(--ease-out)}
+.in .colhead{opacity:1}
+.colhead::after{content:'';display:block;height:3px;width:60px;margin:8px auto 0;border-radius:3px;background:currentColor;opacity:.5}
+.colhead.r{color:var(--direct)}.colhead.l{color:var(--second)}
+.n-area{width:210px;padding:11px 12px;border-radius:14px;font-weight:700;font-size:14.5px;line-height:1.2;background:var(--direct);color:#fff;box-shadow:0 8px 18px -10px rgba(15,118,110,.7)}
 .n-area small{display:block;font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-bottom:3px}
 .n-area.second{background:var(--second);box-shadow:0 8px 18px -10px rgba(91,107,130,.7)}
-.n-leaf{width:178px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.3;background:var(--direct-soft);color:#0b4f4a;border:1px solid rgba(15,118,110,.35)}
+.n-leaf{width:200px;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.3;background:var(--direct-soft);color:#0b4f4a;border:1px solid rgba(15,118,110,.35)}
 .n-leaf.second{background:var(--second-soft);color:#2f3b4d;border:1px dashed rgba(91,107,130,.65)}
 .focus-ring{box-shadow:0 0 0 3px rgba(28,26,22,.85)}
 .bottom{padding:12px 20px;border-top:1px solid var(--line);background:var(--paper);display:grid;gap:8px;font-size:13.5px}
@@ -122,8 +132,8 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   <div class="topbar">
     <div class="legend">
       <span><i style="background:var(--primary)"></i>Factor primario</span>
-      <span><i style="background:var(--direct)"></i>Expresión directa</span>
-      <span><i style="background:var(--second)"></i>Efecto secundario</span>
+      <span><i style="background:var(--direct)"></i>Se nota directamente (derecha)</span>
+      <span><i style="background:var(--second)"></i>Consecuencia en otras áreas (izquierda)</span><span>● ● ● = qué tanto está afectado</span>
     </div>
     <div class="spacer"></div>
     <div class="btns"><button class="btn-alt" id="print">Imprimir</button></div>
@@ -141,7 +151,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
 </div>
 
 <script>
-const W = 1500, H = 980, CX = 750, CY = 490;
+const W = 1500, CX = 750; let H = 760;
 const stage = document.getElementById('stage'), viewport = document.getElementById('viewport');
 
 const FACTORES = [
@@ -155,15 +165,15 @@ const FACTORES = [
 ];
 
 const DEMO = {
-  primario:{factor:'Regulación y control',zona:'Región prefrontal (tercera unidad funcional)',mecanismo:'Dificultad para programar, sostener y verificar la propia actividad.'},
+  primario:{factor:'Regulación y control',zona:'Región prefrontal',simple:'Le cuesta organizarse, frenar impulsos y revisar lo que hace; por eso fallan otras áreas.',mecanismo:'Dificultad para programar, sostener y verificar la propia actividad.'},
   expresiones:[
-    {area:'Control inhibitorio',tipo:'directa',manifestaciones:['Respuestas impulsivas en Stroop','Errores por perseveración','Interrumpe instrucciones']},
-    {area:'Programación y planeación',tipo:'directa',manifestaciones:['Torre con más movimientos de los necesarios','Estrategia desorganizada','Pierde el objetivo a mitad de tarea']},
-    {area:'Flexibilidad cognitiva',tipo:'directa',manifestaciones:['Perseveración en cambio de regla','Dificultad para alternar series']},
-    {area:'Atención sostenida',tipo:'directa',manifestaciones:['Omisiones crecientes','Fluctuación del rendimiento']},
-    {area:'Memoria episódica',tipo:'secundaria',manifestaciones:['Curva de aprendizaje irregular','Reconocimiento mejor que evocación','Intrusiones por falta de monitoreo']},
-    {area:'Lenguaje y discurso',tipo:'secundaria',manifestaciones:['Narración poco organizada','Fluidez verbal reducida por estrategia']},
-    {area:'Conducta académica',tipo:'secundaria',manifestaciones:['Tareas incompletas','Requiere guía externa constante']}
+    {area:'Control inhibitorio',simple:'Actúa antes de pensar y le cuesta frenarse.',grado:'severo',tipo:'directa',manifestaciones:['Respuestas impulsivas en Stroop','Errores por perseveración','Interrumpe instrucciones']},
+    {area:'Programación y planeación',simple:'No arma un plan paso a paso para resolver tareas.',grado:'moderado',tipo:'directa',manifestaciones:['Torre con más movimientos de los necesarios','Estrategia desorganizada','Pierde el objetivo a mitad de tarea']},
+    {area:'Flexibilidad cognitiva',simple:'Se queda con una forma de hacer las cosas.',grado:'moderado',tipo:'directa',manifestaciones:['Perseveración en cambio de regla','Dificultad para alternar series']},
+    {area:'Atención sostenida',simple:'Pierde el hilo si la tarea se alarga.',grado:'leve',tipo:'directa',manifestaciones:['Omisiones crecientes','Fluctuación del rendimiento']},
+    {area:'Memoria episódica',simple:'Aprende, pero sin orden; recuerda mejor con pistas.',grado:'moderado',tipo:'secundaria',manifestaciones:['Curva de aprendizaje irregular','Reconocimiento mejor que evocación','Intrusiones por falta de monitoreo']},
+    {area:'Lenguaje y discurso',simple:'Al contar algo mezcla las ideas.',grado:'leve',tipo:'secundaria',manifestaciones:['Narración poco organizada','Fluidez verbal reducida por estrategia']},
+    {area:'Conducta académica',simple:'Necesita que alguien le guíe para terminar.',grado:'moderado',tipo:'secundaria',manifestaciones:['Tareas incompletas','Requiere guía externa constante']}
   ],
   historia:['Antecedente de TDAH familiar','Dificultades de organización desde primaria'],
   conservado:['Praxia oral y digital','Discriminación fonemática','Reconocimiento visoespacial','Comprensión de lenguaje simple'],
@@ -184,52 +194,67 @@ function render(d){
   stage.className = '';
   stage.innerHTML = '';
   document.getElementById('empty').hidden = true;
-  const svg = document.createElementNS(ns,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  stage.appendChild(svg);
-
-  const areas = (d.expresiones || []).slice(0,8);
-  const n = areas.length;
-  const all = []; // elements for focus handling
-
-  const c = el('div','node n-center');
+  const svg = document.createElementNS(ns,'svg'); stage.appendChild(svg);
+  const areas = (d.expresiones || []).slice(0,8).map((a,i) => ({...a, i, sec: /secund/i.test(a.tipo||'')}));
+  const all = [];
   const cp = d.primario || {};
-  c.append(el('div','tag','Factor primario'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''), el('div','mech',cp.mecanismo||''));
-  c.style.setProperty('--d','0ms'); place(c,CX,CY); stage.appendChild(c);
+  const GR = {leve:1, moderado:2, severo:3};
 
-  areas.forEach((a,i) => {
-    const sec = /secund/i.test(a.tipo||'');
-    const ang = (-90 + i*360/n) * Math.PI/180;
-    const ax = CX + Math.cos(ang)*300, ay = CY + Math.sin(ang)*205;
-    const base = 120 + i*55;
+  // 1) crear nodos y medir
+  const c = el('div','node n-center');
+  c.append(el('div','tag','Lo que falla primero'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''));
+  if(cp.simple) c.append(el('div','plain',cp.simple));
+  if(cp.mecanismo) c.append(el('div','mech',cp.mecanismo));
+  stage.appendChild(c);
 
-    const e = document.createElementNS(ns,'path');
-    e.setAttribute('d', curve(CX,CY,ax,ay,0.06)); e.setAttribute('pathLength','1');
-    e.setAttribute('class','edge'); e.dataset.b = i;
-    e.style.stroke = sec ? 'var(--second)' : 'var(--direct)';
-    e.style.strokeWidth = sec ? 3 : 5; e.style.opacity = sec ? .75 : 1;
-    e.style.setProperty('--d', base+'ms'); svg.appendChild(e); all.push(e);
+  areas.forEach(a => {
+    const an = el('div','node n-area'+(a.sec?' second':'')); an.dataset.b = a.i;
+    an.append(el('small','',a.sec?'Consecuencia':'Se nota directamente'), document.createTextNode(a.area||''));
+    if(a.simple) an.append(el('span','simple',a.simple));
+    const g = GR[(a.grado||'').toLowerCase()];
+    if(g){ const dv = el('div','dots'); for(let k=1;k<=3;k++) dv.appendChild(el('i', k<=g?'on':'')); dv.appendChild(el('em','',a.grado.toLowerCase())); an.appendChild(dv); }
+    stage.appendChild(an); a.node = an; all.push(an);
+    a.leaves = (a.manifestaciones||[]).slice(0,4).map(t => { const ln = el('div','node n-leaf'+(a.sec?' second':''), t); ln.dataset.b = a.i; stage.appendChild(ln); all.push(ln); return ln; });
+  });
 
-    const an = el('div','node n-area'+(sec?' second':'')); an.dataset.b = i;
-    an.append(el('small','',sec?'Efecto secundario':'Expresión directa'), document.createTextNode(a.area||''));
-    an.style.setProperty('--d',(base+160)+'ms'); place(an,ax,ay); stage.appendChild(an); all.push(an);
+  // 2) distribución: izquierda = consecuencias, derecha = expresión directa; cada rama ocupa su propia franja
+  const GAP = 28, LG = 10, TOP = 96;
+  const sides = {r: areas.filter(a => !a.sec), l: areas.filter(a => a.sec)};
+  const block = a => Math.max(a.node.offsetHeight, a.leaves.reduce((t,l) => t + l.offsetHeight, 0) + Math.max(0,a.leaves.length-1)*LG);
+  const total = list => list.reduce((t,a) => t + block(a), 0) + Math.max(0,list.length-1)*GAP;
+  H = Math.max(640, Math.max(total(sides.r), total(sides.l)) + TOP + 60);
+  stage.style.height = H + 'px'; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const CY = TOP + (H - TOP - 40)/2;
+  place(c, CX, CY); c.style.setProperty('--d','0ms'); c.style.zIndex = 2;
 
-    const ms = (a.manifestaciones||[]).slice(0,4), m = ms.length;
-    const horiz = Math.abs(Math.sin(ang)) > 0.7;
-    ms.forEach((t,j) => {
-      const off = (j-(m-1)/2);
-      const lx = CX + Math.cos(ang)*585 + (horiz ? off*186 : 0);
-      const ly = CY + Math.sin(ang)*385 + (horiz ? 0 : off*60);
-      const le = document.createElementNS(ns,'path');
-      le.setAttribute('d', curve(ax,ay,lx,ly,0.04)); le.setAttribute('pathLength','1');
-      le.setAttribute('class','edge'); le.dataset.b = i;
-      le.style.stroke = sec ? 'var(--second)' : 'var(--direct)'; le.style.strokeWidth = 1.8; le.style.opacity = .7;
-      le.style.setProperty('--d',(base+300+j*40)+'ms'); svg.appendChild(le); all.push(le);
-      const ln = el('div','node n-leaf'+(sec?' second':''), t); ln.dataset.b = i;
-      ln.style.setProperty('--d',(base+400+j*40)+'ms'); place(ln,lx,ly); stage.appendChild(ln); all.push(ln);
+  let order = 0;
+  const edge = (x1,y1,x2,y2,color,w,op,d) => {
+    const m = (x1+x2)/2, e = document.createElementNS(ns,'path');
+    e.setAttribute('d',`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`); e.setAttribute('pathLength','1');
+    e.setAttribute('class','edge'); e.style.stroke = color; e.style.strokeWidth = w; e.style.opacity = op; e.style.setProperty('--d', d+'ms');
+    svg.appendChild(e); return e;
+  };
+  [['r',1],['l',-1]].forEach(([k,dir]) => {
+    const list = sides[k]; if(!list.length) return;
+    let y = CY - total(list)/2;
+    const h = el('div','colhead '+k, k==='r' ? 'Dónde se nota directamente' : 'Qué se afecta como consecuencia');
+    place(h, CX + dir*340, 24); stage.appendChild(h);
+    list.forEach(a => {
+      const bh = block(a), ay = y + bh/2, ax = CX + dir*340, base = 120 + (order++)*70;
+      const color = a.sec ? 'var(--second)' : 'var(--direct)';
+      const e1 = edge(CX + dir*150, CY, ax - dir*105, ay, color, a.sec ? 3 : 5, a.sec ? .75 : 1, base); e1.dataset.b = a.i; all.push(e1);
+      a.node.style.setProperty('--d',(base+160)+'ms'); place(a.node, ax, ay);
+      let ly = y + (bh - (a.leaves.reduce((t,l) => t + l.offsetHeight, 0) + Math.max(0,a.leaves.length-1)*LG))/2;
+      a.leaves.forEach((ln,j) => {
+        const lh = ln.offsetHeight, lx = CX + dir*630, cy = ly + lh/2;
+        const e2 = edge(ax + dir*105, ay, lx - dir*100, cy, color, 1.8, .7, base+300+j*40); e2.dataset.b = a.i; all.push(e2);
+        ln.style.setProperty('--d',(base+400+j*40)+'ms'); place(ln, lx, cy); ly += lh + LG;
+      });
+      y += bh + GAP;
     });
   });
 
-  // Foco por rama: pasar el cursor (puntero fino) o tocar
+  // 3) foco por rama
   let pinned = null;
   const focus = b => all.forEach(x => x.classList.toggle('dim', b !== null && x.dataset.b !== String(b)));
   stage.querySelectorAll('.node[data-b]').forEach(nd => {
@@ -242,19 +267,19 @@ function render(d){
   const cons = document.getElementById('cons'); cons.innerHTML = '';
   (d.conservado||[]).forEach(t => cons.appendChild(el('span','chip',t)));
   const hist = document.getElementById('hist'); hist.innerHTML = '';
-  (d.historia||[]).forEach(t => { const c = el('span','chip',t); c.style.borderColor='rgba(194,65,12,.45)'; c.style.color='#9a3412'; c.style.background='#fdf0e6'; hist.appendChild(c); });
+  (d.historia||[]).forEach(t => { const x = el('span','chip',t); x.style.borderColor='rgba(194,65,12,.45)'; x.style.color='#9a3412'; x.style.background='#fdf0e6'; hist.appendChild(x); });
   document.getElementById('histRow').hidden = !(d.historia||[]).length;
   document.getElementById('bottom').hidden = false;
 
-  fit();
+  fit(); viewport.scrollTop = 0;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     stage.classList.add('in');
-    setTimeout(() => stage.classList.add('settled'), 1700);
+    setTimeout(() => stage.classList.add('settled'), 1900);
   }));
 }
 
 function fit(){
-  const s = Math.max(0.55, Math.min(viewport.clientWidth / W, viewport.clientHeight / H));
+  const s = Math.max(0.5, Math.min(1, viewport.clientWidth / W));
   stage.style.transform = `scale(${s})`;
   stage.style.marginRight = (W*s - W) + 'px';
   stage.style.marginBottom = (H*s - H) + 'px';
@@ -288,12 +313,14 @@ Reglas:
 - Integra TODO el material: historia clínica y del desarrollo, antecedentes, queja principal, cada prueba aplicada con sus puntuaciones y las observaciones conductuales. Contrasta los datos entre sí antes de decidir.
 - Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
 - Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
-- Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 9 palabras y con el dato observado.
+- Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 12 palabras.
+- Escribe para que lo entienda una familia o un docente: oraciones cortas, sin tecnicismos; si un término técnico es necesario, explícalo en "simple". "simple" del factor primario: una frase de máximo 22 palabras que diga qué le cuesta al niño o al paciente y cómo se nota en la vida diaria. "simple" de cada área: máximo 14 palabras. Las manifestaciones también en lenguaje cotidiano, con el dato observado entre paréntesis si lo hay.
+- "grado" de cada área: leve, moderado o severo, según los datos.
 - "historia": de 0 a 4 datos de la historia clínica o del desarrollo que apoyan o matizan el factor primario (máximo 12 palabras cada uno).
 - "conservado": de 2 a 5 funciones que los datos muestran preservadas.
 - "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
 Responde solo con este JSON:
-{"primario":{"factor":"","zona":"","mecanismo":""},"expresiones":[{"area":"","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
+{"primario":{"factor":"","zona":"","simple":"","mecanismo":""},"expresiones":[{"area":"","simple":"","grado":"leve|moderado|severo","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
 }
 
 async function callOpenAI(key, model, prompt){

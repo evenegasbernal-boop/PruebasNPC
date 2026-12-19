@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa mental del análisis sindrómico de Luria</title>
+<style>
+/*@CORE_CSS*/
+:root{
+  --accent:#c2410c;
+  --bg:#f5f2ea; --paper:#fffdf8; --ink:#1c1a16; --muted:#6b665b; --line:#d9d3c4;
+  --primary:#c2410c; --primary-soft:#fde4d3; --direct:#0f766e; --direct-soft:#d6efe9;
+  --second:#5b6b82; --second-soft:#e6eaf0; --ok:#3f7d3a;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column}
+.toolbar-main{padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.toolbar-main .np-guardado{flex:1 1 100%}
+.np-edad{margin-top:2px}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:340px 1fr;flex:1;min-height:0}
+aside{background:var(--paper);border-right:1px solid var(--line);padding:20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:18px;margin:0;line-height:1.25}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;letter-spacing:.02em}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;transition:border-color 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(194,65,12,.15)}
+textarea{min-height:170px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.check input{width:auto}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 160ms var(--ease-out),opacity 160ms var(--ease-out)}
+button:active{transform:scale(.97)}
+.btn-main{background:var(--primary);color:#fff}
+.btn-alt{background:#ece7da;color:var(--ink)}
+button[disabled]{opacity:.55;cursor:wait}
+@media (hover:hover) and (pointer:fine){.btn-main:hover{background:#a8370a}.btn-alt:hover{background:#e2dccb}}
+.btns{display:flex;gap:8px}.btns button{flex:1}
+
+.note{font-size:12px;color:var(--muted);background:#f3efe4;border-radius:8px;padding:9px 10px}
+.drop{border:1.5px dashed #bdb5a0;border-radius:10px;padding:12px;text-align:center;font-size:13px;color:var(--muted);background:#fbf9f3;cursor:pointer;transition:border-color 150ms var(--ease-out),background-color 150ms var(--ease-out)}
+.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop b{color:var(--ink)}
+.files{display:grid;gap:4px;font-size:12.5px}
+.files div{display:flex;justify-content:space-between;gap:8px;background:#f3efe4;border-radius:6px;padding:4px 8px}
+.files span:last-child{color:var(--muted);white-space:nowrap}
+#status{overflow-wrap:anywhere;font-size:13px;min-height:18px}
+#status.err{color:#b42318}
+main{position:relative;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.spacer{flex:1}
+#viewport{flex:1;overflow:auto;position:relative}
+#stage{position:relative;width:1500px;height:760px;transform-origin:0 0}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.edge{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 520ms var(--ease-out),opacity 200ms var(--ease-out);transition-delay:var(--d,0ms)}
+.in .edge{stroke-dashoffset:0}
+.node{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translateY(8px);opacity:0;
+  transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out);transition-delay:var(--d,0ms);cursor:pointer;text-align:center}
+.in .node{opacity:1;transform:translate(-50%,-50%)}
+.settled .node,.settled .edge{transition-delay:0ms!important}
+.dim{opacity:.18!important}
+.in .node.dim{opacity:.18}
+.n-center{width:300px;padding:22px 20px;border-radius:26px;background:var(--primary);color:#fff;box-shadow:0 0 0 10px var(--primary-soft),0 0 0 11px rgba(194,65,12,.35),0 18px 40px -12px rgba(194,65,12,.55);cursor:default}
+.n-center .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
+.n-center .name{font-size:22px;font-weight:800;line-height:1.15;margin:6px 0}
+.n-center .zone{font-size:13px;opacity:.92}
+.n-center .plain{font-size:15px;font-weight:600;line-height:1.35;margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 11px}
+.n-center .mech{font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.35);opacity:.95}
+.n-area .simple{display:block;font-weight:500;font-size:12.5px;line-height:1.3;opacity:.95;margin-top:4px}
+.dots{display:flex;gap:4px;justify-content:center;margin-top:7px;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.on{background:#fff}
+.dots em{font-style:normal;margin-left:4px;opacity:.9}
+.colhead{position:absolute;top:22px;width:420px;text-align:center;transform:translateX(-50%);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);opacity:0;transition:opacity 300ms var(--ease-out)}
+.in .colhead{opacity:1}
+.colhead::after{content:'';display:block;height:3px;width:60px;margin:8px auto 0;border-radius:3px;background:currentColor;opacity:.5}
+.colhead.r{color:var(--direct)}.colhead.l{color:var(--second)}
+.n-area{width:210px;padding:11px 12px;border-radius:14px;font-weight:700;font-size:14.5px;line-height:1.2;background:var(--direct);color:#fff;box-shadow:0 8px 18px -10px rgba(15,118,110,.7)}
+.n-area small{display:block;font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-bottom:3px}
+.n-area.second{background:var(--second);box-shadow:0 8px 18px -10px rgba(91,107,130,.7)}
+.n-leaf{width:200px;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.3;background:var(--direct-soft);color:#0b4f4a;border:1px solid rgba(15,118,110,.35)}
+.n-leaf.second{background:var(--second-soft);color:#2f3b4d;border:1px dashed rgba(91,107,130,.65)}
+.focus-ring{box-shadow:0 0 0 3px rgba(28,26,22,.85)}
+.bottom{padding:12px 20px;border-top:1px solid var(--line);background:var(--paper);display:grid;gap:8px;font-size:13.5px}
+.bottom b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid rgba(63,125,58,.5);color:var(--ok);background:#eef6ec;border-radius:999px;padding:2px 10px;font-size:12px}
+.empty[hidden]{display:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:30px}
+@media (max-width:860px){body{display:block}.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}main{min-height:80vh}aside{border-right:0;border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){.node{transform:translate(-50%,-50%)}.edge{transition:opacity 200ms linear;stroke-dashoffset:0}.node,.in .node{transition:opacity 200ms linear}}
+#printHead{display:none}
+@page{size:landscape;margin:10mm}
+@media print{aside,.topbar .btns,.toolbar-main,.np-avisos,.legend span:last-child{display:none!important}body{display:block;background:#fff}.app{display:block}main{display:block}#viewport{overflow:visible}#stage{transform:none!important;zoom:.68;margin:0!important}#printHead{display:block;padding:0 0 8px;font-size:13px}#printHead b{font-size:18px;display:block}}
+</style>
+</head>
+<body>
+<div class="np-toolbar toolbar-main" role="toolbar" aria-label="Acciones del caso">
+  <span class="np-guardado" id="npGuardado" role="status" aria-live="polite">Guardado automático activo</span>
+  <button type="button" class="np-btn c-verde" id="btnGuardar" title="Guardar (Ctrl/Cmd+S)"><!--I:guardar-->Guardar</button>
+  <button type="button" class="np-btn c-azul" id="btnCargar"><!--I:cargar-->Cargar avance o ficha</button>
+  <input type="file" id="loadFile" accept=".json,application/json" hidden>
+  <button type="button" class="np-btn c-turquesa" id="btnAvance"><!--I:descargar-->Descargar avance</button>
+  <button type="button" class="np-btn c-indigo" id="btnCopias"><!--I:copias-->Copias de seguridad</button>
+  <button type="button" class="np-btn c-word" id="dl_docx" disabled><!--I:word-->Exportar a Word</button>
+  <button type="button" class="np-btn c-pizarra" id="btnImprimir"><!--I:imprimir-->Imprimir</button>
+  <button type="button" class="np-btn c-pdf" id="btnPdf"><!--I:pdf-->Guardar en PDF</button>
+  <button type="button" class="np-btn c-rojo" id="btnLimpiar"><!--I:limpiar-->Limpiar caso</button>
+  <button type="button" class="np-btn c-peligro" id="btnBorrar"><!--I:borrar-->Borrar datos guardados</button>
+</div>
+<div class="app">
+<aside>
+  <div>
+    <h1>Mapa mental del análisis sindrómico de Luria</h1>
+    <p class="sub">Muestra el factor primario afectado y en qué se expresa.</p>
+  </div>
+  <div><label for="p-nombre">Nombre del paciente (solo para nombrar los archivos; no se envía a ChatGPT)</label><input id="p-nombre" autocomplete="off"></div>
+  <div class="row">
+    <div><label for="p-nac">Fecha de nacimiento</label><input id="p-nac" type="date"></div>
+    <div><label for="p-fecha">Fecha de evaluación</label><input id="p-fecha" type="date"></div>
+  </div>
+  <div><label>Edad cronológica</label><div class="np-edad vacio" id="edadTexto" role="status">Se calcula con las dos fechas</div></div>
+  <div class="row">
+    <div><label for="p-sexo">Sexo</label><select id="p-sexo"><option value=""></option><option>Femenino</option><option>Masculino</option></select></div>
+    <div><label for="p-escolaridad">Escolaridad</label><input id="p-escolaridad" placeholder="p. ej. 4.º primaria"></div>
+  </div>
+  <div><label for="p-motivo">Motivo de consulta</label><input id="p-motivo" autocomplete="off"></div>
+  <div>
+    <label>Reporte o expediente</label>
+    <label class="drop" id="drop" for="file" style="display:block;margin:0">
+      <b>Subir el reporte</b> o arrastrarlo aquí<br>Word (.docx), PDF o texto. Puede subir varios archivos.
+    </label>
+    <input id="file" type="file" multiple accept=".docx,.pdf,.txt,.md,.csv,.json,.rtf" hidden>
+    <div class="files" id="files"></div>
+  </div>
+  <div>
+    <label for="hallazgos">Texto que se enviará (historia clínica, pruebas, puntuaciones, observaciones)</label>
+    <textarea id="hallazgos" style="min-height:140px" placeholder="Aquí aparece el texto leído de los archivos; puede revisarlo, corregirlo o escribir directamente."></textarea>
+  </div>
+  <div class="row">
+    <div><label for="model">Modelo ChatGPT</label>
+      <select id="model"><option value="">Pulse «Cargar modelos»</option></select></div>
+    <div><label for="key">Clave API de OpenAI</label><input id="key" type="password" placeholder="sk-…" autocomplete="off"></div>
+  </div>
+  <button class="np-btn c-claro" id="loadModels" type="button">Cargar modelos disponibles de ChatGPT</button>
+  <label class="check"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label>
+  <div class="btns">
+    <button class="np-btn c-ambar" id="go" type="button">Generar con ChatGPT</button>
+    <button class="np-btn c-violeta" id="demo" type="button"><!--I:ejemplo-->Cargar ejemplo</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div class="note">La clave se usa solo desde su navegador para llamar a la API de OpenAI. Los archivos se leen en su navegador. Al generar, se envía a OpenAI el texto de la casilla (revíselo antes); se omiten de forma automática líneas con nombre, expediente, teléfono, correo y domicilio, pero conviene verificar que no quede ningún dato identificador. La API requiere saldo; ChatGPT Plus no la incluye. El mapa es apoyo para el razonamiento clínico y debe contrastarse con la evaluación completa.</div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="legend">
+      <span><i style="background:var(--primary)"></i>Factor primario</span>
+      <span><i style="background:var(--direct)"></i>Se nota directamente (derecha)</span>
+      <span><i style="background:var(--second)"></i>Consecuencia en otras áreas (izquierda)</span><span>● ● ● = qué tanto está afectado</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="np-toolbar"><button type="button" class="np-btn c-violeta" id="dl_png" disabled><!--I:descargar-->Guardar mapa en PNG</button><button type="button" class="np-btn c-violeta" id="dl_jpg" disabled><!--I:descargar-->Guardar mapa en JPG</button></div>
+  </div>
+  <div id="viewport">
+    <div id="printHead"><b>Mapa mental del análisis sindrómico de Luria</b><span id="printInfo"></span></div>
+    <div class="empty" id="empty"><div><b>Sin mapa todavía</b><br>Escriba los hallazgos y genere el mapa con ChatGPT, o abra el ejemplo.</div></div>
+    <div id="stage"></div>
+  </div>
+  <div class="bottom" id="bottom" hidden>
+    <div><b>Lectura sindrómica</b><span id="concl"></span></div>
+    <div id="histRow" hidden><b>Datos de la historia que lo apoyan</b><div class="chips" id="hist"></div></div>
+    <div><b>Funciones conservadas</b><div class="chips" id="cons"></div></div>
+  </div>
+</main>
+</div>
+
+<script>
+const W = 1500, CX = 750; let H = 760;
+const stage = document.getElementById('stage'), viewport = document.getElementById('viewport');
+
+const FACTORES = [
+  'Activación inespecífica (estructuras diencéfalo-troncales y límbicas): tono, fatiga, neurodinamia',
+  'Integración cinestésica (región postcentral): praxis oral y digital, esquema corporal',
+  'Organización secuencial motora (región premotora): melodías cinéticas, secuencias',
+  'Integración fonemática (temporal superior izquierda): discriminación de sonidos del habla',
+  'Retención audio-verbal (temporal media y profunda): memoria verbal, interferencia',
+  'Integración espacial simultánea (parieto-occipital): orientación espacial, síntesis simultánea',
+  'Regulación y control (prefrontal): programación, control inhibitorio, flexibilidad, autorregulación'
+];
+
+const DEMO = {
+  primario:{factor:'Regulación y control',zona:'Región prefrontal',simple:'Le cuesta organizarse, frenar impulsos y revisar lo que hace; por eso fallan otras áreas.',mecanismo:'Dificultad para programar, sostener y verificar la propia actividad.'},
+  expresiones:[
+    {area:'Control inhibitorio',simple:'Actúa antes de pensar y le cuesta frenarse.',grado:'severo',tipo:'directa',manifestaciones:['Respuestas impulsivas en Stroop','Errores por perseveración','Interrumpe instrucciones']},
+    {area:'Programación y planeación',simple:'No arma un plan paso a paso para resolver tareas.',grado:'moderado',tipo:'directa',manifestaciones:['Torre con más movimientos de los necesarios','Estrategia desorganizada','Pierde el objetivo a mitad de tarea']},
+    {area:'Flexibilidad cognitiva',simple:'Se queda con una forma de hacer las cosas.',grado:'moderado',tipo:'directa',manifestaciones:['Perseveración en cambio de regla','Dificultad para alternar series']},
+    {area:'Atención sostenida',simple:'Pierde el hilo si la tarea se alarga.',grado:'leve',tipo:'directa',manifestaciones:['Omisiones crecientes','Fluctuación del rendimiento']},
+    {area:'Memoria episódica',simple:'Aprende, pero sin orden; recuerda mejor con pistas.',grado:'moderado',tipo:'secundaria',manifestaciones:['Curva de aprendizaje irregular','Reconocimiento mejor que evocación','Intrusiones por falta de monitoreo']},
+    {area:'Lenguaje y discurso',simple:'Al contar algo mezcla las ideas.',grado:'leve',tipo:'secundaria',manifestaciones:['Narración poco organizada','Fluidez verbal reducida por estrategia']},
+    {area:'Conducta académica',simple:'Necesita que alguien le guíe para terminar.',grado:'moderado',tipo:'secundaria',manifestaciones:['Tareas incompletas','Requiere guía externa constante']}
+  ],
+  historia:['Antecedente de TDAH familiar','Dificultades de organización desde primaria'],
+  conservado:['Praxia oral y digital','Discriminación fonemática','Reconocimiento visoespacial','Comprensión de lenguaje simple'],
+  conclusion:'El conjunto es coherente con un factor primario de regulación y control. Las fallas de memoria y lenguaje se explican por la mala programación y verificación, no por una alteración primaria de esos sistemas.'
+};
+
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
+const ns = 'http://www.w3.org/2000/svg';
+
+function place(node, x, y){ node.style.left = x + 'px'; node.style.top = y + 'px'; }
+function curve(x1,y1,x2,y2,bend){
+  const mx = (x1+x2)/2, my = (y1+y2)/2, dx = x2-x1, dy = y2-y1;
+  const cx = mx - dy*bend, cy = my + dx*bend;
+  return `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`;
+}
+
+let SPEC = null, LAST = null;
+function render(d){
+  LAST = d; SPEC = {edges:[], heads:[], areas:[]};
+  stage.className = '';
+  stage.innerHTML = '';
+  document.getElementById('empty').hidden = true;
+  const svg = document.createElementNS(ns,'svg'); stage.appendChild(svg);
+  const areas = (d.expresiones || []).slice(0,8).map((a,i) => ({...a, i, sec: /secund/i.test(a.tipo||'')}));
+  const all = [];
+  const cp = d.primario || {};
+  const GR = {leve:1, moderado:2, severo:3};
+
+  // 1) crear nodos y medir
+  const c = el('div','node n-center');
+  c.append(el('div','tag','Lo que falla primero'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''));
+  if(cp.simple) c.append(el('div','plain',cp.simple));
+  if(cp.mecanismo) c.append(el('div','mech',cp.mecanismo));
+  stage.appendChild(c);
+
+  areas.forEach(a => {
+    const an = el('div','node n-area'+(a.sec?' second':'')); an.dataset.b = a.i;
+    an.append(el('small','',a.sec?'Consecuencia':'Se nota directamente'), document.createTextNode(a.area||''));
+    if(a.simple) an.append(el('span','simple',a.simple));
+    const g = GR[(a.grado||'').toLowerCase()];
+    if(g){ const dv = el('div','dots'); for(let k=1;k<=3;k++) dv.appendChild(el('i', k<=g?'on':'')); dv.appendChild(el('em','',a.grado.toLowerCase())); an.appendChild(dv); }
+    stage.appendChild(an); a.node = an; all.push(an);
+    a.leaves = (a.manifestaciones||[]).slice(0,4).map(t => { const ln = el('div','node n-leaf'+(a.sec?' second':''), t); ln.dataset.b = a.i; stage.appendChild(ln); all.push(ln); return ln; });
+  });
+
+  // 2) distribución: izquierda = consecuencias, derecha = expresión directa; cada rama ocupa su propia franja
+  const GAP = 28, LG = 10, TOP = 96;
+  const sides = {r: areas.filter(a => !a.sec), l: areas.filter(a => a.sec)};
+  const block = a => Math.max(a.node.offsetHeight, a.leaves.reduce((t,l) => t + l.offsetHeight, 0) + Math.max(0,a.leaves.length-1)*LG);
+  const total = list => list.reduce((t,a) => t + block(a), 0) + Math.max(0,list.length-1)*GAP;
+  H = Math.max(640, Math.max(total(sides.r), total(sides.l)) + TOP + 60);
+  stage.style.height = H + 'px'; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const CY = TOP + (H - TOP - 40)/2;
+  place(c, CX, CY); c.style.setProperty('--d','0ms'); c.style.zIndex = 2;
+
+  let order = 0;
+  const edge = (x1,y1,x2,y2,color,w,op,d) => {
+    const m = (x1+x2)/2, e = document.createElementNS(ns,'path');
+    e.setAttribute('d',`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`); e.setAttribute('pathLength','1');
+    e.setAttribute('class','edge'); e.style.stroke = color; e.style.strokeWidth = w; e.style.opacity = op; e.style.setProperty('--d', d+'ms');
+    svg.appendChild(e); SPEC.edges.push({x1,y1,x2,y2,color:getComputedStyle(e).stroke,w,op}); return e;
+  };
+  [['r',1],['l',-1]].forEach(([k,dir]) => {
+    const list = sides[k]; if(!list.length) return;
+    let y = CY - total(list)/2;
+    const h = el('div','colhead '+k, k==='r' ? 'Dónde se nota directamente' : 'Qué se afecta como consecuencia');
+    place(h, CX + dir*340, 24); stage.appendChild(h); SPEC.heads.push({x:CX+dir*340, t:h.textContent, r:k==='r'});
+    list.forEach(a => {
+      const bh = block(a), ay = y + bh/2, ax = CX + dir*340, base = 120 + (order++)*70;
+      const color = a.sec ? 'var(--second)' : 'var(--direct)';
+      const e1 = edge(CX + dir*150, CY, ax - dir*105, ay, color, a.sec ? 3 : 5, a.sec ? .75 : 1, base); e1.dataset.b = a.i; all.push(e1);
+      a.node.style.setProperty('--d',(base+160)+'ms'); place(a.node, ax, ay);
+      let ly = y + (bh - (a.leaves.reduce((t,l) => t + l.offsetHeight, 0) + Math.max(0,a.leaves.length-1)*LG))/2;
+      a.leaves.forEach((ln,j) => {
+        const lh = ln.offsetHeight, lx = CX + dir*630, cy = ly + lh/2;
+        const e2 = edge(ax + dir*105, ay, lx - dir*100, cy, color, 1.8, .7, base+300+j*40); e2.dataset.b = a.i; all.push(e2);
+        ln.style.setProperty('--d',(base+400+j*40)+'ms'); place(ln, lx, cy); ly += lh + LG;
+      });
+      y += bh + GAP;
+    });
+  });
+
+  SPEC.H = H; SPEC.center = {x:CX,y:CY,w:c.offsetWidth,h:c.offsetHeight};
+  areas.forEach(a => SPEC.areas.push({a, x:parseFloat(a.node.style.left), y:parseFloat(a.node.style.top), w:a.node.offsetWidth, h:a.node.offsetHeight,
+    leaves:a.leaves.map(l => ({t:l.textContent, x:parseFloat(l.style.left), y:parseFloat(l.style.top), w:l.offsetWidth, h:l.offsetHeight}))}));
+  ['png','jpg','docx'].forEach(k => $('dl_'+k).disabled = false);
+  if(typeof scheduleSave === 'function') scheduleSave();
+
+  // 3) foco por rama
+  let pinned = null;
+  const focus = b => all.forEach(x => x.classList.toggle('dim', b !== null && x.dataset.b !== String(b)));
+  stage.querySelectorAll('.node[data-b]').forEach(nd => {
+    nd.addEventListener('click', () => { pinned = pinned === nd.dataset.b ? null : nd.dataset.b; focus(pinned); });
+    nd.addEventListener('pointerenter', ev => { if(ev.pointerType === 'mouse' && pinned === null) focus(nd.dataset.b); });
+    nd.addEventListener('pointerleave', ev => { if(ev.pointerType === 'mouse' && pinned === null) focus(null); });
+  });
+
+  document.getElementById('concl').textContent = d.conclusion || '';
+  const cons = document.getElementById('cons'); cons.innerHTML = '';
+  (d.conservado||[]).forEach(t => cons.appendChild(el('span','chip',t)));
+  const hist = document.getElementById('hist'); hist.innerHTML = '';
+  (d.historia||[]).forEach(t => { const x = el('span','chip',t); x.style.borderColor='rgba(194,65,12,.45)'; x.style.color='#9a3412'; x.style.background='#fdf0e6'; hist.appendChild(x); });
+  document.getElementById('histRow').hidden = !(d.historia||[]).length;
+  document.getElementById('bottom').hidden = false;
+
+  fit(); viewport.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    stage.classList.add('in');
+    setTimeout(() => stage.classList.add('settled'), 1900);
+  }));
+}
+
+function fit(){
+  const s = Math.max(0.5, Math.min(1, viewport.clientWidth / W));
+  stage.style.transform = `scale(${s})`;
+  stage.style.marginRight = (W*s - W) + 'px';
+  stage.style.marginBottom = (H*s - H) + 'px';
+}
+new ResizeObserver(fit).observe(viewport);
+
+
+/* ---------- Exportar: PNG, JPG y Word ---------- */
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function wrap(ctx,text,maxW){
+  const out = []; let line = '';
+  String(text||'').split(/\s+/).filter(Boolean).forEach(w => { const t = line ? line+' '+w : w; if(ctx.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; });
+  if(line) out.push(line); return out;
+}
+function setFont(ctx,size,weight,ls){ ctx.font = `${weight} ${size}px ${FONT}`; if('letterSpacing' in ctx) ctx.letterSpacing = (ls||0)+'px'; }
+// rows: [{t,size,weight,color,upper,ls,mt,lh,bg,line}] -> alto total y dibujo centrado en la caja
+function drawRows(ctx,rows,cx,top,innerW,draw){
+  let y = top;
+  rows.forEach(r => {
+    setFont(ctx,r.size,r.weight,r.ls); const lh = r.size*(r.lh||1.3);
+    const lines = wrap(ctx, r.upper ? r.t.toUpperCase() : r.t, innerW - (r.pad||0)*2);
+    y += r.mt||0;
+    const bh = lines.length*lh + (r.pad||0)*2;
+    if(draw){
+      if(r.line){ ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(cx-innerW/2, y-(r.mt||0)/2, innerW, 1); }
+      if(r.bg){ ctx.fillStyle = r.bg; rr(ctx,cx-innerW/2,y,innerW,bh,12); ctx.fill(); }
+      ctx.fillStyle = r.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      setFont(ctx,r.size,r.weight,r.ls);
+      lines.forEach((l,i) => ctx.fillText(l, cx + (r.ls||0)/2, y + (r.pad||0) + lh*i + lh/2));
+    }
+    y += bh;
+  });
+  return y - top;
+}
+function drawBox(ctx,n,o){
+  const innerW = n.w - o.px*2;
+  const need = drawRows(ctx,o.rows,0,0,innerW,false) + o.py*2;
+  const h = Math.max(n.h, need), x = n.x - n.w/2, y = n.y - h/2;
+  ctx.save();
+  if(o.ring){ ctx.fillStyle = '#fde4d3'; rr(ctx,x-10,y-10,n.w+20,h+20,34); ctx.fill(); ctx.strokeStyle = 'rgba(194,65,12,.35)'; ctx.lineWidth = 1; ctx.stroke(); }
+  if(o.shadow){ ctx.shadowColor = o.shadow; ctx.shadowBlur = o.ring ? 34 : 16; ctx.shadowOffsetY = o.ring ? 14 : 7; }
+  ctx.fillStyle = o.bg; rr(ctx,x,y,n.w,h,o.r); ctx.fill();
+  ctx.restore();
+  if(o.border){ ctx.save(); ctx.strokeStyle = o.border; ctx.lineWidth = 1.2; if(o.dash) ctx.setLineDash([4,3]); rr(ctx,x+.5,y+.5,n.w-1,h-1,o.r); ctx.stroke(); ctx.restore(); }
+  const total = need - o.py*2;
+  drawRows(ctx,o.rows,n.x,y + (h-total)/2,innerW,true);
+  return {x,y,h};
+}
+function chipsLayout(ctx,items,maxW){
+  setFont(ctx,13,500,0); const rows = [[]]; let x = 0;
+  items.forEach(t => { const w = ctx.measureText(t).width + 26; if(x + w > maxW && rows[rows.length-1].length){ rows.push([]); x = 0; } rows[rows.length-1].push({t,w}); x += w + 8; });
+  return rows;
+}
+function drawMapCanvas(scale, opt = {}){
+  if(!SPEC || !LAST) return null;
+  const word = !!opt.word;
+  const d = LAST, M = 60, HEAD = word ? 4 : 112, CW = W;
+  const probe = document.createElement('canvas').getContext('2d');
+  // medir el pie
+  const sections = [];
+  if(d.conclusion) sections.push({k:'Lectura sindrómica', text:d.conclusion});
+  if((d.historia||[]).length) sections.push({k:'Datos de la historia que lo apoyan', chips:d.historia, col:'h'});
+  if((d.conservado||[]).length) sections.push({k:'Funciones conservadas', chips:d.conservado, col:'g'});
+  let footH = word ? 0 : 30;
+  (word ? [] : sections).forEach(sc => {
+    footH += 26;
+    if(sc.text){ setFont(probe,15,400,0); footH += wrap(probe,sc.text,CW-M*2).length*22 + 14; }
+    else { footH += chipsLayout(probe,sc.chips,CW-M*2).length*36 + 10; }
+  });
+  if(!word) footH += 44;
+  const CH = HEAD + SPEC.H + footH;
+  const cv = document.createElement('canvas'); cv.width = Math.round(CW*scale); cv.height = Math.round(CH*scale);
+  const ctx = cv.getContext('2d'); ctx.scale(scale,scale);
+  ctx.fillStyle = '#f5f2ea'; ctx.fillRect(0,0,CW,CH);
+  // encabezado
+  if(!word){
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  setFont(ctx,30,800,0); ctx.fillStyle = '#1c1a16'; ctx.fillText('Mapa mental del análisis sindrómico de Luria', M, 54);
+  setFont(ctx,14,400,0); ctx.fillStyle = '#6b665b'; ctx.fillText(''+ lineaPaciente(), M, 80);
+  [['#c2410c','Factor primario'],['#0f766e','Se nota directamente'],['#5b6b82','Consecuencia en otras áreas']].forEach((l,i) => {
+    const lx = CW - M - 520 + i*0; });
+  let lx = CW - M - 560;
+  [['#c2410c','Factor primario'],['#0f766e','Directo'],['#5b6b82','Consecuencia']].forEach(([c,t]) => {
+    ctx.fillStyle = c; rr(ctx,lx,40,14,14,4); ctx.fill(); setFont(ctx,13,500,0); ctx.fillStyle = '#6b665b'; ctx.textBaseline = 'middle'; ctx.fillText(t,lx+22,48);
+    lx += 22 + ctx.measureText(t).width + 26; });
+  ctx.textBaseline = 'alphabetic';
+  }
+  ctx.save(); ctx.translate(0,HEAD);
+  // títulos de columna
+  SPEC.heads.forEach(h => { setFont(ctx,13,700,1.3); ctx.fillStyle = h.r ? '#0f766e' : '#5b6b82'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(h.t.toUpperCase(), h.x+0.6, 24); ctx.globalAlpha = .5; ctx.fillRect(h.x-30,48,60,3); ctx.globalAlpha = 1; });
+  // líneas
+  SPEC.edges.forEach(e => { const m = (e.x1+e.x2)/2; ctx.beginPath(); ctx.moveTo(e.x1,e.y1); ctx.bezierCurveTo(m,e.y1,m,e.y2,e.x2,e.y2); ctx.strokeStyle = e.color; ctx.lineWidth = e.w; ctx.globalAlpha = e.op; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1; });
+  // hojas
+  SPEC.areas.forEach(A => A.leaves.forEach(l => drawBox(ctx,l,{bg:A.a.sec?'#e6eaf0':'#d6efe9', border:A.a.sec?'rgba(91,107,130,.65)':'rgba(15,118,110,.35)', dash:A.a.sec, r:10, px:10, py:7,
+    rows:[{t:l.t,size:13,weight:400,color:A.a.sec?'#2f3b4d':'#0b4f4a'}]})));
+  // áreas
+  const GR = {leve:1, moderado:2, severo:3};
+  SPEC.areas.forEach(A => {
+    const rows = [{t:A.a.sec?'Consecuencia':'Se nota directamente',size:10.5,weight:600,color:'rgba(255,255,255,.8)',upper:true,ls:1},
+                  {t:A.a.area||'',size:14.5,weight:700,color:'#fff',mt:3,lh:1.2}];
+    if(A.a.simple) rows.push({t:A.a.simple,size:12.5,weight:500,color:'rgba(255,255,255,.95)',mt:4});
+    const g = GR[(A.a.grado||'').toLowerCase()];
+    if(g) rows.push({t:'',size:10.5,weight:600,color:'#fff',mt:7,lh:1,dots:g,label:A.a.grado.toLowerCase()});
+    const box = drawBoxWithDots(ctx,A,rows);
+  });
+  // centro
+  const C = SPEC.center, cp = d.primario || {};
+  const crow = [{t:'Lo que falla primero',size:11,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.6},
+                {t:cp.factor||'—',size:22,weight:800,color:'#fff',mt:6,lh:1.15},
+                {t:cp.zona||'',size:13,weight:400,color:'rgba(255,255,255,.92)',mt:6}];
+  if(cp.simple) crow.push({t:cp.simple,size:15,weight:600,color:'#fff',mt:10,bg:'rgba(255,255,255,.16)',pad:9});
+  if(cp.mecanismo) crow.push({t:cp.mecanismo,size:12.5,weight:400,color:'rgba(255,255,255,.95)',mt:16,line:true});
+  drawBox(ctx,{x:C.x,y:C.y,w:C.w,h:C.h},{bg:'#c2410c',ring:true,shadow:'rgba(194,65,12,.45)',r:26,px:20,py:22,rows:crow});
+  ctx.restore();
+  if(word) return cv;
+  // pie
+  let y = HEAD + SPEC.H + 20;
+  ctx.strokeStyle = '#d9d3c4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(M,y); ctx.lineTo(CW-M,y); ctx.stroke(); y += 20;
+  sections.forEach(sc => {
+    setFont(ctx,11.5,700,1.4); ctx.fillStyle = '#6b665b'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(sc.k.toUpperCase(), M, y); y += 24;
+    if(sc.text){ setFont(ctx,15,400,0); ctx.fillStyle = '#1c1a16'; wrap(ctx,sc.text,CW-M*2).forEach(l => { ctx.fillText(l,M,y); y += 22; }); y += 14; }
+    else chipsLayout(ctx,sc.chips,CW-M*2).forEach(row => { let x = M;
+      row.forEach(c => { const h = sc.col==='h';
+        ctx.fillStyle = h ? '#fdf0e6' : '#eef6ec'; rr(ctx,x,y,c.w,28,14); ctx.fill(); ctx.strokeStyle = h ? 'rgba(194,65,12,.45)' : 'rgba(63,125,58,.5)'; ctx.lineWidth = 1; ctx.stroke();
+        setFont(ctx,13,500,0); ctx.fillStyle = h ? '#9a3412' : '#3f7d3a'; ctx.textBaseline = 'middle'; ctx.fillText(c.t,x+13,y+14.5); x += c.w + 8; });
+      y += 36; });
+    if(!sc.text) y += 10;
+  });
+  setFont(ctx,12,400,0); ctx.fillStyle = '#8a8474'; ctx.textBaseline = 'top'; ctx.fillText('Apoyo para el razonamiento clínico; debe contrastarse con la evaluación completa.', M, CH - 34);
+  return cv;
+}
+function drawBoxWithDots(ctx,A,rows){
+  const n = {x:A.x,y:A.y,w:A.w,h:A.h}, innerW = n.w - 24;
+  const dotRow = rows.find(r => r.dots), plain = rows.filter(r => !r.dots);
+  const sec = A.a.sec, bg = sec ? '#5b6b82' : '#0f766e';
+  const body = drawRows(ctx,plain,0,0,innerW,false), need = body + (dotRow ? dotRow.mt + 11 : 0) + 22;
+  const h = Math.max(n.h, need), x = n.x - n.w/2, y = n.y - h/2;
+  ctx.save(); ctx.shadowColor = sec ? 'rgba(91,107,130,.55)' : 'rgba(15,118,110,.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+  ctx.fillStyle = bg; rr(ctx,x,y,n.w,h,14); ctx.fill(); ctx.restore();
+  const top = y + (h - (need-22))/2;
+  drawRows(ctx,plain,n.x,top,innerW,true);
+  if(dotRow){
+    const dy = top + body + dotRow.mt + 5.5; setFont(ctx,10.5,600,.6);
+    const lab = dotRow.label.toUpperCase(), lw = ctx.measureText(lab).width, tw = 3*9 + 2*4 + 8 + lw, sx = n.x - tw/2;
+    for(let k=0;k<3;k++){ ctx.fillStyle = k < dotRow.dots ? '#fff' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(sx+4.5+k*13,dy,4.5,0,7); ctx.fill(); }
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, sx+3*9+2*4+8, dy+.5);
+  }
+}
+function canvasBlob(cv,type,q){ return new Promise(r => cv.toBlob(r,type,q)); }
+async function exportImage(type){
+  const cv = drawMapCanvas(3); if(!cv){ status('Primero genere un mapa.', true); return; }
+  const blob = await canvasBlob(cv, type === 'jpg' ? 'image/jpeg' : 'image/png', .95);
+  descargarBlob(blob, nombreArchivo(nombrePaciente(), PRUEBA, 'Mapa', fechaEvaluacion(), type)); status(`Descargado en ${type.toUpperCase()} (${cv.width}×${cv.height} px).`);
+}
+
+/* --- Word (.docx) sin librerías --- */
+const CRC = (() => { const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC[(c^u8[i])&255] ^ (c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function makeZip(files){
+  const enc = new TextEncoder(), chunks = [], cd = []; let off = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true); lh.setUint32(22,data.length,true); lh.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true); ch.setUint16(28,name.length,true); ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer), name); off += 30 + name.length + data.length;
+  });
+  const cdSize = cd.reduce((t,c) => t + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+  return new Blob([...chunks, ...cd, new Uint8Array(end.buffer)], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const X = t => String(t==null?'':t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const run = (t,o={}) => `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${o.sz||18}"/></w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+const para = (t,o={}) => `<w:p><w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after==null?80:o.after}"/>${o.center?'<w:jc w:val="center"/>':''}${o.pb?'<w:pageBreakBefore/>':''}</w:pPr>${run(t,o)}</w:p>`;
+const cell = (t,w,o={}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}</w:tcPr><w:p><w:pPr><w:spacing w:after="40"/></w:pPr>${run(t,{b:o.b,color:o.color,sz:o.sz||18})}</w:p></w:tc>`;
+async function exportDocx(){
+  const cv = drawMapCanvas(2, {word:true}); if(!cv){ status('Primero genere un mapa.', true); return; }
+  const img = new Uint8Array(await (await canvasBlob(cv,'image/png')).arrayBuffer());
+  const d = LAST, cp = d.primario || {};
+  // Página carta vertical, márgenes de 1 pulgada: el mapa ocupa 6.5 in de ancho
+  const ratio = cv.height / cv.width; let wIn = 6.5, hIn = wIn*ratio; if(hIn > 8.2){ hIn = 8.2; wIn = hIn/ratio; }
+  const cx = Math.round(wIn*914400), cy = Math.round(hIn*914400);
+  const pic = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Mapa" descr="Mapa mental del análisis sindrómico de Luria"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="mapa.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  const BORD = '<w:tblBorders>' + ['top','left','bottom','right','insideH','insideV'].map(k => `<w:${k} w:val="single" w:sz="4" w:color="BBBBBB"/>`).join('') + '</w:tblBorders><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>';
+  const table = (cols, rowsXml) => `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblLayout w:type="fixed"/>${BORD}</w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c}"/>`).join('')}</w:tblGrid>${rowsXml}</w:tbl>`;
+  // Datos del paciente
+  const datos = [['Paciente', nombrePaciente() || '—', 'Fecha de evaluación', fechaLarga(fechaEvaluacion())],
+                 ['Edad', edadActual ? edadTexto(edadActual) : '—', 'Sexo', $('p-sexo').value || '—'],
+                 ['Escolaridad', $('p-escolaridad').value.trim() || '—', 'Motivo de consulta', $('p-motivo').value.trim() || '—']];
+  const dc = [1500,3180,1700,2980];
+  const tDatos = table(dc, datos.map(r => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(r[0],dc[0],{b:1,fill:'F3EFE4'})}${cell(r[1],dc[1])}${cell(r[2],dc[2],{b:1,fill:'F3EFE4'})}${cell(r[3],dc[3])}</w:tr>`).join(''));
+  // Tabla por área
+  const cols = [1500,2600,1160,4100];
+  const hdr = ['Área','En palabras simples','Grado','Cómo se manifiesta'].map((t,i) => cell(t,cols[i],{b:1,fill:'1C1A16',color:'FFFFFF'})).join('');
+  const rows = (d.expresiones||[]).map(a => { const sec = /secund/i.test(a.tipo||''); const fill = sec ? 'E6EAF0' : 'D6EFE9';
+    return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell((a.area||'') + (sec ? ' (consecuencia)' : ' (directa)'),cols[0],{b:1,fill})}${cell(a.simple||'',cols[1])}${cell(a.grado||'',cols[2])}${cell((a.manifestaciones||[]).map(m => '• '+m).join(' '),cols[3])}</w:tr>`; }).join('');
+  const tAreas = table(cols, `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${hdr}</w:tr>${rows}`);
+  const bullets = arr => (arr||[]).map(t => para('• '+t,{after:40})).join('');
+  const body = para('Mapa mental del análisis sindrómico de Luria',{b:1,sz:32,after:60,color:'C2410C'}) +
+    para('Factor primario afectado y en qué se expresa',{sz:18,after:140,color:'6B665B'}) + tDatos +
+    para('Factor primario: ' + (cp.factor||'') + (cp.zona ? ' (' + cp.zona + ')' : ''),{sz:22,b:1,before:200,after:40,color:'C2410C'}) + pic +
+    para('Lectura sindrómica',{b:1,sz:24,before:120,color:'C2410C'}) + (cp.simple ? para('En palabras simples: ' + cp.simple,{after:80}) : '') + para(d.conclusion||'',{after:160}) +
+    tAreas +
+    ((d.historia||[]).length ? para('Datos de la historia que lo apoyan',{b:1,sz:22,before:200,color:'C2410C'}) + bullets(d.historia) : '') +
+    ((d.conservado||[]).length ? para('Funciones conservadas',{b:1,sz:22,before:160,color:'C2410C'}) + bullets(d.conservado) : '') +
+    para('Apoyo para el razonamiento clínico; debe contrastarse con la evaluación completa.',{sz:15,color:'777777',before:200});
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const files = [
+    {name:'[Content_Types].xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
+    {name:'_rels/.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/document.xml', data:doc},
+    {name:'word/_rels/document.xml.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/mapa.png"/></Relationships>'},
+    {name:'word/media/mapa.png', data:img}
+  ];
+  descargarBlob(makeZip(files), nombreArchivo(nombrePaciente(), PRUEBA, 'Reporte', fechaEvaluacion(), 'docx')); status('Descargado en Word (.docx).');
+}
+document.getElementById('dl_png').addEventListener('click', () => exportImage('png'));
+document.getElementById('dl_jpg').addEventListener('click', () => exportImage('jpg'));
+document.getElementById('dl_docx').addEventListener('click', () => exportDocx().catch(e => status('No se pudo crear el Word: '+e.message, true)));
+
+/* ---------- ChatGPT ---------- */
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const $ = id => document.getElementById(id);
+$('key').value = store.get('luria_ai_key') || ''; $('remember').checked = !!store.get('luria_ai_key');
+const savedModel = store.get('luria_ai_model') || '';
+
+function status(msg, err){ const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+function buildPrompt(){
+  return `Haz un análisis sindrómico según A. R. Luria y el enfoque de factores de Quintanar y Solovieva.
+Factores posibles:
+${FACTORES.map(f=>'- '+f).join('\n')}
+
+Datos del caso:
+Edad: ${edadActual ? edadTexto(edadActual) : 'no indicada'}
+Sexo: ${$('p-sexo').value || 'no indicado'}
+Escolaridad: ${$('p-escolaridad').value.trim()||'no indicada'}
+Motivo de consulta: ${redact($('p-motivo').value.trim())||'no indicado'}
+Expediente y resultados (historia clínica, antecedentes, motivo de consulta, pruebas, puntuaciones, observaciones de conducta):
+${$('hallazgos').value.trim()}
+
+Reglas:
+- Integra TODO el material: historia clínica y del desarrollo, antecedentes, queja principal, cada prueba aplicada con sus puntuaciones y las observaciones conductuales. Contrasta los datos entre sí antes de decidir.
+- Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
+- Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
+- Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 12 palabras.
+- Escribe para que lo entienda una familia o un docente: oraciones cortas, sin tecnicismos; si un término técnico es necesario, explícalo en "simple". "simple" del factor primario: una frase de máximo 22 palabras que diga qué le cuesta al niño o al paciente y cómo se nota en la vida diaria. "simple" de cada área: máximo 14 palabras. Las manifestaciones también en lenguaje cotidiano, con el dato observado entre paréntesis si lo hay.
+- "grado" de cada área: leve, moderado o severo, según los datos.
+- "historia": de 0 a 4 datos de la historia clínica o del desarrollo que apoyan o matizan el factor primario (máximo 12 palabras cada uno).
+- "conservado": de 2 a 5 funciones que los datos muestran preservadas.
+- "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
+Responde solo con este JSON:
+{"primario":{"factor":"","zona":"","simple":"","mecanismo":""},"expresiones":[{"area":"","simple":"","grado":"leve|moderado|severo","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
+}
+
+async function callOpenAI(key, model, prompt){
+  const body = {model, messages:[
+    {role:'system', content:'Eres un neuropsicólogo clínico. Respondes únicamente con un objeto JSON válido.'},
+    {role:'user', content:prompt}], response_format:{type:'json_object'}};
+  if(!/^(gpt-5|o\d)/i.test(model)) body.temperature = 0.2;
+  const res = await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key}, body:JSON.stringify(body)});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg = (data.error && data.error.message) || ('HTTP '+res.status);
+    if(res.status === 429 && /quota/i.test(msg)) throw new Error(msg+' (la cuenta de la API no tiene saldo; ChatGPT Plus no incluye la API)');
+    throw new Error(msg);
+  }
+  const ch = data.choices && data.choices[0];
+  const text = ch && ch.message ? ch.message.content : '';
+  if(!text) throw new Error('no devolvió contenido.');
+  return text;
+}
+
+async function loadModels(auto){
+  const key = $('key').value.trim();
+  if(!key){ if(!auto) status('Escriba primero la clave API.', true); return; }
+  try{
+    const res = await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+key}});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP '+res.status));
+    const ids = data.data.map(m => m.id).filter(id => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|image|tts|transcribe|search|codex|instruct|embedding|moderation|preview|\d{4}-\d{2}-\d{2})/.test(id)).sort();
+    const cur = $('model').value || savedModel;
+    $('model').innerHTML = ids.map(i => `<option value="${i}">${i}</option>`).join('');
+    $('model').value = ids.includes(cur) ? cur : '';
+    const score = id => { const m = id.match(/^gpt-(\d+(?:\.\d+)?)(-mini)?$/); return m ? parseFloat(m[1])*10 - (m[2] ? 1 : 0) : -1; };
+    if(!$('model').value || $('model').value === 'gpt-5-mini'){
+      const best = [...ids].sort((a,b) => score(b) - score(a))[0];
+      if(best){ $('model').value = best; status('Modelo ajustado a «'+best+'», disponible en su cuenta.'); }
+    } else if(!auto) status(ids.length + ' modelos disponibles en su cuenta.');
+  }catch(e){ if(!auto) status('No se pudieron cargar los modelos: '+e.message, true); }
+}
+$('loadModels').addEventListener('click', () => loadModels(false));
+$('key').addEventListener('change', () => loadModels(true));
+if($('key').value) loadModels(true);
+
+$('go').addEventListener('click', async () => {
+  const key = $('key').value.trim(), model = $('model').value;
+  if(!model){ status('Pulse «Cargar modelos disponibles de mi cuenta» y elija un modelo.', true); return; }
+  if(!$('hallazgos').value.trim()){ status('Escriba primero los hallazgos.', true); return; }
+  if(!key){ status('Falta la clave API de OpenAI.', true); return; }
+  if($('remember').checked){ store.set('luria_ai_key', key); store.set('luria_ai_model', model); } else { store.del('luria_ai_key'); store.del('luria_ai_model'); }
+  const b = $('go'); b.disabled = true; status('ChatGPT está analizando el caso…');
+  try{
+    const raw = await callOpenAI(key, model, buildPrompt());
+    const d = JSON.parse(raw.replace(/^```json|```$/g,'').trim());
+    if(!d.primario || !Array.isArray(d.expresiones) || !d.expresiones.length) throw new Error('la respuesta no trae el factor primario ni las expresiones.');
+    render(d); status('Mapa generado.');
+  }catch(e){ status('No se pudo generar el mapa: '+e.message + (/deprecat|does not exist|not found|access/i.test(e.message) ? ' Pulse «Cargar modelos disponibles de mi cuenta» y elija uno de la lista.' : ''), true); }
+  finally{ b.disabled = false; }
+});
+/* ---------- Lectura de archivos ---------- */
+const MAX_CHARS = 120000;
+async function inflateRaw(bytes){
+  const ds = new DecompressionStream('deflate-raw');
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function readDocx(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--){ if(dv.getUint32(i,true) === 0x06054b50){ e = i; break; } }
+  if(e < 0) throw new Error('no es un .docx válido');
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  const dec = new TextDecoder(); let parts = [];
+  for(let k = 0; k < n; k++){
+    if(dv.getUint32(p,true) !== 0x02014b50) break;
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true);
+    const nl = dv.getUint16(p+28,true), el_ = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    const name = dec.decode(u8.subarray(p+46, p+46+nl));
+    p += 46 + nl + el_ + cl;
+    if(!/^word\/(document|header\d*|footer\d*|footnotes)\.xml$/.test(name)) continue;
+    const start = off + 30 + dv.getUint16(off+26,true) + dv.getUint16(off+28,true);
+    let data = u8.subarray(start, start + csize);
+    if(method === 8) data = await inflateRaw(data);
+    else if(method !== 0) throw new Error('compresión no admitida');
+    parts.push({name, xml: dec.decode(data)});
+  }
+  parts.sort((a,b) => (a.name === 'word/document.xml' ? -1 : 1) - (b.name === 'word/document.xml' ? -1 : 1));
+  const ent = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"};
+  return parts.map(x => x.xml
+    .replace(/<w:tab\/>/g,'\t').replace(/<w:br[^>]*\/>/g,'\n')
+    .replace(/<\/w:p>/g,'\n').replace(/<\/w:tc>/g,'\t').replace(/<\/w:tr>/g,'\n')
+    .replace(/<[^>]+>/g,'').replace(/&(amp|lt|gt|quot|apos);/g, m => ent[m])
+    .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n')).join('\n').trim();
+}
+let pdfjsP = null;
+function loadPdfJs(){
+  if(pdfjsP) return pdfjsP;
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfjsP = new Promise((ok, bad) => {
+    const sc = document.createElement('script'); sc.src = base + 'pdf.min.js';
+    sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; ok(pdfjsLib); };
+    sc.onerror = () => { pdfjsP = null; bad(new Error('no se pudo cargar el lector de PDF (se necesita internet); use el .docx o pegue el texto')); };
+    document.head.appendChild(sc);
+  });
+  return pdfjsP;
+}
+async function readPdf(buf){
+  const lib = await loadPdfJs(); const pdf = await lib.getDocument({data: buf}).promise; let out = [];
+  for(let i = 1; i <= pdf.numPages; i++){
+    const c = await (await pdf.getPage(i)).getTextContent(); let line = '', y = null;
+    c.items.forEach(it => { const yy = Math.round(it.transform[5]); if(y !== null && Math.abs(yy - y) > 3){ out.push(line.trim()); line = ''; } y = yy; line += it.str + ' '; });
+    out.push(line.trim(), '');
+  }
+  return out.join('\n').trim();
+}
+const ID_LINE = /^\s*(nombre(\s+completo)?|paciente|apellidos?|expediente|folio|curp|tel[eé]fono|celular|correo|e-?mail|domicilio|direcci[oó]n|fecha de nacimiento|nombre del (padre|madre|tutor)|padre|madre|tutor|informante|evaluador|neuropsic[oó]logo|c[eé]dula)\s*[:\-–]/i;
+function redact(t){
+  return t.split('\n').map(l => ID_LINE.test(l) ? l.replace(/[:\-–].*$/,': [omitido]') : l).join('\n')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[correo]').replace(/(\+?\d[\d\s().-]{8,}\d)/g, m => /\d{4}[-/]\d{2}[-/]\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(m) && m.length < 12 ? m : '[número]');
+}
+async function readFileText(f){
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if(ext === 'docx') return readDocx(await f.arrayBuffer());
+  if(ext === 'pdf') return readPdf(await f.arrayBuffer());
+  if(ext === 'doc') throw new Error('formato .doc antiguo: guárdelo como .docx');
+  return f.text();
+}
+async function addFiles(list){
+  const box = $('files'), parts = [];
+  for(const f of list){
+    const row = document.createElement('div'); row.append(el('span','',f.name), el('span','','leyendo…')); box.appendChild(row);
+    try{
+      const t = redact(await readFileText(f));
+      if(!t.trim()) throw new Error('sin texto legible (¿PDF escaneado?)');
+      parts.push('=== ' + f.name + ' ===\n' + t); row.lastChild.textContent = t.length.toLocaleString('es') + ' caracteres';
+    }catch(e){ row.lastChild.textContent = 'error: ' + e.message; row.lastChild.style.color = '#b42318'; }
+  }
+  if(parts.length){
+    const ta = $('hallazgos'); let all = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + parts.join('\n\n');
+    if(all.length > MAX_CHARS){ all = all.slice(0, MAX_CHARS); status('El texto superó ' + MAX_CHARS.toLocaleString('es') + ' caracteres y se recortó; revise la casilla.', true); }
+    else status('Archivo leído. Revise el texto y pulse "Generar con ChatGPT".');
+    ta.value = all; ta.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+}
+$('file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const dz = $('drop');
+['dragenter','dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+
+$('demo').addEventListener('click', () => { render(DEMO); status('Ejemplo ilustrativo; no corresponde a un paciente real.'); });
+
+
+/* ===================== Estándar de calculadoras NP: paciente, edad, guardado, copias, ficha ===================== */
+const PRUEBA = 'Mapa_Luria';
+const APP = 'mapa-luria';
+const STORAGE_KEY = 'mapa_luria_v1';
+const VERSION_AVANCE = 1;
+const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
+const CAMPOS = ['p-nombre','p-sexo','p-nac','p-fecha','p-escolaridad','p-motivo','hallazgos'];
+let edadActual = null;
+
+function nombrePaciente(){ return $('p-nombre').value.trim(); }
+function fechaEvaluacion(){ const v = $('p-fecha').value; return isoValida(v) ? v : hoyIso(); }
+function lineaPaciente(){
+  return [nombrePaciente(), edadActual ? edadTexto(edadActual) : '', 'Evaluación: ' + fechaLarga(fechaEvaluacion())].filter(Boolean).join('  ·  ');
+}
+function actualizarEdad(){
+  const nac = $('p-nac').value, ev = $('p-fecha').value, box = $('edadTexto');
+  box.className = 'np-edad';
+  if(isoValida(nac) && isoValida(ev)){
+    const e = edadCronologica(isoADate(nac), isoADate(ev));
+    if(!e){ edadActual = null; box.classList.add('error'); box.textContent = 'La fecha de evaluación es anterior al nacimiento'; return; }
+    edadActual = e; box.textContent = edadTexto(e); return;
+  }
+  edadActual = null; box.classList.add('vacio'); box.textContent = 'Se calcula con las dos fechas';
+}
+/* Si hay fecha de nacimiento y la de evaluación está vacía, la edad se calcula al día de hoy */
+function collectFields(){ const o = {}; CAMPOS.forEach(id => o[id] = $(id).value); o.mapa = LAST || null; return o; }
+let camposVacios = null;
+function casoTieneDatos(){ return JSON.stringify(collectFields()) !== camposVacios; }
+function pacienteVacio(){ return !nombrePaciente() && !$('p-nac').value && !$('p-motivo').value.trim() && !$('hallazgos').value.trim(); }
+function collectState(){ return {app: APP, tipo: 'avance', version: VERSION_AVANCE, guardado: new Date().toISOString(), datos: {fields: collectFields()}}; }
+function camposDeEstado(st){ return st && st.app === APP && st.datos && st.datos.fields && typeof st.datos.fields === 'object' ? st.datos.fields : null; }
+
+function clearMap(){
+  LAST = null; SPEC = null; stage.className = ''; stage.innerHTML = ''; stage.style.height = '0px';
+  $('empty').hidden = false; $('bottom').hidden = true;
+  ['png','jpg','docx'].forEach(k => $('dl_'+k).disabled = true);
+}
+function resetControls(){
+  CAMPOS.forEach(id => { if(id === 'p-nac' || id === 'p-fecha') npFechaSet($(id), ''); else $(id).value = ''; });
+  $('files').innerHTML = ''; clearMap(); actualizarEdad();
+}
+function applyFields(f){
+  if(!f) return false;
+  CAMPOS.forEach(id => { const v = typeof f[id] === 'string' ? f[id] : ''; if(id === 'p-nac' || id === 'p-fecha') npFechaSet($(id), v); else $(id).value = v; });
+  actualizarEdad();
+  if(f.mapa && f.mapa.primario && Array.isArray(f.mapa.expresiones)) render(f.mapa); else clearMap();
+  return true;
+}
+
+let saveTimer = null, cambiosSinCopia = false;
+function marcaGuardado(){ $('npGuardado').textContent = 'Guardado automáticamente · ' + npHoraHHMM(new Date()); }
+function guardarLocal(){
+  clearTimeout(saveTimer); saveTimer = null;
+  const ok = storageSet(STORAGE_KEY, JSON.stringify(collectState()));
+  if(ok) marcaGuardado(); else $('npGuardado').textContent = 'No se pudo guardar en este navegador; use "Descargar avance".';
+  return ok;
+}
+function scheduleSave(){ cambiosSinCopia = true; clearTimeout(saveTimer); saveTimer = setTimeout(guardarLocal, 800); }
+async function crearCopia(tipo){
+  if(tipo !== 'Manual' && !casoTieneDatos()) return;
+  try{ await NPCopias.agregar(APP, tipo, nombrePaciente(), {fields: collectFields()}); if(tipo === 'Automática' || tipo === 'Manual') cambiosSinCopia = false; }
+  catch(e){ if(tipo === 'Manual') npAviso('No se pudo crear la copia de seguridad: ' + e.message, {tipo:'error'}); }
+}
+async function guardarAhora(manual){
+  guardarLocal();
+  if(manual){ await crearCopia('Manual'); npAviso('Guardado. Se creó una copia de seguridad manual.', {tipo:'ok', duracion:3000}); }
+}
+function descargarAvance(){ guardarLocal(); descargarJSON(collectState(), nombreArchivo(nombrePaciente(), PRUEBA, 'Avance', fechaEvaluacion(), 'json')); }
+function restaurarCampos(f){ resetControls(); applyFields(f); onAnyChange(); guardarLocal(); }
+function onAnyChange(){ actualizarEdad(); scheduleSave(); }
+async function cargarAvance(st){
+  await crearCopia('Antes de cargar avance');
+  restaurarCampos(camposDeEstado(st));
+  npAviso('Avance cargado' + (st.guardado ? ' (guardado el ' + npFechaHoraLegible(st.guardado) + ')' : '') + '.', {tipo:'ok'});
+}
+async function recibirJSON(obj, origen){
+  if(obj && obj.formato === 'np-ficha-paciente'){ aplicarFicha(obj, {origen}); return; }
+  if(obj && obj.app === APP && obj.tipo === 'copias'){
+    try{ const n = await npImportarPaqueteCopias(APP, obj); npAviso(`Se importaron ${n} copias de seguridad. Ábralas en "Copias de seguridad".`, {tipo:'ok'}); }
+    catch(e){ npAviso('No se pudieron importar las copias: ' + e.message, {tipo:'error'}); }
+    return;
+  }
+  if(camposDeEstado(obj)){ await cargarAvance(obj); return; }
+  npAviso('El archivo no es un avance de este mapa ni una ficha de paciente.', {tipo:'error'});
+}
+async function limpiarCaso(){
+  if(casoTieneDatos() && !confirm('¿Limpiar el caso? Se borrarán los datos capturados en pantalla. Antes se guardará una copia de seguridad.')) return;
+  await crearCopia('Antes de limpiar'); resetControls(); status(''); onAnyChange(); guardarLocal();
+  npAviso('Caso limpio. Puede recuperarlo en "Copias de seguridad".', {tipo:'ok'});
+}
+async function borrarDatosGuardados(){
+  if(!confirm('¿Borrar TODOS los datos de este mapa guardados en este navegador? Se eliminan el guardado automático, la clave de OpenAI recordada y todas las copias de seguridad. Esta acción no se puede deshacer.')) return;
+  storageDel(STORAGE_KEY); storageDel('luria_ai_key'); storageDel('luria_ai_model');
+  try{ for(const c of await NPCopias.listar(APP)) await NPCopias.borrar(c.id); }catch(e){}
+  resetControls(); $('key').value = ''; $('remember').checked = false; storageDel(STORAGE_KEY);
+  $('npGuardado').textContent = 'Datos guardados borrados';
+  npAviso('Se borraron los datos guardados en este navegador.', {tipo:'ok'});
+}
+function abrirCopias(){
+  guardarLocal();
+  npAbrirCopias({app: APP, prueba: PRUEBA, version: VERSION_AVANCE, pacienteActual: nombrePaciente,
+    antesDeRestaurar: () => crearCopia('Antes de restaurar'), restaurar: datos => restaurarCampos(datos.fields || {})}).catch(e => npAviso(e.message, {tipo:'error'}));
+}
+function imprimir(pdf){
+  $('printInfo').textContent = lineaPaciente();
+  if(pdf) npAviso('En el cuadro de impresión elija "Guardar como PDF".', {duracion:4000});
+  setTimeout(() => imprimirConNombre(nombreArchivo(nombrePaciente(), PRUEBA, 'Mapa', fechaEvaluacion(), '')), pdf ? 300 : 0);
+}
+
+/* ---------- Ficha enviada por el reporte ---------- */
+function asignar(id, valor){
+  const el_ = $(id); if(!el_) return;
+  if(id === 'p-nac' || id === 'p-fecha') npFechaSet(el_, valor); else el_.value = valor;
+  el_.dispatchEvent(new Event('input', {bubbles:true})); el_.dispatchEvent(new Event('change', {bubbles:true}));
+}
+const CAMPOS_PACIENTE = ['p-nombre','p-sexo','p-nac','p-fecha','p-escolaridad','p-motivo'];
+function fotoPaciente(){ const o = {}; CAMPOS_PACIENTE.forEach(id => o[id] = $(id).value); return o; }
+function restaurarFotoPaciente(o){ CAMPOS_PACIENTE.forEach(id => { if(id === 'p-nac' || id === 'p-fecha') npFechaSet($(id), o[id]); else $(id).value = o[id]; }); onAnyChange(); }
+async function aplicarFicha(ficha, opt = {}){
+  const f = npValidarFicha(ficha);
+  if(!f){ npAviso('La ficha no tiene el formato np-ficha-paciente.', {tipo:'error'}); return false; }
+  const p = f.paciente, nuevo = p.nombre || 'Sin nombre', actual = nombrePaciente();
+  const otro = actual && sinAcentos(actual).toLowerCase() !== sinAcentos(nuevo).toLowerCase();
+  if(otro && !opt.auto && !confirm(`¿Reemplazar los datos de ${actual} por los de ${nuevo}? Las puntuaciones se conservan.`)){ storageSet(CLAVE_FICHA_APLICADA, f.exportado || JSON.stringify(p)); return false; }
+  if(!pacienteVacio()) await crearCopia('Antes de importar ficha');
+  const antes = fotoPaciente();
+  if(otro){ asignar('p-motivo',''); }
+  if(p.nombre) asignar('p-nombre', p.nombre);
+  const sexo = npMapearSexo(p.sexo, ['Femenino','Masculino']); if(sexo) asignar('p-sexo', sexo);
+  if(p.fechaNacimiento) asignar('p-nac', p.fechaNacimiento);
+  if(p.fechaEvaluacion) asignar('p-fecha', p.fechaEvaluacion);
+  if(p.escolaridad) asignar('p-escolaridad', p.escolaridad);
+  if(p.motivo) asignar('p-motivo', p.motivo);
+  actualizarEdad(); scheduleSave(); guardarLocal();
+  storageSet(CLAVE_FICHA_APLICADA, f.exportado || JSON.stringify(p));
+  npAviso(`Se cargaron los datos de ${nuevo}${f.origen ? ' desde ' + f.origen : ''}.`, {tipo:'ok', id:'aviso-ficha', duracion:10000,
+    acciones:[{texto:'Deshacer', fn:() => { restaurarFotoPaciente(antes); npAviso('Se deshizo la carga de la ficha.'); }}, {texto:'Cerrar', fn:() => {}}]});
+  return true;
+}
+function revisarPendientes(){
+  let ficha = null; try{ ficha = npValidarFicha(JSON.parse(storageGet(CLAVE_FICHA) || 'null')); }catch(e){}
+  if(!ficha) return;
+  const marca = ficha.exportado || JSON.stringify(ficha.paciente);
+  if(storageGet(CLAVE_FICHA_APLICADA) === marca || document.getElementById('aviso-ficha')) return;
+  if(pacienteVacio()) aplicarFicha(ficha, {auto:true, origen:'reporte'});
+  else {
+    const fecha = fechaCorta(ficha.paciente.fechaEvaluacion) || (ficha.exportado ? new Date(ficha.exportado).toLocaleDateString('es-MX') : '');
+    npAviso(`Hay datos de ${ficha.paciente.nombre || 'un paciente'}${fecha ? ' (' + fecha + ')' : ''} enviados desde el reporte.`, {id:'aviso-ficha',
+      acciones:[{texto:'Usar datos', principal:true, fn:() => aplicarFicha(ficha, {origen:'reporte'})}, {texto:'Ignorar', fn:() => storageSet(CLAVE_FICHA_APLICADA, marca)}]});
+  }
+}
+
+/* ---------- Conexiones ---------- */
+$('btnGuardar').addEventListener('click', () => guardarAhora(true));
+$('btnCargar').addEventListener('click', () => $('loadFile').click());
+$('loadFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if(!f) return;
+  npLeerArchivoJSON(f).then(o => recibirJSON(o, 'archivo')).catch(err => npAviso(err.message, {tipo:'error'})).finally(() => { e.target.value = ''; }); });
+$('btnAvance').addEventListener('click', descargarAvance);
+$('btnCopias').addEventListener('click', abrirCopias);
+$('btnImprimir').addEventListener('click', () => imprimir(false));
+$('btnPdf').addEventListener('click', () => imprimir(true));
+$('btnLimpiar').addEventListener('click', limpiarCaso);
+$('btnBorrar').addEventListener('click', borrarDatosGuardados);
+CAMPOS.forEach(id => { $(id).addEventListener('input', onAnyChange); $(id).addEventListener('change', onAnyChange); });
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')){ e.preventDefault(); guardarAhora(true); } });
+window.addEventListener('pagehide', () => { if(saveTimer) guardarLocal(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && saveTimer) guardarLocal(); });
+setInterval(() => { if(cambiosSinCopia) crearCopia('Automática'); }, 5 * 60 * 1000);
+
+document.querySelectorAll('.np-btn').forEach(b => { b.innerHTML = b.innerHTML.replace(/<!--I:(\w+)-->/, (m, k) => NP_ICON[k] || ''); });
+camposVacios = JSON.stringify(collectFields());
+(function restore(){
+  const raw = storageGet(STORAGE_KEY); if(!raw) return;
+  try{
+    const st = JSON.parse(raw), f = camposDeEstado(st);
+    if(f && applyFields(f) && JSON.stringify(collectFields()) !== camposVacios){
+      const cuando = npFechaHoraLegible(st.guardado);
+      $('npGuardado').textContent = 'Se recuperó el avance guardado el ' + cuando;
+      npAviso('Se recuperó el avance guardado el ' + cuando + '.', {id:'aviso-recuperado', duracion:15000,
+        acciones:[{texto:'Descartar', fn: async () => { await crearCopia('Antes de descartar'); resetControls(); onAnyChange(); guardarLocal(); npAviso('Avance descartado. Queda una copia en "Copias de seguridad".'); }}, {texto:'Cerrar', fn:() => {}}]});
+    }
+  }catch(e){}
+})();
+actualizarEdad();
+npConfigurarEntradas({app: APP, alRecibirJSON: recibirJSON, revisarPendiente: revisarPendientes, clavesVigiladas: [CLAVE_FICHA]});
+npCargarFlatpickr().then(() => {
+  npFechaInit($('p-nac'), {maxHoy: true, etiqueta: 'Fecha de nacimiento'});
+  npFechaInit($('p-fecha'), {etiqueta: 'Fecha de evaluación'});
+});
+</script>
+</body>
+</html>

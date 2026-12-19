@@ -165,7 +165,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
       <span><i style="background:var(--second)"></i>Consecuencia en otras áreas (izquierda)</span><span>● ● ● = qué tanto está afectado</span>
     </div>
     <div class="spacer"></div>
-    <div class="np-toolbar"><button type="button" class="np-btn c-violeta" id="dl_png" disabled><!--I:descargar-->Guardar mapa en PNG</button><button type="button" class="np-btn c-violeta" id="dl_jpg" disabled><!--I:descargar-->Guardar mapa en JPG</button></div>
+    <div class="np-toolbar"><label for="fmtImg" style="margin:0">Formato de imagen</label><select id="fmtImg" style="width:auto"><option value="vertical">Vertical (para el reporte)</option><option value="horizontal">Horizontal (pantalla)</option></select><button type="button" class="np-btn c-violeta" id="dl_png" disabled><!--I:descargar-->Guardar mapa en PNG</button><button type="button" class="np-btn c-violeta" id="dl_jpg" disabled><!--I:descargar-->Guardar mapa en JPG</button></div>
   </div>
   <div id="viewport">
     <div id="printHead"><b>Mapa mental del análisis sindrómico de Luria</b><span id="printInfo"></span></div>
@@ -450,8 +450,8 @@ function drawMapCanvas(scale, opt = {}){
   setFont(ctx,12,400,0); ctx.fillStyle = '#8a8474'; ctx.textBaseline = 'top'; ctx.fillText('Apoyo para el razonamiento clínico; debe contrastarse con la evaluación completa.', M, CH - 34);
   return cv;
 }
-function drawBoxWithDots(ctx,A,rows){
-  const n = {x:A.x,y:A.y,w:A.w,h:A.h}, innerW = n.w - 24;
+function drawBoxWithDots(ctx,A,rows,padX){
+  const n = {x:A.x,y:A.y,w:A.w,h:A.h}, innerW = n.w - (padX ? padX*2 : 24);
   const dotRow = rows.find(r => r.dots), plain = rows.filter(r => !r.dots);
   const sec = A.a.sec, bg = sec ? '#5b6b82' : '#0f766e';
   const body = drawRows(ctx,plain,0,0,innerW,false), need = body + (dotRow ? dotRow.mt + 11 : 0) + 22;
@@ -467,11 +467,88 @@ function drawBoxWithDots(ctx,A,rows){
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, sx+3*9+2*4+8, dy+.5);
   }
 }
+
+/* ---------- Versión vertical: para pegar en un reporte en hoja carta vertical ---------- */
+function drawMapVertical(scale){
+  if(!SPEC || !LAST) return null;
+  const d = LAST, cp = d.primario || {}, CW = 1000, M = 30, GAPC = 24, GR = {leve:1, moderado:2, severo:3};
+  const cv0 = document.createElement('canvas'); cv0.width = CW; cv0.height = 10; const px = cv0.getContext('2d');
+  const areas = SPEC.areas.map(A => A.a), colsDef = [['r', areas.filter(a => !a.sec)], ['l', areas.filter(a => a.sec)]].filter(c => c[1].length);
+  const colW = colsDef.length === 2 ? (CW - M*2 - GAPC)/2 : 640;
+  const colX = colsDef.length === 2 ? [M + colW/2, M + colW + GAPC + colW/2] : [CW/2];
+  // orden: consecuencias a la izquierda, directas a la derecha, como en la pantalla
+  const order = colsDef.length === 2 ? [colsDef.find(c => c[0]==='l'), colsDef.find(c => c[0]==='r')] : colsDef;
+  const measure = (rows, innerW, py, extra) => drawRows(px, rows, 0, 0, innerW, false) + py*2 + (extra||0);
+  // centro
+  const crow = [{t:'Lo que falla primero',size:12,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.8},
+                {t:cp.factor||'—',size:30,weight:800,color:'#fff',mt:6,lh:1.15},
+                {t:cp.zona||'',size:15,weight:400,color:'rgba(255,255,255,.92)',mt:6}];
+  if(cp.simple) crow.push({t:cp.simple,size:18,weight:600,color:'#fff',mt:12,bg:'rgba(255,255,255,.16)',pad:11});
+  if(cp.mecanismo) crow.push({t:cp.mecanismo,size:14,weight:400,color:'rgba(255,255,255,.95)',mt:18,line:true});
+  const cW = 780, cH = measure(crow, cW-48, 26), cTop = 34;
+  const headY = cTop + cH + 78;
+  // columnas
+  const cols = order.map(([k, list], ci) => {
+    let y = headY + 52; const items = [];
+    list.forEach(a => {
+      const rows = [{t:a.sec?'Consecuencia':'Se nota directamente',size:11.5,weight:600,color:'rgba(255,255,255,.8)',upper:true,ls:1},
+                    {t:a.area||'',size:18,weight:700,color:'#fff',mt:3,lh:1.2}];
+      if(a.simple) rows.push({t:a.simple,size:14.5,weight:500,color:'rgba(255,255,255,.95)',mt:5});
+      const g = GR[(a.grado||'').toLowerCase()];
+      if(g) rows.push({t:'',size:11,weight:600,color:'#fff',mt:8,lh:1,dots:g,label:a.grado.toLowerCase()});
+      const plain = rows.filter(r => !r.dots), dr = rows.find(r => r.dots);
+      const h = drawRows(px, plain, 0, 0, colW-28, false) + (dr ? dr.mt + 11 : 0) + 24;
+      const it = {a, rows, h, y, leaves:[]}; y += h + 10;
+      (a.manifestaciones||[]).slice(0,4).forEach(t => {
+        const lr = [{t, size:14.5, weight:400, color:a.sec?'#2f3b4d':'#0b4f4a'}];
+        const lh = measure(lr, colW-28-28-20, 8);
+        it.leaves.push({t, rows:lr, h:lh, y}); y += lh + 8;
+      });
+      y += 14; items.push(it);
+    });
+    return {k, ci, items, x:colX[ci], end:y};
+  });
+  const bottom = Math.max(...cols.map(c => c.end)) + 18;
+  const CH = bottom + 36;
+  const cv = document.createElement('canvas'); cv.width = Math.round(CW*scale); cv.height = Math.round(CH*scale);
+  const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, CH);
+  const cxm = CW/2, cBottom = cTop + cH;
+  // títulos y conectores desde el centro
+  cols.forEach(c => {
+    const color = c.k === 'r' ? '#0f766e' : '#5b6b82';
+    ctx.beginPath(); ctx.moveTo(cxm, cBottom + 10); ctx.bezierCurveTo(cxm, headY - 20, c.x, cBottom + 30, c.x, headY + 18);
+    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+    setFont(ctx,14,700,1.4); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText((c.k === 'r' ? 'Dónde se nota directamente' : 'Qué se afecta como consecuencia').toUpperCase(), c.x + .7, headY + 34);
+  });
+  // ramas
+  cols.forEach(c => {
+    const color = c.k === 'r' ? '#0f766e' : '#5b6b82', left = c.x - colW/2;
+    c.items.forEach(it => {
+      if(it.leaves.length){
+        const lx = left + 14, y0 = it.y + it.h, y1 = it.leaves[it.leaves.length-1].y + it.leaves[it.leaves.length-1].h/2;
+        ctx.strokeStyle = color; ctx.globalAlpha = .6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, y0); ctx.lineTo(lx, y1); ctx.stroke();
+        it.leaves.forEach(l => { const cy = l.y + l.h/2; ctx.beginPath(); ctx.moveTo(lx, cy); ctx.lineTo(left + 28, cy); ctx.stroke(); });
+        ctx.globalAlpha = 1;
+      }
+      it.leaves.forEach(l => drawBox(ctx, {x:left + 28 + (colW-28)/2, y:l.y + l.h/2, w:colW-28, h:l.h}, {bg:it.a.sec?'#e6eaf0':'#d6efe9', border:it.a.sec?'rgba(91,107,130,.65)':'rgba(15,118,110,.35)', dash:it.a.sec, r:10, px:14, py:8, rows:l.rows}));
+      drawBoxWithDots(ctx, {a:it.a, x:c.x, y:it.y + it.h/2, w:colW, h:it.h}, it.rows, 14);
+    });
+  });
+  // centro
+  drawBox(ctx, {x:cxm, y:cTop + cH/2, w:cW, h:cH}, {bg:'#c2410c', ring:true, shadow:'rgba(194,65,12,.4)', r:28, px:24, py:26, rows:crow});
+  setFont(ctx,12,400,0); ctx.fillStyle = '#8a8474'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('● ○ ○ leve   ● ● ○ moderado   ● ● ● severo', cxm, CH - 16);
+  return cv;
+}
 function canvasBlob(cv,type,q){ return new Promise(r => cv.toBlob(r,type,q)); }
 async function exportImage(type){
-  const cv = drawMapCanvas(3); if(!cv){ status('Primero genere un mapa.', true); return; }
+  const vertical = $('fmtImg').value === 'vertical';
+  const cv = vertical ? drawMapVertical(3) : drawMapCanvas(3); if(!cv){ status('Primero genere un mapa.', true); return; }
   const blob = await canvasBlob(cv, type === 'jpg' ? 'image/jpeg' : 'image/png', .95);
-  descargarBlob(blob, nombreArchivo(nombrePaciente(), PRUEBA, 'Mapa', fechaEvaluacion(), type)); status(`Descargado en ${type.toUpperCase()} (${cv.width}×${cv.height} px).`);
+  descargarBlob(blob, nombreArchivo(nombrePaciente(), PRUEBA, vertical ? 'Mapa_vertical' : 'Mapa', fechaEvaluacion(), type));
+  status(`Descargado en ${type.toUpperCase()} ${vertical ? 'vertical, para el reporte' : 'horizontal'} (${cv.width}×${cv.height} px).`);
 }
 
 /* --- Word (.docx) sin librerías --- */
@@ -497,11 +574,11 @@ const run = (t,o={}) => `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w
 const para = (t,o={}) => `<w:p><w:pPr><w:spacing w:before="${o.before||0}" w:after="${o.after==null?80:o.after}"/>${o.center?'<w:jc w:val="center"/>':''}${o.pb?'<w:pageBreakBefore/>':''}</w:pPr>${run(t,o)}</w:p>`;
 const cell = (t,w,o={}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}</w:tcPr><w:p><w:pPr><w:spacing w:after="40"/></w:pPr>${run(t,{b:o.b,color:o.color,sz:o.sz||18})}</w:p></w:tc>`;
 async function exportDocx(){
-  const cv = drawMapCanvas(2, {word:true}); if(!cv){ status('Primero genere un mapa.', true); return; }
+  const cv = drawMapVertical(2); if(!cv){ status('Primero genere un mapa.', true); return; }
   const img = new Uint8Array(await (await canvasBlob(cv,'image/png')).arrayBuffer());
   const d = LAST, cp = d.primario || {};
   // Página carta vertical, márgenes de 1 pulgada: el mapa ocupa 6.5 in de ancho
-  const ratio = cv.height / cv.width; let wIn = 6.5, hIn = wIn*ratio; if(hIn > 8.2){ hIn = 8.2; wIn = hIn/ratio; }
+  const ratio = cv.height / cv.width; let wIn = 6.5, hIn = wIn*ratio; if(hIn > 7.6){ hIn = 7.6; wIn = hIn/ratio; }
   const cx = Math.round(wIn*914400), cy = Math.round(hIn*914400);
   const pic = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Mapa" descr="Mapa mental del análisis sindrómico de Luria"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="mapa.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
   const BORD = '<w:tblBorders>' + ['top','left','bottom','right','insideH','insideV'].map(k => `<w:${k} w:val="single" w:sz="4" w:color="BBBBBB"/>`).join('') + '</w:tblBorders><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>';

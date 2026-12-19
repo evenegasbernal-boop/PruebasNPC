@@ -34,6 +34,12 @@ button[disabled]{opacity:.55;cursor:wait}
 @media (hover:hover) and (pointer:fine){.btn-main:hover{background:#a8370a}.btn-alt:hover{background:#e2dccb}}
 .btns{display:flex;gap:8px}.btns button{flex:1}
 .note{font-size:12px;color:var(--muted);background:#f3efe4;border-radius:8px;padding:9px 10px}
+.drop{border:1.5px dashed #bdb5a0;border-radius:10px;padding:12px;text-align:center;font-size:13px;color:var(--muted);background:#fbf9f3;cursor:pointer;transition:border-color 150ms var(--ease-out),background-color 150ms var(--ease-out)}
+.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop b{color:var(--ink)}
+.files{display:grid;gap:4px;font-size:12.5px}
+.files div{display:flex;justify-content:space-between;gap:8px;background:#f3efe4;border-radius:6px;padding:4px 8px}
+.files span:last-child{color:var(--muted);white-space:nowrap}
 #status{font-size:13px;min-height:18px}
 #status.err{color:#b42318}
 main{position:relative;display:flex;flex-direction:column;min-width:0}
@@ -86,8 +92,16 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
     <div><label for="esc">Escolaridad</label><input id="esc" placeholder="p. ej. 4.º primaria"></div>
   </div>
   <div>
-    <label for="hallazgos">Hallazgos (pruebas, puntuaciones, observaciones)</label>
-    <textarea id="hallazgos" placeholder="Pegue aquí los resultados y observaciones clínicas. No incluya nombre ni expediente."></textarea>
+    <label>Reporte o expediente</label>
+    <label class="drop" id="drop" for="file" style="display:block;margin:0">
+      <b>Subir el reporte</b> o arrastrarlo aquí<br>Word (.docx), PDF o texto. Puede subir varios archivos.
+    </label>
+    <input id="file" type="file" multiple accept=".docx,.pdf,.txt,.md,.csv,.json,.rtf" hidden>
+    <div class="files" id="files"></div>
+  </div>
+  <div>
+    <label for="hallazgos">Texto que se enviará (historia clínica, pruebas, puntuaciones, observaciones)</label>
+    <textarea id="hallazgos" style="min-height:140px" placeholder="Aquí aparece el texto leído de los archivos; puede revisarlo, corregirlo o escribir directamente."></textarea>
   </div>
   <div class="row">
     <div><label for="model">Modelo ChatGPT</label>
@@ -100,7 +114,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
     <button class="btn-alt" id="demo">Ver ejemplo</button>
   </div>
   <div id="status" role="status"></div>
-  <div class="note">La clave se usa solo desde su navegador para llamar a la API de OpenAI. Se envían edad, escolaridad y los hallazgos escritos; no se envían nombre ni expediente. La API requiere saldo; ChatGPT Plus no la incluye. El mapa es apoyo para el razonamiento clínico y debe contrastarse con la evaluación completa.</div>
+  <div class="note">La clave se usa solo desde su navegador para llamar a la API de OpenAI. Los archivos se leen en su navegador. Al generar, se envía a OpenAI el texto de la casilla (revíselo antes); se omiten de forma automática líneas con nombre, expediente, teléfono, correo y domicilio, pero conviene verificar que no quede ningún dato identificador. La API requiere saldo; ChatGPT Plus no la incluye. El mapa es apoyo para el razonamiento clínico y debe contrastarse con la evaluación completa.</div>
 </aside>
 
 <main>
@@ -119,6 +133,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   </div>
   <div class="bottom" id="bottom" hidden>
     <div><b>Lectura sindrómica</b><span id="concl"></span></div>
+    <div id="histRow" hidden><b>Datos de la historia que lo apoyan</b><div class="chips" id="hist"></div></div>
     <div><b>Funciones conservadas</b><div class="chips" id="cons"></div></div>
   </div>
 </main>
@@ -149,6 +164,7 @@ const DEMO = {
     {area:'Lenguaje y discurso',tipo:'secundaria',manifestaciones:['Narración poco organizada','Fluidez verbal reducida por estrategia']},
     {area:'Conducta académica',tipo:'secundaria',manifestaciones:['Tareas incompletas','Requiere guía externa constante']}
   ],
+  historia:['Antecedente de TDAH familiar','Dificultades de organización desde primaria'],
   conservado:['Praxia oral y digital','Discriminación fonemática','Reconocimiento visoespacial','Comprensión de lenguaje simple'],
   conclusion:'El conjunto es coherente con un factor primario de regulación y control. Las fallas de memoria y lenguaje se explican por la mala programación y verificación, no por una alteración primaria de esos sistemas.'
 };
@@ -224,6 +240,9 @@ function render(d){
   document.getElementById('concl').textContent = d.conclusion || '';
   const cons = document.getElementById('cons'); cons.innerHTML = '';
   (d.conservado||[]).forEach(t => cons.appendChild(el('span','chip',t)));
+  const hist = document.getElementById('hist'); hist.innerHTML = '';
+  (d.historia||[]).forEach(t => { const c = el('span','chip',t); c.style.borderColor='rgba(194,65,12,.45)'; c.style.color='#9a3412'; c.style.background='#fdf0e6'; hist.appendChild(c); });
+  document.getElementById('histRow').hidden = !(d.historia||[]).length;
   document.getElementById('bottom').hidden = false;
 
   fit();
@@ -261,17 +280,19 @@ ${FACTORES.map(f=>'- '+f).join('\n')}
 Datos del caso:
 Edad: ${$('edad').value.trim()||'no indicada'}
 Escolaridad: ${$('esc').value.trim()||'no indicada'}
-Hallazgos:
+Expediente y resultados (historia clínica, antecedentes, motivo de consulta, pruebas, puntuaciones, observaciones de conducta):
 ${$('hallazgos').value.trim()}
 
 Reglas:
+- Integra TODO el material: historia clínica y del desarrollo, antecedentes, queja principal, cada prueba aplicada con sus puntuaciones y las observaciones conductuales. Contrasta los datos entre sí antes de decidir.
 - Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
 - Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
-- Entre 4 y 7 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 9 palabras y con el dato observado.
+- Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 9 palabras y con el dato observado.
+- "historia": de 0 a 4 datos de la historia clínica o del desarrollo que apoyan o matizan el factor primario (máximo 12 palabras cada uno).
 - "conservado": de 2 a 5 funciones que los datos muestran preservadas.
 - "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
 Responde solo con este JSON:
-{"primario":{"factor":"","zona":"","mecanismo":""},"expresiones":[{"area":"","tipo":"directa|secundaria","manifestaciones":[""]}],"conservado":[""],"conclusion":""}`;
+{"primario":{"factor":"","zona":"","mecanismo":""},"expresiones":[{"area":"","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
 }
 
 async function callOpenAI(key, model, prompt){
@@ -307,6 +328,97 @@ $('go').addEventListener('click', async () => {
   }catch(e){ status('No se pudo generar el mapa: '+e.message, true); }
   finally{ b.disabled = false; }
 });
+/* ---------- Lectura de archivos ---------- */
+const MAX_CHARS = 120000;
+async function inflateRaw(bytes){
+  const ds = new DecompressionStream('deflate-raw');
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function readDocx(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--){ if(dv.getUint32(i,true) === 0x06054b50){ e = i; break; } }
+  if(e < 0) throw new Error('no es un .docx válido');
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  const dec = new TextDecoder(); let parts = [];
+  for(let k = 0; k < n; k++){
+    if(dv.getUint32(p,true) !== 0x02014b50) break;
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true);
+    const nl = dv.getUint16(p+28,true), el_ = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    const name = dec.decode(u8.subarray(p+46, p+46+nl));
+    p += 46 + nl + el_ + cl;
+    if(!/^word\/(document|header\d*|footer\d*|footnotes)\.xml$/.test(name)) continue;
+    const start = off + 30 + dv.getUint16(off+26,true) + dv.getUint16(off+28,true);
+    let data = u8.subarray(start, start + csize);
+    if(method === 8) data = await inflateRaw(data);
+    else if(method !== 0) throw new Error('compresión no admitida');
+    parts.push({name, xml: dec.decode(data)});
+  }
+  parts.sort((a,b) => (a.name === 'word/document.xml' ? -1 : 1) - (b.name === 'word/document.xml' ? -1 : 1));
+  const ent = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"};
+  return parts.map(x => x.xml
+    .replace(/<w:tab\/>/g,'\t').replace(/<w:br[^>]*\/>/g,'\n')
+    .replace(/<\/w:p>/g,'\n').replace(/<\/w:tc>/g,'\t').replace(/<\/w:tr>/g,'\n')
+    .replace(/<[^>]+>/g,'').replace(/&(amp|lt|gt|quot|apos);/g, m => ent[m])
+    .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n')).join('\n').trim();
+}
+let pdfjsP = null;
+function loadPdfJs(){
+  if(pdfjsP) return pdfjsP;
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfjsP = new Promise((ok, bad) => {
+    const sc = document.createElement('script'); sc.src = base + 'pdf.min.js';
+    sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; ok(pdfjsLib); };
+    sc.onerror = () => { pdfjsP = null; bad(new Error('no se pudo cargar el lector de PDF (se necesita internet); use el .docx o pegue el texto')); };
+    document.head.appendChild(sc);
+  });
+  return pdfjsP;
+}
+async function readPdf(buf){
+  const lib = await loadPdfJs(); const pdf = await lib.getDocument({data: buf}).promise; let out = [];
+  for(let i = 1; i <= pdf.numPages; i++){
+    const c = await (await pdf.getPage(i)).getTextContent(); let line = '', y = null;
+    c.items.forEach(it => { const yy = Math.round(it.transform[5]); if(y !== null && Math.abs(yy - y) > 3){ out.push(line.trim()); line = ''; } y = yy; line += it.str + ' '; });
+    out.push(line.trim(), '');
+  }
+  return out.join('\n').trim();
+}
+const ID_LINE = /^\s*(nombre(\s+completo)?|paciente|apellidos?|expediente|folio|curp|tel[eé]fono|celular|correo|e-?mail|domicilio|direcci[oó]n|fecha de nacimiento|nombre del (padre|madre|tutor)|padre|madre|tutor|informante|evaluador|neuropsic[oó]logo|c[eé]dula)\s*[:\-–]/i;
+function redact(t){
+  return t.split('\n').map(l => ID_LINE.test(l) ? l.replace(/[:\-–].*$/,': [omitido]') : l).join('\n')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[correo]').replace(/(\+?\d[\d\s().-]{8,}\d)/g, m => /\d{4}[-/]\d{2}[-/]\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(m) && m.length < 12 ? m : '[número]');
+}
+async function readFileText(f){
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if(ext === 'docx') return readDocx(await f.arrayBuffer());
+  if(ext === 'pdf') return readPdf(await f.arrayBuffer());
+  if(ext === 'doc') throw new Error('formato .doc antiguo: guárdelo como .docx');
+  return f.text();
+}
+async function addFiles(list){
+  const box = $('files'), parts = [];
+  for(const f of list){
+    const row = document.createElement('div'); row.append(el('span','',f.name), el('span','','leyendo…')); box.appendChild(row);
+    try{
+      const t = redact(await readFileText(f));
+      if(!t.trim()) throw new Error('sin texto legible (¿PDF escaneado?)');
+      parts.push('=== ' + f.name + ' ===\n' + t); row.lastChild.textContent = t.length.toLocaleString('es') + ' caracteres';
+    }catch(e){ row.lastChild.textContent = 'error: ' + e.message; row.lastChild.style.color = '#b42318'; }
+  }
+  if(parts.length){
+    const ta = $('hallazgos'); let all = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + parts.join('\n\n');
+    if(all.length > MAX_CHARS){ all = all.slice(0, MAX_CHARS); status('El texto superó ' + MAX_CHARS.toLocaleString('es') + ' caracteres y se recortó; revise la casilla.', true); }
+    else status('Archivo leído. Revise el texto y pulse "Generar con ChatGPT".');
+    ta.value = all;
+  }
+}
+$('file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const dz = $('drop');
+['dragenter','dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+
 $('demo').addEventListener('click', () => { render(DEMO); status('Ejemplo ilustrativo; no corresponde a un paciente real.'); });
 $('print').addEventListener('click', () => window.print());
 </script>

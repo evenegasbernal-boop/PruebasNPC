@@ -3012,7 +3012,7 @@
           <div class="col-12">
             <div class="form-check">
               <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes oficiales en internet · necesario para verificar los códigos DSM-5-TR y CIE-11 · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -3218,7 +3218,7 @@ Basa cada afirmación en los datos del caso. Nunca inventes antecedentes, sínto
 
 Pondera la validez de los resultados según esfuerzo y colaboración observados, fatiga, limitaciones sensoriales o motoras, lengua y bilingüismo, escolaridad y pertinencia del grupo normativo. Señala en alertas resultados de interpretación limitada, datos faltantes e inconsistencias como edades discordantes, baremos inadecuados o subpruebas sin aplicar. No deduzcas normalidad ni ausencia de síntomas de un dato faltante.
 
-Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Consigna códigos DSM-5-TR y CIE-11 solo cuando tengas certeza de su correspondencia; deja vacío cualquier código dudoso y registra en alertas que requiere verificación.
+Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Códigos diagnósticos: nunca escribas un código de memoria, por aproximación ni por analogía. Consigna un código DSM-5-TR o CIE-11 solo si lo verificaste en esta misma consulta en una fuente oficial: para la CIE-11, el navegador oficial de la OMS (icd.who.int); para el DSM-5-TR, publicaciones de la APA (psychiatry.org, appi.org o psychiatryonline.org) o la clasificación ICD-10-CM oficial que usa el DSM-5-TR (cdc.gov o cms.gov). El código debe corresponder exactamente al diagnóstico, la presentación, la gravedad y los especificadores que consignas. Por cada código escrito agrega una fila en verificacionCodigos con el diagnóstico, el sistema (DSM-5-TR o CIE-11), el código, la URL exacta consultada y una cita textual breve de esa fuente que contenga el código. Si no pudiste verificarlo, deja vacía su posición y anota en alertas «Código pendiente de verificar: diagnóstico y sistema». Si no estás seguro, no lo escribas. No escribas códigos en ningún otro campo.
 
 En criterios, incluye una fila por criterio aplicable y especificador pertinente con descripción y evidencia concreta. Usa cumple="Sí" solo cuando esté sustentado. Usa cumple="No" ante evidencia contraria o insuficiente y distingue ambas situaciones en evidencia.
 En factoresFortalezas y factoresCuidado, describe recursos protectores y vulnerabilidades sustentados por el caso.
@@ -3264,7 +3264,7 @@ En formulacionGlobal escribe un párrafo breve que resuma en una idea integrador
 En conclusionesSintesis y conclusionesCognitivo refleja el perfil completo en lenguaje cotidiano, con todas las dificultades y fortalezas relevantes y su repercusión. Se prohíbe enumerar dominios sin conectarlos, explicar solo una parte de los hallazgos comprometidos o usar frases genéricas ajenas a los datos del caso. No incluyas recomendaciones en ningún campo.
 
 Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, con estas claves y tipos. Usa cadenas o listas vacías cuando falten datos.
-{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"integracion":[{"aspecto":"Desarrollo y curso|Hogar y familia|Escuela y oportunidades de aprendizaje|Informantes y contextos|Antecedentes médicos|Conducta y estado emocional|Validez y perfil de pruebas","datos":"","peso":""}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
+{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"verificacionCodigos":[{"diagnostico":"","sistema":"DSM-5-TR|CIE-11","codigo":"","url":"","cita":"texto de la fuente que contiene el código"}],"integracion":[{"aspecto":"Desarrollo y curso|Hogar y familia|Escuela y oportunidades de aprendizaje|Informantes y contextos|Antecedentes médicos|Conducta y estado emocional|Validez y perfil de pruebas","datos":"","peso":""}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
     const camposReporte = [
       ["sindromeNeuro", "Síndrome neuropsicológico"], ["diagNombre", "Nombre del diagnóstico"],
       ["diagDSM5", "Código DSM-5-TR"], ["diagCIE11", "Código CIE-11"],
@@ -3469,7 +3469,68 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       resultado.alertas.unshift(...alertas);
     }
 
+    // Solo se aceptan códigos con formato válido, verificados en una fuente oficial consultada en esta misma búsqueda
+    // y con una cita textual que los contenga. Cualquier otro código se retira y queda como pendiente de verificar.
+    function verificarCodigosDiagnostico(resultado) {
+      const sistemas = [
+        { campo: "diagDSM5", sistema: "DSM-5-TR", dominios: ["psychiatry.org", "appi.org", "psychiatryonline.org", "cdc.gov", "cms.gov"],
+          dondeVerificar: "el DSM-5-TR o la ICD-10-CM oficial",
+          formato: codigo => /^[A-TV-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(codigo) },
+        { campo: "diagCIE11", sistema: "CIE-11", dominios: ["icd.who.int", "who.int"],
+          dondeVerificar: "icd.who.int",
+          formato: codigo => codigo.split(/[&/]/).every(parte =>
+            /^[1-9A-HJ-NP-Z][A-HJ-NP-Z][0-9][0-9A-HJ-NP-Z](\.[0-9A-HJ-NP-Z]{1,2})?$/.test(parte) || /^X[0-9A-HJ-NP-Z]{3,5}$/.test(parte)) }
+      ];
+      const normalizarCodigo = texto => String(texto || "").toUpperCase().replace(/[\s\u00A0]+/g, "");
+      const anfitrion = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+      const coincide = (host, dominio) => host === dominio || host.endsWith("." + dominio);
+      const consultados = (resultado.fuentesConsultadas || []).flatMap(({ titulo, url }) => {
+        const host = anfitrion(url);
+        const tituloDominio = String(titulo || "").toLowerCase().trim().replace(/^www\./, "");
+        return [host, /^[a-z0-9.-]+\.[a-z]{2,}$/.test(tituloDominio) ? tituloDominio : ""].filter(Boolean);
+      });
+      const filas = resultado.verificacionCodigos || [];
+      const verificadas = [];
+      const hayDiagnostico = Boolean(resultado.diagNombre);
+      for (const { campo, sistema, dominios, dondeVerificar, formato } of sistemas) {
+        const original = String(resultado[campo] || "");
+        if (!original.trim()) continue;
+        const partes = original.split(/\s*;\s*/).map(parte => {
+          const texto = parte.trim();
+          if (!texto) return "";
+          const codigo = normalizarCodigo(texto);
+          let motivo = "";
+          if (!resultado.busquedaWeb) motivo = "no se consultaron fuentes en internet";
+          else if (!formato(codigo)) motivo = `no tiene el formato de un código ${sistema}`;
+          else {
+            const fila = filas.find(f => normalizarCodigo(f.codigo) === codigo &&
+              normalizarCodigo(f.sistema).includes(sistema === "CIE-11" ? "CIE" : "DSM"));
+            const host = fila ? anfitrion(fila.url) : "";
+            if (!fila) motivo = "la IA no documentó en qué fuente lo verificó";
+            else if (!dominios.some(dominio => coincide(host, dominio))) motivo = `la fuente citada (${host || "sin URL"}) no es oficial`;
+            else if (!consultados.some(dominio => coincide(host, dominio) || coincide(dominio, host))) motivo = "la fuente citada no aparece entre las páginas consultadas";
+            else if (!normalizarCodigo(fila.cita).includes(codigo)) motivo = "la cita de la fuente no contiene el código";
+            else verificadas.push({ sistema, codigo: texto, diagnostico: fila.diagnostico, url: fila.url });
+          }
+          if (!motivo) return texto;
+          resultado.alertas.push(`Se retiró el código ${sistema} «${texto}» porque ${motivo}. Verifícalo en ${dondeVerificar} antes de escribirlo.`);
+          return "";
+        });
+        while (partes.length && !partes.at(-1)) partes.pop();
+        resultado[campo] = partes.join("; ");
+      }
+      for (const { sistema, codigo, diagnostico, url } of verificadas) {
+        resultado.fuentes.unshift({ titulo: `Código ${sistema} ${codigo} verificado${diagnostico ? ` · ${diagnostico}` : ""}`, url });
+      }
+      if (hayDiagnostico && !resultado.busquedaWeb) {
+        resultado.alertas.push("Sin «Consultar fuentes oficiales en internet» no se escriben códigos DSM-5-TR ni CIE-11: quedan pendientes de verificar.");
+      } else if (hayDiagnostico && (!resultado.diagDSM5 || !resultado.diagCIE11)) {
+        resultado.alertas.push("Hay códigos DSM-5-TR o CIE-11 vacíos porque no se pudieron verificar en una fuente oficial. Complétalos solo después de verificarlos.");
+      }
+    }
+
     function verificarPropuestaDiagnostico(resultado, datosCaso, { bloques, archivosRevision }, imagenes, alertas) {
+      verificarCodigosDiagnostico(resultado);
       const { apellidos } = separarNombreDiagnostico(datosCaso.pacienteNombre || "");
       let apellidoRetirado = false;
       function limpiarTextos(objeto) {
@@ -3881,6 +3942,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         diferenciales: lista(datos.diferenciales, nota => typeof nota === "string"),
         alertas,
         fuentes: filasTextuales(datos.fuentes, ["titulo", "url"]),
+        verificacionCodigos: filasTextuales(datos.verificacionCodigos, ["diagnostico", "sistema", "codigo", "url", "cita"]),
         integracion,
         revisionInstrumentos: filasTextuales(datos.revisionInstrumentos, columnasInstrumentos),
         revisionProcesos: filasTextuales(datos.revisionProcesos, columnasProcesos),
@@ -3892,9 +3954,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
-      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const limiteBusqueda = web
+        ? "\n\nBusca en las fuentes oficiales cada código DSM-5-TR y CIE-11 que vayas a consignar (como máximo seis búsquedas) y, si queda margen, los criterios dudosos. Usa consultas generales sin datos del paciente."
+        : "\n\nNo tienes búsqueda en internet en esta consulta: deja vacíos diagDSM5, diagCIE11 y verificacionCodigos, y anota en alertas que los códigos quedan pendientes de verificar.";
       const instrucciones = sistemaDiagnostico + limiteBusqueda;
-      let salida, fuentes = [], motivo;
+      let salida, fuentes = [], consultadas = [], motivo;
       if (openai) {
         // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
         mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
@@ -3906,13 +3970,15 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           background: true, store: true,
           // OpenAI no admite el modo JSON junto con la búsqueda web: con búsqueda se pide el JSON solo en el mensaje.
           ...(web ? {} : { text: { format: { type: "json_object" } } }),
-          tools: web ? [{ type: "web_search" }] : undefined,
+          tools: web ? [{ type: "web_search" }] : undefined, include: web ? ["web_search_call.action.sources"] : undefined,
           ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
         }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
+        consultadas = (carga.output || []).filter(item => item.type === "web_search_call")
+          .flatMap(item => item.action?.sources || []).map(({ title, url }) => ({ titulo: title || "", url }));
       } else {
         const modeloGemini = encodeURIComponent(modeloElegido.replace(/^models\//, ""));
         const carga = await consultarIA(`${baseGemini}/models/${modeloGemini}:generateContent`, signal, {
@@ -3936,6 +4002,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const datos = leerJSONPropuesta(salida);
       const resultado = interpretarDiagnostico(datos);
       resultado.fuentes.push(...fuentes);
+      resultado.fuentesConsultadas = [...fuentes, ...consultadas];
+      resultado.busquedaWeb = web;
       return resultado;
     }
 
@@ -4109,7 +4177,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
-          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
+          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes oficiales en internet» y vuelve a intentarlo; en ese caso los códigos DSM-5-TR y CIE-11 quedarán vacíos hasta que los verifiques." : "";
           const mensajeOpenAI = generarDiagnostico && esOpenAI()
             ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
             : "";
@@ -4140,7 +4208,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const preferenciasDiagnostico = "diagnosticoIA.infantil";
       dialogo.addEventListener("show.bs.modal", () => {
         profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
-        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") !== "false";
       });
       profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
       buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
@@ -7055,7 +7123,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="col-12">
             <div class="form-check">
               <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes oficiales en internet · necesario para verificar los códigos DSM-5-TR y CIE-11 · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -7261,7 +7329,7 @@ Basa cada afirmación en los datos del caso. Nunca inventes antecedentes, sínto
 
 Pondera la validez de los resultados según esfuerzo y colaboración observados, fatiga, limitaciones sensoriales o motoras, lengua y bilingüismo, escolaridad y pertinencia del grupo normativo. Señala en alertas resultados de interpretación limitada, datos faltantes e inconsistencias como edades discordantes, baremos inadecuados o subpruebas sin aplicar. No deduzcas normalidad ni ausencia de síntomas de un dato faltante.
 
-Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Consigna códigos DSM-5-TR y CIE-11 solo cuando tengas certeza de su correspondencia; deja vacío cualquier código dudoso y registra en alertas que requiere verificación.
+Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Códigos diagnósticos: nunca escribas un código de memoria, por aproximación ni por analogía. Consigna un código DSM-5-TR o CIE-11 solo si lo verificaste en esta misma consulta en una fuente oficial: para la CIE-11, el navegador oficial de la OMS (icd.who.int); para el DSM-5-TR, publicaciones de la APA (psychiatry.org, appi.org o psychiatryonline.org) o la clasificación ICD-10-CM oficial que usa el DSM-5-TR (cdc.gov o cms.gov). El código debe corresponder exactamente al diagnóstico, la presentación, la gravedad y los especificadores que consignas. Por cada código escrito agrega una fila en verificacionCodigos con el diagnóstico, el sistema (DSM-5-TR o CIE-11), el código, la URL exacta consultada y una cita textual breve de esa fuente que contenga el código. Si no pudiste verificarlo, deja vacía su posición y anota en alertas «Código pendiente de verificar: diagnóstico y sistema». Si no estás seguro, no lo escribas. No escribas códigos en ningún otro campo.
 
 En criterios, incluye una fila por criterio aplicable y especificador pertinente con descripción y evidencia concreta. Usa cumple="Sí" solo cuando esté sustentado. Usa cumple="No" ante evidencia contraria o insuficiente y distingue ambas situaciones en evidencia.
 En factoresFortalezas y factoresCuidado, describe recursos protectores y vulnerabilidades sustentados por el caso.
@@ -7308,7 +7376,7 @@ En formulacionGlobal escribe un párrafo breve que resuma en una idea integrador
 En conclusionesSintesis y conclusionesCognitivo refleja el perfil completo en lenguaje cotidiano, con todas las dificultades y fortalezas relevantes y su repercusión. Se prohíbe enumerar dominios sin conectarlos, explicar solo una parte de los hallazgos comprometidos o usar frases genéricas ajenas a los datos del caso. No incluyas recomendaciones en ningún campo.
 
 Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, con estas claves y tipos. Usa cadenas o listas vacías cuando falten datos.
-{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"integracion":[{"aspecto":"Desarrollo y curso|Hogar y familia|Escuela y oportunidades de aprendizaje|Informantes y contextos|Antecedentes médicos|Conducta y estado emocional|Validez y perfil de pruebas","datos":"","peso":""}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
+{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"verificacionCodigos":[{"diagnostico":"","sistema":"DSM-5-TR|CIE-11","codigo":"","url":"","cita":"texto de la fuente que contiene el código"}],"integracion":[{"aspecto":"Desarrollo y curso|Hogar y familia|Escuela y oportunidades de aprendizaje|Informantes y contextos|Antecedentes médicos|Conducta y estado emocional|Validez y perfil de pruebas","datos":"","peso":""}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
     const camposReporte = [
       ["sindromeNeuro", "Síndrome neuropsicológico"], ["diagNombre", "Nombre del diagnóstico"],
       ["diagDSM5", "Código DSM-5-TR"], ["diagCIE11", "Código CIE-11"],
@@ -7513,7 +7581,68 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       resultado.alertas.unshift(...alertas);
     }
 
+    // Solo se aceptan códigos con formato válido, verificados en una fuente oficial consultada en esta misma búsqueda
+    // y con una cita textual que los contenga. Cualquier otro código se retira y queda como pendiente de verificar.
+    function verificarCodigosDiagnostico(resultado) {
+      const sistemas = [
+        { campo: "diagDSM5", sistema: "DSM-5-TR", dominios: ["psychiatry.org", "appi.org", "psychiatryonline.org", "cdc.gov", "cms.gov"],
+          dondeVerificar: "el DSM-5-TR o la ICD-10-CM oficial",
+          formato: codigo => /^[A-TV-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(codigo) },
+        { campo: "diagCIE11", sistema: "CIE-11", dominios: ["icd.who.int", "who.int"],
+          dondeVerificar: "icd.who.int",
+          formato: codigo => codigo.split(/[&/]/).every(parte =>
+            /^[1-9A-HJ-NP-Z][A-HJ-NP-Z][0-9][0-9A-HJ-NP-Z](\.[0-9A-HJ-NP-Z]{1,2})?$/.test(parte) || /^X[0-9A-HJ-NP-Z]{3,5}$/.test(parte)) }
+      ];
+      const normalizarCodigo = texto => String(texto || "").toUpperCase().replace(/[\s\u00A0]+/g, "");
+      const anfitrion = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+      const coincide = (host, dominio) => host === dominio || host.endsWith("." + dominio);
+      const consultados = (resultado.fuentesConsultadas || []).flatMap(({ titulo, url }) => {
+        const host = anfitrion(url);
+        const tituloDominio = String(titulo || "").toLowerCase().trim().replace(/^www\./, "");
+        return [host, /^[a-z0-9.-]+\.[a-z]{2,}$/.test(tituloDominio) ? tituloDominio : ""].filter(Boolean);
+      });
+      const filas = resultado.verificacionCodigos || [];
+      const verificadas = [];
+      const hayDiagnostico = Boolean(resultado.diagNombre);
+      for (const { campo, sistema, dominios, dondeVerificar, formato } of sistemas) {
+        const original = String(resultado[campo] || "");
+        if (!original.trim()) continue;
+        const partes = original.split(/\s*;\s*/).map(parte => {
+          const texto = parte.trim();
+          if (!texto) return "";
+          const codigo = normalizarCodigo(texto);
+          let motivo = "";
+          if (!resultado.busquedaWeb) motivo = "no se consultaron fuentes en internet";
+          else if (!formato(codigo)) motivo = `no tiene el formato de un código ${sistema}`;
+          else {
+            const fila = filas.find(f => normalizarCodigo(f.codigo) === codigo &&
+              normalizarCodigo(f.sistema).includes(sistema === "CIE-11" ? "CIE" : "DSM"));
+            const host = fila ? anfitrion(fila.url) : "";
+            if (!fila) motivo = "la IA no documentó en qué fuente lo verificó";
+            else if (!dominios.some(dominio => coincide(host, dominio))) motivo = `la fuente citada (${host || "sin URL"}) no es oficial`;
+            else if (!consultados.some(dominio => coincide(host, dominio) || coincide(dominio, host))) motivo = "la fuente citada no aparece entre las páginas consultadas";
+            else if (!normalizarCodigo(fila.cita).includes(codigo)) motivo = "la cita de la fuente no contiene el código";
+            else verificadas.push({ sistema, codigo: texto, diagnostico: fila.diagnostico, url: fila.url });
+          }
+          if (!motivo) return texto;
+          resultado.alertas.push(`Se retiró el código ${sistema} «${texto}» porque ${motivo}. Verifícalo en ${dondeVerificar} antes de escribirlo.`);
+          return "";
+        });
+        while (partes.length && !partes.at(-1)) partes.pop();
+        resultado[campo] = partes.join("; ");
+      }
+      for (const { sistema, codigo, diagnostico, url } of verificadas) {
+        resultado.fuentes.unshift({ titulo: `Código ${sistema} ${codigo} verificado${diagnostico ? ` · ${diagnostico}` : ""}`, url });
+      }
+      if (hayDiagnostico && !resultado.busquedaWeb) {
+        resultado.alertas.push("Sin «Consultar fuentes oficiales en internet» no se escriben códigos DSM-5-TR ni CIE-11: quedan pendientes de verificar.");
+      } else if (hayDiagnostico && (!resultado.diagDSM5 || !resultado.diagCIE11)) {
+        resultado.alertas.push("Hay códigos DSM-5-TR o CIE-11 vacíos porque no se pudieron verificar en una fuente oficial. Complétalos solo después de verificarlos.");
+      }
+    }
+
     function verificarPropuestaDiagnostico(resultado, datosCaso, { bloques, archivosRevision }, imagenes, alertas) {
+      verificarCodigosDiagnostico(resultado);
       const { apellidos } = separarNombreDiagnostico(datosCaso.pacienteNombre || "");
       let apellidoRetirado = false;
       function limpiarTextos(objeto) {
@@ -7937,6 +8066,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         diferenciales: lista(datos.diferenciales, nota => typeof nota === "string"),
         alertas,
         fuentes: filasTextuales(datos.fuentes, ["titulo", "url"]),
+        verificacionCodigos: filasTextuales(datos.verificacionCodigos, ["diagnostico", "sistema", "codigo", "url", "cita"]),
         integracion,
         revisionInstrumentos: filasTextuales(datos.revisionInstrumentos, columnasInstrumentos),
         revisionProcesos: filasTextuales(datos.revisionProcesos, columnasProcesos),
@@ -7948,9 +8078,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
-      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const limiteBusqueda = web
+        ? "\n\nBusca en las fuentes oficiales cada código DSM-5-TR y CIE-11 que vayas a consignar (como máximo seis búsquedas) y, si queda margen, los criterios dudosos. Usa consultas generales sin datos del paciente."
+        : "\n\nNo tienes búsqueda en internet en esta consulta: deja vacíos diagDSM5, diagCIE11 y verificacionCodigos, y anota en alertas que los códigos quedan pendientes de verificar.";
       const instrucciones = sistemaDiagnostico + limiteBusqueda;
-      let salida, fuentes = [], motivo;
+      let salida, fuentes = [], consultadas = [], motivo;
       if (openai) {
         // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
         mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
@@ -7962,13 +8094,15 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           background: true, store: true,
           // OpenAI no admite el modo JSON junto con la búsqueda web: con búsqueda se pide el JSON solo en el mensaje.
           ...(web ? {} : { text: { format: { type: "json_object" } } }),
-          tools: web ? [{ type: "web_search" }] : undefined,
+          tools: web ? [{ type: "web_search" }] : undefined, include: web ? ["web_search_call.action.sources"] : undefined,
           ...(/^(gpt-5|o[134])/i.test(modeloElegido) ? { reasoning: { effort: profundidad.value } } : {})
         }, signal, indicarFase);
         const partes = (carga.output || []).flatMap(item => item.content || []).filter(parte => parte.type === "output_text");
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
+        consultadas = (carga.output || []).filter(item => item.type === "web_search_call")
+          .flatMap(item => item.action?.sources || []).map(({ title, url }) => ({ titulo: title || "", url }));
       } else {
         const modeloGemini = encodeURIComponent(modeloElegido.replace(/^models\//, ""));
         const carga = await consultarIA(`${baseGemini}/models/${modeloGemini}:generateContent`, signal, {
@@ -7992,6 +8126,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const datos = leerJSONPropuesta(salida);
       const resultado = interpretarDiagnostico(datos);
       resultado.fuentes.push(...fuentes);
+      resultado.fuentesConsultadas = [...fuentes, ...consultadas];
+      resultado.busquedaWeb = web;
       return resultado;
     }
 
@@ -8165,7 +8301,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
-          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
+          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes oficiales en internet» y vuelve a intentarlo; en ese caso los códigos DSM-5-TR y CIE-11 quedarán vacíos hasta que los verifiques." : "";
           const mensajeOpenAI = generarDiagnostico && esOpenAI()
             ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
             : "";
@@ -8196,7 +8332,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const preferenciasDiagnostico = "diagnosticoIA.adolescente";
       dialogo.addEventListener("show.bs.modal", () => {
         profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
-        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") !== "false";
       });
       profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
       buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
@@ -11280,7 +11416,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="col-12">
             <div class="form-check">
               <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes oficiales en internet · necesario para verificar los códigos DSM-5-TR y CIE-11 · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -12191,7 +12327,7 @@ Basa cada afirmación en los datos del caso. Nunca inventes antecedentes, sínto
 
 Pondera la validez de los resultados según esfuerzo y colaboración observados, fatiga, limitaciones sensoriales o motoras, lengua y bilingüismo, escolaridad y pertinencia del grupo normativo. Señala en alertas resultados de interpretación limitada, datos faltantes e inconsistencias como edades discordantes, baremos inadecuados o subpruebas sin aplicar. No deduzcas normalidad ni ausencia de síntomas de un dato faltante.
 
-Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Consigna códigos DSM-5-TR y CIE-11 solo cuando tengas certeza de su correspondencia; deja vacío cualquier código dudoso y registra en alertas que requiere verificación.
+Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Códigos diagnósticos: nunca escribas un código de memoria, por aproximación ni por analogía. Consigna un código DSM-5-TR o CIE-11 solo si lo verificaste en esta misma consulta en una fuente oficial: para la CIE-11, el navegador oficial de la OMS (icd.who.int); para el DSM-5-TR, publicaciones de la APA (psychiatry.org, appi.org o psychiatryonline.org) o la clasificación ICD-10-CM oficial que usa el DSM-5-TR (cdc.gov o cms.gov). El código debe corresponder exactamente al diagnóstico, la presentación, la gravedad y los especificadores que consignas. Por cada código escrito agrega una fila en verificacionCodigos con el diagnóstico, el sistema (DSM-5-TR o CIE-11), el código, la URL exacta consultada y una cita textual breve de esa fuente que contenga el código. Si no pudiste verificarlo, deja vacía su posición y anota en alertas «Código pendiente de verificar: diagnóstico y sistema». Si no estás seguro, no lo escribas. No escribas códigos en ningún otro campo.
 
 En criterios, incluye una fila por criterio aplicable y especificador pertinente con descripción y evidencia concreta. Usa cumple="Sí" solo cuando esté sustentado. Usa cumple="No" ante evidencia contraria o insuficiente y distingue ambas situaciones en evidencia.
 En factoresFortalezas y factoresCuidado, describe recursos protectores y vulnerabilidades sustentados por el caso.
@@ -12245,7 +12381,7 @@ En formulacionGlobal escribe un párrafo breve que resuma en una idea integrador
 En conclusionesSintesis y conclusionesCognitivo refleja el perfil completo en lenguaje cotidiano, con todas las dificultades y fortalezas relevantes y su repercusión. Se prohíbe enumerar dominios sin conectarlos, explicar solo una parte de los hallazgos comprometidos o usar frases genéricas ajenas a los datos del caso. No incluyas recomendaciones en ningún campo.
 
 Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, con estas claves y tipos. diagGravedad admite «Leve», «Moderado», «Grave» o una cadena vacía. Usa cadenas o listas vacías cuando falten datos.
-{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagGravedad":"","diagEtiologia":"","diagEscala":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"integracion":[{"aspecto":"Antecedentes patológicos|Antecedentes no patológicos|Heredofamiliares|Reporte de la familia vs. paciente|Inicio, evolución y curso|Funcionalidad|Síntomas neuropsiquiátricos y sueño|Perfil de pruebas","datos":"qué datos del caso se consideraron","peso":"cómo influyen en el diagnóstico o la etiología"}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
+{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagGravedad":"","diagEtiologia":"","diagEscala":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"verificacionCodigos":[{"diagnostico":"","sistema":"DSM-5-TR|CIE-11","codigo":"","url":"","cita":"texto de la fuente que contiene el código"}],"integracion":[{"aspecto":"Antecedentes patológicos|Antecedentes no patológicos|Heredofamiliares|Reporte de la familia vs. paciente|Inicio, evolución y curso|Funcionalidad|Síntomas neuropsiquiátricos y sueño|Perfil de pruebas","datos":"qué datos del caso se consideraron","peso":"cómo influyen en el diagnóstico o la etiología"}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
     const camposReporte = [
       ["sindromeNeuro", "Síndrome neuropsicológico"], ["diagNombre", "Nombre del diagnóstico"],
       ["diagDSM5", "Código DSM-5-TR"], ["diagCIE11", "Código CIE-11"],
@@ -12456,7 +12592,68 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       resultado.alertas.unshift(...alertas);
     }
 
+    // Solo se aceptan códigos con formato válido, verificados en una fuente oficial consultada en esta misma búsqueda
+    // y con una cita textual que los contenga. Cualquier otro código se retira y queda como pendiente de verificar.
+    function verificarCodigosDiagnostico(resultado) {
+      const sistemas = [
+        { campo: "diagDSM5", sistema: "DSM-5-TR", dominios: ["psychiatry.org", "appi.org", "psychiatryonline.org", "cdc.gov", "cms.gov"],
+          dondeVerificar: "el DSM-5-TR o la ICD-10-CM oficial",
+          formato: codigo => /^[A-TV-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(codigo) },
+        { campo: "diagCIE11", sistema: "CIE-11", dominios: ["icd.who.int", "who.int"],
+          dondeVerificar: "icd.who.int",
+          formato: codigo => codigo.split(/[&/]/).every(parte =>
+            /^[1-9A-HJ-NP-Z][A-HJ-NP-Z][0-9][0-9A-HJ-NP-Z](\.[0-9A-HJ-NP-Z]{1,2})?$/.test(parte) || /^X[0-9A-HJ-NP-Z]{3,5}$/.test(parte)) }
+      ];
+      const normalizarCodigo = texto => String(texto || "").toUpperCase().replace(/[\s\u00A0]+/g, "");
+      const anfitrion = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+      const coincide = (host, dominio) => host === dominio || host.endsWith("." + dominio);
+      const consultados = (resultado.fuentesConsultadas || []).flatMap(({ titulo, url }) => {
+        const host = anfitrion(url);
+        const tituloDominio = String(titulo || "").toLowerCase().trim().replace(/^www\./, "");
+        return [host, /^[a-z0-9.-]+\.[a-z]{2,}$/.test(tituloDominio) ? tituloDominio : ""].filter(Boolean);
+      });
+      const filas = resultado.verificacionCodigos || [];
+      const verificadas = [];
+      const hayDiagnostico = Boolean(resultado.diagNombre);
+      for (const { campo, sistema, dominios, dondeVerificar, formato } of sistemas) {
+        const original = String(resultado[campo] || "");
+        if (!original.trim()) continue;
+        const partes = original.split(/\s*;\s*/).map(parte => {
+          const texto = parte.trim();
+          if (!texto) return "";
+          const codigo = normalizarCodigo(texto);
+          let motivo = "";
+          if (!resultado.busquedaWeb) motivo = "no se consultaron fuentes en internet";
+          else if (!formato(codigo)) motivo = `no tiene el formato de un código ${sistema}`;
+          else {
+            const fila = filas.find(f => normalizarCodigo(f.codigo) === codigo &&
+              normalizarCodigo(f.sistema).includes(sistema === "CIE-11" ? "CIE" : "DSM"));
+            const host = fila ? anfitrion(fila.url) : "";
+            if (!fila) motivo = "la IA no documentó en qué fuente lo verificó";
+            else if (!dominios.some(dominio => coincide(host, dominio))) motivo = `la fuente citada (${host || "sin URL"}) no es oficial`;
+            else if (!consultados.some(dominio => coincide(host, dominio) || coincide(dominio, host))) motivo = "la fuente citada no aparece entre las páginas consultadas";
+            else if (!normalizarCodigo(fila.cita).includes(codigo)) motivo = "la cita de la fuente no contiene el código";
+            else verificadas.push({ sistema, codigo: texto, diagnostico: fila.diagnostico, url: fila.url });
+          }
+          if (!motivo) return texto;
+          resultado.alertas.push(`Se retiró el código ${sistema} «${texto}» porque ${motivo}. Verifícalo en ${dondeVerificar} antes de escribirlo.`);
+          return "";
+        });
+        while (partes.length && !partes.at(-1)) partes.pop();
+        resultado[campo] = partes.join("; ");
+      }
+      for (const { sistema, codigo, diagnostico, url } of verificadas) {
+        resultado.fuentes.unshift({ titulo: `Código ${sistema} ${codigo} verificado${diagnostico ? ` · ${diagnostico}` : ""}`, url });
+      }
+      if (hayDiagnostico && !resultado.busquedaWeb) {
+        resultado.alertas.push("Sin «Consultar fuentes oficiales en internet» no se escriben códigos DSM-5-TR ni CIE-11: quedan pendientes de verificar.");
+      } else if (hayDiagnostico && (!resultado.diagDSM5 || !resultado.diagCIE11)) {
+        resultado.alertas.push("Hay códigos DSM-5-TR o CIE-11 vacíos porque no se pudieron verificar en una fuente oficial. Complétalos solo después de verificarlos.");
+      }
+    }
+
     function verificarPropuestaDiagnostico(resultado, datosCaso, { bloques, archivosRevision }, imagenes, alertas) {
+      verificarCodigosDiagnostico(resultado);
       const { apellidos } = separarNombreDiagnostico(datosCaso.pacienteNombre || "");
       let apellidoRetirado = false;
       function limpiarTextos(objeto) {
@@ -12922,6 +13119,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         diferenciales: lista(datos.diferenciales, nota => typeof nota === "string"),
         alertas,
         fuentes: filasTextuales(datos.fuentes, ["titulo", "url"]),
+        verificacionCodigos: filasTextuales(datos.verificacionCodigos, ["diagnostico", "sistema", "codigo", "url", "cita"]),
         integracion,
         revisionInstrumentos: filasTextuales(datos.revisionInstrumentos, columnasInstrumentos),
         revisionProcesos: filasTextuales(datos.revisionProcesos, columnasProcesos),
@@ -12933,9 +13131,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
-      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const limiteBusqueda = web
+        ? "\n\nBusca en las fuentes oficiales cada código DSM-5-TR y CIE-11 que vayas a consignar (como máximo seis búsquedas) y, si queda margen, los criterios dudosos. Usa consultas generales sin datos del paciente."
+        : "\n\nNo tienes búsqueda en internet en esta consulta: deja vacíos diagDSM5, diagCIE11 y verificacionCodigos, y anota en alertas que los códigos quedan pendientes de verificar.";
       const instrucciones = esRecomendaciones ? sistemaRecomendaciones : sistemaDiagnostico + limiteBusqueda;
-      let salida, fuentes = [], motivo;
+      let salida, fuentes = [], consultadas = [], motivo;
       if (openai && (!esRecomendaciones || web)) {
         // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
         if (!esRecomendaciones) mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
@@ -12944,7 +13144,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             role: "user", content: [{ type: "input_text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
           }] : mensaje,
-          tools: web ? [{ type: "web_search" }] : undefined
+          tools: web ? [{ type: "web_search" }] : undefined, include: web ? ["web_search_call.action.sources"] : undefined
         };
         const carga = esRecomendaciones
           ? await consultarIA(`${baseOpenAI}/responses`, signal, body)
@@ -12958,6 +13158,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
+        consultadas = (carga.output || []).filter(item => item.type === "web_search_call")
+          .flatMap(item => item.action?.sources || []).map(({ title, url }) => ({ titulo: title || "", url }));
         if (esRecomendaciones && carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
       } else if (openai) {
         const carga = await consultarIA(`${baseOpenAI}/chat/completions`, signal, {
@@ -12999,6 +13201,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         ? { ...datos, fuentes: Array.isArray(datos.fuentes) ? [...datos.fuentes] : [] }
         : interpretarDiagnostico(datos);
       resultado.fuentes.push(...fuentes);
+      resultado.fuentesConsultadas = [...fuentes, ...consultadas];
+      resultado.busquedaWeb = web;
       return resultado;
     }
 
@@ -13172,7 +13376,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
-          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
+          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes oficiales en internet» y vuelve a intentarlo; en ese caso los códigos DSM-5-TR y CIE-11 quedarán vacíos hasta que los verifiques." : "";
           const mensajeOpenAI = generarDiagnostico && esOpenAI()
             ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
             : "";
@@ -13203,7 +13407,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const preferenciasDiagnostico = "diagnosticoIA.adulto";
       dialogo.addEventListener("show.bs.modal", () => {
         profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
-        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") !== "false";
       });
       profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
       buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));
@@ -16301,7 +16505,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           <div class="col-12">
             <div class="form-check">
               <input type="checkbox" id="diagnosticoIABuscar" class="form-check-input">
-              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes en internet (DSM-5-TR y CIE-11) · más lento</label>
+              <label for="diagnosticoIABuscar" class="form-check-label">Consultar fuentes oficiales en internet · necesario para verificar los códigos DSM-5-TR y CIE-11 · más lento</label>
             </div>
           </div>
           <div class="col-12">
@@ -17212,7 +17416,7 @@ Basa cada afirmación en los datos del caso. Nunca inventes antecedentes, sínto
 
 Pondera la validez de los resultados según esfuerzo y colaboración observados, fatiga, limitaciones sensoriales o motoras, lengua y bilingüismo, escolaridad y pertinencia del grupo normativo. Señala en alertas resultados de interpretación limitada, datos faltantes e inconsistencias como edades discordantes, baremos inadecuados o subpruebas sin aplicar. No deduzcas normalidad ni ausencia de síntomas de un dato faltante.
 
-Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Consigna códigos DSM-5-TR y CIE-11 solo cuando tengas certeza de su correspondencia; deja vacío cualquier código dudoso y registra en alertas que requiere verificación.
+Para cada diferencial plausible, explica en diferenciales qué datos lo apoyan y cuáles lo debilitan o faltan. Nunca asignes un diagnóstico si falta evidencia para un criterio requerido. Cuando no haya evidencia suficiente, indica suficiente=false, explica el motivo en motivoInsuficiente, deja vacíos el diagnóstico y sus códigos y describe el perfil que sí puede sostenerse. No conviertas hipótesis etiológicas en hechos. Códigos diagnósticos: nunca escribas un código de memoria, por aproximación ni por analogía. Consigna un código DSM-5-TR o CIE-11 solo si lo verificaste en esta misma consulta en una fuente oficial: para la CIE-11, el navegador oficial de la OMS (icd.who.int); para el DSM-5-TR, publicaciones de la APA (psychiatry.org, appi.org o psychiatryonline.org) o la clasificación ICD-10-CM oficial que usa el DSM-5-TR (cdc.gov o cms.gov). El código debe corresponder exactamente al diagnóstico, la presentación, la gravedad y los especificadores que consignas. Por cada código escrito agrega una fila en verificacionCodigos con el diagnóstico, el sistema (DSM-5-TR o CIE-11), el código, la URL exacta consultada y una cita textual breve de esa fuente que contenga el código. Si no pudiste verificarlo, deja vacía su posición y anota en alertas «Código pendiente de verificar: diagnóstico y sistema». Si no estás seguro, no lo escribas. No escribas códigos en ningún otro campo.
 
 En criterios, incluye una fila por criterio aplicable y especificador pertinente con descripción y evidencia concreta. Usa cumple="Sí" solo cuando esté sustentado. Usa cumple="No" ante evidencia contraria o insuficiente y distingue ambas situaciones en evidencia.
 En factoresFortalezas y factoresCuidado, describe recursos protectores y vulnerabilidades sustentados por el caso.
@@ -17266,7 +17470,7 @@ En formulacionGlobal escribe un párrafo breve que resuma en una idea integrador
 En conclusionesSintesis y conclusionesCognitivo refleja el perfil completo en lenguaje cotidiano, con todas las dificultades y fortalezas relevantes y su repercusión. Se prohíbe enumerar dominios sin conectarlos, explicar solo una parte de los hallazgos comprometidos o usar frases genéricas ajenas a los datos del caso. No incluyas recomendaciones en ningún campo.
 
 Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, con estas claves y tipos. diagGravedad admite «Leve», «Moderado», «Grave» o una cadena vacía. Usa cadenas o listas vacías cuando falten datos.
-{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagGravedad":"","diagEtiologia":"","diagEscala":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"integracion":[{"aspecto":"Antecedentes patológicos|Antecedentes no patológicos|Heredofamiliares|Reporte de la familia vs. paciente|Inicio, evolución y curso|Funcionalidad|Síntomas neuropsiquiátricos y sueño|Perfil de pruebas","datos":"qué datos del caso se consideraron","peso":"cómo influyen en el diagnóstico o la etiología"}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
+{"suficiente":true,"motivoInsuficiente":"","sindromeNeuro":"","diagNombre":"","diagDSM5":"","diagCIE11":"","diagGravedad":"","diagEtiologia":"","diagEscala":"","diagJustificacion":"","criterios":[{"criterio":"A","descripcion":"","evidencia":"","cumple":"Sí"}],"factoresFortalezas":"","factoresCuidado":"","diferenciales":[""],"alertas":[""],"fuentes":[{"titulo":"","url":""}],"verificacionCodigos":[{"diagnostico":"","sistema":"DSM-5-TR|CIE-11","codigo":"","url":"","cita":"texto de la fuente que contiene el código"}],"integracion":[{"aspecto":"Antecedentes patológicos|Antecedentes no patológicos|Heredofamiliares|Reporte de la familia vs. paciente|Inicio, evolución y curso|Funcionalidad|Síntomas neuropsiquiátricos y sueño|Perfil de pruebas","datos":"qué datos del caso se consideraron","peso":"cómo influyen en el diagnóstico o la etiología"}],"revisionInstrumentos":[{"elemento":"","resultado":"","interpretacion":"","uso":""}],"revisionProcesos":[{"proceso":"","hallazgo":"","fuente":"","estado":"Sin datos"}],"explicacionHallazgos":[{"hallazgo":"proceso u observación comprometida o limítrofe","explicacion":"Diagnóstico principal|Comorbilidad|Secundario a otro déficit|Factor emocional, médico, sensorial o contextual|Validez limitada|Sin explicación suficiente","argumento":"cómo y con qué datos se explica; si es secundario, a qué déficit"}],"formulacionGlobal":"un párrafo breve que integra el perfil completo","conclusionesSintesis":"","conclusionesCognitivo":""}`;
     const camposReporte = [
       ["sindromeNeuro", "Síndrome neuropsicológico"], ["diagNombre", "Nombre del diagnóstico"],
       ["diagDSM5", "Código DSM-5-TR"], ["diagCIE11", "Código CIE-11"],
@@ -17477,7 +17681,68 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       resultado.alertas.unshift(...alertas);
     }
 
+    // Solo se aceptan códigos con formato válido, verificados en una fuente oficial consultada en esta misma búsqueda
+    // y con una cita textual que los contenga. Cualquier otro código se retira y queda como pendiente de verificar.
+    function verificarCodigosDiagnostico(resultado) {
+      const sistemas = [
+        { campo: "diagDSM5", sistema: "DSM-5-TR", dominios: ["psychiatry.org", "appi.org", "psychiatryonline.org", "cdc.gov", "cms.gov"],
+          dondeVerificar: "el DSM-5-TR o la ICD-10-CM oficial",
+          formato: codigo => /^[A-TV-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(codigo) },
+        { campo: "diagCIE11", sistema: "CIE-11", dominios: ["icd.who.int", "who.int"],
+          dondeVerificar: "icd.who.int",
+          formato: codigo => codigo.split(/[&/]/).every(parte =>
+            /^[1-9A-HJ-NP-Z][A-HJ-NP-Z][0-9][0-9A-HJ-NP-Z](\.[0-9A-HJ-NP-Z]{1,2})?$/.test(parte) || /^X[0-9A-HJ-NP-Z]{3,5}$/.test(parte)) }
+      ];
+      const normalizarCodigo = texto => String(texto || "").toUpperCase().replace(/[\s\u00A0]+/g, "");
+      const anfitrion = url => { try { return new URL(url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+      const coincide = (host, dominio) => host === dominio || host.endsWith("." + dominio);
+      const consultados = (resultado.fuentesConsultadas || []).flatMap(({ titulo, url }) => {
+        const host = anfitrion(url);
+        const tituloDominio = String(titulo || "").toLowerCase().trim().replace(/^www\./, "");
+        return [host, /^[a-z0-9.-]+\.[a-z]{2,}$/.test(tituloDominio) ? tituloDominio : ""].filter(Boolean);
+      });
+      const filas = resultado.verificacionCodigos || [];
+      const verificadas = [];
+      const hayDiagnostico = Boolean(resultado.diagNombre);
+      for (const { campo, sistema, dominios, dondeVerificar, formato } of sistemas) {
+        const original = String(resultado[campo] || "");
+        if (!original.trim()) continue;
+        const partes = original.split(/\s*;\s*/).map(parte => {
+          const texto = parte.trim();
+          if (!texto) return "";
+          const codigo = normalizarCodigo(texto);
+          let motivo = "";
+          if (!resultado.busquedaWeb) motivo = "no se consultaron fuentes en internet";
+          else if (!formato(codigo)) motivo = `no tiene el formato de un código ${sistema}`;
+          else {
+            const fila = filas.find(f => normalizarCodigo(f.codigo) === codigo &&
+              normalizarCodigo(f.sistema).includes(sistema === "CIE-11" ? "CIE" : "DSM"));
+            const host = fila ? anfitrion(fila.url) : "";
+            if (!fila) motivo = "la IA no documentó en qué fuente lo verificó";
+            else if (!dominios.some(dominio => coincide(host, dominio))) motivo = `la fuente citada (${host || "sin URL"}) no es oficial`;
+            else if (!consultados.some(dominio => coincide(host, dominio) || coincide(dominio, host))) motivo = "la fuente citada no aparece entre las páginas consultadas";
+            else if (!normalizarCodigo(fila.cita).includes(codigo)) motivo = "la cita de la fuente no contiene el código";
+            else verificadas.push({ sistema, codigo: texto, diagnostico: fila.diagnostico, url: fila.url });
+          }
+          if (!motivo) return texto;
+          resultado.alertas.push(`Se retiró el código ${sistema} «${texto}» porque ${motivo}. Verifícalo en ${dondeVerificar} antes de escribirlo.`);
+          return "";
+        });
+        while (partes.length && !partes.at(-1)) partes.pop();
+        resultado[campo] = partes.join("; ");
+      }
+      for (const { sistema, codigo, diagnostico, url } of verificadas) {
+        resultado.fuentes.unshift({ titulo: `Código ${sistema} ${codigo} verificado${diagnostico ? ` · ${diagnostico}` : ""}`, url });
+      }
+      if (hayDiagnostico && !resultado.busquedaWeb) {
+        resultado.alertas.push("Sin «Consultar fuentes oficiales en internet» no se escriben códigos DSM-5-TR ni CIE-11: quedan pendientes de verificar.");
+      } else if (hayDiagnostico && (!resultado.diagDSM5 || !resultado.diagCIE11)) {
+        resultado.alertas.push("Hay códigos DSM-5-TR o CIE-11 vacíos porque no se pudieron verificar en una fuente oficial. Complétalos solo después de verificarlos.");
+      }
+    }
+
     function verificarPropuestaDiagnostico(resultado, datosCaso, { bloques, archivosRevision }, imagenes, alertas) {
+      verificarCodigosDiagnostico(resultado);
       const { apellidos } = separarNombreDiagnostico(datosCaso.pacienteNombre || "");
       let apellidoRetirado = false;
       function limpiarTextos(objeto) {
@@ -17942,6 +18207,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         diferenciales: lista(datos.diferenciales, nota => typeof nota === "string"),
         alertas,
         fuentes: filasTextuales(datos.fuentes, ["titulo", "url"]),
+        verificacionCodigos: filasTextuales(datos.verificacionCodigos, ["diagnostico", "sistema", "codigo", "url", "cita"]),
         integracion,
         revisionInstrumentos: filasTextuales(datos.revisionInstrumentos, columnasInstrumentos),
         revisionProcesos: filasTextuales(datos.revisionProcesos, columnasProcesos),
@@ -17953,9 +18219,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     async function solicitarPropuesta(modeloElegido, mensaje, signal, imagenes, indicarFase) {
       const openai = esOpenAI();
       const web = buscar.checked;
-      const limiteBusqueda = web ? "\n\nHaz como máximo dos búsquedas, solo para verificar criterios o códigos dudosos." : "";
+      const limiteBusqueda = web
+        ? "\n\nBusca en las fuentes oficiales cada código DSM-5-TR y CIE-11 que vayas a consignar (como máximo seis búsquedas) y, si queda margen, los criterios dudosos. Usa consultas generales sin datos del paciente."
+        : "\n\nNo tienes búsqueda en internet en esta consulta: deja vacíos diagDSM5, diagCIE11 y verificacionCodigos, y anota en alertas que los códigos quedan pendientes de verificar.";
       const instrucciones = esRecomendaciones ? sistemaRecomendaciones : sistemaDiagnostico + limiteBusqueda;
-      let salida, fuentes = [], motivo;
+      let salida, fuentes = [], consultadas = [], motivo;
       if (openai && (!esRecomendaciones || web)) {
         // El formato json_object exige que la palabra JSON aparezca en el mensaje de entrada, no solo en las instrucciones.
         if (!esRecomendaciones) mensaje += "\n\nDevuelve la propuesta únicamente como un objeto JSON válido con la estructura indicada.";
@@ -17964,7 +18232,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             role: "user", content: [{ type: "input_text", text: mensaje },
               ...imagenes.map(({ url }) => ({ type: "input_image", image_url: url }))]
           }] : mensaje,
-          tools: web ? [{ type: "web_search" }] : undefined
+          tools: web ? [{ type: "web_search" }] : undefined, include: web ? ["web_search_call.action.sources"] : undefined
         };
         const carga = esRecomendaciones
           ? await consultarIA(`${baseOpenAI}/responses`, signal, body)
@@ -17978,6 +18246,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         salida = carga.output_text || partes.map(parte => parte.text).join("");
         fuentes = partes.flatMap(parte => parte.annotations || []).filter(nota => nota.type === "url_citation")
           .map(({ title, url }) => ({ titulo: title, url }));
+        consultadas = (carga.output || []).filter(item => item.type === "web_search_call")
+          .flatMap(item => item.action?.sources || []).map(({ title, url }) => ({ titulo: title || "", url }));
         if (esRecomendaciones && carga.status && carga.status !== "completed") motivo = carga.incomplete_details?.reason || carga.status;
       } else if (openai) {
         const carga = await consultarIA(`${baseOpenAI}/chat/completions`, signal, {
@@ -18019,6 +18289,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         ? { ...datos, fuentes: Array.isArray(datos.fuentes) ? [...datos.fuentes] : [] }
         : interpretarDiagnostico(datos);
       resultado.fuentes.push(...fuentes);
+      resultado.fuentesConsultadas = [...fuentes, ...consultadas];
+      resultado.busquedaWeb = web;
       return resultado;
     }
 
@@ -18192,7 +18464,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (!solicitudIA.signal.aborted) estadoDiagnostico("");
       } catch (error) {
         if (!solicitudIA.signal.aborted) {
-          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes en internet» y vuelve a intentarlo." : "";
+          const sugerencia = sugerirSinBusqueda ? " Si el modelo rechaza la búsqueda, desmarca «Consultar fuentes oficiales en internet» y vuelve a intentarlo; en ese caso los códigos DSM-5-TR y CIE-11 quedarán vacíos hasta que los verifiques." : "";
           const mensajeOpenAI = generarDiagnostico && esOpenAI()
             ? describirErrorOpenAI(error) || error.mensajeUsuario || (error.estadoHTTP && "OpenAI rechazó la solicitud.")
             : "";
@@ -18223,7 +18495,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const preferenciasDiagnostico = "diagnosticoIA.adulto_mayor";
       dialogo.addEventListener("show.bs.modal", () => {
         profundidad.value = preferencia(preferenciasDiagnostico, "profundidad") === "high" ? "high" : "medium";
-        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") === "true";
+        buscar.checked = preferencia(preferenciasDiagnostico, "buscar") !== "false";
       });
       profundidad.addEventListener("change", () => preferencia(preferenciasDiagnostico, "profundidad", profundidad.value));
       buscar.addEventListener("change", () => preferencia(preferenciasDiagnostico, "buscar", String(buscar.checked)));

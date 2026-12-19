@@ -179,6 +179,7 @@
       document.getElementById("app").hidden = false;
       marco.title = titulos[poblacion];
       marco.srcdoc = document.getElementById("plantilla-" + poblacion).textContent
+        .replace("<!-- editor-luria -->", () => document.getElementById("seccion-luria").textContent)
         .replace(/<\\(\/?script)/gi, "<$1");
       return true;
     }
@@ -277,6 +278,209 @@
   </script>
 
   <!-- Cada plantilla se activa en su propio documento para conservar sus estilos y scripts. -->
+  <script type="text/plain" id="seccion-luria">
+        <div class="tab-pane fade" id="tab-luria">
+          <h5 class="form-section-title">Análisis sindrómico (Luria)</h5>
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="lImportar">📥 Importar mapa de Luria (.json)</button>
+            <input hidden type="file" id="lArchivo" accept=".json,application/json">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="lLocal">Usar el último mapa de la calculadora</button>
+            <label class="ms-auto"><input class="form-check-input" type="checkbox" id="lIncluir" checked> Incluir en el reporte</label>
+          </div>
+          <div class="card card-body mb-3">
+            <div class="row g-3">
+              <label class="col-md-6">Factor primario<textarea class="form-control" id="lFactor" rows="2"></textarea></label>
+              <label class="col-md-6">Zona cerebral<textarea class="form-control" id="lZona" rows="2"></textarea></label>
+              <label class="col-md-6">En palabras simples<textarea class="form-control" id="lSimple" rows="3"></textarea></label>
+              <label class="col-md-6">Mecanismo<textarea class="form-control" id="lMecanismo" rows="3"></textarea></label>
+            </div>
+          </div>
+          <div class="card card-body mb-3">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <strong>Imagen del mapa</strong>
+              <button type="button" class="btn btn-outline-primary btn-sm" id="lAdjuntar">Adjuntar PNG/JPG</button>
+              <input type="file" hidden id="lFoto" accept="image/png,image/jpeg">
+              <button type="button" class="btn btn-outline-danger btn-sm" id="lQuitar" hidden>Quitar imagen</button>
+            </div>
+            <img hidden id="lImagen" class="img-fluid mx-auto mt-2" style="max-height:480px;object-fit:contain" alt="Mapa del análisis sindrómico">
+          </div>
+          <label class="form-label w-100 mb-3">Conclusión<textarea class="form-control" id="lConclusion" rows="3"></textarea></label>
+          <div class="card card-body mb-3">
+            <h6>Expresiones</h6>
+            <div class="table-responsive">
+              <table class="table table-bordered align-middle" style="min-width:850px">
+                <thead><tr><th>Área</th><th>En palabras simples</th><th>Grado</th><th>Tipo</th><th>Manifestaciones (una por línea)</th><th></th></tr></thead>
+                <tbody id="lFilas"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm align-self-start" id="lAgregar">+ Agregar expresión</button>
+          </div>
+          <div class="row g-3">
+            <label class="col-md-6">Datos de la historia que lo apoyan (uno por línea)<textarea class="form-control" id="lHistoria" rows="5"></textarea></label>
+            <label class="col-md-6">Funciones conservadas (una por línea)<textarea class="form-control" id="lConservado" rows="5"></textarea></label>
+          </div>
+        </div>
+<\script>
+  // Un único editor para las cuatro poblaciones. Solo se persisten los campos clínicos conocidos.
+  const luria = (() => {
+    const el = id => document.getElementById("l" + id);
+    const texto = v => typeof v === "string" ? v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "").trim() : "";
+    const lista = v => Array.isArray(v) ? v.map(texto).filter(Boolean) : [];
+    const lineas = v => lista(v.split(/\r?\n/));
+    const objeto = v => v && typeof v === "object" && !Array.isArray(v);
+    const grados = ["leve", "moderado", "severo"], tipos = ["directa", "secundaria"];
+    const campos = { factor:"Factor", zona:"Zona", simple:"Simple", mecanismo:"Mecanismo" };
+    let imagen = null, version = 0;
+
+    function limpiar(m) {
+      const primario = {};
+      for (const k in campos) primario[k] = texto(m?.primario?.[k]);
+      const expresiones = (Array.isArray(m?.expresiones) ? m.expresiones : []).filter(objeto).map(f => ({
+        area: texto(f.area), simple: texto(f.simple), grado: grados.includes(f.grado) ? f.grado : "",
+        tipo: tipos.includes(f.tipo) ? f.tipo : "", manifestaciones: lista(f.manifestaciones)
+      })).filter(f => f.area || f.simple || f.grado || f.tipo || f.manifestaciones.length);
+      return { primario, expresiones, historia: lista(m?.historia), conservado: lista(m?.conservado),
+        conclusion: texto(m?.conclusion), incluir: m?.incluir !== false };
+    }
+    function leer() {
+      const primario = {};
+      for (const k in campos) primario[k] = el(campos[k]).value;
+      const expresiones = Array.from(el("Filas").rows, fila => {
+        const [area, simple, grado, tipo, manifestaciones] = Array.from(fila.querySelectorAll("textarea,select"), c => c.value);
+        return { area, simple, grado, tipo, manifestaciones: lineas(manifestaciones) };
+      });
+      return { ...limpiar({ primario, expresiones, historia: lineas(el("Historia").value),
+        conservado: lineas(el("Conservado").value), conclusion: el("Conclusion").value,
+        incluir: el("Incluir").checked }), imagen };
+    }
+    function contenido(m) {
+      return !!(m.imagen || Object.values(m.primario).some(Boolean) || m.conclusion ||
+        m.historia.length || m.conservado.length || m.expresiones.length);
+    }
+    function agregar(f = {}) {
+      const fila = el("Filas").insertRow();
+      function control(titulo, valor, opciones) {
+        const c = document.createElement(opciones ? "select" : "textarea");
+        c.setAttribute("aria-label", titulo);
+        c.className = opciones ? "form-select form-select-sm" : "form-control form-control-sm";
+        if (opciones) {
+          c.add(new Option("—", ""));
+          opciones.forEach(o => c.add(new Option(o, o)));
+        } else c.rows = 3;
+        c.value = valor || "";
+        fila.insertCell().append(c);
+      }
+      control("Área", f.area);
+      control("En palabras simples", f.simple);
+      control("Grado", f.grado, grados);
+      control("Tipo", f.tipo, tipos);
+      control("Manifestaciones", f.manifestaciones?.join("\n"));
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.className = "btn btn-sm btn-outline-danger";
+      quitar.textContent = "Quitar";
+      quitar.onclick = () => { fila.remove(); programarAutoguardado(); };
+      fila.insertCell().append(quitar);
+    }
+    function mostrarImagen(img) {
+      imagen = img;
+      el("Imagen").hidden = el("Quitar").hidden = !img;
+      if (img) el("Imagen").src = img.data;
+      else el("Imagen").removeAttribute("src");
+    }
+    function aplicar(datos) {
+      version++;
+      const m = limpiar(datos);
+      for (const k in campos) el(campos[k]).value = m.primario[k];
+      el("Historia").value = m.historia.join("\n");
+      el("Conservado").value = m.conservado.join("\n");
+      el("Conclusion").value = m.conclusion;
+      el("Incluir").checked = m.incluir;
+      el("Filas").replaceChildren();
+      m.expresiones.forEach(agregar);
+      const img = datos?.imagen;
+      mostrarImagen(typeof img?.data === "string" && imagenResultadoLocal(img.data) &&
+        Number.isInteger(img.ancho) && img.ancho > 0 && img.ancho <= 2000 &&
+        Number.isInteger(img.alto) && img.alto > 0 && img.alto <= 2000
+        ? { data: img.data, ancho: img.ancho, alto: img.alto } : null);
+    }
+    async function importar(archivo) {
+      const actual = version;
+      try {
+        const raw = archivo ? await archivo.text() : localStorage.getItem("mapa_luria_v1");
+        if (actual !== version) return;
+        if (!archivo && !raw) return avisar("No hay un mapa disponible en este navegador. Importa el avance .json.", "warning");
+        const avance = JSON.parse(raw), datos = avance?.datos?.fields;
+        if (avance?.app !== "mapa-luria") throw new Error();
+        if (datos?.mapa == null) return avisar("El archivo no contiene un mapa generado", "warning");
+        const m = limpiar(datos.mapa);
+        if (!objeto(datos.mapa) || !contenido(m)) throw new Error();
+        const normalizar = s => texto(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+        const a = normalizar(datos["p-nombre"]), b = normalizar(document.querySelector('[name="pacienteNombre"]').value);
+        if (a && b && a !== b && !confirm("El nombre del paciente del mapa no coincide con el del reporte. ¿Importar de todos modos?")) return;
+        if (contenido(leer())) {
+          if (!confirm("¿Reemplazar el análisis sindrómico actual y su imagen? Se guardará una copia de seguridad.")) return;
+          if (!await crearCopia("Antes de importar el mapa de Luria", { silenciosa:true, forzar:true }))
+            return avisar("No se pudo crear la copia. Se conservó el análisis actual.", "warning");
+        }
+        if (actual !== version) return;
+        aplicar(m);
+        programarAutoguardado();
+        avisar("Mapa de Luria importado.", "success");
+      } catch {
+        avisar(archivo ? "Archivo de Luria inválido." : "No se pudo leer el mapa local. Importa el avance .json.", "warning");
+      }
+    }
+    async function adjuntar(archivo) {
+      const actual = ++version;
+      const url = URL.createObjectURL(archivo);
+      try {
+        if (!["image/png","image/jpeg"].includes(archivo.type)) throw new Error();
+        const img = new Image();
+        img.src = url;
+        await reducirImagenResultado(img);
+        await img.decode();
+        if (actual !== version) return;
+        mostrarImagen({ data: img.src, ancho: img.naturalWidth, alto: img.naturalHeight });
+        programarAutoguardado();
+      } catch { avisar("No se pudo leer la imagen PNG o JPG.", "warning"); }
+      finally { URL.revokeObjectURL(url); }
+    }
+    el("Agregar").onclick = () => agregar();
+    el("Importar").onclick = () => el("Archivo").click();
+    el("Local").onclick = () => importar();
+    el("Archivo").onchange = e => {
+      const archivo = e.target.files[0];
+      e.target.value = "";
+      if (archivo) importar(archivo);
+    };
+    el("Adjuntar").onclick = () => el("Foto").click();
+    el("Foto").onchange = e => {
+      const archivo = e.target.files[0];
+      e.target.value = "";
+      if (!archivo) return;
+      const tarea = adjuntar(archivo);
+      insercionesResultados.add(tarea);
+      tarea.finally(() => insercionesResultados.delete(tarea));
+    };
+    el("Quitar").onclick = () => { version++; mostrarImagen(null); programarAutoguardado(); };
+
+    function contexto(m) {
+      if (!m) return [];
+      const p = m.primario;
+      const dato = (nombre, valor) => valor ? nombre + ": " + valor : "";
+      return [dato("Factor primario", p.factor), dato("Zona cerebral", p.zona), dato("En palabras simples", p.simple),
+        dato("Mecanismo", p.mecanismo), dato("Conclusión", m.conclusion),
+        ...m.expresiones.map(f => [dato("Área", f.area), dato("En palabras simples", f.simple), dato("Grado", f.grado),
+          dato("Tipo", f.tipo), dato("Manifestaciones", f.manifestaciones.join(" • "))].filter(Boolean).join(" | ")),
+        dato("Datos de la historia que lo apoyan", m.historia.join("\n")), dato("Funciones conservadas", m.conservado.join("\n"))
+      ].filter(Boolean);
+    }
+    return { leer, aplicar, contenido, contexto };
+  })();
+<\/script>
+  </script>
+
   <script type="text/plain" id="plantilla-infantil">
 <!DOCTYPE html>
 <html lang="es">
@@ -530,6 +734,7 @@
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
         <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-luria">Análisis sindrómico (Luria)</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -714,6 +919,8 @@
             </div>
           </template>
         </div>
+
+        <!-- editor-luria -->
 
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
@@ -1698,6 +1905,7 @@
       else data[key] = value;
     });
     data.resultados = leerBloquesResultados();
+    data.luria = luria.leer();
     return data;
   }
 
@@ -1709,10 +1917,11 @@
     cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
+    luria.aplicar(data.luria);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados" || key === "areas_config") return;
+      if (key === "luria" || key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -1782,7 +1991,10 @@
       const panel = document.querySelector(boton.dataset.bsTarget);
       if (!panel) return;
       let t = 0, l = 0;
-      if (panel.id === "tab-resultados") {
+      if (panel.id === "tab-luria") {
+        t = 1;
+        l = luria.contenido(luria.leer()) ? 1 : 0;
+      } else if (panel.id === "tab-resultados") {
         t = 1;
         l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
       } else {
@@ -1793,8 +2005,8 @@
       let chip = boton.querySelector(".avance-tab");
       if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
       const pct = t ? Math.round(100 * l / t) : 0;
-      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
-      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.textContent = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
       chip.classList.toggle("completo", t > 0 && l === t);
       chip.classList.toggle("parcial", l > 0 && l < t);
     });
@@ -2864,6 +3076,43 @@
       }
     }
 
+    const mapaLuria = D.luria;
+    if (mapaLuria?.incluir && luria.contenido(mapaLuria)) {
+      cuerpo.push(h1("Análisis sindrómico (Luria)"));
+      const primario = mapaLuria.primario;
+      cuerpo.push(...parrafos(primario.factor, "Factor primario"), ...parrafos(primario.zona, "Zona cerebral"),
+        ...parrafos(primario.simple, "En palabras simples"), ...parrafos(primario.mecanismo, "Mecanismo"));
+      const mapaImg = imagen(mapaLuria.imagen);
+      if (mapaImg) {
+        const width = Math.min(624, 720 * mapaImg.ratio);
+        cuerpo.push(p(new ImageRun({ type: mapaImg.tipo, data: mapaImg.bytes,
+          transformation: { width, height: width / mapaImg.ratio } }),
+          // Interlineado sencillo explícito: con el de 1.15 heredado, LibreOffice recorta la imagen.
+          { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 120, line: 240, lineRule: "auto" } }));
+      }
+      cuerpo.push(...parrafos(mapaLuria.conclusion, "Conclusión"));
+      if (mapaLuria.expresiones.length) {
+        const anchos = [1850, 2450, 1400, 3660];
+        const filaLuria = (valores, encabezado, fill) => new TableRow({
+          tableHeader: encabezado,
+          children: valores.map((valor, i) => celda(valor.split("\n").map(t =>
+            pc(run(t, { bold: encabezado, color: encabezado ? C.white : C.text, size: 20 }))),
+            { w: anchos[i], fill }))
+        });
+        const filas = [filaLuria(["Área", "En palabras simples", "Grado", "Cómo se manifiesta"], true, C.navy)];
+        mapaLuria.expresiones.forEach((f, i) => {
+          const tipo = f.tipo === "secundaria" ? "Consecuencia" : f.tipo === "directa" ? "Directa" : "";
+          filas.push(filaLuria([f.area, f.simple, f.grado, [tipo, ...f.manifestaciones].filter(Boolean).join("\n")],
+            false, i % 2 ? C.zebra : C.white));
+        });
+        cuerpo.push(h2("Expresiones"), tabla(filas, anchos));
+      }
+      for (const [titulo, items] of [["Datos de la historia que lo apoyan", mapaLuria.historia],
+        ["Funciones conservadas", mapaLuria.conservado]]) {
+        if (items.length) cuerpo.push(h2(titulo), ...items.map(t => p(run(t), { bullet: { level: 0 } })));
+      }
+    }
+
     // ================================================================
     //  6. INTEGRACIÓN DIAGNÓSTICA
     // ================================================================
@@ -3769,6 +4018,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       agregarBloque("K. Archivos de resultados adjuntos",
         adjuntos.flatMap((adjunto, i) => adjunto ?
           [`Archivo: ${revision.archivosRevision[i]}\n${adjunto.texto}`] : []));
+      const analisisLuria = luria.contexto(datosCaso.luria);
+      if (analisisLuria.length) agregarBloque("Análisis sindrómico (Luria)", analisisLuria);
       return textoDiagnostico(bloques.join("\n\n"), datosCaso);
     }
 
@@ -4655,6 +4906,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
         <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-luria">Análisis sindrómico (Luria)</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -4853,6 +5105,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             </div>
           </template>
         </div>
+
+        <!-- editor-luria -->
 
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
@@ -5833,6 +6087,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       else data[key] = value;
     });
     data.resultados = leerBloquesResultados();
+    data.luria = luria.leer();
     return data;
   }
 
@@ -5844,10 +6099,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
+    luria.aplicar(data.luria);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados" || key === "areas_config") return;
+      if (key === "luria" || key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -5976,7 +6232,10 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const panel = document.querySelector(boton.dataset.bsTarget);
       if (!panel) return;
       let t = 0, l = 0;
-      if (panel.id === "tab-resultados") {
+      if (panel.id === "tab-luria") {
+        t = 1;
+        l = luria.contenido(luria.leer()) ? 1 : 0;
+      } else if (panel.id === "tab-resultados") {
         t = 1;
         l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
       } else {
@@ -5987,8 +6246,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       let chip = boton.querySelector(".avance-tab");
       if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
       const pct = t ? Math.round(100 * l / t) : 0;
-      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
-      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.textContent = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
       chip.classList.toggle("completo", t > 0 && l === t);
       chip.classList.toggle("parcial", l > 0 && l < t);
     });
@@ -6979,6 +7238,43 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
     }
 
+    const mapaLuria = D.luria;
+    if (mapaLuria?.incluir && luria.contenido(mapaLuria)) {
+      cuerpo.push(h1("Análisis sindrómico (Luria)"));
+      const primario = mapaLuria.primario;
+      cuerpo.push(...parrafos(primario.factor, "Factor primario"), ...parrafos(primario.zona, "Zona cerebral"),
+        ...parrafos(primario.simple, "En palabras simples"), ...parrafos(primario.mecanismo, "Mecanismo"));
+      const mapaImg = imagen(mapaLuria.imagen);
+      if (mapaImg) {
+        const width = Math.min(624, 720 * mapaImg.ratio);
+        cuerpo.push(p(new ImageRun({ type: mapaImg.tipo, data: mapaImg.bytes,
+          transformation: { width, height: width / mapaImg.ratio } }),
+          // Interlineado sencillo explícito: con el de 1.15 heredado, LibreOffice recorta la imagen.
+          { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 120, line: 240, lineRule: "auto" } }));
+      }
+      cuerpo.push(...parrafos(mapaLuria.conclusion, "Conclusión"));
+      if (mapaLuria.expresiones.length) {
+        const anchos = [1850, 2450, 1400, 3660];
+        const filaLuria = (valores, encabezado, fill) => new TableRow({
+          tableHeader: encabezado,
+          children: valores.map((valor, i) => celda(valor.split("\n").map(t =>
+            pc(run(t, { bold: encabezado, color: encabezado ? C.white : C.text, size: 20 }))),
+            { w: anchos[i], fill }))
+        });
+        const filas = [filaLuria(["Área", "En palabras simples", "Grado", "Cómo se manifiesta"], true, C.navy)];
+        mapaLuria.expresiones.forEach((f, i) => {
+          const tipo = f.tipo === "secundaria" ? "Consecuencia" : f.tipo === "directa" ? "Directa" : "";
+          filas.push(filaLuria([f.area, f.simple, f.grado, [tipo, ...f.manifestaciones].filter(Boolean).join("\n")],
+            false, i % 2 ? C.zebra : C.white));
+        });
+        cuerpo.push(h2("Expresiones"), tabla(filas, anchos));
+      }
+      for (const [titulo, items] of [["Datos de la historia que lo apoyan", mapaLuria.historia],
+        ["Funciones conservadas", mapaLuria.conservado]]) {
+        if (items.length) cuerpo.push(h2(titulo), ...items.map(t => p(run(t), { bullet: { level: 0 } })));
+      }
+    }
+
     // ================================================================
     //  6. INTEGRACIÓN DIAGNÓSTICA
     // ================================================================
@@ -7898,6 +8194,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       agregarBloque("L. Archivos de resultados adjuntos",
         adjuntos.flatMap((adjunto, i) => adjunto ?
           [`Archivo: ${revision.archivosRevision[i]}\n${adjunto.texto}`] : []));
+      const analisisLuria = luria.contexto(datosCaso.luria);
+      if (analisisLuria.length) agregarBloque("Análisis sindrómico (Luria)", analisisLuria);
       return textoDiagnostico(bloques.join("\n\n"), datosCaso);
     }
 
@@ -8794,6 +9092,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
         <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-luria">Análisis sindrómico (Luria)</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -8992,6 +9291,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             </div>
           </template>
         </div>
+
+        <!-- editor-luria -->
 
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
@@ -9980,6 +10281,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       else data[key] = value;
     });
     data.resultados = leerBloquesResultados();
+    data.luria = luria.leer();
     return data;
   }
 
@@ -9991,10 +10293,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
+    luria.aplicar(data.luria);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados" || key === "areas_config") return;
+      if (key === "luria" || key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -10111,7 +10414,10 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const panel = document.querySelector(boton.dataset.bsTarget);
       if (!panel) return;
       let t = 0, l = 0;
-      if (panel.id === "tab-resultados") {
+      if (panel.id === "tab-luria") {
+        t = 1;
+        l = luria.contenido(luria.leer()) ? 1 : 0;
+      } else if (panel.id === "tab-resultados") {
         t = 1;
         l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
       } else {
@@ -10122,8 +10428,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       let chip = boton.querySelector(".avance-tab");
       if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
       const pct = t ? Math.round(100 * l / t) : 0;
-      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
-      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.textContent = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
       chip.classList.toggle("completo", t > 0 && l === t);
       chip.classList.toggle("parcial", l > 0 && l < t);
     });
@@ -11198,6 +11504,43 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
         cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+      }
+    }
+
+    const mapaLuria = D.luria;
+    if (mapaLuria?.incluir && luria.contenido(mapaLuria)) {
+      cuerpo.push(h1("Análisis sindrómico (Luria)"));
+      const primario = mapaLuria.primario;
+      cuerpo.push(...parrafos(primario.factor, "Factor primario"), ...parrafos(primario.zona, "Zona cerebral"),
+        ...parrafos(primario.simple, "En palabras simples"), ...parrafos(primario.mecanismo, "Mecanismo"));
+      const mapaImg = imagen(mapaLuria.imagen);
+      if (mapaImg) {
+        const width = Math.min(624, 720 * mapaImg.ratio);
+        cuerpo.push(p(new ImageRun({ type: mapaImg.tipo, data: mapaImg.bytes,
+          transformation: { width, height: width / mapaImg.ratio } }),
+          // Interlineado sencillo explícito: con el de 1.15 heredado, LibreOffice recorta la imagen.
+          { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 120, line: 240, lineRule: "auto" } }));
+      }
+      cuerpo.push(...parrafos(mapaLuria.conclusion, "Conclusión"));
+      if (mapaLuria.expresiones.length) {
+        const anchos = [1850, 2450, 1400, 3660];
+        const filaLuria = (valores, encabezado, fill) => new TableRow({
+          tableHeader: encabezado,
+          children: valores.map((valor, i) => celda(valor.split("\n").map(t =>
+            pc(run(t, { bold: encabezado, color: encabezado ? C.white : C.text, size: 20 }))),
+            { w: anchos[i], fill }))
+        });
+        const filas = [filaLuria(["Área", "En palabras simples", "Grado", "Cómo se manifiesta"], true, C.navy)];
+        mapaLuria.expresiones.forEach((f, i) => {
+          const tipo = f.tipo === "secundaria" ? "Consecuencia" : f.tipo === "directa" ? "Directa" : "";
+          filas.push(filaLuria([f.area, f.simple, f.grado, [tipo, ...f.manifestaciones].filter(Boolean).join("\n")],
+            false, i % 2 ? C.zebra : C.white));
+        });
+        cuerpo.push(h2("Expresiones"), tabla(filas, anchos));
+      }
+      for (const [titulo, items] of [["Datos de la historia que lo apoyan", mapaLuria.historia],
+        ["Funciones conservadas", mapaLuria.conservado]]) {
+        if (items.length) cuerpo.push(h2(titulo), ...items.map(t => p(run(t), { bullet: { level: 0 } })));
       }
     }
 
@@ -12930,7 +13273,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         for (const [campo] of seccionesRecomendaciones) excluidos.add(campo);
       }
       const otros = esRecomendaciones ? Object.entries(datosCaso).flatMap(([campo, valor]) => {
-        if (campo === "resultados" || campo === "areas_config" || campo.startsWith("area_") ||
+        if (campo === "luria" || campo === "resultados" || campo === "areas_config" || campo.startsWith("area_") ||
             camposUsados.has(campo) || excluidos.has(campo) ||
             /evaluador|tel[eé]fono|celular|phone|correo|e[-_]?mail/i.test(campo)) return [];
         const valores = (Array.isArray(valor) ? valor : [valor]).map(item => item.trim()).filter(Boolean);
@@ -12940,6 +13283,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         return [`${etiqueta?.textContent.trim() || campo}: ${valores.join(" | ")}`];
       }) : [];
       if (otros.length) agregarBloque("Otros datos", otros);
+      const analisisLuria = luria.contexto(datosCaso.luria);
+      if (analisisLuria.length) agregarBloque("Análisis sindrómico (Luria)", analisisLuria);
       let contexto = bloques.join("\n\n");
       if (!esRecomendaciones) return textoDiagnostico(contexto, datosCaso);
       if (esRecomendaciones) {
@@ -13904,6 +14249,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-observaciones">Observaciones</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analisis">Análisis Neuropsicológico</button></li>
         <li class="nav-item"><button type="button" class="nav-link" id="pestanaResultados" role="tab" data-bs-toggle="tab" data-bs-target="#tab-resultados" aria-controls="tab-resultados" aria-selected="false">Resultados y gráficas</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-luria">Análisis sindrómico (Luria)</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diagnostico">Integración y DSM-5</button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-conclusiones">Conclusiones y Recs.</button></li>
       </ul>
@@ -14094,6 +14440,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
             </div>
           </template>
         </div>
+
+        <!-- editor-luria -->
 
         <div class="tab-pane fade" id="tab-diagnostico">
           <h5 class="form-section-title">Integración Diagnóstica</h5>
@@ -15087,6 +15435,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       else data[key] = value;
     });
     data.resultados = leerBloquesResultados();
+    data.luria = luria.leer();
     return data;
   }
 
@@ -15098,10 +15447,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     cargarTablaAreas(data.areas_config);
 
     aplicarBloquesResultados(data.resultados);
+    luria.aplicar(data.luria);
     // Un avance sin número de expediente no debe conservar el del paciente anterior.
     if (!Object.hasOwn(data, "expedienteNo")) form.elements["expedienteNo"].value = "";
     Object.keys(data).forEach(key => {
-      if (key === "resultados" || key === "areas_config") return;
+      if (key === "luria" || key === "resultados" || key === "areas_config") return;
       if (key === "logoData" || key === "logoAncho" || key === "logoAlto") return; // campos de versiones anteriores
       if (Array.isArray(data[key])) {
         const elements = form.querySelectorAll(`[name="${key}"]`);
@@ -15206,7 +15556,10 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const panel = document.querySelector(boton.dataset.bsTarget);
       if (!panel) return;
       let t = 0, l = 0;
-      if (panel.id === "tab-resultados") {
+      if (panel.id === "tab-luria") {
+        t = 1;
+        l = luria.contenido(luria.leer()) ? 1 : 0;
+      } else if (panel.id === "tab-resultados") {
         t = 1;
         l = leerBloquesResultados().some(r => r.titulo.trim() || r.nota.trim() || /<img|<table|[^\s<>]/.test(r.html.replace(/<[^>]+>/g, m => /^<(img|table)/i.test(m) ? m : ""))) ? 1 : 0;
       } else {
@@ -15217,8 +15570,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       let chip = boton.querySelector(".avance-tab");
       if (!chip) { chip = document.createElement("span"); chip.className = "avance-tab"; boton.append(chip); }
       const pct = t ? Math.round(100 * l / t) : 0;
-      chip.textContent = panel.id === "tab-resultados" ? (l ? "✓" : "—") : `${pct}%`;
-      chip.title = panel.id === "tab-resultados" ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
+      chip.textContent = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "✓" : "—") : `${pct}%`;
+      chip.title = ["tab-resultados", "tab-luria"].includes(panel.id) ? (l ? "Con contenido" : "Sin contenido") : `${l} de ${t} campos con información`;
       chip.classList.toggle("completo", t > 0 && l === t);
       chip.classList.toggle("parcial", l > 0 && l < t);
     });
@@ -16293,6 +16646,43 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
         cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+      }
+    }
+
+    const mapaLuria = D.luria;
+    if (mapaLuria?.incluir && luria.contenido(mapaLuria)) {
+      cuerpo.push(h1("Análisis sindrómico (Luria)"));
+      const primario = mapaLuria.primario;
+      cuerpo.push(...parrafos(primario.factor, "Factor primario"), ...parrafos(primario.zona, "Zona cerebral"),
+        ...parrafos(primario.simple, "En palabras simples"), ...parrafos(primario.mecanismo, "Mecanismo"));
+      const mapaImg = imagen(mapaLuria.imagen);
+      if (mapaImg) {
+        const width = Math.min(624, 720 * mapaImg.ratio);
+        cuerpo.push(p(new ImageRun({ type: mapaImg.tipo, data: mapaImg.bytes,
+          transformation: { width, height: width / mapaImg.ratio } }),
+          // Interlineado sencillo explícito: con el de 1.15 heredado, LibreOffice recorta la imagen.
+          { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 120, line: 240, lineRule: "auto" } }));
+      }
+      cuerpo.push(...parrafos(mapaLuria.conclusion, "Conclusión"));
+      if (mapaLuria.expresiones.length) {
+        const anchos = [1850, 2450, 1400, 3660];
+        const filaLuria = (valores, encabezado, fill) => new TableRow({
+          tableHeader: encabezado,
+          children: valores.map((valor, i) => celda(valor.split("\n").map(t =>
+            pc(run(t, { bold: encabezado, color: encabezado ? C.white : C.text, size: 20 }))),
+            { w: anchos[i], fill }))
+        });
+        const filas = [filaLuria(["Área", "En palabras simples", "Grado", "Cómo se manifiesta"], true, C.navy)];
+        mapaLuria.expresiones.forEach((f, i) => {
+          const tipo = f.tipo === "secundaria" ? "Consecuencia" : f.tipo === "directa" ? "Directa" : "";
+          filas.push(filaLuria([f.area, f.simple, f.grado, [tipo, ...f.manifestaciones].filter(Boolean).join("\n")],
+            false, i % 2 ? C.zebra : C.white));
+        });
+        cuerpo.push(h2("Expresiones"), tabla(filas, anchos));
+      }
+      for (const [titulo, items] of [["Datos de la historia que lo apoyan", mapaLuria.historia],
+        ["Funciones conservadas", mapaLuria.conservado]]) {
+        if (items.length) cuerpo.push(h2(titulo), ...items.map(t => p(run(t), { bullet: { level: 0 } })));
       }
     }
 
@@ -18023,7 +18413,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         for (const [campo] of seccionesRecomendaciones) excluidos.add(campo);
       }
       const otros = esRecomendaciones ? Object.entries(datosCaso).flatMap(([campo, valor]) => {
-        if (campo === "resultados" || campo === "areas_config" || campo.startsWith("area_") ||
+        if (campo === "luria" || campo === "resultados" || campo === "areas_config" || campo.startsWith("area_") ||
             camposUsados.has(campo) || excluidos.has(campo) ||
             /evaluador|tel[eé]fono|celular|phone|correo|e[-_]?mail/i.test(campo)) return [];
         const valores = (Array.isArray(valor) ? valor : [valor]).map(item => item.trim()).filter(Boolean);
@@ -18033,6 +18423,8 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         return [`${etiqueta?.textContent.trim() || campo}: ${valores.join(" | ")}`];
       }) : [];
       if (otros.length) agregarBloque("Otros datos", otros);
+      const analisisLuria = luria.contexto(datosCaso.luria);
+      if (analisisLuria.length) agregarBloque("Análisis sindrómico (Luria)", analisisLuria);
       let contexto = bloques.join("\n\n");
       if (!esRecomendaciones) return textoDiagnostico(contexto, datosCaso);
       if (esRecomendaciones) {

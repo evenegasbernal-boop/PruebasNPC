@@ -40,7 +40,7 @@ button[disabled]{opacity:.55;cursor:wait}
 .files{display:grid;gap:4px;font-size:12.5px}
 .files div{display:flex;justify-content:space-between;gap:8px;background:#f3efe4;border-radius:6px;padding:4px 8px}
 .files span:last-child{color:var(--muted);white-space:nowrap}
-#status{font-size:13px;min-height:18px}
+#status{overflow-wrap:anywhere;font-size:13px;min-height:18px}
 #status.err{color:#b42318}
 main{position:relative;display:flex;flex-direction:column;min-width:0}
 .topbar{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
@@ -105,9 +105,10 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   </div>
   <div class="row">
     <div><label for="model">Modelo ChatGPT</label>
-      <input id="model" list="models" value="gpt-5-mini"><datalist id="models"><option value="gpt-5-mini"><option value="gpt-5"><option value="gpt-5.1"><option value="gpt-4.1"><option value="gpt-4o-mini"></datalist></div>
+      <input id="model" list="models" value="gpt-5-mini"><datalist id="models"></datalist></div>
     <div><label for="key">Clave API de OpenAI</label><input id="key" type="password" placeholder="sk-…" autocomplete="off"></div>
   </div>
+  <button class="btn-alt" id="loadModels" type="button" style="padding:7px 10px;font-size:13px">Cargar modelos disponibles de mi cuenta</button>
   <label class="check"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label>
   <div class="btns">
     <button class="btn-main" id="go">Generar con ChatGPT</button>
@@ -314,6 +315,26 @@ async function callOpenAI(key, model, prompt){
   return text;
 }
 
+async function loadModels(auto){
+  const key = $('key').value.trim();
+  if(!key){ if(!auto) status('Escriba primero la clave API.', true); return; }
+  try{
+    const res = await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+key}});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP '+res.status));
+    const ids = data.data.map(m => m.id).filter(id => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|image|tts|transcribe|search|codex|instruct|embedding|moderation|preview|\d{4}-\d{2}-\d{2})/.test(id)).sort();
+    $('models').innerHTML = ids.map(i => `<option value="${i}">`).join('');
+    const score = id => { const m = id.match(/^gpt-(\d+(?:\.\d+)?)(-mini)?$/); return m ? parseFloat(m[1])*10 - (m[2] ? 1 : 0) : -1; };
+    if(!ids.includes($('model').value.trim()) || $('model').value.trim() === 'gpt-5-mini'){
+      const best = [...ids].sort((a,b) => score(b) - score(a))[0];
+      if(best){ $('model').value = best; status('Modelo ajustado a «'+best+'», disponible en su cuenta.'); }
+    } else if(!auto) status(ids.length + ' modelos disponibles en su cuenta.');
+  }catch(e){ if(!auto) status('No se pudieron cargar los modelos: '+e.message, true); }
+}
+$('loadModels').addEventListener('click', () => loadModels(false));
+$('key').addEventListener('change', () => loadModels(true));
+if($('key').value) loadModels(true);
+
 $('go').addEventListener('click', async () => {
   const key = $('key').value.trim(), model = $('model').value.trim() || 'gpt-5-mini';
   if(!$('hallazgos').value.trim()){ status('Escriba primero los hallazgos.', true); return; }
@@ -325,7 +346,7 @@ $('go').addEventListener('click', async () => {
     const d = JSON.parse(raw.replace(/^```json|```$/g,'').trim());
     if(!d.primario || !Array.isArray(d.expresiones) || !d.expresiones.length) throw new Error('la respuesta no trae el factor primario ni las expresiones.');
     render(d); status('Mapa generado.');
-  }catch(e){ status('No se pudo generar el mapa: '+e.message, true); }
+  }catch(e){ status('No se pudo generar el mapa: '+e.message + (/deprecat|does not exist|not found|access/i.test(e.message) ? ' Pulse «Cargar modelos disponibles de mi cuenta» y elija uno de la lista.' : ''), true); }
   finally{ b.disabled = false; }
 });
 /* ---------- Lectura de archivos ---------- */

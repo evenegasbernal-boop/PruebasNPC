@@ -945,7 +945,7 @@
               </label>
               <div class="form-label mb-1">Contenido del bloque</div>
               <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
-              <label class="form-label mb-0">Nota o interpretación (opcional)
+              <label class="form-label mb-0">Interpretación Clínica (opcional)
                 <textarea class="form-control" rows="2"></textarea>
               </label>
             </div>
@@ -3275,7 +3275,11 @@
       for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
-        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+        if (lineas(nota).length) {
+          // «Interpretación Clínica»: título en el azul de los subtítulos y texto en Times New Roman 11.
+          cuerpo.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 60 }, children: [new TextRun({ text: "Interpretación Clínica", font: "Times New Roman", size: 22, bold: true, color: C.navy2 })] }));
+          cuerpo.push(...lineas(nota).map(l => p(new TextRun({ text: l, font: "Times New Roman", size: 22 }))));
+        }
       }
     }
 
@@ -5334,7 +5338,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               </label>
               <div class="form-label mb-1">Contenido del bloque</div>
               <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
-              <label class="form-label mb-0">Nota o interpretación (opcional)
+              <label class="form-label mb-0">Interpretación Clínica (opcional)
                 <textarea class="form-control" rows="2"></textarea>
               </label>
             </div>
@@ -7640,7 +7644,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
-        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+        if (lineas(nota).length) {
+          // «Interpretación Clínica»: título en el azul de los subtítulos y texto en Times New Roman 11.
+          cuerpo.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 60 }, children: [new TextRun({ text: "Interpretación Clínica", font: "Times New Roman", size: 22, bold: true, color: C.navy2 })] }));
+          cuerpo.push(...lineas(nota).map(l => p(new TextRun({ text: l, font: "Times New Roman", size: 22 }))));
+        }
       }
     }
 
@@ -9723,7 +9731,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               </label>
               <div class="form-label mb-1">Contenido del bloque</div>
               <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
-              <label class="form-label mb-0">Nota o interpretación (opcional)
+              <label class="form-label mb-0">Interpretación Clínica (opcional)
                 <textarea class="form-control" rows="2"></textarea>
               </label>
             </div>
@@ -12107,7 +12115,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
-        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+        if (lineas(nota).length) {
+          // «Interpretación Clínica»: título en el azul de los subtítulos y texto en Times New Roman 11.
+          cuerpo.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 60 }, children: [new TextRun({ text: "Interpretación Clínica", font: "Times New Roman", size: 22, bold: true, color: C.navy })] }));
+          cuerpo.push(...lineas(nota).map(l => p(new TextRun({ text: l, font: "Times New Roman", size: 22 }))));
+        }
       }
     }
 
@@ -15074,7 +15086,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               </label>
               <div class="form-label mb-1">Contenido del bloque</div>
               <div class="form-control editor-resultado mb-3" contenteditable="true" role="textbox" aria-label="Contenido del bloque" aria-describedby="ayudaResultados" aria-multiline="true"></div>
-              <label class="form-label mb-0">Nota o interpretación (opcional)
+              <label class="form-label mb-0">Interpretación Clínica (opcional)
                 <textarea class="form-control" rows="2"></textarea>
               </label>
             </div>
@@ -17455,7 +17467,11 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       for (const { titulo, nota, salida, imagenes } of D.resultadosWord) {
         if (titulo) cuerpo.push(h2(titulo));
         cuerpo.push(...contenidoResultadoWord(salida, imagenes));
-        cuerpo.push(...parrafos(nota, "Nota o interpretación"));
+        if (lineas(nota).length) {
+          // «Interpretación Clínica»: título en el azul de los subtítulos y texto en Times New Roman 11.
+          cuerpo.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 60 }, children: [new TextRun({ text: "Interpretación Clínica", font: "Times New Roman", size: 22, bold: true, color: C.navy })] }));
+          cuerpo.push(...lineas(nota).map(l => p(new TextRun({ text: l, font: "Times New Roman", size: 22 }))));
+        }
       }
     }
 

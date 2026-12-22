@@ -22344,7 +22344,7 @@ const BAND_FILL={"Máximo":["DBE5F4","2F5597"],"Medio":["E0EFDF","375623"],"Lím
 const NAVY="1F3864", ALT="F2F5FA", TOTFILL="E3E9F4";
 const KEY="fcr-enba-calc-v1";
 
-const CUAL=[["prop","Proporciones y distorsiones"],["ubic","Ubicación en la hoja y posición relativa"],["omis","Omisiones"],["rot","Rotaciones"],["frag","Fragmentación"],["plan","Planificación y orden de trazado"],["pulc","Pulcritud del trazo"],["pers","Perseveraciones"],["tam","Tamaño (expansión o reducción)"],["conf","Adiciones o confabulaciones"],["asim","Simetría y asimetría"]];
+const CUAL=[["prop","Proporciones y distorsiones"],["ubic","Ubicación en la hoja y posición relativa"],["omis","Omisiones"],["rot","Rotaciones"],["frag","Fragmentación"],["plan","Planificación y orden de trazado"],["pulc","Pulcritud del trazo"],["pers","Perseveraciones"],["tam","Tamaño global de la figura (expansión o reducción)"],["macro","Macrografía o micrografía (tamaño del trazo y de los detalles)"],["conf","Adiciones o confabulaciones"],["asim","Simetría y asimetría"]];
 function blankCond(){return {colores:"",cual:{},applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
 function blankState(){return {v:1,refNombre:"",example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",resumenPx:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
 function exampleState(){
@@ -22384,7 +22384,11 @@ function normalize(o){
     d.notes=Array.from({length:18},(_,i)=>literal(x.notes?.[i]));
     const im=x.img;
     if(typeof im?.src==="string"&&/^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i.test(im.src)&&
-      Number.isFinite(im.w)&&im.w>0&&Number.isFinite(im.h)&&im.h>0) d.img={src:im.src,w:im.w,h:im.h};
+      Number.isFinite(im.w)&&im.w>0&&Number.isFinite(im.h)&&im.h>0){
+      const md=im.med; d.img={src:im.src,w:im.w,h:im.h};
+      if(md&&md.na===true) d.img.med={na:true};
+      else if(md&&Number.isFinite(md.w)&&Number.isFinite(md.h)&&md.w>0&&md.w<=1&&md.h>0&&md.h<=1) d.img.med={w:md.w,h:md.h};
+    }
   }
   return s;
 }
@@ -22641,6 +22645,11 @@ function buildModels(){
   const ind=CUAL.filter(([q])=>aplicadas.some(c=>(S.cond[c.k].cual?.[q]||"").trim()));
   if(aplicadas.some(({k})=>S.cond[k].colores.trim())) ind.unshift(["colores","Orden de colores y trazado"]);
   if(ind.length){const r6=[[hdr("Indicador","left"),...aplicadas.map(c=>hdr(c.s,"left"))]]; ind.forEach(([q,nm],j)=>{const fill=j%2?ALT:null; r6.push([cell([{t:nm,b:true}],{fill}),...aplicadas.map(c=>cell((q==="colores"?S.cond[c.k].colores.trim():clean(S.cond[c.k].cual?.[q]))||"–",{fill}))]);}); models.push({id:"indicadores",file:"Indicadores_cualitativos",title:"Figura Compleja de Rey-Osterrieth: indicadores cualitativos",cols:columnas([24],76),rows:r6,header:1,caption:""});}
+  // 6b. Tamaño entre ejecuciones
+  const tz=tamanos();
+  if(tz.length){const r6b=[[hdr("Ejecución","left"),hdr("Ancho (% de la hoja)"),hdr("Alto (% de la hoja)"),hdr("Cambio frente a la copia","left")]];
+    tz.forEach(({c,m,rel},j)=>{const fill=j%2?ALT:null; r6b.push([cell([{t:c.n,b:true}],{fill}),cell(Math.round(m.w*100)+" %",{align:"center",fill}),cell(Math.round(m.h*100)+" %",{align:"center",fill}),cell(c.k==="copia"?"Referencia":etiquetaCambio(rel),{fill})]);});
+    models.push({id:"tamano",file:"Tamano",title:"Figura Compleja de Rey-Osterrieth: tamaño de la figura entre ejecuciones",cols:[26,17,17,40],rows:r6b,header:1,caption:"Medida aproximada del trazo sobre la hoja fotografiada; confirmar visualmente. Un cambio de 15 % o más se marca como reducción o ampliación."});}
   // 7. Integración cualitativa
   if((S.integracion||"").trim()) models.push({id:"integracion",file:"Integracion",title:"Figura Compleja de Rey-Osterrieth: integración cualitativa",cols:[100],rows:[[hdr("Integración cualitativa","left")],[cell(S.integracion.trim().split(/\n{2,}/).map(x=>({t:x})))]],header:1,caption:""});
   return models;
@@ -22869,6 +22878,7 @@ function aiStatus(k,cls,msg){const s=$("ast_"+k); if(!s) return; s.className="ai
 function patientCtx(){
   const P=S.patient, s=[]; if(P.age) s.push(`Edad: ${P.age} años.`); if(P.esc) s.push(`Escolaridad: ${P.esc} años.`);
   if((S.evalNotes||"").trim()) s.push(`Observaciones del evaluador durante la aplicación: ${S.evalNotes.trim()}`);
+  const tz=textoTamanos(); if(tz) s.push("Medición automática aproximada del tamaño de la figura en cada ejecución (úsala para tam y macro, y confírmala con lo que ves):\n"+tz);
   return s.join("\n");
 }
 function copyCtx(){
@@ -22924,7 +22934,8 @@ Cómo llenar "cualitativo" (indicadores del proceso, no de la puntuación; basad
 - plan: planificación, si hay orden lógico (armazón primero) o desorden; solo si se infiere del trazo o de las observaciones del evaluador.
 - pulc: pulcritud del trazo (temblor, retoques, líneas dobles, borrones).
 - pers: perseveraciones, es decir elementos repetidos de más.
-- tam: reducción o expansión del tamaño frente al modelo.
+- tam: tamaño global de la figura frente al modelo y frente a las otras ejecuciones (reducción o expansión); apóyate en la medición automática del tamaño si se te da.
+- macro: macrografía (trazos y detalles ampliados, la figura casi llena la hoja o se sale) o micrografía (trazos y detalles muy pequeños, comprimidos o apretados). Si no hay ninguna, déjalo vacío.
 - conf: elementos añadidos que no existen en la figura.
 - asim: simetría o asimetría del conjunto.
 - Describe solo lo que se ve en la ejecución; no inventes hallazgos para llenar campos.
@@ -23122,7 +23133,7 @@ function promptIntegracion(){
     return `${c.n.toUpperCase()}${d.blank?" (en blanco)":""}\n  Orden de colores y trazado: ${d.colores.trim()||"sin registro"}\n  Análisis: ${clean(d.obs)||"sin análisis"}${ind?"\n"+ind:""}`;}).join("\n\n");
   return `Actúa como neuropsicólogo clínico. Redacta la INTEGRACIÓN CUALITATIVA de la Figura Compleja de Rey-Osterrieth de este paciente para el informe, firmado por el evaluador. Marco: el análisis cualitativo se centra en el proceso con que se dibuja la copia y la reproducción (proporciones y distorsiones, ubicación, omisiones, rotaciones), y se complementa con la planificación, fragmentación, perseveración y pulcritud del trazo.
 
-${datos?"Datos del caso:\n"+datos+"\n\n":""}Resultados cuantitativos (baremo ENBA-Neuronorma):
+${datos?"Datos del caso:\n"+datos+"\n\n":""}${textoTamanos()?"Tamaño de la figura en cada ejecución (medición automática aproximada):\n"+textoTamanos()+"\n\n":""}Resultados cuantitativos (baremo ENBA-Neuronorma):
 ${bar||"sin datos"}
 
 Hallazgos por condición:
@@ -23130,7 +23141,7 @@ ${cond||"sin hallazgos"}
 
 Redacta entre 2 y 3 párrafos en prosa clínica sobria, en tercera persona y español:
 Da prioridad a las observaciones del evaluador y relaciona los cambios de color documentados con la estrategia de construcción. No inventes secuencias ni uses "parece".
-1. Perfil de procesamiento: estrategia de construcción, organización global, tipo de errores predominantes.
+1. Perfil de procesamiento: estrategia de construcción, organización global, tipo de errores predominantes y, si los datos lo muestran, macrografía o micrografía y cambios de tamaño de la figura entre copia, memoria inmediata y memoria diferida.
 2. Impacto cualitativo sobre la lectura de las puntuaciones: cómo los hallazgos matizan o explican la puntuación (por ejemplo, si el rendimiento en memoria cae por pérdida de organización desde la copia o por olvido de detalles), comparando copia con memoria inmediata y diferida.
 3. Implicaciones funcionales descritas con cautela (habilidades visoespaciales, planificación, memoria visual) y qué conviene contrastar con otras pruebas.
 Reglas: ${instruccionNombre()} No incluyas firma, nombre del evaluador, cargo ni textos entre corchetes al final. Basa cada afirmación en los datos anteriores, sin inventar hallazgos; no des diagnósticos; no menciones imágenes, sistemas ni inteligencia artificial; sin guiones largos, sin listas ni negritas, sin repetir cifras de puntuación.`;
@@ -23504,7 +23515,7 @@ function persist(){
   }
 }
 function changed(){
-  S.example=false; revision++;
+  S.example=false; revision++; medirPendientes();
   $("status").textContent="Guardando…";
   clearTimeout(saveT); saveT=setTimeout(persist,800);
   renderDyn();
@@ -23696,6 +23707,47 @@ function revisarFicha(){
 }
 
 /* ---------- imágenes ---------- */
+async function medirTinta(src){
+  const im=await loadImg(src), K=Math.min(1,500/Math.max(im.naturalWidth,im.naturalHeight));
+  const w=Math.max(1,Math.round(im.naturalWidth*K)), h=Math.max(1,Math.round(im.naturalHeight*K));
+  const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+  const ctx=cv.getContext("2d",{willReadFrequently:true}); ctx.drawImage(im,0,0,w,h);
+  const d=ctx.getImageData(0,0,w,h).data, lum=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) lum[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;
+  const orden=Uint8Array.from(lum).sort(), umbral=orden[Math.floor(orden.length*0.8)]*0.72;
+  const mx=Math.round(w*0.03), my=Math.round(h*0.03), col=new Uint32Array(w), fil=new Uint32Array(h); let total=0;
+  for(let y=my;y<h-my;y++) for(let x=mx;x<w-mx;x++) if(lum[y*w+x]<umbral){col[x]++; fil[y]++; total++;}
+  if(total<30) return null;
+  const pct=(a,p)=>{let acc=0; for(let i=0;i<a.length;i++){acc+=a[i]; if(acc>=total*p) return i;} return a.length-1;};
+  const x0=pct(col,.005), x1=pct(col,.995), y0=pct(fil,.005), y1=pct(fil,.995);
+  return {w:+((x1-x0+1)/w).toFixed(3), h:+((y1-y0+1)/h).toFixed(3)};
+}
+let midiendo=false;
+async function medirPendientes(){
+  if(midiendo) return; midiendo=true;
+  try{
+    let n=0;
+    for(const {k} of CONDS){const im=S.cond[k].img; if(im&&!im.med){im.med=await medirTinta(im.src).catch(()=>null)||{na:true}; n++;}}
+    if(n){renderDyn(); clearTimeout(saveT); saveT=setTimeout(persist,800);}
+  }finally{midiendo=false;}
+}
+function tamanos(){
+  const bm=S.cond.copia.applied?S.cond.copia.img?.med:null, base=bm&&!bm.na?bm:null;
+  return condicionesAplicadas().flatMap(c=>{
+    const m=S.cond[c.k].img?.med; if(!m||m.na) return [];
+    const rel=base&&c.k!=="copia"?Math.sqrt((m.w*m.h)/(base.w*base.h))-1:null;
+    return [{c,m,rel}];
+  });
+}
+function etiquetaCambio(rel){
+  if(rel==null) return "–";
+  const p=Math.round(rel*100), s=(p>0?"+":"")+p+" %";
+  if(Math.abs(rel)<0.15) return `Sin cambio relevante (${s})`;
+  return rel<0?`Reducción, tendencia a micrografía (${s})`:`Ampliación, tendencia a macrografía (${s})`;
+}
+function textoTamanos(){
+  return tamanos().map(({c,m,rel})=>`- ${c.n}: la figura ocupa aprox. ${Math.round(m.w*100)} % del ancho y ${Math.round(m.h*100)} % del alto de la hoja${rel==null?"":`; cambio frente a la copia: ${etiquetaCambio(rel)}`}.`).join("\n");
+}
 async function prepImage(file,rotate=0){
   const src=typeof file==="string"?file:await new Promise((res,rej)=>{const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file);});
   const im=await loadImg(src); const MAX=2400;
@@ -23703,7 +23755,9 @@ async function prepImage(file,rotate=0){
   const rot=rotate%180!==0; const cv=document.createElement("canvas"); cv.width=rot?h:w; cv.height=rot?w:h;
   const ctx=cv.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.translate(cv.width/2,cv.height/2); ctx.rotate(rotate*Math.PI/180); ctx.drawImage(im,-w/2,-h/2,w,h);
-  return {src:cv.toDataURL("image/jpeg",0.92),w:cv.width,h:cv.height};
+  const out={src:cv.toDataURL("image/jpeg",0.92),w:cv.width,h:cv.height};
+  out.med=await medirTinta(out.src).catch(()=>null)||{na:true};
+  return out;
 }
 
 /* ---------- eventos ---------- */

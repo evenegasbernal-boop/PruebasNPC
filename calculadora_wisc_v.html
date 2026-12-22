@@ -7,7 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
 <style>
 :root{
   --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#FAF8F4; --ink:#1D2321; --ink-2:#4A524F; --ink-3:#7D8682;
@@ -118,6 +121,121 @@ details.editor[open] summary .chev{transform:rotate(180deg)}
 .field input.pct{width:58px;font-size:14px}
 .field .unit{font-size:11px;color:var(--ink-3);width:24px}
 footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
+
+/* ───── Ficha del paciente ───── */
+.ficha{margin-bottom:12px}
+.ficha-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
+.edad{font-size:14px;color:var(--ink-2)}
+.edad b{color:var(--ink);font-weight:600}
+.ficha-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
+@media (max-width:820px){.ficha-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.ficha-grid{grid-template-columns:1fr}}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink-2);min-width:0}
+.fld.span2{grid-column:span 2} .fld.span-all{grid-column:1/-1}
+@media (max-width:460px){.fld.span2{grid-column:auto}}
+.fld input,.fld select,.fld textarea{font:400 16px/1.3 Inter,system-ui,sans-serif;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+.fld textarea{resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.avisos:empty{display:none}
+.avisos{margin-top:12px;display:grid;gap:6px}
+.aviso{font-size:13.5px;border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--neg) 12%,transparent);color:var(--ink)}
+.aviso.ok{background:var(--accent-soft)}
+.flash{animation:flash 900ms ease}
+@keyframes flash{from{background-color:color-mix(in srgb,var(--accent) 22%,transparent)}}
+/* ───── Botones de acción: un color por acción ───── */
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.b{appearance:none;border:1px solid transparent;color:#fff;font:600 13.5px/1 Inter,system-ui,sans-serif;padding:10px 13px;border-radius:10px;display:inline-flex;gap:7px;align-items:center;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease;-webkit-tap-highlight-color:transparent;user-select:none}
+.b svg{width:15px;height:15px;flex:none}
+.b:active{transform:scale(.97)}
+.b:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.b:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.b:not(:disabled):hover{filter:brightness(1.12)}}
+.c-ejemplo,.c-img{background:#6151c2}.c-limpiar{background:#ad3024}.c-cargar{background:#1b639f}.c-avance{background:#0f766e}
+.c-print{background:#4a5568}.c-pdf{background:#b42318}.c-word{background:#8a2f6b}.c-guardar{background:#2f7d32}.c-copias{background:#3f51b5}
+.c-borrar{background:var(--surface);color:var(--danger-txt);border-color:var(--danger-txt)}
+:root{--danger-txt:#ad3024}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--danger-txt:#F0907F}}
+:root[data-theme="dark"]{--danger-txt:#F0907F}
+.save-line{font-size:12.5px;color:var(--ink-3);min-height:19px;margin-bottom:8px}
+.banner{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin:6px 0 14px;font-size:14px;animation:fade 200ms ease}
+.banner[hidden]{display:none}
+.mini{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px/1 Inter,sans-serif;padding:7px 11px;border-radius:8px;cursor:pointer;transition:transform 140ms var(--ease-out)}
+.mini:active{transform:scale(.97)}
+.mini.strong{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#dropOverlay{position:fixed;inset:12px;border:2.5px dashed var(--accent);border-radius:20px;background:color-mix(in srgb,var(--surface) 88%,transparent);display:grid;place-items:center;font:600 18px Inter,sans-serif;color:var(--accent);z-index:50;pointer-events:none;opacity:0;transition:opacity 150ms ease}
+#dropOverlay.on{opacity:1}
+/* ───── Tablas de puntuaciones ───── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.pt{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.pt th{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);text-align:center;padding:8px 8px;border-bottom:1.5px solid var(--ink-3);white-space:nowrap}
+table.pt th.l,table.pt td.l{text-align:left}
+table.pt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center}
+table.pt tr.dom td{background:#1F6B5C;color:#fff;font-weight:600;text-align:left;font-size:12.5px;letter-spacing:.02em}
+table.pt tr.sec td{color:var(--ink-3)}
+table.pt td.code{font-weight:600}
+table.pt td.score{font-weight:700}
+.cls{display:inline-block;white-space:nowrap;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;line-height:1.3}
+/* ───── Copias de seguridad ───── */
+dialog#dlgCopias{border:0;padding:0;background:transparent;width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);color:var(--ink)}
+dialog#dlgCopias::backdrop{background:rgba(12,16,14,.36)}
+.sheet{background:color-mix(in srgb,var(--surface) 97%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.35);padding:20px;max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:10px}
+dialog[open] .sheet{animation:sheetIn 200ms cubic-bezier(.23,1,.32,1)}
+@keyframes sheetIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet .x{appearance:none;border:0;background:var(--surface-2);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;transition:transform 140ms var(--ease-out)}
+.sheet .x:active{transform:scale(.94)}
+.sheet .tbl-wrap{overflow:auto;min-height:60px}
+table.copias{width:100%;border-collapse:collapse;font-size:13px}
+table.copias th{text-align:left;font-size:11.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+table.copias td{padding:7px 8px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+table.copias td.acc{display:flex;gap:6px;justify-content:flex-end}
+.sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+/* ───── Calendario estilo Apple (flatpickr) ───── */
+.flatpickr-calendar{display:block!important;visibility:hidden;opacity:0;transform:scale(.96);transform-origin:top left;max-height:none!important;pointer-events:none;
+  background:color-mix(in srgb,var(--surface) 97%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+  border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:0 14px 36px -10px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.06)!important;
+  width:310px!important;padding:12px 14px 10px!important;font-family:Inter,system-ui,sans-serif!important;color:var(--ink);
+  transition:opacity 150ms ease,transform 150ms cubic-bezier(.23,1,.32,1),visibility 0s linear 150ms}
+.flatpickr-calendar:not([style*="top"]){top:0;left:0}
+.flatpickr-calendar.arrowBottom{transform-origin:bottom left}
+.flatpickr-calendar.rightMost.arrowTop{transform-origin:top right}
+.flatpickr-calendar.rightMost.arrowBottom{transform-origin:bottom right}
+.flatpickr-calendar.open{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity 200ms cubic-bezier(.23,1,.32,1),transform 200ms cubic-bezier(.23,1,.32,1),visibility 0s}
+.flatpickr-calendar:before,.flatpickr-calendar:after{display:none!important}
+@media (prefers-reduced-motion:reduce){.flatpickr-calendar,.flatpickr-calendar.open{transform:none!important}}
+.flatpickr-months{display:flex;align-items:center;gap:2px;margin-bottom:6px}
+.flatpickr-months .flatpickr-month{order:1;flex:1;height:34px;color:var(--ink)!important;fill:var(--ink)}
+.flatpickr-months .flatpickr-prev-month,.flatpickr-months .flatpickr-next-month{position:static!important;order:2;height:32px;width:32px;padding:9px!important;border-radius:50%;color:var(--accent)!important;fill:var(--accent)!important;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.flatpickr-months .flatpickr-next-month{order:3}
+.flatpickr-months .flatpickr-prev-month:active,.flatpickr-months .flatpickr-next-month:active{transform:scale(.9)}
+.flatpickr-months svg{fill:var(--accent)!important}
+.flatpickr-current-month{position:static!important;width:auto!important;left:auto!important;padding:0!important;height:34px!important;display:flex!important;align-items:center;gap:2px;text-align:left!important;font-size:15.5px!important;font-weight:700!important}
+.flatpickr-current-month .flatpickr-monthDropdown-months,.flatpickr-current-month select.selector-anio{appearance:none;-webkit-appearance:none;font:700 15.5px Inter,system-ui,sans-serif!important;color:var(--ink)!important;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237D8682' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 4px center!important;border:0!important;border-radius:8px;padding:4px 18px 4px 6px!important;margin:0!important;cursor:pointer;text-transform:lowercase}
+.flatpickr-current-month select.selector-anio{text-transform:none}
+.flatpickr-current-month .flatpickr-monthDropdown-months:focus-visible,select.selector-anio:focus-visible{outline:2px solid var(--accent)}
+@media (hover:hover) and (pointer:fine){.flatpickr-current-month .flatpickr-monthDropdown-months:hover,select.selector-anio:hover{background-color:var(--line-2)!important}}
+.flatpickr-current-month .numInputWrapper{display:none!important}
+.flatpickr-innerContainer,.flatpickr-rContainer{width:280px!important;display:block!important}
+.flatpickr-weekdays{width:280px!important;height:26px}
+.flatpickr-weekdaycontainer{width:280px!important}
+span.flatpickr-weekday{color:var(--ink-3)!important;font-size:11.5px!important;font-weight:600!important;background:transparent!important}
+.flatpickr-days{width:280px!important;border:0!important}
+.dayContainer{width:280px!important;min-width:280px!important;max-width:280px!important;padding:0!important;justify-content:flex-start!important}
+.flatpickr-day{flex-basis:40px!important;width:40px!important;max-width:40px!important;height:40px!important;line-height:40px!important;margin:0!important;border:0!important;border-radius:50%!important;color:var(--ink)!important;font-size:14.5px;transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 120ms ease}
+.flatpickr-day:active{transform:scale(.94)}
+.flatpickr-day.prevMonthDay,.flatpickr-day.nextMonthDay{color:var(--ink-3)!important;opacity:.55}
+.flatpickr-day.today{color:var(--accent)!important;font-weight:700}
+.flatpickr-day.selected,.flatpickr-day.selected:focus{background:var(--accent)!important;color:var(--surface)!important;font-weight:700}
+.flatpickr-day.flatpickr-disabled{opacity:.3}
+.flatpickr-day:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){.flatpickr-day:not(.selected):not(.flatpickr-disabled):hover{background:var(--line-2)!important}}
+.fp-pie{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.fp-pie button{appearance:none;border:0;background:transparent;color:var(--accent);font:600 14px Inter,sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.fp-pie button:active{transform:scale(.95)}
+@media (hover:hover) and (pointer:fine){.fp-pie button:hover{background:var(--line-2)}}
+.print-only{display:none}
+
 /* entrance — only on first render of a newly loaded report */
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
@@ -135,7 +253,9 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
 }
 @media print{
   body{background:#fff}
-  .no-print,.drop-wrap,details.editor{display:none!important}
+  .no-print,.drop-wrap,details.editor,.ficha,.acciones,.save-line,.banner,header.top p{display:none!important}
+  .print-only{display:block}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .card{box-shadow:none;break-inside:avoid}
   .wrap{padding:0}
   section.block{break-inside:avoid}
@@ -148,9 +268,43 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
     <div>
       <div class="eyebrow">Herramienta clínica</div>
       <h1>Perfil WISC‑V</h1>
-      <p>Sube el perfil de resultados en PDF (plataforma Hogrefe / Manual Moderno) y obtén las gráficas del perfil listas para tu informe.</p>
+      <p>Sube el perfil de resultados en PDF (plataforma Hogrefe / Manual Moderno) y obtén las gráficas y tablas del perfil listas para tu informe.</p>
     </div>
   </header>
+
+  <section class="card ficha" id="fichaCard" aria-labelledby="fichaTit">
+    <div class="ficha-head"><h2 id="fichaTit">Ficha del paciente</h2><div class="edad" id="edadBox" aria-live="polite"></div></div>
+    <div class="ficha-grid">
+      <label class="fld span2">Nombre<input id="p_nombre" data-pac="nombre" autocomplete="off"></label>
+      <label class="fld">Sexo<select id="p_sexo" data-pac="sexo"><option value=""></option><option>Femenino</option><option>Masculino</option></select></label>
+      <label class="fld">Escolaridad<input id="p_escolaridad" data-pac="escolaridad" autocomplete="off"></label>
+      <label class="fld">Fecha de nacimiento<input id="p_fechaNacimiento" data-pac="fechaNacimiento" class="fecha" type="date" aria-label="Fecha de nacimiento"></label>
+      <label class="fld">Fecha de evaluación<input id="p_fechaEvaluacion" data-pac="fechaEvaluacion" class="fecha" type="date" aria-label="Fecha de evaluación"></label>
+      <label class="fld">Escuela<input id="p_escuela" data-pac="escuela" autocomplete="off"></label>
+      <label class="fld">Lateralidad<input id="p_lateralidad" data-pac="lateralidad" autocomplete="off"></label>
+      <label class="fld span2">Evaluador<input id="p_evaluador" data-pac="evaluador" autocomplete="off"></label>
+      <label class="fld span2">Motivo de consulta<textarea id="p_motivo" data-pac="motivo" rows="1"></textarea></label>
+    </div>
+    <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+  </section>
+
+  <div class="acciones" role="toolbar" aria-label="Acciones del caso">
+    <button class="b c-guardar" id="btnGuardar" type="button" title="Ctrl/Cmd + S"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/></svg>Guardar</button>
+    <button class="b c-cargar" id="btnCargar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 17v-6"/><path d="m9 13 3-3 3 3"/></svg>Cargar avance o ficha</button>
+    <button class="b c-avance" id="btnAvance" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Descargar avance</button>
+    <button class="b c-copias" id="btnCopias" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>Copias de seguridad</button>
+    <button class="b c-ejemplo" id="demo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg>Cargar ejemplo</button>
+    <button class="b c-img" id="dlAll" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Guardar gráficas en imagen</button>
+    <button class="b c-print" id="print" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Imprimir</button>
+    <button class="b c-pdf" id="btnPdf" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 14h6M9 17h4"/></svg>Guardar en PDF</button>
+    <button class="b c-word" id="btnWord" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="m8.5 11 1.5 6 2-4.5 2 4.5 1.5-6"/></svg>Exportar a Word</button>
+    <button class="b c-limpiar" id="btnLimpiar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>Limpiar caso</button>
+    <button class="b c-borrar" id="btnBorrar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>Borrar datos guardados</button>
+    <input type="file" id="fileJson" accept="application/json,.json" hidden>
+  </div>
+  <div class="save-line" id="saveStatus" role="status" aria-live="polite"></div>
+  <div class="banner" id="banner" role="status" aria-live="polite" hidden></div>
+  <div class="sr-only" id="anuncio" aria-live="assertive"></div>
 
   <div class="drop-wrap" id="dropWrap">
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Subir PDF del perfil WISC-V">
@@ -159,7 +313,6 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
       <p>o haz clic para elegir el archivo</p>
       <div class="actions">
         <button class="btn primary" id="pick" type="button">Elegir PDF</button>
-        <button class="btn" id="demo" type="button">Ver ejemplo</button>
         <button class="btn ghost" id="manual" type="button">Capturar a mano</button>
       </div>
       <input type="file" id="file" accept="application/pdf,.pdf" hidden>
@@ -170,11 +323,13 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
 
   <main id="report" aria-live="polite">
     <div class="patient card">
-      <dl id="meta"></dl>
+      <div style="flex:1;min-width:0">
+        <div class="print-only" style="font:600 22px Fraunces,Georgia,serif;margin-bottom:8px">Perfil WISC‑V</div>
+        <dl id="meta"></dl>
+        <div class="note" id="baremoLine" style="margin-top:10px"></div>
+      </div>
       <div class="toolbar no-print">
-        <button class="btn" id="dlAll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Gráficas PNG</button>
-        <button class="btn" id="print" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Imprimir / PDF</button>
-        <button class="btn ghost" id="reset" type="button">Nuevo archivo</button>
+        <button class="btn ghost" id="reset" type="button">Cambiar PDF</button>
       </div>
     </div>
 
@@ -183,6 +338,7 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
       <div class="card"><h3 style="margin-bottom:12px">Índices primarios</h3><div class="idx-cards" id="idxCards"></div></div>
     </div>
 
+    <div id="tablas"></div>
     <div id="blocks"></div>
 
     <section class="block no-print">
@@ -192,6 +348,16 @@ footer{margin-top:40px;font-size:12.5px;color:var(--ink-3);text-align:center}
       </details>
     </section>
   </main>
+
+  <dialog id="dlgCopias" aria-labelledby="copiasTit">
+    <div class="sheet">
+      <div class="sheet-head"><h2 id="copiasTit">Copias de seguridad</h2><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+      <p class="muted" style="margin:0;font-size:13.5px">Se crean solas cada 5 minutos si hubo cambios (se guardan las últimas 30) y antes de limpiar, cargar o restaurar. Las manuales nunca se borran. Quedan solo en este navegador.</p>
+      <div class="tbl-wrap"><table class="copias"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody id="copiasBody"></tbody></table></div>
+      <div class="sheet-foot"><span class="muted" id="copiasMsg" role="status" style="font-size:13px"></span><button class="b c-copias" id="copiasTodas" type="button">Descargar todas</button></div>
+    </div>
+  </dialog>
+  <div id="dropOverlay" aria-hidden="true">Suelta el PDF, la ficha o el avance aquí</div>
 
   <footer>Las clasificaciones siguen las categorías descriptivas del WISC‑V (media 100, DE 15 en índices; media 10, DE 3 en subpruebas). La interpretación clínica corresponde al profesional.</footer>
 </div>
@@ -482,8 +648,9 @@ function swSVG(width, rows, opts){
   const rowH = wide ? 54 : 84, top = 44;
   let s = '';
   // cabecera: qué significa cada lado
-  s += T(x0, 16, wide ? '◀ Más bajo que su promedio' : '◀ Más bajo', {size:11.5, w:600, fill:P.neg});
-  s += T(x1, 16, wide ? 'Más alto que su promedio ▶' : 'Más alto ▶', {size:11.5, w:600, fill:P.pos, anchor:'end'});
+  const largo = x1 - x0 >= 340; // el texto largo solo cabe si la zona de barras es ancha
+  s += T(x0, 16, largo ? '◀ Más bajo que su promedio' : '◀ Más bajo', {size:11.5, w:600, fill:P.neg});
+  s += T(x1, 16, largo ? 'Más alto que su promedio ▶' : 'Más alto ▶', {size:11.5, w:600, fill:P.pos, anchor:'end'});
   s += `<rect x="${zx - 66}" y="24" width="132" height="20" rx="10" fill="${P.ink}"/>` + T(zx, 34, `Su promedio · ${fmt1(opts.comp)}`, {size:11.5, w:600, fill:P.surface, anchor:'middle', dy:'.35em'});
   rows.forEach((r, i) => {
     const st = swStatus(r), c = col(st);
@@ -520,13 +687,6 @@ function swSVG(width, rows, opts){
   const H = top + 8 + rows.length * rowH + 8;
   s = `<line x1="${zx}" x2="${zx}" y1="44" y2="${H - 6}" stroke="${P.ink}" stroke-opacity=".55" stroke-width="1.5"/>` + s;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" width="${width}" height="${H}" role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
-}
-function swSummary(rows, what){
-  const st = rows.filter(r => r.diff != null).map(r => ({r, s:swStatus(r)}));
-  const pos = st.filter(x => x.s.k === 'pos').sort((a, b) => b.r.diff - a.r.diff).map(x => x.r.name);
-  const neg = st.filter(x => x.s.k === 'neg').sort((a, b) => a.r.diff - b.r.diff).map(x => x.r.name);
-  const list = a => a.length ? a.map(n => `<b>${esc(n)}</b>`).join(', ') : '<span class="muted">ninguna</span>';
-  return `<div class="sw-sum"><div class="sw-card pos"><span>▲ Fortalezas</span><div>${list(pos)}</div></div><div class="sw-card neg"><span>▼ Debilidades</span><div>${list(neg)}</div></div></div>`;
 }
 
 function bellSVG(width, score){
@@ -614,14 +774,109 @@ function legendHTML(scale){
 }
 const sigLegend = pairs => `<div class="legend"><span><i style="background:var(--${pairs?'accent':'pos'})"></i>${pairs?'Diferencia significativa':'Fortaleza relativa (significativa)'}</span>${pairs?'':'<span><i style="background:var(--neg)"></i>Debilidad relativa (significativa)</span>'}<span><i style="background:var(--ns)"></i>No significativa</span></div>`;
 
+/* Un solo modelo de datos para la vista, la impresión y el Word */
+function chartDefs(d){
+  const out = [];
+  const add = (id, title, desc, build, legend, note = '', summary = null) => out.push({id, title, desc, build, legend, note, summary});
+  const cit = d.idx.CIT;
+  const idxRows = PRIMARY_IDX.map(k => ({code:k, name:IDX[k], short:SHORT[k], value:d.idx[k]?.std ?? null}));
+  if (cit?.std != null || idxRows.some(r => r.value != null))
+    add('chIdx', 'Perfil de índices primarios', 'Puntuaciones compuestas (media 100, DE 15). La línea discontinua marca la media poblacional.',
+      w => profileSVG(w, [{title:'', rows:[{code:'CIT', name:'CI total', short:'CI total', value:cit?.std ?? null}]}, {title:'', rows:idxRows}], 'ci', {label:'Perfil de índices primarios'}), 'ci');
+  const subGroups = DOMAINS.map(([code, title, keys]) => ({title, rows:keys.filter(k => d.sub[k]?.pe != null).map(k => ({code:k, name:SUB[k], short:SHORT[k], value:d.sub[k].pe, muted:!PRIMARY_SUB.includes(k)}))}));
+  const noAp = noAplicadas(d);
+  if (subGroups.some(g => g.rows.length))
+    add('chSub', 'Perfil de subpruebas', 'Puntuaciones escalares (media 10, DE 3) agrupadas por dominio. Las subpruebas secundarias aparecen con punto hueco y no se unen a la línea.',
+      w => profileSVG(w, subGroups, 'pe', {label:'Perfil de subpruebas'}), 'pe',
+      [d.disp != null ? `Dispersión entre subpruebas primarias: ${d.disp} puntos escalares (máx. − mín.).` : '', noAp.length ? `Pruebas no aplicadas: ${noAp.join(', ')}.` : ''].filter(Boolean).join(' '));
+  const sI = swRows(d, 'swIdx');
+  if (sI.length)
+    add('chSwIdx', 'Fortalezas y debilidades · índices', `Compara cada índice con <b>el promedio del propio niño</b> (${d.compIdx} = ${fmt1(sI.comp)}), no con otros niños. Una fortaleza es un área claramente mejor que su propio nivel; una debilidad, claramente peor.`,
+      w => swSVG(w, sI, {min:12, comp:sI.comp, label:'Fortalezas y debilidades de índices'}), 'sw', '', swLists(sI));
+  const sS = swRows(d, 'swSub');
+  if (sS.length)
+    add('chSwSub', 'Fortalezas y debilidades · subpruebas', `Compara cada subprueba con el promedio de sus propias puntuaciones escalares (${d.compSub} = ${fmt1(sS.comp)}).`,
+      w => swSVG(w, sS, {min:3, comp:sS.comp, label:'Fortalezas y debilidades de subpruebas'}), 'sw', '', swLists(sS));
+  const pI = pairRows(d, 'pairsIdx');
+  if (pI.length)
+    add('chPairIdx', 'Comparaciones entre índices primarios', 'Diferencia Puntuación 1 − Puntuación 2. Hacia la derecha, el primer índice es mayor.',
+      w => divergingSVG(w, pI, {min:15, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones entre índices primarios'}), 'pairs');
+  const pS = pairRows(d, 'pairsSub');
+  if (pS.length)
+    add('chPairSub', 'Comparaciones entre subpruebas', 'Pares de subpruebas del mismo índice.',
+      w => divergingSVG(w, pS, {min:4, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones entre subpruebas'}), 'pairs');
+  const auxRows = AUX_IDX.filter(k => d.idx[k]?.std != null).map(k => ({code:k, name:IDX[k], short:SHORT[k] || IDX[k], value:d.idx[k].std}));
+  if (auxRows.length)
+    add('chAux', 'Índices auxiliares', 'Puntuaciones compuestas complementarias (media 100, DE 15).',
+      w => profileSVG(w, [{title:'', rows:auxRows}], 'ci', {label:'Índices auxiliares'}), 'ci');
+  const pA = [...pairRows(d, 'pairsAuxIdx'), ...pairRows(d, 'pairsAuxSub')];
+  if (pA.length)
+    add('chPairAux', 'Comparaciones auxiliares', 'Pares de índices y subpruebas del perfil auxiliar.',
+      w => divergingSVG(w, pA, {min:10, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones auxiliares'}), 'pairs');
+  const procRows = PROCESS.filter(k => d.sub[k]?.pe != null).map(k => ({code:k, name:SUB[k], short:SHORT[k], value:d.sub[k].pe}));
+  if (procRows.length)
+    add('chProc', 'Puntuaciones de procesos', 'Análisis cualitativo del rendimiento en Diseño con cubos y Retención de dígitos.',
+      w => profileSVG(w, [{title:'', rows:procRows}], 'pe', {label:'Puntuaciones de procesos'}), 'pe');
+  const pP = pairRows(d, 'pairsProc');
+  if (pP.length)
+    add('chPairProc', 'Comparaciones de procesos', '',
+      w => divergingSVG(w, pP, {min:4, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones de procesos'}), 'pairs');
+  return out;
+}
+const STD_SUBS = ['SE','VB','IN','CM','DC','RV','MT','PF','AR','RD','RI','NL','CL','BS','CA'];
+const noAplicadas = d => STD_SUBS.filter(k => d.sub[k]?.pe == null).map(k => SUB[k]);
+function swLists(rows){
+  const st = rows.filter(r => r.diff != null).map(r => ({r, s:swStatus(r)}));
+  return {pos:st.filter(x => x.s.k === 'pos').sort((a, b) => b.r.diff - a.r.diff).map(x => x.r.name),
+          neg:st.filter(x => x.s.k === 'neg').sort((a, b) => a.r.diff - b.r.diff).map(x => x.r.name)};
+}
+const swSummaryHTML = L => {
+  const list = a => a.length ? a.map(n => `<b>${esc(n)}</b>`).join(', ') : '<span class="muted">ninguna</span>';
+  return `<div class="sw-sum"><div class="sw-card pos"><span>▲ Fortalezas</span><div>${list(L.pos)}</div></div><div class="sw-card neg"><span>▼ Debilidades</span><div>${list(L.neg)}</div></div></div>`;
+};
+
+// Colores de clasificación del tema claro: los mismos en la vista, el PNG, la impresión y el Word
+const CAT_HEX = ['#B5543C','#D4875A','#E2B884','#BDB6A6','#86B3A3','#468B7A','#1E5D50'];
+const lum = hex => { const c = hex.match(/\w\w/g).map(h => { const v = parseInt(h, 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+const catTxt = hex => lum(hex) > .3 ? '#1D2321' : '#FFFFFF';
+const catHex = c => CAT_HEX[CATS.indexOf(c)];
+
+function tablesModel(d){
+  const idx = ['CIT', ...PRIMARY_IDX, ...AUX_IDX].filter(k => d.idx[k]?.std != null).map(k => {
+    const v = d.idx[k], c = catFor(v.std, 'ci');
+    return {code:k, name:IDX[k], suma:v.suma ?? '—', std:v.std, pct:v.pct ?? '—', cat:c};
+  });
+  const subs = [];
+  for (const [code, title, keys] of DOMAINS){
+    const rows = keys.filter(k => d.sub[k]?.pe != null);
+    if (!rows.length) continue;
+    subs.push({dom:title});
+    for (const k of rows){ const v = d.sub[k]; subs.push({code:k, name:SUB[k], pn:v.pn ?? '—', pe:v.pe, pct:v.pct ?? '—', ee:v.ee || '—', cat:catFor(v.pe, 'pe'), sec:!PRIMARY_SUB.includes(k)}); }
+  }
+  const proc = PROCESS.filter(k => d.sub[k]?.pe != null);
+  if (proc.length){
+    subs.push({dom:'Puntuaciones de procesos'});
+    for (const k of proc){ const v = d.sub[k]; subs.push({code:k, name:SUB[k], pn:v.pn ?? '—', pe:v.pe, pct:v.pct ?? '—', ee:v.ee || '—', cat:catFor(v.pe, 'pe'), sec:false}); }
+  }
+  return {idx, subs, noAp:noAplicadas(d)};
+}
+const clsHTML = c => c ? `<span class="cls" style="background:${catHex(c)};color:${catTxt(catHex(c))}">${c.k}</span>` : '—';
+function tablesHTML(T){
+  let h = '';
+  if (T.idx.length) h += `<section class="block card"><div class="block-head"><div><h2>Puntuaciones de los índices</h2><p>Puntuaciones compuestas (media 100, DE 15) tal como las reporta la plataforma.</p></div></div><div class="tbl-wrap"><table class="pt"><thead><tr><th class="l">Índice</th><th class="l">Nombre</th><th>Suma Pe</th><th>Puntuación</th><th>Percentil</th><th>Clasificación</th></tr></thead><tbody>${
+    T.idx.map(r => `<tr><td class="l code">${r.code}</td><td class="l">${esc(r.name)}</td><td>${esc(r.suma)}</td><td class="score">${r.std}</td><td>${esc(r.pct)}</td><td>${clsHTML(r.cat)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  if (T.subs.length) h += `<section class="block card"><div class="block-head"><div><h2>Puntuaciones de las subpruebas</h2><p>Puntuaciones escalares (media 10, DE 3). Las subpruebas secundarias aparecen en gris.</p></div></div><div class="tbl-wrap"><table class="pt"><thead><tr><th class="l">Código</th><th class="l">Subprueba</th><th>P. natural</th><th>Escalar</th><th>Percentil</th><th>Edad eq.</th><th>Clasificación</th></tr></thead><tbody>${
+    T.subs.map(r => r.dom ? `<tr class="dom"><td colspan="7">${esc(r.dom)}</td></tr>` : `<tr class="${r.sec ? 'sec' : ''}"><td class="l code">${r.code}</td><td class="l">${esc(r.name)}</td><td>${esc(r.pn)}</td><td class="score">${r.pe}</td><td>${esc(r.pct)}</td><td>${esc(r.ee)}</td><td>${clsHTML(r.cat)}</td></tr>`).join('')}</tbody></table></div>${T.noAp.length ? `<div class="note">Pruebas no aplicadas: ${esc(T.noAp.join(', '))}.</div>` : ''}</section>`;
+  return h;
+}
+
 function render(){
   const d = DATA; derive(d);
   const anim = animateNext; animateNext = false;
   $('#report').classList.toggle('enter', anim);
-  // ficha
-  const m = d.meta;
-  const fields = [['Id', m.id], ['Sexo', m.sexo], ['Edad', m.edad ? m.edad + (/\d$/.test(m.edad) ? ' años' : '') : ''], ['Fecha de evaluación', m.fecha], ['Baremo', m.baremo]].filter(f => f[1]);
-  $('#meta').innerHTML = fields.length ? fields.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('') : '<div><dt>Evaluado</dt><dd>Captura manual</dd></div>';
+  // datos del paciente (mismo modelo que el Word)
+  $('#meta').innerHTML = datosPaciente().map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#baremoLine').textContent = baremoLabel();
 
   // héroe
   const cit = d.idx.CIT;
@@ -634,72 +889,21 @@ function render(){
   } else {
     hero.innerHTML = `<div class="eyebrow">CI total</div><p class="muted" style="margin-top:10px">Sin CI total. Captúralo en “Revisar o corregir puntuaciones”.</p><div class="chart" id="bell"></div>`;
   }
-  // tarjetas de índices
   $('#idxCards').innerHTML = PRIMARY_IDX.map((k, i) => {
     const v = d.idx[k]; const c = v?.std != null ? catFor(v.std, 'ci') : null;
     return `<div class="idx anim-rise" style="--d:${60 + i*40}ms"><div class="code">${k}</div><div class="name">${IDX[k]}</div><div class="val">${v?.std ?? '—'}</div><div class="meta">${c ? `<i style="background:var(${c.v})"></i>${c.k} · P${esc(v.pct)}` : 'Sin dato'}</div></div>`;
   }).join('');
 
-  // bloques
+  $('#tablas').innerHTML = tablesHTML(tablesModel(d));
+
   charts.length = 0;
-  const blocks = [];
-  const add = (id, title, desc, build, extra = '', note = '', before = '') => { charts.push({id, title, build}); blocks.push(`<section class="block card"><div class="block-head"><div><h2>${title}</h2>${desc ? `<p>${desc}</p>` : ''}</div><button class="btn ghost no-print" data-dl="${id}" type="button" aria-label="Descargar ${esc(title)} como PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PNG</button></div>${before}<div class="chart" id="${id}"></div>${extra}${note ? `<div class="note">${note}</div>` : ''}</section>`); };
-
-  const idxRows = PRIMARY_IDX.map(k => ({code:k, name:IDX[k], short:SHORT[k], value:d.idx[k]?.std ?? null}));
-  if (cit?.std != null || idxRows.some(r => r.value != null))
-    add('chIdx', 'Perfil de índices primarios', 'Puntuaciones compuestas (media 100, DE 15). La línea discontinua marca la media poblacional.',
-      w => profileSVG(w, [{title:'', rows:[{code:'CIT', name:'CI total', short:'CI total', value:cit?.std ?? null}]}, {title:'', rows:idxRows}], 'ci', {label:'Perfil de índices primarios'}), legendHTML('ci'));
-
-  const subGroups = DOMAINS.map(([code, title, keys]) => ({title, rows:keys.filter(k => d.sub[k]?.pe != null).map(k => ({code:k, name:SUB[k], short:SHORT[k], value:d.sub[k].pe, muted:!PRIMARY_SUB.includes(k), star:false}))}));
-  if (subGroups.some(g => g.rows.length))
-    add('chSub', 'Perfil de subpruebas', 'Puntuaciones escalares (media 10, DE 3) agrupadas por dominio. Las subpruebas secundarias aparecen con punto hueco y no se unen a la línea.',
-      w => profileSVG(w, subGroups, 'pe', {label:'Perfil de subpruebas'}), legendHTML('pe'),
-      d.disp != null ? `Dispersión entre subpruebas primarias: <b>${d.disp}</b> puntos escalares (máx. − mín.).` : '');
-
-  const sI = swRows(d, 'swIdx');
-  if (sI.length)
-    add('chSwIdx', 'Fortalezas y debilidades · índices', `Compara cada índice con <b>el promedio del propio niño</b> (${d.compIdx} = ${fmt1(sI.comp)}), no con otros niños. Una fortaleza es un área claramente mejor que su propio nivel; una debilidad, claramente peor.`,
-      w => swSVG(w, sI, {min:12, comp:sI.comp, label:'Fortalezas y debilidades de índices'}), '', '', swSummary(sI));
-
-  const sS = swRows(d, 'swSub');
-  if (sS.length)
-    add('chSwSub', 'Fortalezas y debilidades · subpruebas', `Compara cada subprueba con el promedio de sus propias puntuaciones escalares (${d.compSub} = ${fmt1(sS.comp)}).`,
-      w => swSVG(w, sS, {min:3, comp:sS.comp, label:'Fortalezas y debilidades de subpruebas'}), '', '', swSummary(sS));
-
-  const pI = pairRows(d, 'pairsIdx');
-  if (pI.length)
-    add('chPairIdx', 'Comparaciones entre índices primarios', 'Diferencia Puntuación 1 − Puntuación 2. Hacia la derecha, el primer índice es mayor.',
-      w => divergingSVG(w, pI, {min:15, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones entre índices primarios'}), sigLegend(true));
-
-  const pS = pairRows(d, 'pairsSub');
-  if (pS.length)
-    add('chPairSub', 'Comparaciones entre subpruebas', 'Pares de subpruebas del mismo índice.',
-      w => divergingSVG(w, pS, {min:4, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones entre subpruebas'}), sigLegend(true));
-
-  const auxRows = AUX_IDX.filter(k => d.idx[k]?.std != null).map(k => ({code:k, name:IDX[k], short:SHORT[k] || IDX[k], value:d.idx[k].std}));
-  if (auxRows.length)
-    add('chAux', 'Índices auxiliares', 'Puntuaciones compuestas complementarias (media 100, DE 15).',
-      w => profileSVG(w, [{title:'', rows:auxRows}], 'ci', {label:'Índices auxiliares'}), legendHTML('ci'));
-
-  const pA = [...pairRows(d, 'pairsAuxIdx'), ...pairRows(d, 'pairsAuxSub')];
-  if (pA.length)
-    add('chPairAux', 'Comparaciones auxiliares', 'Pares de índices y subpruebas del perfil auxiliar.',
-      w => divergingSVG(w, pA, {min:10, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones auxiliares'}), sigLegend(true));
-
-  const procRows = PROCESS.filter(k => d.sub[k]?.pe != null).map(k => ({code:k, name:SUB[k], short:SHORT[k], value:d.sub[k].pe}));
-  if (procRows.length)
-    add('chProc', 'Puntuaciones de procesos', 'Análisis cualitativo del rendimiento en Diseño con cubos y Retención de dígitos.',
-      w => profileSVG(w, [{title:'', rows:procRows}], 'pe', {label:'Puntuaciones de procesos'}), legendHTML('pe'));
-
-  const pP = pairRows(d, 'pairsProc');
-  if (pP.length)
-    add('chPairProc', 'Comparaciones de procesos', '',
-      w => divergingSVG(w, pP, {min:4, pairs:true, leftLabel:'← 1 < 2', rightLabel:'1 > 2 →', label:'Comparaciones de procesos'}), sigLegend(true));
-
-  $('#blocks').innerHTML = blocks.join('');
+  const defs = chartDefs(d);
+  charts.push(...defs);
+  $('#blocks').innerHTML = defs.map(c => `<section class="block card"><div class="block-head"><div><h2>${c.title}</h2>${c.desc ? `<p>${c.desc}</p>` : ''}</div><button class="btn ghost no-print" data-dl="${c.id}" type="button" aria-label="Guardar ${esc(c.title)} en imagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>PNG</button></div>${c.summary ? swSummaryHTML(c.summary) : ''}<div class="chart" id="${c.id}"></div>${legendFor(c.legend)}${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}</section>`).join('');
   drawCharts();
   if (anim) setTimeout(() => $('#report').classList.remove('enter'), 1400);
 }
+const legendFor = t => t === 'ci' || t === 'pe' ? legendHTML(t) : t === 'pairs' ? sigLegend(true) : t === 'sw' ? '<div class="legend"><span><i style="background:var(--pos)"></i>▲ Fortaleza: claramente mejor que su promedio</span><span><i style="background:var(--neg)"></i>▼ Debilidad: claramente peor</span><span><i style="background:var(--ns)"></i>● Esperado: diferencia no significativa</span></div>' : '';
 const fmt1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',');
 
 function drawCharts(){
@@ -736,60 +940,29 @@ $('#editGrid').addEventListener('input', e => {
     const o = DATA[grp][key] || (DATA[grp][key] = {});
     if (o[field] !== v) { o[field] = v; o._pctAuto = true; }
   }
-  clearTimeout(editT); editT = setTimeout(render, 120);
+  clearTimeout(editT); editT = setTimeout(() => { render(); touch(); }, 120);
 });
 
-/* ───────── Exportar PNG ───────── */
-async function svgToPng(svgEl, title){
-  const P = palette();
-  const w = +svgEl.getAttribute('width'), h = +svgEl.getAttribute('height');
-  const scale = 2, padT = title ? 44 : 16, pad = 20;
-  const clone = svgEl.cloneNode(true);
-  clone.querySelectorAll('[class]').forEach(n => n.removeAttribute('class'));
-  clone.querySelectorAll('[style]').forEach(n => n.removeAttribute('style'));
-  const xml = new XMLSerializer().serializeToString(clone);
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-  await img.decode();
-  const cv = document.createElement('canvas');
-  cv.width = (w + pad*2) * scale; cv.height = (h + padT + pad) * scale;
-  const cx = cv.getContext('2d'); cx.scale(scale, scale);
-  cx.fillStyle = P.surface; cx.fillRect(0, 0, w + pad*2, h + padT + pad);
-  if (title){ cx.fillStyle = P.ink; cx.font = '600 17px Fraunces, Georgia, serif'; cx.fillText(title, pad, 30); }
-  cx.drawImage(img, pad, padT, w, h);
-  return new Promise(r => cv.toBlob(r, 'image/png'));
-}
-function saveBlob(blob, name){
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-const slug = s => norm(s).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-const fileBase = () => 'WISC-V' + (DATA.meta.id ? '_' + slug(DATA.meta.id) : '');
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-dl]'); if (!b) return;
-  const c = charts.find(c => c.id === b.dataset.dl); const svg = document.querySelector('#' + b.dataset.dl + ' svg');
-  if (svg) saveBlob(await svgToPng(svg, c.title), `${fileBase()}_${slug(c.title)}.png`);
-});
-$('#dlAll').addEventListener('click', async () => {
-  const list = [['bell', 'CI total — curva normal'], ...charts.map(c => [c.id, c.title])];
-  for (const [id, title] of list){
-    const svg = document.querySelector('#' + id + ' svg'); if (!svg) continue;
-    saveBlob(await svgToPng(svg, title), `${fileBase()}_${slug(title)}.png`);
-    await new Promise(r => setTimeout(r, 250));
-  }
-});
-$('#print').addEventListener('click', () => window.print());
 
 /* ───────── Carga ───────── */
 const status = (msg, err) => { const s = $('#status'); s.textContent = msg || ''; s.classList.toggle('err', !!err); };
 
-function show(d){
+function show(d, {prefill = true} = {}){
   DATA = d; animateNext = true;
+  if (prefill){
+    // Completa la ficha con lo que trae el PDF solo en los campos vacíos
+    const m = d.meta || {};
+    const fe = m.fecha ? parseFecha(m.fecha) : null;
+    if (!PAC.fechaEvaluacion && fe) setFecha($('#p_fechaEvaluacion'), dateToIso(fe));
+    if (!PAC.sexo && m.sexo){ const v = /muj|fem/i.test(m.sexo) ? 'Femenino' : /var|masc|homb/i.test(m.sexo) ? 'Masculino' : ''; if (v){ $('#p_sexo').value = v; $('#p_sexo').dispatchEvent(new Event('change', {bubbles:true})); } }
+    if (!PAC.nombre && m.id){ $('#p_nombre').value = m.id; $('#p_nombre').dispatchEvent(new Event('input', {bubbles:true})); }
+  }
   $('#dropWrap').style.display = 'none';
   $('#report').classList.add('show');
   buildEditor();
   render();
-  window.scrollTo({top:0});
+  actualizarEdad(); habilitar(); touch();
+  if (prefill) window.scrollTo({top:0});
   window.__wisc = DATA;
 }
 
@@ -820,16 +993,18 @@ drop.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ')
 file.addEventListener('change', () => { handleFile(file.files[0]); file.value = ''; });
 ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
-document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if (!$('#report').classList.contains('show')) handleFile(e.dataTransfer.files[0]); });
 
-$('#manual').addEventListener('click', e => { e.stopPropagation(); const d = emptyData(); show(d); $('#editor').open = true; setTimeout(() => $('#editor').scrollIntoView({behavior:'smooth', block:'start'}), 50); });
-$('#reset').addEventListener('click', () => { DATA = null; $('#report').classList.remove('show'); $('#dropWrap').style.display = ''; status(''); window.scrollTo({top:0}); });
+$('#manual').addEventListener('click', e => { e.stopPropagation(); const d = emptyData(); show(d, {prefill:false}); $('#editor').open = true; setTimeout(() => $('#editor').scrollIntoView({behavior:'smooth', block:'start'}), 50); });
+$('#reset').addEventListener('click', () => { ocultarReporte(); touch(); status(''); window.scrollTo({top:0}); });
 
 // Ejemplo ficticio (no corresponde a ningún paciente real)
-$('#demo').addEventListener('click', e => {
+$('#demo').addEventListener('click', async e => {
   e.stopPropagation();
+  if (!casoVacio()){
+    if (!confirm('¿Cargar el ejemplo? Reemplaza la ficha y las puntuaciones actuales. Antes se guardará una copia de seguridad.')) return;
+    await crearCopia('Antes de cargar');
+  }
+  aplicarEstado({pac:{...pacVacio(), nombre:'Ejemplo Ficticio', sexo:'Femenino', fechaNacimiento:'2017-05-02', fechaEvaluacion:'2026-11-20', escolaridad:'4.º de primaria'}, data:null});
   const d = emptyData();
   d.meta = {id:'EJEMPLO', sexo:'Mujer', edad:'9', fecha:'—', baremo:'Datos ficticios de demostración'};
   const I = {CIT:[78,104,61], ICV:[24,111,77], IVE:[19,97,42], IRF:[22,106,66], IMT:[23,108,70], IVP:[15,86,18], IRC:[21,103,58], IMTA:[20,100,50], INV:[60,101,53], ICG:[55,107,68], ICC:[38,96,39]};
@@ -844,12 +1019,602 @@ $('#demo').addEventListener('click', e => {
   d.pairsIdx = P.map(([a, b, sig, br]) => ({a, b, s1:I[a][1], s2:I[b][1], diff:I[a][1] - I[b][1], sig, br:br || null}));
   d.pairsSub = [['SE','VB'],['DC','RV'],['MT','PF'],['RD','RI'],['CL','BS']].map(([a, b]) => ({a, b, s1:S[a], s2:S[b], diff:S[a] - S[b], sig:'NS', br:null}));
   d.pairsProc = [['RDD','RDI'],['RDD','RDS'],['RDI','RDS']].map(([a, b]) => ({a, b, s1:S[a], s2:S[b], diff:S[a] - S[b], sig:'NS', br:null}));
-  show(d);
+  show(d, {prefill:false});
 });
 
 let rw, lastW = 0;
 new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastW || !DATA) return; lastW = w; clearTimeout(rw); rw = setTimeout(drawCharts, 80); }).observe(document.body);
 const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', () => DATA && render());
+
+/* ═════════════ Paciente: fechas y edad ═════════════ */
+const APP = 'wisc5_perfil', PRUEBA = 'WISC-V', VERSION = 1;
+const K_AVANCE = APP + '_avance', K_FICHA = 'np_ficha_paciente', K_FICHA_APLICADA = APP + '_ficha_aplicada';
+const PAC_FIELDS = ['nombre','sexo','fechaNacimiento','fechaEvaluacion','escolaridad','escuela','lateralidad','evaluador','motivo'];
+const pacVacio = () => Object.fromEntries(PAC_FIELDS.map(k => [k, '']));
+let PAC = pacVacio();
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// Cuenta los meses completos desde el nacimiento (si el día no existe en el mes,
+// cuenta el último día de ese mes) y después los días restantes.
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const edadTexto = e => e ? `${plural(e.anios, 'año', 'años')} ${plural(e.meses, 'mes', 'meses')} ${plural(e.dias, 'día', 'días')}` : '';
+const isoOk = s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false; const [a, m, d] = s.split('-').map(Number); const dt = new Date(a, m - 1, d); return dt.getFullYear() === a && dt.getMonth() === m - 1 && dt.getDate() === d; };
+const isoToDate = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+const dateToIso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+const fechaLarga = dt => `${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`;
+const fechaLargaIso = iso => isoOk(iso) ? fechaLarga(isoToDate(iso)) : '';
+const fechaCorta = iso => isoOk(iso) ? iso.split('-').reverse().join('/') : '';
+const hhmm = dt => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+const fechaHora = dt => `${fechaCorta(dateToIso(dt))} ${hhmm(dt)}`;
+function parseFecha(str){
+  const t = String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let a, m, d, x;
+  if ((x = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [a, m, d] = [+x[1], +x[2], +x[3]];
+  else if ((x = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) [d, m, a] = [+x[1], +x[2], +x[3]];
+  else if ((x = t.match(/^(\d{1,2})\s*(?:de\s+)?([a-z]+)\.?\s*(?:de(?:l)?\s+)?(\d{4})$/))) {
+    const i = MESES.findIndex(n => n.startsWith(x[2].slice(0, 3)) || (x[2].startsWith('set') && n === 'septiembre'));
+    if (i < 0) return null; [d, m, a] = [+x[1], i + 1, +x[3]];
+  } else return null;
+  const dt = new Date(a, m - 1, d);
+  return dt.getFullYear() === a && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+}
+function edadActual(){
+  if (!isoOk(PAC.fechaNacimiento) || !isoOk(PAC.fechaEvaluacion)) return null;
+  return edadCronologica(isoToDate(PAC.fechaNacimiento), isoToDate(PAC.fechaEvaluacion));
+}
+// WISC-V: de 6 años 0 meses 0 días a 16 años 11 meses (inclusive)
+const RANGO = {min:6 * 12, max:16 * 12 + 11, texto:'6 años 0 meses a 16 años 11 meses'};
+function tramoPDF(){
+  const m = (DATA?.meta?.baremo || '').match(/De\s*(\d+):(\d+)\s*a\s*(\d+):(\d+)/i);
+  return m ? {min:+m[1] * 12 + +m[2], max:+m[3] * 12 + +m[4], texto:`${+m[1]}:${m[2].padStart(2, '0')}–${+m[3]}:${m[4].padStart(2, '0')}`} : null;
+}
+function baremoLabel(){
+  if (!DATA) return '';
+  const b = (DATA.meta.baremo || '').replace(/\s*\|\s*$/, '').trim();
+  if (!b) return 'Baremo: puntuaciones capturadas a mano (sin baremo de la plataforma)';
+  const e = edadActual(), t = tramoPDF();
+  let modo = 'aplicado por la plataforma';
+  if (e && t){ const mm = e.anios * 12 + e.meses; modo += mm >= t.min && mm <= t.max ? '; coincide con la edad' : '; NO coincide con la edad calculada'; }
+  return `Baremo: ${b} (${modo})`;
+}
+function datosPaciente(){
+  const m = DATA?.meta || {}, e = edadActual();
+  return [
+    ['Nombre', PAC.nombre || m.id || 'Sin nombre'],
+    ['Sexo', PAC.sexo || m.sexo || '—'],
+    ['Fecha de nacimiento', fechaLargaIso(PAC.fechaNacimiento) || '—'],
+    ['Fecha de evaluación', fechaLargaIso(PAC.fechaEvaluacion) || m.fecha || '—'],
+    ['Edad', e ? edadTexto(e) : (m.edad ? `${m.edad} años (según el PDF)` : '—')],
+    ['Escolaridad', PAC.escolaridad], ['Escuela', PAC.escuela], ['Lateralidad', PAC.lateralidad], ['Evaluador', PAC.evaluador],
+    ['Id en la plataforma', m.id && m.id !== PAC.nombre ? m.id : '']
+  ].filter(([, v]) => v);
+}
+let ultimoTramo = null;
+function actualizarEdad(){
+  const box = $('#edadBox'), av = [];
+  const nac = PAC.fechaNacimiento, ev = PAC.fechaEvaluacion;
+  let e = null;
+  if (isoOk(nac) && isoOk(ev)){
+    e = edadCronologica(isoToDate(nac), isoToDate(ev));
+    if (!e) av.push(['La fecha de evaluación es anterior al nacimiento.']);
+  }
+  box.innerHTML = e ? `Edad: <b>${edadTexto(e)}</b>` : (isoOk(nac) || isoOk(ev) ? 'Edad: falta una de las dos fechas' : 'Edad: captura las fechas de nacimiento y evaluación');
+  if (e){
+    const mm = e.anios * 12 + e.meses;
+    if (mm < RANGO.min || mm > RANGO.max) av.push([`Edad fuera del rango del WISC‑V (${RANGO.texto}): ${edadTexto(e)}. Las puntuaciones normativas no son válidas para esta edad.`]);
+    const t = tramoPDF();
+    if (t){
+      const ok = mm >= t.min && mm <= t.max;
+      av.push([ok ? `Baremo del PDF ${t.texto} años: coincide con la edad calculada.` : `La edad calculada (${edadTexto(e)}) no cae en el tramo del baremo del PDF (${t.texto} años). Revisa las fechas o el PDF.`, ok]);
+      if (ok !== ultimoTramo){ ultimoTramo = ok; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+    }
+  }
+  const fp = DATA?.meta?.fecha ? parseFecha(DATA.meta.fecha) : null;
+  if (fp && isoOk(ev) && dateToIso(fp) !== ev) av.push([`La fecha de evaluación capturada (${fechaCorta(ev)}) no coincide con la del PDF (${fechaCorta(dateToIso(fp))}).`]);
+  $('#avisos').innerHTML = av.map(([t, ok]) => `<div class="aviso${ok ? ' ok' : ''}">${esc(t)}</div>`).join('');
+  if (DATA && $('#report').classList.contains('show')){ $('#meta').innerHTML = datosPaciente().map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join(''); $('#baremoLine').textContent = baremoLabel(); }
+}
+
+/* ═════════════ Calendario estilo Apple (flatpickr, con respaldo nativo) ═════════════ */
+const anunciar = t => { const a = $('#anuncio'); a.textContent = ''; setTimeout(() => a.textContent = t, 30); };
+function initFechas(){
+  if (!window.flatpickr) return; // sin internet: queda el <input type="date"> nativo
+  const es = flatpickr.l10ns && flatpickr.l10ns.es;
+  document.querySelectorAll('input.fecha').forEach(inp => {
+    const etiqueta = inp.getAttribute('aria-label');
+    inp.type = 'text';
+    const fp = flatpickr(inp, {
+      locale: Object.assign({}, es || {}, {firstDayOfWeek:1}),
+      dateFormat:'Y-m-d', altInput:true, altFormat:'larga', allowInput:true, disableMobile:true,
+      monthSelectorType:'dropdown', animate:false,
+      maxDate: inp.dataset.pac === 'fechaNacimiento' ? 'today' : null,
+      formatDate: (dt, fmt) => fmt === 'Y-m-d' ? dateToIso(dt) : fechaLarga(dt),
+      parseDate: s => parseFecha(s),
+      onReady(_, __, f){
+        f.altInput.setAttribute('aria-label', etiqueta); inp.removeAttribute('aria-label'); f.altInput.placeholder = 'dd/mm/aaaa';
+        f.altInput.addEventListener('blur', e => {
+          if (e.relatedTarget && f.calendarContainer.contains(e.relatedTarget)) return; // el foco sigue en el calendario
+          const v = f.altInput.value.trim();
+          const k = inp.dataset.pac;
+          if (!v) { if (inp.value || PAC[k]) f.clear(); return; }
+          const dt = parseFecha(v);
+          if (dt && dateToIso(dt) !== PAC[k]) f.setDate(dt, true);
+          else f.altInput.value = inp.value ? fechaLarga(isoToDate(inp.value)) : '';
+        });
+        const wrap = f.currentYearElement.parentNode;
+        const sel = document.createElement('select');
+        sel.className = 'selector-anio'; sel.setAttribute('aria-label', 'Año');
+        const max = new Date().getFullYear() + 1;
+        for (let y = max; y >= 1920; y--) sel.add(new Option(String(y), String(y)));
+        sel.addEventListener('change', () => f.changeYear(+sel.value));
+        wrap.parentNode.insertBefore(sel, wrap.nextSibling);
+        f._selAnio = sel;
+        f.monthsDropdownContainer?.setAttribute('aria-label', 'Mes');
+        const pie = document.createElement('div'); pie.className = 'fp-pie';
+        pie.innerHTML = '<button type="button" data-a="hoy">Hoy</button><button type="button" data-a="borrar">Borrar</button>';
+        pie.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a === 'hoy') { f.setDate(new Date(), true); f.close(); } else if (a === 'borrar') { f.clear(); f.close(); } });
+        f.calendarContainer.appendChild(pie);
+        syncAnio(f);
+      },
+      onOpen: (_, __, f) => syncAnio(f), onYearChange: (_, __, f) => syncAnio(f), onMonthChange: (_, __, f) => syncAnio(f),
+      onChange(sel, iso, f){
+        syncAnio(f);
+        anunciar(sel[0] ? `${etiqueta}: ${fechaLarga(sel[0])}` : `${etiqueta}: sin fecha`);
+      }
+    });
+  });
+}
+function syncAnio(f){
+  const s = f._selAnio; if (!s) return;
+  const y = String(f.currentYear);
+  if (![...s.options].some(o => o.value === y)) s.add(new Option(y, y));
+  s.value = y;
+}
+function setFecha(inp, iso){
+  iso = isoOk(iso) ? iso : '';
+  if (inp._flatpickr){ if (iso) inp._flatpickr.setDate(iso, true); else inp._flatpickr.clear(); }
+  else { inp.value = iso; inp.dispatchEvent(new Event('input', {bubbles:true})); inp.dispatchEvent(new Event('change', {bubbles:true})); }
+}
+function pacToUI(){
+  for (const k of PAC_FIELDS){
+    const el = document.querySelector(`[data-pac="${k}"]`); if (!el) continue;
+    if (el.classList.contains('fecha')) {
+      if (el._flatpickr) { if (isoOk(PAC[k])) el._flatpickr.setDate(PAC[k], false); else el._flatpickr.clear(false); }
+      else el.value = PAC[k] || '';
+    } else el.value = PAC[k] || '';
+  }
+  actualizarEdad();
+}
+// Cada campo de la ficha actualiza el estado, recalcula la edad y guarda
+document.addEventListener('input', onPac); document.addEventListener('change', onPac);
+function onPac(e){
+  const el = e.target; const k = el?.dataset?.pac; if (!k) return;
+  const v = el.value;
+  if (PAC[k] === v) return;
+  PAC[k] = el.classList.contains('fecha') ? (isoOk(v) ? v : '') : v;
+  actualizarEdad(); touch();
+}
+
+/* ═════════════ Nombres de archivo ═════════════ */
+const limpiaNombre = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_').replace(/[^A-Za-z0-9_\-]/g, '').replace(/_+/g, '_').replace(/^[_\-]+|[_\-]+$/g, '');
+function nombreArchivo(paciente, prueba, documento, fecha, ext){
+  const p = limpiaNombre(paciente).slice(0, 60).replace(/_+$/, '') || 'Sin_nombre';
+  return [p, limpiaNombre(prueba), limpiaNombre(documento), fecha].filter(Boolean).join('_') + (ext ? '.' + ext : '');
+}
+const pacNombre = () => PAC.nombre || DATA?.meta?.id || '';
+const fechaDoc = () => isoOk(PAC.fechaEvaluacion) ? PAC.fechaEvaluacion : dateToIso(new Date());
+const stampCopia = dt => `${dateToIso(dt)}_${hhmm(dt).replace(':', '-')}`;
+
+/* ═════════════ Avisos y estado ═════════════ */
+const saveStatus = t => { $('#saveStatus').textContent = t; };
+let bannerT = null;
+function banner(html, acciones = [], ms = 0){
+  const b = $('#banner'); clearTimeout(bannerT);
+  b.innerHTML = `<span>${html}</span>` + acciones.map((a, i) => `<button type="button" class="mini${i === 0 ? ' strong' : ''}" data-i="${i}">${esc(a[0])}</button>`).join('');
+  b.hidden = false;
+  b.onclick = e => { const btn = e.target.closest('button[data-i]'); if (!btn) return; const fn = acciones[+btn.dataset.i][1]; cerrarBanner(); fn && fn(); };
+  if (ms) bannerT = setTimeout(cerrarBanner, ms);
+}
+const cerrarBanner = () => { $('#banner').hidden = true; };
+function habilitar(){ for (const id of ['dlAll','print','btnPdf','btnWord']) $('#' + id).disabled = !DATA; }
+
+/* ═════════════ Autoguardado ═════════════ */
+let saveT = null, cambiosCopia = false, restaurando = false;
+const snapshot = () => ({pac:{...PAC}, data:DATA ? JSON.parse(JSON.stringify(DATA)) : null});
+const casoVacio = () => !DATA && PAC_FIELDS.every(k => !PAC[k]);
+function guardarLocal(){
+  clearTimeout(saveT); saveT = null;
+  try {
+    if (casoVacio()) localStorage.removeItem(K_AVANCE);
+    else localStorage.setItem(K_AVANCE, JSON.stringify({app:APP, tipo:'avance', version:VERSION, guardado:new Date().toISOString(), datos:snapshot()}));
+    saveStatus(`Guardado automáticamente · ${hhmm(new Date())}`);
+  } catch { saveStatus('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).'); }
+}
+function touch(){ if (restaurando) return; cambiosCopia = true; clearTimeout(saveT); saveT = setTimeout(guardarLocal, 800); }
+addEventListener('pagehide', () => { if (saveT) guardarLocal(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveT) guardarLocal(); });
+
+function aplicarEstado(st){
+  restaurando = true;
+  try {
+    PAC = Object.assign(pacVacio(), st?.pac || {});
+    for (const k of PAC_FIELDS) if (typeof PAC[k] !== 'string') PAC[k] = '';
+    pacToUI();
+    if (st?.data && (Object.keys(st.data.idx || {}).length || Object.keys(st.data.sub || {}).length)) show(Object.assign(emptyData(), st.data), {prefill:false});
+    else ocultarReporte();
+  } finally { restaurando = false; }
+  habilitar();
+}
+function ocultarReporte(){ DATA = null; $('#report').classList.remove('show'); $('#dropWrap').style.display = ''; habilitar(); actualizarEdad(); }
+
+/* ═════════════ Copias de seguridad (IndexedDB) ═════════════ */
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+let dbP = null;
+function idb(){
+  if (!dbP) dbP = new Promise((res, rej) => { const r = indexedDB.open(APP + '_copias', 1); r.onupgradeneeded = () => r.result.createObjectStore('copias', {keyPath:'id', autoIncrement:true}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return dbP;
+}
+const almacen = async mode => (await idb()).transaction('copias', mode).objectStore('copias');
+async function crearCopia(tipo){
+  if (casoVacio()) return null;
+  try {
+    const datos = snapshot(), json = JSON.stringify(datos);
+    const id = await reqP((await almacen('readwrite')).add({fecha:new Date().toISOString(), paciente:pacNombre() || 'Sin nombre', tipo, tam:json.length, datos}));
+    if (tipo === 'Automática') {
+      const autos = (await listarCopias()).filter(c => c.tipo === 'Automática');
+      const st = await almacen('readwrite'); autos.slice(30).forEach(c => st.delete(c.id));
+    }
+    cambiosCopia = false;
+    return id;
+  } catch (e) { console.warn('Copia de seguridad no disponible', e); return null; }
+}
+async function listarCopias(){ return (await reqP((await almacen('readonly')).getAll())).sort((a, b) => b.fecha.localeCompare(a.fecha)); }
+setInterval(() => { if (cambiosCopia) crearCopia('Automática'); }, 5 * 60 * 1000);
+const kb = n => n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
+async function pintarCopias(){
+  const body = $('#copiasBody');
+  let list = [];
+  try { list = await listarCopias(); } catch { body.innerHTML = '<tr><td colspan="5">Este navegador no permite copias de seguridad.</td></tr>'; return; }
+  body.innerHTML = list.length ? list.map(c => `<tr><td>${esc(fechaHora(new Date(c.fecha)))}</td><td>${esc(c.paciente)}</td><td>${esc(c.tipo)}</td><td>${kb(c.tam)}</td><td class="acc"><button class="mini strong" data-r="${c.id}" type="button">Restaurar</button><button class="mini" data-d="${c.id}" type="button">Descargar</button><button class="mini" data-x="${c.id}" type="button" aria-label="Eliminar copia">Eliminar</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">Aún no hay copias.</td></tr>';
+}
+$('#btnCopias').addEventListener('click', async () => { await pintarCopias(); $('#dlgCopias').showModal(); });
+$('#dlgCopias').addEventListener('click', async e => {
+  const dlg = $('#dlgCopias');
+  if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
+  const b = e.target.closest('button'); if (!b) return;
+  const id = +(b.dataset.r || b.dataset.d || b.dataset.x); if (!id) return;
+  const c = await reqP((await almacen('readonly')).get(id)); if (!c) return;
+  if (b.dataset.r){
+    await crearCopia('Antes de restaurar');
+    aplicarEstado(c.datos); guardarLocal(); dlg.close();
+    banner(`Se restauró la copia del ${esc(fechaHora(new Date(c.fecha)))}.`, [], 5000);
+  } else if (b.dataset.d){
+    descargarJSON({app:APP, tipo:'avance', version:VERSION, guardado:c.fecha, datos:c.datos}, nombreArchivo(c.paciente === 'Sin nombre' ? '' : c.paciente, PRUEBA, 'Copia_de_seguridad', stampCopia(new Date(c.fecha)), 'json'));
+  } else if (b.dataset.x){
+    await reqP((await almacen('readwrite')).delete(id)); pintarCopias(); $('#copiasMsg').textContent = 'Copia eliminada.';
+  }
+});
+$('#copiasTodas').addEventListener('click', async () => {
+  const copias = await listarCopias();
+  descargarJSON({app:APP, tipo:'copias', version:VERSION, exportado:new Date().toISOString(), copias}, nombreArchivo(pacNombre(), PRUEBA, 'Copias_de_seguridad', stampCopia(new Date()), 'json'));
+});
+
+/* ═════════════ Avance: descargar y cargar ═════════════ */
+function descargarJSON(obj, nombre){ saveBlob(new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'}), nombre); }
+$('#btnAvance').addEventListener('click', () => {
+  descargarJSON({app:APP, tipo:'avance', version:VERSION, guardado:new Date().toISOString(), datos:snapshot()}, nombreArchivo(pacNombre(), PRUEBA, 'Avance', fechaDoc(), 'json'));
+});
+$('#btnCargar').addEventListener('click', () => $('#fileJson').click());
+$('#fileJson').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) cargarArchivoJSON(f); });
+async function cargarArchivoJSON(f){
+  let obj; try { obj = JSON.parse(await f.text()); } catch { return banner('El archivo no es un JSON válido. Usa un avance de esta calculadora o una ficha del reporte.', [], 7000); }
+  cargarObjeto(obj);
+}
+async function cargarObjeto(obj){
+  if (obj?.formato === 'np-ficha-paciente') return importarFicha(obj, true);
+  if (obj?.app === APP && obj.tipo === 'avance' && obj.datos){
+    await crearCopia('Antes de cargar');
+    aplicarEstado(obj.datos); guardarLocal();
+    return banner(`Se cargó el avance de ${esc(obj.datos.pac?.nombre || 'paciente sin nombre')}.`, [], 5000);
+  }
+  if (obj?.app === APP && obj.tipo === 'copias' && Array.isArray(obj.copias)){
+    let n = 0;
+    for (const c of obj.copias){ if (!c?.datos) continue; const {id, ...rest} = c; try { await reqP((await almacen('readwrite')).add(rest)); n++; } catch {} }
+    return banner(`Se importaron ${n} copias de seguridad. Ábrelas en “Copias de seguridad”.`, [], 6000);
+  }
+  banner('Este archivo no es un avance del perfil WISC‑V ni una ficha del reporte.', [], 7000);
+}
+
+/* ═════════════ Ficha del paciente enviada desde el reporte ═════════════ */
+const fichaValida = f => f && f.formato === 'np-ficha-paciente' && f.paciente && typeof f.paciente === 'object';
+const selloFicha = f => f.exportado || JSON.stringify(f.paciente);
+function aplicarFicha(f){
+  if (!fichaValida(f)) return null;
+  const prev = {...PAC}, p = f.paciente;
+  for (const k of PAC_FIELDS){
+    let v = p[k];
+    if (typeof v !== 'string') continue;
+    v = v.trim();
+    if (k.startsWith('fecha') && v && !isoOk(v)) continue;
+    if (k === 'sexo') v = /^f/i.test(v) || /mujer/i.test(v) ? 'Femenino' : /^m/i.test(v) || /var[oó]n|hombre/i.test(v) ? 'Masculino' : '';
+    const el = document.querySelector(`[data-pac="${k}"]`); if (!el) continue;
+    if (el.classList.contains('fecha')) setFecha(el, v);
+    else { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }
+  }
+  try { localStorage.setItem(K_FICHA_APLICADA, selloFicha(f)); } catch {}
+  return prev;
+}
+async function importarFicha(f, preguntar){
+  if (!fichaValida(f)) return banner('La ficha no tiene el formato esperado.', [], 6000);
+  const nuevo = f.paciente.nombre || 'paciente sin nombre';
+  if (!casoVacio() && PAC.nombre && PAC.nombre !== f.paciente.nombre){
+    if (preguntar && !confirm(`¿Reemplazar los datos de ${PAC.nombre} por los de ${nuevo}? Las puntuaciones se conservan.`)) return;
+    await crearCopia('Antes de importar ficha');
+  }
+  const prev = aplicarFicha(f);
+  banner(`Se cargaron los datos de <b>${esc(nuevo)}</b> desde el reporte.`, [['Deshacer', () => { PAC = Object.assign(pacVacio(), prev); pacToUI(); touch(); }]], 9000);
+}
+function revisarFicha(){
+  let f; try { f = JSON.parse(localStorage.getItem(K_FICHA) || 'null'); } catch { return; }
+  if (!fichaValida(f)) return;
+  const sello = selloFicha(f);
+  try { if (localStorage.getItem(K_FICHA_APLICADA) === sello) return; } catch { return; }
+  const nombre = f.paciente.nombre || 'paciente sin nombre';
+  if (casoVacio() || PAC.nombre === f.paciente.nombre) return importarFicha(f, false);
+  banner(`Hay datos de <b>${esc(nombre)}</b> (${esc(fechaCorta(f.paciente.fechaEvaluacion) || 'sin fecha')}) enviados desde el reporte.`,
+    [['Usar datos', () => importarFicha(f, true)], ['Ignorar', () => { try { localStorage.setItem(K_FICHA_APLICADA, sello); } catch {} }]]);
+}
+addEventListener('focus', revisarFicha);
+addEventListener('storage', e => { if (e.key === K_FICHA) revisarFicha(); });
+// Pegar una ficha o un avance (Ctrl/Cmd+V fuera de los campos de texto)
+document.addEventListener('paste', e => {
+  const t = e.target; if (t.closest && t.closest('input,textarea,select,[contenteditable]')) return;
+  const txt = e.clipboardData?.getData('text') || '';
+  if (!/^\s*\{/.test(txt)) return;
+  try { const obj = JSON.parse(txt); e.preventDefault(); cargarObjeto(obj); } catch {}
+});
+
+/* ═════════════ Arrastrar PDF, ficha o avance ═════════════ */
+let dragN = 0;
+const hayArchivos = e => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', e => { if (!hayArchivos(e)) return; e.preventDefault(); dragN++; $('#dropOverlay').classList.add('on'); });
+document.addEventListener('dragleave', e => { if (!hayArchivos(e)) return; dragN = Math.max(0, dragN - 1); if (!dragN) $('#dropOverlay').classList.remove('on'); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault(); dragN = 0; $('#dropOverlay').classList.remove('on'); drop.classList.remove('over');
+  const f = e.dataTransfer?.files?.[0]; if (!f) return;
+  if (/\.json$/i.test(f.name) || f.type === 'application/json') cargarArchivoJSON(f);
+  else handleFile(f);
+});
+
+/* ═════════════ Guardar, limpiar, borrar ═════════════ */
+async function guardarYa(){ guardarLocal(); const id = await crearCopia('Manual'); saveStatus(`Guardado · ${hhmm(new Date())}${id ? ' · copia manual creada' : ''}`); }
+$('#btnGuardar').addEventListener('click', guardarYa);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardarYa(); } });
+$('#btnLimpiar').addEventListener('click', async () => {
+  if (!casoVacio()){
+    if (!confirm('¿Limpiar el caso? Se borrarán la ficha y las puntuaciones de la pantalla. Antes se guardará una copia de seguridad.')) return;
+    await crearCopia('Antes de limpiar');
+  }
+  aplicarEstado({pac:pacVacio(), data:null});
+  try { localStorage.removeItem(K_AVANCE); } catch {}
+  status(''); saveStatus('Caso limpio.');
+});
+$('#btnBorrar').addEventListener('click', () => {
+  if (!confirm('¿Borrar el avance guardado en este navegador? Lo que ves en pantalla y las copias de seguridad se conservan.')) return;
+  try { localStorage.removeItem(K_AVANCE); } catch {}
+  clearTimeout(saveT); saveT = null;
+  saveStatus('Se borró el avance guardado en este navegador.');
+});
+
+/* ═════════════ Exportar imágenes (siempre con colores del tema claro) ═════════════ */
+function conTemaClaro(fn){
+  const root = document.documentElement, prev = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', 'light');
+  try { return fn(); } finally { if (prev == null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', prev); }
+}
+const EXPORT_W = 760;
+// Genera los SVG de exportación de forma síncrona (sin parpadeo de tema)
+function marcasExport(){
+  return conTemaClaro(() => {
+    const out = [];
+    if (DATA.idx.CIT?.std != null) out.push({id:'bell', title:'CI total en la curva normal', desc:'', legend:'ci', svg:bellSVG(EXPORT_W, DATA.idx.CIT.std), note:'', summary:null});
+    for (const c of chartDefs(DATA)) out.push({...c, svg:c.build(EXPORT_W)});
+    return out;
+  });
+}
+const LEG = {
+  ci: () => CATS.map((c, k) => [CAT_HEX[k], `${c.k} ${k === 0 ? '≤69' : k === 6 ? '≥130' : c.ci[0] + '–' + c.ci[1]}`]),
+  pe: () => CATS.map((c, k) => [CAT_HEX[k], `${c.k} ${c.pe[0]}–${c.pe[1]}`]),
+  sw: () => [['#1F6B5C', '▲ Fortaleza: claramente mejor que su promedio'], ['#B5543C', '▼ Debilidad: claramente peor'], ['#B9B3A6', '● Esperado: no significativa']],
+  pairs: () => [['#1F6B5C', 'Diferencia significativa'], ['#B9B3A6', 'No significativa']]
+};
+async function pngDe(item, {scale = 2, title = true} = {}){
+  const doc = new DOMParser().parseFromString(item.svg, 'image/svg+xml');
+  doc.querySelectorAll('[class]').forEach(n => n.removeAttribute('class'));
+  doc.querySelectorAll('[style]').forEach(n => n.removeAttribute('style'));
+  const svgEl = doc.documentElement;
+  const w = +svgEl.getAttribute('width'), h = +svgEl.getAttribute('height');
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svgEl));
+  await img.decode();
+  const pad = 20, padT = title ? 46 : 12;
+  // leyenda dentro de la imagen
+  const items = item.legend ? LEG[item.legend]() : [];
+  const meas = document.createElement('canvas').getContext('2d'); meas.font = '12.5px Inter, Arial, sans-serif';
+  const rowsL = []; let line = [], lw = 0;
+  for (const it of items){ const iw = 18 + meas.measureText(it[1]).width + 18; if (lw + iw > w && line.length){ rowsL.push(line); line = []; lw = 0; } line.push(it); lw += iw; }
+  if (line.length) rowsL.push(line);
+  const legH = rowsL.length ? rowsL.length * 22 + 10 : 0;
+  const W = w + pad * 2, H = padT + h + legH + pad;
+  const cv = document.createElement('canvas'); cv.width = W * scale; cv.height = H * scale;
+  const cx = cv.getContext('2d'); cx.scale(scale, scale);
+  cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
+  if (title){ cx.fillStyle = '#1D2321'; cx.font = '600 18px Fraunces, Georgia, serif'; cx.fillText(item.title, pad, 32); }
+  cx.drawImage(img, pad, padT, w, h);
+  let y = padT + h + 22;
+  cx.font = '12.5px Inter, Arial, sans-serif'; cx.textBaseline = 'middle';
+  for (const r of rowsL){ let x = pad; for (const [col, txt] of r){ cx.fillStyle = col; cx.beginPath(); cx.roundRect ? cx.roundRect(x, y - 5, 10, 10, 3) : cx.rect(x, y - 5, 10, 10); cx.fill(); cx.fillStyle = '#4A524F'; cx.fillText(txt, x + 16, y); x += 18 + cx.measureText(txt).width + 18; } y += 22; }
+  return {blob:await new Promise(r => cv.toBlob(r, 'image/png')), w:W, h:H};
+}
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const nombreImagen = t => nombreArchivo(pacNombre(), PRUEBA, 'Grafica_' + t, fechaDoc(), 'png');
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-dl]'); if (!b || !DATA) return;
+  const it = marcasExport().find(m => m.id === b.dataset.dl); if (!it) return;
+  saveBlob((await pngDe(it)).blob, nombreImagen(it.title));
+});
+$('#dlAll').addEventListener('click', async () => {
+  for (const it of marcasExport()){ saveBlob((await pngDe(it)).blob, nombreImagen(it.title)); await new Promise(r => setTimeout(r, 250)); }
+});
+
+/* ═════════════ Imprimir y PDF: nombre de archivo y colores claros ═════════════ */
+function imprimir(){
+  const t = document.title, root = document.documentElement, prevTheme = root.getAttribute('data-theme');
+  document.title = nombreArchivo(pacNombre(), PRUEBA, 'Reporte', fechaDoc(), '');
+  root.setAttribute('data-theme', 'light'); drawCharts();
+  addEventListener('afterprint', () => { document.title = t; if (prevTheme == null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', prevTheme); drawCharts(); }, {once:true});
+  window.print();
+}
+$('#print').addEventListener('click', imprimir);
+$('#btnPdf').addEventListener('click', () => { banner('En la ventana de impresión elige <b>Guardar como PDF</b>. El nombre del archivo ya viene puesto.', [], 6000); setTimeout(imprimir, 60); });
+
+/* ═════════════ Exportar a Word (mismo modelo que la vista) ═════════════ */
+function cargarScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function cargarDocx(){
+  if (window.docx) return window.docx;
+  for (const src of ['https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js', 'https://unpkg.com/docx@9.7.1/dist/index.iife.js']){
+    try { await cargarScript(src); if (window.docx) return window.docx; } catch {}
+  }
+  throw new Error('No se pudo cargar la librería de Word. Revisa tu conexión a internet.');
+}
+const stripTags = h => String(h || '').replace(/<[^>]+>/g, '');
+async function exportarWord(){
+  const btn = $('#btnWord'); btn.disabled = true; saveStatus('Generando Word…');
+  try {
+    const D = await cargarDocx();
+    const {Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, ImageRun, BorderStyle, TableLayoutType, PageOrientation, VerticalAlign} = D;
+    const ACC = '1F6B5C', INK = '1D2321', INK2 = '4A524F', INK3 = '7D8682', LINE = 'E4E0D7';
+    const run = (text, o = {}) => new TextRun({text:String(text), font:o.font || 'Arial', size:o.size || 18, bold:o.bold, color:o.color || INK, italics:o.italics});
+    const para = (children, o = {}) => new Paragraph({children:Array.isArray(children) ? children : [children], alignment:o.align, spacing:{before:o.before ?? 0, after:o.after ?? 80}, pageBreakBefore:o.pageBreak, keepNext:o.keepNext});
+    const h1 = t => para(run(t, {font:'Georgia', size:40, bold:true, color:ACC}), {after:60});
+    const h2 = (t, pb) => para(run(t, {font:'Georgia', size:28, bold:true, color:INK}), {before:pb ? 0 : 240, after:60, pageBreak:pb, keepNext:true});
+    const nota = t => para(run(t, {size:15, color:INK3}), {before:60});
+    const sinBordes = {top:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, bottom:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, left:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, right:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}};
+    const borde = (c = LINE, sz = 4) => ({top:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, left:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, right:{style:BorderStyle.NONE, size:0, color:'FFFFFF'}, bottom:{style:BorderStyle.SINGLE, size:sz, color:c}});
+    const celda = (content, w, o = {}) => new TableCell({width:{size:w, type:WidthType.DXA}, verticalAlign:VerticalAlign.CENTER, borders:o.borders || borde(), shading:o.fill ? {type:ShadingType.CLEAR, color:'auto', fill:o.fill} : undefined, columnSpan:o.span,
+      margins:{top:60, bottom:60, left:90, right:90}, children:[new Paragraph({alignment:o.align ?? AlignmentType.CENTER, children:Array.isArray(content) ? content : [content]})]});
+    const tabla = (widths, head, rows) => new Table({width:{size:9360, type:WidthType.DXA}, columnWidths:widths, layout:TableLayoutType.FIXED,
+      rows:[new TableRow({tableHeader:true, cantSplit:true, children:head.map((t, i) => celda(run(t, {size:15, bold:true, color:INK3}), widths[i], {borders:borde(INK3, 10), align:i < 2 ? AlignmentType.LEFT : AlignmentType.CENTER}))}), ...rows]});
+    const capsula = c => c ? run(` ${c.k} `, {size:16, bold:true, color:catTxt(catHex(c)).slice(1)}) : run('—');
+    const celdaCls = (c, w) => celda(capsula(c), w, {fill:c ? catHex(c).slice(1) : undefined});
+
+    const items = marcasExport();
+    const imgs = [];
+    for (const it of items) imgs.push(await pngDe(it, {scale:3, title:false}));
+    const imagen = async p => { const W = 624, H = Math.round(p.h / p.w * W); return new Paragraph({alignment:AlignmentType.CENTER, spacing:{before:80, after:60}, children:[new ImageRun({type:'png', data:new Uint8Array(await p.blob.arrayBuffer()), transformation:{width:W, height:H}})]}); };
+
+    const kids = [];
+    // Encabezado
+    kids.push(h1('Perfil WISC‑V'));
+    kids.push(para(run(baremoLabel(), {size:16, color:INK3}), {after:200}));
+    // Datos del paciente
+    const dp = datosPaciente();
+    const filasDP = [];
+    for (let i = 0; i < dp.length; i += 2){
+      const par = [dp[i], dp[i + 1]];
+      filasDP.push(new TableRow({cantSplit:true, children:par.flatMap(p => p ? [celda(run(p[0], {size:15, bold:true, color:INK3}), 1680, {align:AlignmentType.LEFT, borders:borde(LINE)}), celda(run(p[1], {size:18, bold:true}), 3000, {align:AlignmentType.LEFT, borders:borde(LINE)})] : [celda(run(''), 1680, {borders:sinBordes}), celda(run(''), 3000, {borders:sinBordes})])}));
+    }
+    kids.push(new Table({width:{size:9360, type:WidthType.DXA}, columnWidths:[1680, 3000, 1680, 3000], layout:TableLayoutType.FIXED, rows:filasDP}));
+    if (PAC.motivo){ kids.push(h2('Motivo de consulta')); kids.push(para(run(PAC.motivo))); }
+    const avisos = [...document.querySelectorAll('#avisos .aviso:not(.ok)')].map(n => n.textContent);
+    for (const a of avisos) kids.push(para(run('Aviso: ' + a, {size:16, color:'B5543C', bold:true}), {before:80}));
+    // CI total
+    const cit = DATA.idx.CIT;
+    if (cit?.std != null){
+      const c = catFor(cit.std, 'ci');
+      kids.push(h2('CI total'));
+      kids.push(para([run(String(cit.std), {font:'Georgia', size:56, bold:true}), run('   '), run(` ${c.k} `, {size:20, bold:true, color:catTxt(catHex(c)).slice(1)})], {after:40}));
+      kids.push(para(run(`Percentil ${cit.pct} · supera aproximadamente al ${String(cit.pct).replace(/[<>]/, '')}% de su grupo de edad${cit.suma != null ? ` · Suma de escalares ${cit.suma}` : ''}`, {size:18, color:INK2})));
+      const bi = items.findIndex(i => i.id === 'bell'); if (bi >= 0) kids.push(await imagen(imgs[bi]));
+    }
+    // Tablas
+    const T = tablesModel(DATA);
+    if (T.idx.length){
+      kids.push(h2('Puntuaciones de los índices'));
+      kids.push(para(run('Puntuaciones compuestas (media 100, DE 15) tal como las reporta la plataforma.', {size:16, color:INK2}), {keepNext:true}));
+      const w = [900, 3260, 1100, 1200, 1100, 1800];
+      kids.push(tabla(w, ['Índice', 'Nombre', 'Suma Pe', 'Puntuación', 'Percentil', 'Clasificación'],
+        T.idx.map(r => new TableRow({cantSplit:true, children:[celda(run(r.code, {bold:true}), w[0], {align:AlignmentType.LEFT}), celda(run(r.name), w[1], {align:AlignmentType.LEFT}), celda(run(r.suma), w[2]), celda(run(r.std, {bold:true}), w[3]), celda(run(r.pct), w[4]), celdaCls(r.cat, w[5])]}))));
+    }
+    if (T.subs.length){
+      kids.push(h2('Puntuaciones de las subpruebas'));
+      kids.push(para(run('Puntuaciones escalares (media 10, DE 3). Las subpruebas secundarias aparecen en gris.', {size:16, color:INK2}), {keepNext:true}));
+      const w = [800, 3060, 900, 800, 1100, 1100, 1600];
+      kids.push(tabla(w, ['Código', 'Subprueba', 'P. natural', 'Escalar', 'Percentil', 'Edad eq.', 'Clasificación'],
+        T.subs.map(r => r.dom
+          ? new TableRow({cantSplit:true, children:[celda(run(r.dom, {bold:true, color:'FFFFFF', size:16}), 9360, {span:7, fill:ACC, align:AlignmentType.LEFT, borders:borde(ACC)})]})
+          : new TableRow({cantSplit:true, children:[celda(run(r.code, {bold:true, color:r.sec ? INK3 : INK}), w[0], {align:AlignmentType.LEFT}), celda(run(r.name, {color:r.sec ? INK3 : INK}), w[1], {align:AlignmentType.LEFT}), celda(run(r.pn, {color:r.sec ? INK3 : INK}), w[2]), celda(run(r.pe, {bold:true, color:r.sec ? INK3 : INK}), w[3]), celda(run(r.pct, {color:r.sec ? INK3 : INK}), w[4]), celda(run(r.ee, {color:r.sec ? INK3 : INK}), w[5]), celdaCls(r.cat, w[6])]}))));
+      if (T.noAp.length) kids.push(nota(`Pruebas no aplicadas: ${T.noAp.join(', ')}.`));
+    }
+    // Gráficas: cada una en su página, con el mismo título y subtítulo
+    for (let i = 0; i < items.length; i++){
+      const it = items[i]; if (it.id === 'bell') continue;
+      kids.push(h2(it.title, true));
+      if (it.desc) kids.push(para(run(stripTags(it.desc), {size:16, color:INK2})));
+      if (it.summary){
+        const L = it.summary, lst = a => a.length ? a.join(', ') : 'ninguna';
+        kids.push(new Table({width:{size:9360, type:WidthType.DXA}, columnWidths:[4680, 4680], layout:TableLayoutType.FIXED, rows:[new TableRow({cantSplit:true, children:[
+          new TableCell({width:{size:4680, type:WidthType.DXA}, borders:sinBordes, shading:{type:ShadingType.CLEAR, color:'auto', fill:'E8F0EE'}, margins:{top:90, bottom:90, left:140, right:140}, children:[para(run('▲ FORTALEZAS', {size:15, bold:true, color:ACC}), {after:20}), para(run(lst(L.pos), {bold:true}), {after:0})]}),
+          new TableCell({width:{size:4680, type:WidthType.DXA}, borders:sinBordes, shading:{type:ShadingType.CLEAR, color:'auto', fill:'F7ECE8'}, margins:{top:90, bottom:90, left:140, right:140}, children:[para(run('▼ DEBILIDADES', {size:15, bold:true, color:'B5543C'}), {after:20}), para(run(lst(L.neg), {bold:true}), {after:0})]})]})]}));
+      }
+      kids.push(await imagen(imgs[i]));
+      if (it.note) kids.push(nota(it.note));
+    }
+    kids.push(para(run('Las clasificaciones siguen las categorías descriptivas del WISC‑V (media 100, DE 15 en índices; media 10, DE 3 en subpruebas). La interpretación clínica corresponde al profesional.', {size:15, color:INK3}), {before:200}));
+
+    const doc = new Document({
+      creator:'Calculadora Perfil WISC-V', title:'Perfil WISC-V',
+      styles:{default:{document:{run:{font:'Arial', size:18, color:INK}}}},
+      sections:[{properties:{page:{size:{width:12240, height:15840, orientation:PageOrientation.PORTRAIT}, margin:{top:1440, right:1440, bottom:1440, left:1440}}}, children:kids}]
+    });
+    const blob = await Packer.toBlob(doc);
+    saveBlob(blob, nombreArchivo(pacNombre(), PRUEBA, 'Tablas_y_graficas', fechaDoc(), 'docx'));
+    saveStatus(`Word generado · ${hhmm(new Date())}`);
+  } catch (err) {
+    console.error(err);
+    banner('No se pudo generar el Word: ' + esc(err.message || err), [], 8000);
+    saveStatus('');
+  } finally { btn.disabled = !DATA; }
+}
+$('#btnWord').addEventListener('click', exportarWord);
+
+/* ═════════════ Inicio ═════════════ */
+initFechas();
+(() => {
+  let av = null; try { av = JSON.parse(localStorage.getItem(K_AVANCE) || 'null'); } catch {}
+  if (av?.app === APP && av.datos){
+    aplicarEstado(av.datos);
+    banner(`Se recuperó el avance guardado el ${esc(fechaHora(new Date(av.guardado)))}.`, [['Seguir'], ['Descartar', async () => { await crearCopia('Antes de limpiar'); aplicarEstado({pac:pacVacio(), data:null}); try { localStorage.removeItem(K_AVANCE); } catch {} saveStatus('Se descartó el avance recuperado.'); }]]);
+  } else actualizarEdad();
+  habilitar();
+  revisarFicha();
+})();
+window.WISC_TEST = {edadCronologica, edadTexto, parseFecha, nombreArchivo, get PAC(){ return PAC; }};
 
 // Exponer el parser para pruebas
 window.WISC = {parseLines, pdfToLines};

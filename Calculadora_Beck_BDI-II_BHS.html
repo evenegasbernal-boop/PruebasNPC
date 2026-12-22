@@ -312,6 +312,8 @@ h1,h2{color:#1f3a5f}section{border-radius:10px}
 .entry small{display:block;color:#526171}
 .entry button{padding:5px 8px;min-width:32px;margin:2px;text-transform:none;letter-spacing:0;font-size:13px}
 .entry button[aria-pressed=true]{background:#2c5282;color:white;font-weight:bold}
+.entry button.suggested{outline:3px solid #ba7400;background:#ffe2a0;color:#573500}
+#forgetBDI{font-size:11px;margin:5px 0}
 .miss{background:#fff0ce;color:#734408}
 .off{opacity:.62}
 .alert{color:#922e28;background:#fce8e6;padding:7px 10px;font-weight:bold;margin:5px 0}
@@ -880,6 +882,7 @@ for(const k of keys){
  <label for="paste${k}">Pegar respuestas de Google Sheets</label>
  <textarea id="paste${k}" class="analysis paste" placeholder="Fila de respuestas, con o sin encabezados"></textarea>
  <button id="place${k}">Colocar respuestas</button> <span id="result${k}" role="status"></span><div id="map${k}"></div>
+ ${k==='A'?'<button id="forgetBDI">Olvidar respuestas aprendidas</button> <small id="memoryStatus" role="status"></small>':''}
  <details open><summary>Captura manual · Pulse de nuevo para borrar</summary>
  ${indices(k).map(i=>`<div class="entry" id="row${i}"><div>${label(i)}<small>${hint(i)}</small></div><div>${options(i).map(v=>`<button data-index="${i}" value="${v}" aria-label="${label(i)}, ${v}">${v}</button>`).join('')}</div></div>`).join('')}
  </details><div id="score${k}" role="status"></div><div id="graphs${k}"></div><p class="note">${sources[k]}</p>`}
@@ -893,18 +896,82 @@ for(const k of keys){
   $('paste'+k).oninput=()=>{$('map'+k).replaceChildren();$('result'+k).textContent='';};
  }
 }
+const HUELLAS_BDI=[[{"c":"0","h":"bf725cb7","f":["682e2aa7","d9e66a0b","62366ffa","e137ab14","2ff1074b","7954b1d8","5cf3da34"]},{"c":"1","h":"9260edc9","f":["cf598e4a","d28e800e","a59a928b","710be377","682e2aa7","d9e66a0b","623db3e3","9633d63e","2ff1074b","7954b1d8","cda2ba89","5cf3da34","52a3762"]},{"c":"2","h":"56a3f21b","f":["3f1a6264","27a077c8","682e2aa7","d9e66a0b","2ff1074b","7954b1d8","cda2ba89","3259077d","48cf1c7e","5cf3da34","fe7da824"]},{"c":"3","h":"1907a0e9","f":["9a44e8e6","b1275c93","682e2aa7","d9e66a0b","62366ffa","df3c6b51","ea0c329e","6bc50f4f","1e6dfb00","c0de386f","ede148aa","29e0da4d","2ff1074b","2093f59c","645dd876","d536292a","584ee819","9cf73498","611e1799","35270059","5cf3da34","991954e9"]}],[{"c":"0","h":"4661dda7","f":["cf598e4a","71a206e0","fa996873","eaf4f49a","c168af73","b9e0ef6f","5b564008","5c2e17c3","fbcb1b14","62366ffa","b68460c6","f7246fc6","b05797ab"]},{"c":"1","h":"4b943ee","f":["5c1ccea2","afdb968","fa996873","eaf4f49a","eb16e1b1","5b564008","c2da30cd","4231c06c","39a488b1","dca2eaf8","daa36f18","682e2aa7","d9e66a0b","5c2e17c3","fbcb1b14","ede148aa","29e6ea7b","5359049a","f7246fc6","dc8640e5","2ff1074b","e78ff3d4","ae40763b","bcfeaa45"]},{"c":"2","h":"d9a829d3","f":["c588ddc","50947a6f","4c8592f5","4d1e1288","d9b2c314","832175e2","53607b57","a42f5ecc","5c2e17c3","62366ffa","175af36e","6978182b","adac28a7","ede148aa","f67de0d2"]},{"c":"3","h":"b5e53734","f":["32b70d92","6fd2daea","2a0e9d88","5b564008","8a42a513","f7bf1fa1","46bac34","5c2e17c3","fbcb1b14","62366ffa","378ee770","6978182b","adac28a7","286e0abe","cc4187e5","ede148aa","29e0da4d","c9f6ae39","2ff1074b","ec85cb7e","e9634b4a","11fa5c63","fc0c4ef4","fd13f6b9"]}],[{"c":"0","h":"4cd4472d","f":["f342aca3","930974fe","f45ab3e9","682e2aa7","d9e66a0b","62366ffa","e137ab14","2ff1074b","4328fff7","61433a5a","f988cdf4"]},{"c":"1","h":"caf84bcd","f":["5c1ccea2","10f9f143","508d116","f45ab3e9","7dfc16e","5c3ae3b6","226d8738","ad774d0f","6d2d3e4e","4231c06c","39a488b1","dca2eaf8","11f838b3","ede148aa","ebe9f506"]},{"c":"2","h":"705c8626","f":["38c7baca","85efde58","ec3bf30b","2bed56c0","e8d3632b","5fab575d","7d6da420","64945224","1baa9c6a","ecf5866e","3a7372e4","77305731","ce86dc48"]},{"c":"3","h":"85035d4b","f":["f342aca3","ec67d017","7388777a","f9377860","f8ce9833","2f29dc5e","ede148aa","f9643440","2ff1074b","ec85cb7e","d536292a","fcace86d","4d092fd","61433a5a","3e2644cb"]}],[{"c":"0","h":"86dcc3a5","f":["f342aca3","47d1f4a0","c588ddc","eee5a10f","5c1ccea2","199669a","cf61bf27","53607b57","a42f5ecc","b7864ada","ae0fc939","d0221433","b731958a","29b400a0","533362f6","5cc118a6","ede148aa","e5fcf4ec","279ad7cc","7ac228a1","975cef1","44150278"]},{"c":"1","h":"ba8766da","f":["f342aca3","da054da7","c588ddc","523af262","5c1ccea2","199669a","cf61bf27","7dba8e31","4ebc82e1","53607b57","a42f5ecc","62366ffa","b9bafb1c","ae40763b","bd96ab2d","975cef1","86ddb5c0"]},{"c":"2","h":"83878921","f":["c588ddc","f12dff61","5c1ccea2","199669a","d3c6a781","53607b57","a42f5ecc","de84d90a","23e164c1","ae0fc939","f09f4944","b731958a","ffcd46f1","92bf6602","7e1f4c41","ede148aa","5359049a","ae40763b","7e54bae5"]},{"c":"3","h":"a8fb858e","f":["c588ddc","eee5a10f","5c1ccea2","199669a","d3c6a781","53607b57","a42f5ecc","b7864ada","da197140","def95ff3","62366ffa","df3c6b51","b115de20","41700015","b731958a","ffcd46f1","1e6dfb00","c37edd2b","ede148aa","5359049a","ae40763b","7e54bae5"]}],[{"c":"0","h":"542c9f9c","f":["9a274981","682e2aa7","d9e66a0b","62366ffa","e137ab14","62ae596d","2bd7f1db","2ff1074b","341a3461"]},{"c":"1","h":"fe06cbb8","f":["c588ddc","f12dff61","9a274981","26800c24","5c1ccea2","99c39b9a","eddbf401","4f0a9d11","1bff617","f7b39eae","5c3ae3b6","a8dfc05f","2e88febe","ebc3e54f","682e2aa7","d9e66a0b","ea0c329e","38e4858b","ede148aa","f5fbb770","3efa905","f7246fc6","dc8640e5","2ff1074b","c5588d2d","836f339d","27db451a"]},{"c":"2","h":"3a0078eb","f":["e654ae9b","22f1315d","9a274981","2cd3c6c4","cf598e4a","d28e800e","4831c9de","f9ea4ae6","f049963b","a55b5707","682e2aa7","d9e66a0b","623db3e3","9633d63e","2ff1074b","40c9b967","cda2ba89"]},{"c":"3","h":"72cd048","f":["9a274981","d8606073","3f1a6264","27a077c8","682e2aa7","d9e66a0b","2ff1074b","c5588d2d","cda2ba89","3259077d","48cf1c7e"]}],[{"c":"0","h":"29923b79","f":["525ed814","9c10bd66","d4ab99ac","62366ffa","6d5d2898","ede148aa","865a4bb9","5018491b","9e115118","2ff1074b","ec85cb7e"]},{"c":"1","h":"3eb3e432","f":["525ed814","2c6e110a","96d29dcc","ede148aa","806c7c73","cc271075","854b30ba","2ff1074b","ec85cb7e","9ef737be","e4c2ca8b","8a30751a","3f08c27f"]},{"c":"2","h":"da4579e0","f":["525ed814","4c8592f5","508869a3","cc271075","854b30ba"]},{"c":"3","h":"18a7551f","f":["525ed814","c168af73","bdaca31f","ede148aa","44345016","5018491b","9e115118","2ff1074b","ec85cb7e"]}],[{"c":"0","h":"c3febe23","f":["d384ae2","a617e979","5c1ccea2","afdb968","4231c06c","a11ce14b","5c2e17c3","e4ccd300","343eee78","65bd203d","ede148aa","d02f2939","279ad7cc","2ff1074b","15fb6bf6"]},{"c":"1","h":"e9b8c71","f":["f10f8fcc","f01fe867","411a658a","60d4a0","5c3ae3b6","d2f6c207","4831c9de","3aafef7d","5c2e17c3","4a82cdfc","343eee78","5c248016","f2e72a11"]},{"c":"2","h":"19476f70","f":["33cf18a7","bbfadf38","3de5673","e00d956b","c168af73","4141a44f","343eee78"]},{"c":"3","h":"b6edf24","f":["e40c292c","ad2a0b66","abea25b3","d516de98","682e2aa7","c588a973","5c2e17c3","4a82cdfc","343eee78","62366ffa","e137ab14"]}],[{"c":"0","h":"c86c341a","f":["d3ae3376","a95c83f7","7eeeee6a","f0dd3971","5c1ccea2","10f9f143","a05cd185","4231c06c","37bd10c8","dca2eaf8","11f838b3","682e2aa7","e677e436","ab81612a","5c366688","a0b2c3de","62366ffa","e137ab14"]},{"c":"1","h":"f4a552e9","f":["33cf18a7","bbfadf38","d3ae3376","fe38626e","5c1ccea2","10f9f143","eb16e1b1","c168af73","3a2d56c","4231c06c","39a488b1","dca2eaf8","50901361","343eee78","f81fbf33","ede148aa","5359049a","ae40763b","bcfeaa45"]},{"c":"2","h":"efb459db","f":["e40c292c","ad2a0b66","d3ae3376","a29574b9","b886f57d","682e2aa7","e677e436","5c2e17c3","4a82cdfc","cc8f4a10","59b1c48e","343eee78","fbf43e55","533362f6","b6ae77d3","50261b0a","7ee095a9"]},{"c":"3","h":"c382bfb3","f":["e40c292c","ad2a0b66","7eeeee6a","67226acd","4231c06c","8dfbe7fb","eb9daf8e","c88b7fb","682e2aa7","ab81612a","5c2e17c3","4a82cdfc","343eee78","fbf43e55","533362f6","a70a98b2","ede148aa","ae8ae0a1","27d01b82","3259077d","67e5139a"]}],[{"c":"0","h":"b77dd2b9","f":["5c1ccea2","cf370069","1f06a118","da197140","1ec53803","62366ffa","692f6d03","633c8150","8095a13b","cb933fd2","a2361113"]},{"c":"1","h":"63515b1e","f":["5c1ccea2","cf370069","d896302e","5c3ae3b6","967c2931","4231c06c","c24a65e1","1f06a118","f35c82b0","62366ffa","bb3530ab","5b3f4a19","2d005fb8","b2f03691","c10c1208","780afb82","5226d2a"]},{"c":"2","h":"1e0a62df","f":["1f06a118","9a9b950c","1e0a62df"]},{"c":"3","h":"b693e2cf","f":["5c1ccea2","90549b88","4ebc82e1","4831c9de","feaa65e3","afd8740","7ad5040","682e2aa7","478be000","2ea7e0a6","b5acb5c5","405210f1","8fa2a011","7c60043f","df6f3f56"]}],[{"c":"0","h":"23c81bcc","f":["5c1ccea2","10f9f143","4ebc82e1","f8e87bd1","70b2b526","4231c06c","39a488b1","dca2eaf8","11f838b3","62366ffa","269a70e4","ede148aa","5359049a","ae40763b","bd96ab2d"]},{"c":"1","h":"82e1a7b5","f":["5c1ccea2","10f9f143","4ebc82e1","f8e87bd1","70b2b526","4231c06c","39a488b1","dca2eaf8","11f838b3","ede148aa","5359049a","ae40763b","bd96ab2d"]},{"c":"2","h":"66338322","f":["8e765b8a","305d851b","f8e87bd1","8e4e7880","b334f9d0","533362f6","695f597b"]},{"c":"3","h":"abe9d462","f":["5c1ccea2","53ce27a4","e1fa919","d12934b8","90ebbcd7","e9955e61","62366ffa","df3c6b51","b2f03691","c10c1208","1e6dfb00","2ff1074b","cb5960dd"]}],[{"c":"0","h":"4975c2c7","f":["c168af73","3a2d56c","a05cd185","9315fc67","35cc249e","4231c06c","37bd10c8","dca2eaf8","3081bcae","62366ffa","b68460c6","ea0c329e","583278f3","ede148aa","29e6ea7b","cb752abe","288bb2ab"]},{"c":"1","h":"ec573038","f":["a05cd185","9315fc67","35cc249e","4231c06c","37bd10c8","dca2eaf8","3081bcae","682e2aa7","d9e66a0b","ea0c329e","583278f3","ede148aa","29e6ea7b","2ff1074b","e78ff3d4","cb752abe","288bb2ab"]},{"c":"2","h":"ab6f6368","f":["206dabda","dd954657","8ce2ee5","c8150c81","461a6d69","a719e757","c168af73","b7489394","9315fc67","35cc249e","682e2aa7","6a6eae29","ea0c329e","ec6fb41f","ede148aa","fe90024","d50fa7db","48c184","29be72e8","9cf73498","7142c34e"]},{"c":"3","h":"c900603e","f":["206dabda","dd954657","cea9523e","411a658a","5449fb7","ba642740","f71e2b1f","c168af73","b7489394","df4f038c","fe6e55bf","9315fc67","35cc249e","6e673998","5c488d45","ea0c329e","ec6fb41f","6982e07b","ede148aa","432fd155","6212b3d3","279ad7cc","fe460067","9cf73498","7142c34e","cb933fd2","e11d0eef"]}],[{"c":"0","h":"7840d728","f":["b2eba244","61d09db9","3f1a6264","23b3b19e","411a658a","b836978d","5c3ae3b6","d2f6c207","468454b5","98a83190","62366ffa","d53fe6f5","ea0c329e","3b614973","953334a4","c7088c0f","5c248016","ebd5d5eb","ed39acc0"]},{"c":"1","h":"707e0948","f":["f54452ce","1b3024c9","c588ddc","411a658a","b836978d","c168af73","612cefb9","45d30f25","66afd1f8","9407bf2d","d3b6afe7","ea0c329e","a7e02245","953334a4","8872b501","ed39acc0","91caf1dd","ede148aa","7659b99f"]},{"c":"2","h":"e90a69a5","f":["97253265","76f89d0f","c588ddc","3f1a6264","23b3b19e","411a658a","b836978d","5c3ae3b6","d2f6c207","468454b5","98a83190","ea0c329e","a7e02245","953334a4","8872b501","5c248016","66b4e1a2","ed39acc0","91caf1dd","3259077d","48cf1c7e"]},{"c":"3","h":"157e07b8","f":["cea9523e","8ce2ee5","1e0e45ae","461a6d69","a719e757","e8fb0e00","7302f56d","682e2aa7","6a6eae29","533362f6","93969935"]}],[{"c":"0","h":"f5b4fd8b","f":["bf3d8c47","a9916803","f342aca3","47d1f4a0","ee7c8413","b5ad00b4","cc8f4a10","68c6c8c8","7a6c6faf","fd174deb","279ad7cc","9cf73498","db44d53a","326ecdcc","ec38912f"]},{"c":"1","h":"f74e2e3f","f":["7c416a05","e962932a","5c1ccea2","5886662c","ee7c8413","8ce2ee5","8fc4d138","dca2eaf8","51a7b12","682e2aa7","14a67d5f","ede148aa","13fa4f91","5a4f2e9f","d268e280","227ceca4","2ad28f92"]},{"c":"2","h":"6cab6ef","f":["f54452ce","e1e38594","ee7c8413","64313832","fbd1cf","a85775d0","2710a48c","dca2eaf8","8e87c15b","6b65aca7","84f344b8","6978182b","b659a1c0","ede148aa","7659b99f","227ceca4","2ad28f92"]},{"c":"3","h":"bf22900f","f":["8e765b8a","46ab1294","6f65abe3","6978182b","b659a1c0","aec56a1c","97338a7a","cb933fd2","212de245","227ceca4","4fb34561"]}],[{"c":"0","h":"51d533b8","f":["62366ffa","f2fce6c5","6d5d2898","ede148aa","9cae19e","b926f28c","86692b75","2ff1074b","ec85cb7e","cc6cdeb2","625fbe01","efcedb58"]},{"c":"1","h":"aed17d6b","f":["e40c292c","ad2a0b66","f342aca3","da054da7","e8e03ed7","7274fc4b","2c1bed30","682e2aa7","a8c1640b","5c2e17c3","4a82cdfc","343eee78","a4d038f3","62366ffa","e137ab14","ae40763b","24bfd43","9cf73498","3d7b59a1","e4a817c9","df8b98a5","cc6cdeb2","fcdca07d","fc0c4ef4","2ee555c0"]},{"c":"2","h":"355c86f0","f":["b81dda42","d3fe21ba","f08dd14b","25d2b702","ec3bf30b","42a3a723","682e2aa7","36922402","d9e66a0b","9407bf2d","5c009128","7d421966","2ff1074b","5b3bcce1","cc6cdeb2","bba223e8"]},{"c":"3","h":"b9c218a2","f":["bd22b027","62366ffa","580f766b","ede148aa","29e0da4d","2ff1074b","ec85cb7e","388be3aa","cbe9824c"]}],[{"c":"0","h":"f9da04c6","f":["f342aca3","47d1f4a0","a07a9b4c","fc5ddef2","279ad7cc","375c57f","10f00f04","cb933fd2","cdf13d5a"]},{"c":"1","h":"b2035b14","f":["a07a9b4c","8e33c791","4831c9de","c680a94b","9407bf2d","64e031f6","ede148aa","27e6e755","5359049a","ae40763b","574fa307","d08eca83","cb933fd2","3fbb8e48"]},{"c":"2","h":"9f633c1d","f":["703dcdaa","a07a9b4c","58baa0a","54a0b8b0","78cf9b05","62366ffa","692f6d03","6978182b","4889026c","a525d8e0","ef2df4bf","cb933fd2","2f0c7e47"]},{"c":"3","h":"5db88258","f":["a07a9b4c","6828b415","54a0b8b0","57da8a3a","bd22b027","62366ffa","692f6d03","6978182b","4889026c","a525d8e0","b50bef06","cb933fd2","3dbc5e8d"]}],[{"c":"0","h":"92abc0d","f":["b9ab6ec2","ca7759d5","5c1ccea2","e16b4c46","411a658a","6b6f0829","d3ee0aa8","a1232b0d","ffb025af","bf3b693a","5c3ae3b6","b7a40255","cc8f4a10","2b071e18","da197140","680fc37f","62366ffa","d53fe6f5","ab34e36f"]},{"c":"1a","h":"7a3d7a66","f":["2b5cd435","72647c20","a05cd185","4231c06c","37bd10c8","dca2eaf8","958464bd","92bf6602","83c49ef9","ede148aa","29e6ea7b","61433a5a","2d112bd1"]},{"c":"1b","h":"bd46499f","f":["2b5cd435","72647c20","a05cd185","4231c06c","37bd10c8","9407bf2d","56e62420","92bf6602","3c1d8558","ede148aa","29e6ea7b","61433a5a","2d112bd1"]},{"c":"2a","h":"a06866be","f":["2b5cd435","27c15e57","a05cd185","4231c06c","37bd10c8","dca2eaf8","958464bd","61659ce9","f03a6e","ede148aa","29e6ea7b"]},{"c":"2b","h":"1fa1a1d7","f":["2b5cd435","27c15e57","a05cd185","4231c06c","37bd10c8","9407bf2d","56e62420","61659ce9","842dbb5b","ede148aa","29e6ea7b"]},{"c":"3a","h":"5fa177cb","f":["cf598e4a","656415cc","dc629d1d","2b5cd435","952ac7a8","4831c9de","f9ea4ae6","f049963b","a55b5707","623db3e3","9633d63e"]},{"c":"3b","h":"8a35de9a","f":["340ca71c","695ae732","370cabd5","52d40564","e40c292c","3dff1a75","18d8a182","ee25cc95","f1130510","bd66f4ea","be6f27f1","dca2eaf8","56915334","682e2aa7","ca752942","62366ffa","df3c6b51","1e6dfb00","510b3086","3795ba39","184ae486","d7e45753","7e3b41b8","fc0c4ef4","446874fb"]}],[{"c":"0","h":"9f8a09","f":["c168af73","b7489394","a05cd185","c280a6fd","e41b75b0","4231c06c","37bd10c8","62366ffa","b68460c6","ede148aa","29e6ea7b","9cf73498","e7e7c462"]},{"c":"1","h":"ced665a4","f":["c168af73","3a2d56c","a05cd185","c280a6fd","e41b75b0","4231c06c","37bd10c8","dca2eaf8","4f698e42","ede148aa","29e6ea7b"]},{"c":"2","h":"c7842dee","f":["c168af73","c6b129d","a05cd185","c280a6fd","e41b75b0","4231c06c","37bd10c8","dca2eaf8","4f698e42","61659ce9","f03a6e","ede148aa","29e6ea7b"]},{"c":"3","h":"82fe2884","f":["3f1a6264","27a077c8","c168af73","579a3e51","c280a6fd","fed1a3b7","cda2ba89","3259077d","48cf1c7e"]}],[{"c":"0","h":"ea66297b","f":["10ee4a5d","b9ab6ec2","ca7759d5","411a658a","60d4a0","d3ee0aa8","a1232b0d","5c3ae3b6","b7a40255","5c2e17c3","bbedaab9","da197140","680fc37f","62366ffa","d53fe6f5"]},{"c":"1a","h":"82e99b02","f":["10ee4a5d","b6d8372f","461a6d69","8cff66bc","a05cd185","4231c06c","37bd10c8","9307bd9a","7f130c97","5c2e17c3","bbedaab9","92bf6602","3d1d86eb","ede148aa","29e6ea7b","61433a5a","2d112bd1"]},{"c":"1b","h":"173a0f2b","f":["10ee4a5d","b6d8372f","461a6d69","8cff66bc","a05cd185","4231c06c","37bd10c8","f049963b","4c14f52e","5c2e17c3","bbedaab9","92bf6602","13c2bb9a","ede148aa","29e6ea7b","61433a5a","2d112bd1"]},{"c":"2a","h":"541b6d88","f":["f54452ce","10ee4a5d","b6d8372f","461a6d69","b513bb3","9307bd9a","7f130c97","5c2e17c3","bbedaab9","61659ce9","832db9c8","ede148aa","7659b99f"]},{"c":"2b","h":"4c94a7db","f":["10ee4a5d","b6d8372f","461a6d69","b513bb3","a05cd185","4231c06c","37bd10c8","f049963b","4c14f52e","5c2e17c3","bbedaab9","61659ce9","9eae8eed","ede148aa","29e6ea7b"]},{"c":"3a","h":"b21c1fb3","f":["17d2787a","10ee4a5d","a9d822b8","411a658a","d6c7cd7d","62366ffa","692f6d03","cb933fd2","20dd2c84"]},{"c":"3b","h":"e10cd89b","f":["c30e11e9","38c6448b","dc629d1d","3f1a6264","82c63b46","29b862ba","e18793d4","3259077d","48cf1c7e"]}],[{"c":"0","h":"476a04f5","f":["bf3d8c47","a9916803","f342aca3","47d1f4a0","b0670de8","99a89b03","1e6dfb00","c0112395","279ad7cc","9cf73498","db44d53a"]},{"c":"1","h":"d59143fa","f":["bf3d8c47","a9916803","f342aca3","9f958044","b0670de8","99a89b03","d473f038","62366ffa","df3c6b51","1e6dfb00","c0112395","9cf73498","db44d53a"]},{"c":"2","h":"bc6d3f9a","f":["cea9523e","8ef8cfa3","8ce2ee5","40e4d0c7","411a658a","4c94c309","461a6d69","a719e757","4831c9de","641aeedd","ce6325d1","254a0bb4","682e2aa7","6a6eae29","7e4a8278","e5029d7b","61659ce9","714eea6b","533362f6","f16f676c","cda2ba89"]},{"c":"3","h":"10e49ca3","f":["b0670de8","ee4192cb","411a658a","fec916ac","a85775d0","e2ab4c35","bd22b027","62366ffa","df3c6b51","1e6dfb00","c0112395","ede148aa","29e0da4d"]}],[{"c":"0","h":"379043cc","f":["d5658758","67232785","c168af73","3a2d56c","e154a34e","3ac6cf3b","a05cd185","4231c06c","37bd10c8","dca2eaf8","a0ecb593","62366ffa","b68460c6","ea0c329e","4ce70d3d","ede148aa","29e6ea7b"]},{"c":"1","h":"36c7926b","f":["e40c29b7","6679b328","5f3cb3cf","a1586592","183be51d","b54ab0b8","a05cd185","4231c06c","37bd10c8","dca2eaf8","a3e81436","682e2aa7","13177277","db7f8fdd","ea0c329e","5da7f590","ede148aa","29e6ea7b"]},{"c":"2","h":"a096de99","f":["d5658758","2c7d0d6e","c588ddc","f12dff61","5c1ccea2","199669a","703dcdaa","ad382429","c168af73","e447ad4e","e154a34e","77759e9f","54a0b8b0","13c8744d","53607b57","a42f5ecc","e50f11bc","ccc60fef","ea0c329e","74af61","6978182b","4889026c","ede148aa","5359049a","ae40763b","1f20781c"]},{"c":"3","h":"24946f39","f":["d5658758","2c7d0d6e","c588ddc","f12dff61","5c1ccea2","199669a","703dcdaa","ad382429","c168af73","e447ad4e","e154a34e","77759e9f","54a0b8b0","46ef9b6f","4831c9de","56bf5034","53607b57","a42f5ecc","59765455","b51c8c9c","ea0c329e","74af61","6978182b","4889026c","ede148aa","5359049a","ae40763b","1f20781c"]}],[{"c":"0","h":"b8cbe40d","f":["b9ab6ec2","1090d7cf","3f1a6264","2744055d","411a658a","60d4a0","5c3ae3b6","365f038f","468454b5","291bd83c","5c2e17c3","82c445a1","da197140","680fc37f","62366ffa","d53fe6f5","f4ffcba0","c4a5dc95","533362f6","cf8cb0cb","bab05130","ff115873","5b8d3118"]},{"c":"1","h":"82f5a613","f":["5c1ccea2","10f9f143","3f1a6264","2744055d","411a658a","5746437","eb16e1b1","c168af73","612cefb9","45d30f25","1077ebe0","4231c06c","39a488b1","9407bf2d","d3b6afe7","ede148aa","5359049a","5b8d3118","c970f7d3","ae40763b","bcfeaa45"]},{"c":"2","h":"a8f181fe","f":["3f1a6264","2744055d","411a658a","5746437","c168af73","c6b129d","45d30f25","1077ebe0","9407bf2d","d3b6afe7","61659ce9","842dbb5b","5b8d3118"]},{"c":"3","h":"5c290131","f":["19155949","56d32172","3f1a6264","23b3b19e","2744055d","411a658a","5746437","5c3ae3b6","d2f6c207","468454b5","98a83190","5c248016","c13126e8","5b8d3118"]}]];
+const memoryKey='beck_bdi_respuestas_aprendidas';
+function readMemory(){
+ try{return JSON.parse(storageGet(memoryKey))||{};}catch{return {};}
+}
+const encoderBDI=new TextEncoder();
+function fnv(s){
+ let h=0x811c9dc5;
+ for(const b of encoderBDI.encode(s))h=Math.imul(h^b,0x01000193);
+ return (h>>>0).toString(16);
+}
+function normBDI(s){
+ return s.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu,'')
+  .replace(/^[\s.]*[0-3]\s*(?:[ab]|ª|º)?(?=[\s.\-):]|[a-zñ])[\s.\-):]*/,'')
+  .replace(/[^a-z0-9ñ]+/g,' ').trim();
+}
+function fingerprint(s){
+ const t=normBDI(s);
+ if(!t)return null;
+ const words=t.split(' '),features=new Set(words.map(fnv));
+ words.slice(1).forEach((w,i)=>features.add(fnv(words[i]+' '+w)));
+ return {hash:fnv(t),features,no:words[0]==='no'};
+}
+// Los rasgos no conservan la posición. Estos códigos indican negación inicial.
+const startsNo=[["0"], ["0", "2"], ["0"], ["1", "3"], ["0"], ["0"], ["3"], ["0"], ["0"], ["0"], ["0"], ["0"], [], ["0", "1"], ["2", "3"], ["0"], ["0"], ["0", "3a"], ["1"], ["0"], ["0"]];
+function matchBDI(i,cell,code,memory){
+ if(code)return options(i).includes(code)?{code,kind:'códigos'}:{};
+ if(!cell)return {};
+ const {hash,features,no}=cell,opts=HUELLAS_BDI[i];
+ const exact=opts.find(o=>o.h===hash);
+ if(exact)return {code:exact.c,kind:'exactas',score:1};
+ const saved=memory[hash];
+ if(saved?.reactivo===i+1&&options(i).includes(saved.codigo))return {code:saved.codigo,kind:'aprendidas',score:1};
+ const ranked=opts.map(o=>{
+  const common=o.f.filter(h=>features.has(h)).length;
+  return {code:o.c,score:2*common/(features.size+o.f.length)};
+ }).sort((a,b)=>b.score-a.score);
+ const [best,second]=ranked;
+ if(best.score>=.75&&best.score-second.score>=.06-1e-12&&no===startsNo[i].includes(best.code))
+  return {...best,kind:'por parecido'};
+ return {score:best.score,suggestion:best.score?best.code:'',hash};
+}
+let reviewBDI=[];
+function summaryBDI(){
+ const counts={},n=indices('A').filter(i=>values[i]).length;
+ reviewBDI.forEach(({kind})=>{if(kind)counts[kind]=(counts[kind]||0)+1;});
+ const singular={exactas:'exacta',aprendidas:'aprendida',manuales:'manual',códigos:'código'};
+ const detail=['exactas','por parecido','aprendidas','códigos','manuales'].filter(k=>counts[k])
+  .map(k=>counts[k]+' '+(counts[k]===1&&singular[k]||k)).join(', ');
+ $('resultA').textContent='Se colocaron '+n+' de 21 respuestas'+(detail?' ('+detail+')':'')+(n<21?' · Confirme '+(21-n)+(n===20?' pendiente':' pendientes'):'');
+}
+$('forgetBDI').onclick=()=>{
+ storageDel(memoryKey);
+ $('memoryStatus').textContent=storageGet(memoryKey)?'No se pudo borrar la memoria.':'Memoria borrada.';
+};
 $('cards').addEventListener('click',e=>{
  const b=e.target.closest('button[data-index]');
  if(!b)return;
  const i=+b.dataset.index;
  values[i]=values[i]===b.value?'':b.value;
+ if(reviewBDI[i]){
+  const {hash}=reviewBDI[i];
+  if(hash&&values[i]){
+   const ok=storageSet(memoryKey,JSON.stringify({...readMemory(),[hash]:{reactivo:i+1,codigo:values[i]}}));
+   $('memoryStatus').textContent=ok?'Respuesta aprendida.':'No se pudo guardar la respuesta.';
+  }
+  reviewBDI[i]={kind:values[i]?'manuales':''};
+  summaryBDI();
+ }
  changed();
 });
 const norm=s=>s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 function decode(k,s){
  const t=norm(s);
- if(k==='B')return /^(verdadero|v|si|true)$/.test(t)?'V':/^(falso|f|no|false)$/.test(t)?'F':'';
- const m=/^([0-3])(?!\d|[/:.-]\d)([abª](?![a-z]))?/.exec(t);
+ if(k==='B')return /^(verdadero|v|si|true|cierto|verdad|es (?:verdad|cierto|verdadero))\b/.test(t)?'V':/^(falso|f|false|es falso|no)\b/.test(t)?'F':'';
+ const m=/^[.\s]*([0-3])(?!\d|[/:.-]\d)([abª](?![a-z]))?/.exec(t);
  return m?m[1]+(m[2]==='ª'?'a':m[2]||''):'';
 }
 function parseSheet(k){
@@ -913,8 +980,58 @@ function parseSheet(k){
  box.replaceChildren();
  if(rows.length>2||!rows.at(-1).some(Boolean)){status.textContent='Pegue una fila o encabezados y una fila.';return;}
  const cells=rows.pop(),headers=rows[0],codes=cells.map(t=>decode(k,t));
+ // En una fila mixta una negación inicial también puede pertenecer al BDI-II.
+ if(k==='B'&&!headers&&cells.length>20){
+  const learned=readMemory();
+  cells.forEach((s,j)=>{
+   if(!codes[j]||!/^no\s+/.test(norm(s)))return;
+   const fp=fingerprint(s);
+   if(HUELLAS_BDI.some((_,i)=>matchBDI(i,fp,'',learned).score>=.45))codes[j]='';
+  });
+ }
  const candidates=codes.flatMap((v,j)=>v?[j]:[]);
  let map=ids.map((_,j)=>candidates[j]??-1),ambiguous=false;
+ const memory=k==='A'?readMemory():{},prints=k==='A'?cells.map(fingerprint):[];
+ const cache=ids.map(()=>[]);
+ function match(p,j){
+  if(j<0)return {};
+  return cache[p][j]??=k==='A'?matchBDI(p,prints[j],codes[j],memory):{code:codes[j]};
+ }
+ // Los aciertos exactos delimitan los huecos donde buscar variantes.
+ let ordered=false;
+ if(k==='A'&&!headers){
+  const anchors=[];
+  let last=-1;
+  cells.forEach((s,j)=>{
+   if(codes[j])return;
+   const i=ids.find(i=>i>last&&match(i,j).score===1);
+   if(i!==undefined){anchors.push([i,j]);last=i;}
+  });
+  const usable=j=>(!decode('B',cells[j])||/^no\s+/.test(norm(cells[j])))&&!/@|^\d+[\/.-]\d+|^\d{2,}$/.test(cells[j]);
+  if(anchors.length||cells.some((_,j)=>usable(j)&&ids.some(i=>match(i,j).score>=.45))){
+   ordered=true;
+   map=ids.map(()=>-1);
+   let start=0,col=0;
+   for(const [end,stop] of [...anchors,[21,cells.length]]){
+    const gap=[],size=end-start;
+    for(let j=col;j<stop;j++)if(usable(j))gap.push(j);
+    for(const j of gap){
+     if(start>=end)break;
+     let best=start;
+     for(let i=start+1;i<end;i++)if((match(i,j).score||0)>(match(best,j).score||0))best=i;
+     if(codes[j])best=start;
+     else if(!(match(best,j).score>=.35)){
+      // Antes de la primera respuesta puede haber datos de la ficha.
+      if(gap.length!==size&&(gap.length<size||col!==0||gap.indexOf(j)<gap.length-size))continue;
+      best=start;
+     }
+     map[best]=j;start=best+1;
+    }
+    if(end<21)map[end]=stop;
+    start=end+1;col=stop+1;
+   }
+  }
+ }
  const fields={};
  if(headers){
   const assigned=ids.map(()=>[]);
@@ -936,17 +1053,17 @@ function parseSheet(k){
    map=ids.map((_,j)=>eligible[j]??-1);
    ambiguous=eligible.length!==ids.length;
   }
-  if(assigned.some(a=>a.length))map=assigned.map(a=>{
-   const matching=a.filter(j=>codes[j]);
+  if(assigned.some(a=>a.length))map=assigned.map((a,p)=>{
+   const matching=a.filter(j=>match(p,j).code);
    if(matching.length>1)ambiguous=true;
    return matching[0]??(a.length===1?a[0]:-1);
   });
  }
  // Si se pegó solo el bloque de esta escala, conservar los huecos al revisar.
- if(!headers&&cells.length===ids.length&&candidates.length!==ids.length){
+ if(!ordered&&!headers&&cells.length===ids.length&&candidates.length!==ids.length){
   map=ids.map((_,j)=>j);
  }
- const valueAt=(i,j)=>options(i).includes(codes[j])?codes[j]:'';
+ const valueAt=(i,j)=>match(i-ids[0],j).code||'';
  function apply(){
   if(!enabled(k))return;
   const next=ids.map((i,p)=>valueAt(i,map[p]));
@@ -955,8 +1072,14 @@ function parseSheet(k){
   ids.forEach((i,p)=>{values[i]=next[p];$('row'+i).classList.toggle('miss',!next[p]);});
   const n=next.filter(Boolean).length;
   status.textContent='Se colocaron '+n+' de '+ids.length+' respuestas'+(n<ids.length?' · '+(ids.length-n)+' sin reconocer':'');
+  if(k==='A'){
+   reviewBDI=map.map((j,i)=>({...match(i,j),text:next[i]?'':cells[j]||''}));
+   if(n<21)$('cardA').querySelector('details').open=true;
+   summaryBDI();
+  }
   box.replaceChildren();$('paste'+k).value='';changed();
  }
+ if(!ambiguous&&k==='A'&&(ordered||headers&&map.some(j=>j>=0)))return apply();
  if(!ambiguous&&(headers||candidates.length===ids.length)&&ids.every((i,p)=>valueAt(i,map[p])))return apply();
  status.textContent='Se detectaron '+candidates.length+' códigos para '+ids.length+' reactivos. Revise la asignación. Las respuestas sin reconocer quedarán en blanco.';
  box.innerHTML=`<p><label>Columna inicial <input type="number" min="1" max="${cells.length}" value="${(candidates[0]??0)+1}"></label> · El cambio usa columnas consecutivas.</p><div class="mapping"></div><button>Aplicar asignación</button>`;
@@ -1085,8 +1208,19 @@ function recalcAll(){
   $('score'+k).innerHTML=m?scoreHtml(m):'';
   $('graphs'+k).innerHTML=m?graphs(m).map(g=>g.markup).join(''):'';
   for(const i of indices(k)){
-   $('row'+i).classList.toggle('miss',!values[i]&&!!$('result'+k).textContent.startsWith('Se colocaron'));
+   const pending=reviewBDI[i];
+   if(k==='A'){
+    const field=$('row'+i).firstElementChild;
+    field.querySelector('.confirmBDI')?.remove();
+    if(pending&&!values[i]){
+     const note=document.createElement('small');note.className='confirmBDI';
+     note.textContent='Confirme'+(pending.suggestion?' '+pending.suggestion:'')+(pending.text?' · '+pending.text:'');
+     field.append(note);
+    }
+   }
+   $('row'+i).classList.toggle('miss',!values[i]&&(!!pending||!!$('result'+k).textContent.startsWith('Se colocaron')));
    for(const b of $('row'+i).querySelectorAll('button')){
+    b.classList.toggle('suggested',pending?.suggestion===b.value);
     b.disabled=!on;b.setAttribute('aria-pressed',b.value===values[i]);
    }
   }
@@ -1202,7 +1336,7 @@ function validarAvance(obj){
 function applyState({fields,answers,applied}){
   for(const row of document.querySelectorAll('.entry.miss'))row.classList.remove('miss');
   for(const id of TEXT_FIELDS) guardarValor($(id),fields[id]);
-  values=answers.slice();
+  reviewBDI=[];values=answers.slice();
   keys.forEach((k,i)=>{$('on'+k).checked=applied[i];$('status'+k).textContent='';});
   for(const k of ['A','B']){
     $('paste'+k).value='';$('map'+k).replaceChildren();$('result'+k).textContent='';

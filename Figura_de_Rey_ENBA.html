@@ -22223,6 +22223,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <div class="sh"><h2>Datos del paciente</h2><span class="hint" id="grpInfo"></span></div>
     <div class="grid-form">
       <label class="f wide">Nombre<input id="p_name" autocomplete="off"></label>
+      <label class="f wide">Nombre en los textos<select id="p_ref" aria-label="Nombre con el que se menciona a la persona evaluada en los textos"></select></label>
       <label class="f">Expediente<input id="p_exp" autocomplete="off"></label>
       <label class="f"><span id="p_birth-etiqueta">Fecha de nacimiento</span><input id="p_birth" type="date" aria-describedby="p_birth-aviso"><span class="fecha-aviso" id="p_birth-aviso" role="status"></span></label>
       <label class="f"><span id="p_date-etiqueta">Fecha de aplicación</span><input id="p_date" type="date" aria-describedby="p_date-aviso"><span class="fecha-aviso" id="p_date-aviso" role="status"></span></label>
@@ -22345,7 +22346,7 @@ const KEY="fcr-enba-calc-v1";
 
 const CUAL=[["prop","Proporciones y distorsiones"],["ubic","Ubicación en la hoja y posición relativa"],["omis","Omisiones"],["rot","Rotaciones"],["frag","Fragmentación"],["plan","Planificación y orden de trazado"],["pulc","Pulcritud del trazo"],["pers","Perseveraciones"],["tam","Tamaño (expansión o reducción)"],["conf","Adiciones o confabulaciones"],["asim","Simetría y asimetría"]];
 function blankCond(){return {colores:"",cual:{},applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
-function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",resumenPx:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
+function blankState(){return {v:1,refNombre:"",example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",resumenPx:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
 function exampleState(){
   const s=blankState(); s.example=true;
   s.patient={name:"Paciente de ejemplo",exp:"",age:"58",esc:"16",date:""}; s.tipo="II. Detalles englobados en un armazón";
@@ -22373,7 +22374,7 @@ function normalize(o){
   s.tipo=TIPOS.includes(o.tipo)?o.tipo:"";
   s.font=["Arial","Calibri"].includes(o.font)?o.font:"Times New Roman";
   s.layout=o.layout==="v"?"v":"h";
-  s.resumenPx=literal(o.resumenPx); s.evalNotes=literal(o.evalNotes); s.integracion=literal(o.integracion);
+  s.resumenPx=literal(o.resumenPx); s.evalNotes=literal(o.evalNotes); s.refNombre=literal(o.refNombre); s.integracion=literal(o.integracion);
   s.ageMode=Object.hasOwn(GROUPS,o.group)&&(o.ageMode==="manual"||o.ageMode==null)?"manual":"auto";
   s.group=s.ageMode==="manual"?o.group:null;
   for(const {k} of CONDS){
@@ -22545,7 +22546,7 @@ function renderStatic(){
   renderAIStatic();
 }
 function fillInputs(){
-  const p=S.patient; $("p_name").value=p.name; $("p_exp").value=p.exp; $("p_age").value=p.age; $("p_esc").value=p.esc; guardarValor($("p_birth"),p.birth||""); guardarValor($("p_date"),p.date);
+  const p=S.patient; $("p_name").value=p.name; renderRef(); $("p_exp").value=p.exp; $("p_age").value=p.age; $("p_esc").value=p.esc; guardarValor($("p_birth"),p.birth||""); guardarValor($("p_date"),p.date);
   fillAI();
   syncAge(); $("p_tipo").value=S.tipo||""; $("o_font").value=S.font; $("o_layout").value=S.layout;
   for(const c of CONDS){$("t_"+c.k).value=S.cond[c.k].time; S.cond[c.k].notes.forEach((n,i)=>{$(`n_${c.k}_${i}`).value=n});}
@@ -23078,6 +23079,41 @@ async function analyze(k){
   }catch(err){aiStatus(k,"err",err.message||"Error al calificar");return false;}
   finally{b.disabled=!!S.cond[k].blank;}
 }
+const REF_NEUTRO="__neutro", REF_NEUTRA_FRASE="la persona evaluada";
+function refOpciones(){
+  const n=(S.patient.name||"").trim().split(/\s+/).filter(Boolean); if(!n.length) return [];
+  const o=[n[0]];
+  if(n.length>1) o.push(n[0]+" "+n[1]);
+  if(n.length>2) o.push(n[0]+" "+n[n.length-2]);
+  o.push(n.join(" "));
+  return [...new Set(o)];
+}
+function refActual(){
+  if(S.refNombre===REF_NEUTRO) return "";
+  const o=refOpciones(); return o.includes(S.refNombre)?S.refNombre:(o[0]||"");
+}
+function renderRef(){
+  const sel=$("p_ref"); if(!sel) return;
+  const o=refOpciones(), act=refActual();
+  sel.innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")+`<option value="${REF_NEUTRO}">Sin nombre (redacción neutra)</option>`;
+  sel.value=act||(o.length?REF_NEUTRO:REF_NEUTRO);
+  sel.disabled=!o.length;
+}
+function instruccionNombre(){
+  const n=refActual();
+  return n?`Refiérete a la persona evaluada por su nombre: «${n}». Nunca escribas "el paciente", "la paciente" ni "el/la paciente"; usa el nombre y, si hace falta, construcciones sin pronombres que asuman el género.`
+         :`No hay nombre disponible: usa construcciones neutras ("la persona evaluada") y nunca "el paciente" ni "la paciente".`;
+}
+function personalizar(txt){
+  const n=refActual()||REF_NEUTRA_FRASE;
+  return String(txt)
+    .replace(/^[ \t]*(?:firmad[oa]|atentamente|firma)\b.*$/gim,"")
+    .replace(/^.*\[[^\]]{2,}\].*$/gm,"")
+    .replace(/\bdel(?:\/de la)?\s+paciente\b|\bde\s+la\s+paciente\b/gi,"de "+n)
+    .replace(/\bal\s+paciente\b|\ba\s+la\s+paciente\b/gi,"a "+n)
+    .replace(/\b(?:el\/la|el|la)\s+paciente\b/gi,n)
+    .replace(/\n{3,}/g,"\n\n").trim();
+}
 function promptIntegracion(){
   const P=S.patient, ap=condicionesAplicadas();
   const datos=[P.age&&`Edad: ${ageLabel()||P.age+" años"}.`,P.esc&&`Escolaridad: ${P.esc} años.`,S.cond.copia.applied&&S.tipo&&`Tipo de copia (Osterrieth): ${S.tipo}.`,(S.evalNotes||"").trim()&&`Observaciones del evaluador: ${S.evalNotes.trim()}`].filter(Boolean).join("\n");
@@ -23097,7 +23133,7 @@ Da prioridad a las observaciones del evaluador y relaciona los cambios de color 
 1. Perfil de procesamiento: estrategia de construcción, organización global, tipo de errores predominantes.
 2. Impacto cualitativo sobre la lectura de las puntuaciones: cómo los hallazgos matizan o explican la puntuación (por ejemplo, si el rendimiento en memoria cae por pérdida de organización desde la copia o por olvido de detalles), comparando copia con memoria inmediata y diferida.
 3. Implicaciones funcionales descritas con cautela (habilidades visoespaciales, planificación, memoria visual) y qué conviene contrastar con otras pruebas.
-Reglas: basa cada afirmación en los datos anteriores, sin inventar hallazgos; no des diagnósticos; no menciones imágenes, sistemas ni inteligencia artificial; sin guiones largos, sin listas ni negritas, sin repetir cifras de puntuación.`;
+Reglas: ${instruccionNombre()} No incluyas firma, nombre del evaluador, cargo ni textos entre corchetes al final. Basa cada afirmación en los datos anteriores, sin inventar hallazgos; no des diagnósticos; no menciones imágenes, sistemas ni inteligencia artificial; sin guiones largos, sin listas ni negritas, sin repetir cifras de puntuación.`;
 }
 async function callText(prompt){
   const P=PROVIDERS[prov()], key=$("apiKey").value.trim(), model=$("model").value.trim()||P.models[0];
@@ -23124,7 +23160,7 @@ async function integrar(){
   const b=$("btnInteg"); b.disabled=true; aiStatus("integ","run","Integrando…");
   try{
     const txt=await callText(promptIntegracion());
-    S.integracion=String(txt).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n"); S.example=false;
+    S.integracion=personalizar(txt).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n"); S.example=false;
     $("integ").value=S.integracion; changed(); aiStatus("integ","ok","Listo. Revisa y edita el texto.");
   }catch(err){aiStatus("integ","err",err.message||"Error al integrar");}
   finally{b.disabled=false;}
@@ -23141,7 +23177,7 @@ function promptPaciente(){
     return {condicion:n,analisis:d.obs,indicadores:d.cual,orden:d.colores,
       unidades:UNITS.flatMap((u,i)=>d.scores[i]==null?[]:[[u,d.scores[i],d.notes[i]]])};
   });
-  return `Redacta para el paciente y su familia dos párrafos breves en español claro y cálido. Explica qué se evaluó en las tareas aplicadas y cómo lo hizo, empezando por fortalezas documentadas. Describe con respeto lo que costó y sugiere una actividad concreta y sencilla para apoyar en casa. Sin cifras, percentiles, puntuaciones, tecnicismos, diagnósticos, listas, guiones largos ni la palabra "parece". No menciones imágenes ni sistemas. No inventes logros ni interpretes tareas sin datos. Cada unidad incluye nombre, puntos (2 completa, 1 parcial, 0.5 reconocible, 0 omitida o irreconocible) y nota. Usa estos datos solo como evidencia:
+  return `${instruccionNombre()}\nRedacta para la persona evaluada y su familia dos párrafos breves en español claro y cálido. Explica qué se evaluó en las tareas aplicadas y cómo lo hizo, empezando por fortalezas documentadas. Describe con respeto lo que costó y sugiere una actividad concreta y sencilla para apoyar en casa. Sin cifras, percentiles, puntuaciones, tecnicismos, diagnósticos, listas, guiones largos ni la palabra "parece". No menciones imágenes ni sistemas. No inventes logros ni interpretes tareas sin datos. Cada unidad incluye nombre, puntos (2 completa, 1 parcial, 0.5 reconocible, 0 omitida o irreconocible) y nota. Usa estos datos solo como evidencia:
 ${JSON.stringify({resultados,observaciones:S.evalNotes,integracion:S.integracion})}`;
 }
 async function redactarPaciente(){
@@ -23152,7 +23188,7 @@ async function redactarPaciente(){
   }
   b.disabled=true; aiStatus("px","run","Redactando…");
   try{
-    const texto=String(await callText(promptPaciente())).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n");
+    const texto=personalizar(await callText(promptPaciente())).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n");
     if(S!==caso) return;
     if(S.resumenPx!==anterior) throw new Error("Se conservó tu edición.");
     if(!texto||/\d|percentil|%/i.test(texto)) throw new Error("El resumen no cumple el formato. Vuelve a intentarlo.");
@@ -23675,8 +23711,9 @@ function bind(){
   document.addEventListener("keydown",()=>document.documentElement.classList.add("teclado"),true);
   document.addEventListener("pointerdown",()=>document.documentElement.classList.remove("teclado"),true);
   const pmap={p_name:"name",p_exp:"exp",p_age:"age",p_esc:"esc"};
+  $("p_ref").addEventListener("change",e=>{S.refNombre=e.target.value; changed();});
   for(const [id,k] of Object.entries(pmap)) $(id).addEventListener("input",e=>{
-    S.patient[k]=e.target.value;
+    S.patient[k]=e.target.value; if(k==="name") renderRef();
     if(k==="age") recalcularGrupo(false,true);
     else changed();
   });

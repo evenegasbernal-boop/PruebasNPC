@@ -21865,7 +21865,7 @@ window.docx=window.docx||docx;</script>
 :root{
   --bg:#f3f5f8; --surface:#ffffff; --surface-2:#eef1f6; --line:#d7dce5; --line-strong:#b9c1cf;
   --fg:#1b2333; --muted:#5d6779; --accent:#1f3864; --accent-ink:#ffffff; --accent-soft:#e3e9f4;
-  --max:#2f5597; --max-bg:#dbe5f4; --med:#3a7d44; --med-bg:#e0efdf; --lim:#9a6a00; --lim-bg:#fbefcc; --inf:#b0322f; --inf-bg:#f7dcdb;
+  --max:#2f5597; --max-bg:#dbe5f4; --med:#375623; --med-bg:#e0efdf; --lim:#7f6000; --lim-bg:#fbefcc; --inf:#b0322f; --inf-bg:#f7dcdb;
   --font-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   --r:8px;
@@ -21931,7 +21931,9 @@ table.sc tbody tr.alt td{background:var(--surface-2)}
 td.num{font-family:var(--font-mono);color:var(--muted);width:36px}
 td.uname{min-width:200px}
 .uname button{border:none;background:none;padding:0;color:var(--fg);text-align:left;font-size:13.5px;cursor:pointer}
+@media (hover:hover) and (pointer:fine){
 .uname button:hover{color:var(--accent);text-decoration:underline}
+}
 .uname .has-note::after{content:" ✎";color:var(--accent);font-size:11px}
 .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
 .seg button{border:none;border-radius:0;padding:5px 0;width:34px;justify-content:center;font-family:var(--font-mono);font-size:13px;background:var(--surface)}
@@ -21962,9 +21964,10 @@ table.bar td.v{font-family:var(--font-mono)}
 .xcap{font-style:italic;font-size:7.5pt;color:#333}
 table.xt{border-collapse:collapse;width:100%;font-size:9pt;color:#000;table-layout:fixed}
 table.xt td{border:1px solid #bfbfbf;padding:3px 5px;vertical-align:middle;overflow-wrap:anywhere}
+[data-reporte="familia"] td,[data-reporte="visual"] td{padding:5pt 7pt!important}
 table.xt td img{width:100%;display:block}
 table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(.23,1,.32,1);z-index:20;max-width:calc(100% - 32px)}
 #toast.on{opacity:1}
 .confirm{display:inline-flex;gap:6px;align-items:center;font-size:13px}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
@@ -22038,8 +22041,10 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
 .flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
 .flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
 .flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+@media (hover:hover) and (pointer:fine){
 .flatpickr-current-month .flatpickr-monthDropdown-months:hover,
 .flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+}
 .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
   background: #fff; color: #1d1d1f;
 }
@@ -22049,11 +22054,12 @@ table.xt .ph{color:#7f7f7f;font-style:italic;text-align:center;padding:24px 0}
 }
 .flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
 .flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+@media (hover:hover) and (pointer:fine){
 .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
   color: #1b639f;
 }
-.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
-.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg {
   fill: currentColor;
 }
 .flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
@@ -22062,7 +22068,7 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
   flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
   border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
 }
-.flatpickr-calendar .flatpickr-day:hover,
+
 .flatpickr-calendar .flatpickr-day:focus { background: transparent; }
 .flatpickr-calendar .flatpickr-day.today { color: #1b639f; font-weight: 700; }
 .flatpickr-calendar .flatpickr-day.prevMonthDay,
@@ -22083,10 +22089,10 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
 .fp-pie .fp-hoy { color: #1b639f; }
 .fp-pie .fp-borrar { color: #8e8e93; }
 .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
-  transition: transform 120ms cubic-bezier(.23,1,.32,1);
+  transition: transform 160ms cubic-bezier(.23,1,.32,1);
 }
 .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
-  transform: scale(.94);
+  transform: scale(.97);
 }
 @media (hover:hover) and (pointer:fine) {
   .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
@@ -22108,6 +22114,14 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
 
 .solo-lectura{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden], .flatpickr-current-month .numInputWrapper[hidden] {display:none!important}
+#btnPx{--action:#0e6b8a}
+button,.btn{transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+button:active:not(:disabled),.btn:active{transform:scale(.97)}
+html.teclado :is(button,.btn,.flatpickr-day,#toast){transition:none!important}
+html.teclado :is(button,.btn,.flatpickr-day):active{transform:none!important}
+@media(prefers-reduced-motion:reduce){
+  button,.btn,.flatpickr-day{transition:none!important;transform:none!important}
+}
 #btnSave{--action:#2f7d32}
 #btnCopias,#copiasTodas{--action:#3f51b5}
 #btnJson,[data-copia-descargar]{--action:#0f766e}
@@ -22117,7 +22131,7 @@ span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text
 #btnPrint{--action:#4a5568}
 .cond.no-aplicada{opacity:.65}
 button[data-png]{--action:#6151c2}
-button.accion,button[data-png],#btnClearEx{background:var(--action);border-color:var(--action);color:#fff;display:inline-flex;align-items:center;gap:6px;transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 150ms ease}
+button.accion,button[data-png],#btnClearEx{background:var(--action);border-color:var(--action);color:#fff;display:inline-flex;align-items:center;gap:6px;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
 button.accion:active,button[data-png]:active,#btnClearEx:active{transform:scale(.97)}
 button:disabled{opacity:.6}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1b639f;outline-offset:2px}
@@ -22147,7 +22161,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .wrap > :not(#reporte),#toast,.flatpickr-calendar,#reporte .exp-head,#reporte .xbar{display:none!important}
   #reporte,#paper{display:block;border:0;padding:0;overflow:visible}
   .xblock{min-width:0;margin-top:14px}
-  .xblock[data-reporte="grafica"]{break-before:page;break-after:page}
+  .xblock[data-reporte="baremo"]{break-inside:avoid}
+  .xblock[data-reporte="grafica"]{break-inside:avoid;break-after:page}
   .xblock[data-reporte="grafica"] td{padding:0;border:0}
   .xtitle{break-after:avoid}
   table.xt tr{break-inside:avoid}
@@ -22215,12 +22230,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <span id="fechaAnuncio" class="solo-lectura" role="status"></span>
     <div class="hint" id="edadExacta" role="status"></div>
     <div class="warn" id="edadAviso" role="status" hidden></div>
-    <div class="warn" id="escWarn" hidden></div>
+    <div class="warn" id="escWarn" role="status" hidden></div>
   </section>
 
   <section class="card">
     <div class="sh"><h2>Ejecuciones</h2><span class="hint">Arrastra o toca para subir la foto de cada condición. Tiempo en mm:ss o en segundos.</span></div>
-    <label class="chk"><input type="checkbox" id="aplicadasTodas" checked> Todas las condiciones aplicadas</label>
+    <label class="chk"><input type="checkbox" id="aplicadasTodas" aria-label="Todas las condiciones aplicadas" checked> Todas las condiciones aplicadas</label>
     <div class="conds" id="conds"></div>
   </section>
 
@@ -22231,7 +22246,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <label class="f wide"><span id="keyLabel">API key de Google AI Studio</span><input type="password" id="apiKey" autocomplete="off" placeholder="AIza…"></label>
       <label class="f">Modelo<input id="model" list="models" autocomplete="off"><datalist id="models"></datalist></label>
     </div>
-    <label class="chk"><input type="checkbox" id="rememberKey"> Recordar la API key en este navegador</label>
+    <label class="chk"><input type="checkbox" id="rememberKey" aria-label="Recordar la API key en este navegador"> Recordar la API key en este navegador</label>
     <div class="hint" id="keyHelp"></div>
     <label class="f">Observaciones durante la aplicación (opcional: por dónde empezó, lateralidad, temblor, si giró la hoja, conducta)
       <textarea id="evalNotes" rows="2" placeholder="Ej.: inicia por la cruz superior y después traza el rectángulo; usa la mano izquierda; revisa el modelo con frecuencia."></textarea></label>
@@ -22244,8 +22259,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <div class="conds" id="cualBox"></div>
     <div class="sh" style="margin-top:6px"><h2>Integración cualitativa</h2><span class="hint">Une los análisis, los indicadores y el baremo de las tres condiciones en un texto para el informe. Puedes editarlo.</span></div>
     <div class="qa"><button class="primary" type="button" id="btnInteg">Integrar con IA</button><button type="button" id="cpInteg">Copiar</button></div>
-    <div class="aist" id="ast_integ">Pendiente</div>
-    <textarea id="integ" rows="9" placeholder="Integración cualitativa del caso"></textarea>
+    <div class="aist" role="status" id="ast_integ">Pendiente</div>
+    <textarea id="integ" aria-label="Integración cualitativa" rows="9" placeholder="Integración cualitativa del caso"></textarea>
+    <div class="sh"><h2 id="tituloPx">Resumen para el paciente y la familia</h2></div>
+    <div class="qa"><button type="button" class="accion" id="btnPx">Redactar con IA</button></div>
+    <div class="aist" role="status" id="ast_px">Puedes escribir el resumen o generar un borrador para revisarlo.</div>
+    <textarea id="resumenPx" aria-labelledby="tituloPx" rows="5" placeholder="Describe las fortalezas y los apoyos que pueden servir en casa."></textarea>
   </section>
 
   <section class="card">
@@ -22313,13 +22332,13 @@ const PCS=[10,20,30,40,50,60,70,80,90,95];
 const UNITS=["Cruz exterior vertical","Rectángulo grande","Diagonales del rectángulo grande","Mediana horizontal del rectángulo grande","Mediana vertical del rectángulo grande","Pequeño rectángulo interior (lado izquierdo)","Pequeña línea horizontal sobre el rectángulo 6","Cuatro líneas paralelas en el triángulo superior izquierdo","Triángulo rectángulo sobre el rectángulo grande","Línea perpendicular al lado superior del rectángulo grande","Círculo con tres puntos en el interior","Cinco líneas paralelas sobre la diagonal","Dos lados del triángulo isósceles de la derecha","Pequeño rombo en el vértice del triángulo 13","Línea vertical dentro del triángulo 13","Prolongación de la mediana horizontal en el triángulo 13","Cruz inferior (prolongación de la mediana vertical)","Cuadrado inferior izquierdo con diagonal"];
 const CONDS=[{k:"copia",n:"Copia",s:"Copia"},{k:"inm",n:"Memoria inmediata",s:"M. inmediata"},{k:"dif",n:"Memoria diferida",s:"M. diferida"}];
 const TIPOS=["","I. Construcción sobre armazón","II. Detalles englobados en un armazón","III. Contorno general","IV. Yuxtaposición de detalles","V. Detalles sobre un fondo confuso","VI. Reducción a un esquema familiar","VII. Garabatos"];
-const BAND_FILL={"Máximo":["DBE5F4","1F3864"],"Medio":["E2EFDA","375623"],"Límite":["FFF2CC","7F6000"],"Inferior":["F8D7D6","9C0006"]};
+const BAND_FILL={"Máximo":["DBE5F4","2F5597"],"Medio":["E0EFDF","375623"],"Límite":["FBEFCC","7F6000"],"Inferior":["F7DCDB","B0322F"]};
 const NAVY="1F3864", ALT="F2F5FA", TOTFILL="E3E9F4";
 const KEY="fcr-enba-calc-v1";
 
 const CUAL=[["prop","Proporciones y distorsiones"],["ubic","Ubicación en la hoja y posición relativa"],["omis","Omisiones"],["rot","Rotaciones"],["frag","Fragmentación"],["plan","Planificación y orden de trazado"],["pulc","Pulcritud del trazo"],["pers","Perseveraciones"],["tam","Tamaño (expansión o reducción)"],["conf","Adiciones o confabulaciones"],["asim","Simetría y asimetría"]];
-function blankCond(){return {cual:{},applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
-function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
+function blankCond(){return {colores:"",cual:{},applied:true,time:"",img:null,scores:Array(18).fill(null),notes:Array(18).fill("")}}
+function blankState(){return {v:1,example:false,patient:{name:"",exp:"",age:"",esc:"",date:"",birth:""},ageMode:"auto",group:null,tipo:"",integracion:"",resumenPx:"",font:"Times New Roman",layout:"h",cond:{copia:blankCond(),inm:blankCond(),dif:blankCond()}}}
 function exampleState(){
   const s=blankState(); s.example=true;
   s.patient={name:"Paciente de ejemplo",exp:"",age:"58",esc:"16",date:""}; s.tipo="II. Detalles englobados en un armazón";
@@ -22347,12 +22366,12 @@ function normalize(o){
   s.tipo=TIPOS.includes(o.tipo)?o.tipo:"";
   s.font=["Arial","Calibri"].includes(o.font)?o.font:"Times New Roman";
   s.layout=o.layout==="v"?"v":"h";
-  s.evalNotes=literal(o.evalNotes); s.integracion=literal(o.integracion);
+  s.resumenPx=literal(o.resumenPx); s.evalNotes=literal(o.evalNotes); s.integracion=literal(o.integracion);
   s.ageMode=Object.hasOwn(GROUPS,o.group)&&(o.ageMode==="manual"||o.ageMode==null)?"manual":"auto";
   s.group=s.ageMode==="manual"?o.group:null;
   for(const {k} of CONDS){
     const x=o.cond[k]||{}, d=s.cond[k];
-    d.time=literal(x.time); d.obs=literal(x.obs); d.cual=Object.fromEntries(CUAL.map(([q])=>[q,literal(x.cual?.[q])])); d.blank=x.blank===true; d.applied=x.applied!==false;
+    d.colores=literal(x.colores); d.time=literal(x.time); d.obs=literal(x.obs); d.cual=Object.fromEntries(CUAL.map(([q])=>[q,literal(x.cual?.[q])])); d.blank=x.blank===true; d.applied=x.applied!==false;
     d.scores=Array.from({length:18},(_,i)=>[0,0.5,1,2].includes(x.scores?.[i])?x.scores[i]:null);
     d.notes=Array.from({length:18},(_,i)=>literal(x.notes?.[i]));
     const im=x.img;
@@ -22512,7 +22531,7 @@ function renderStatic(){
   let h="";
   UNITS.forEach((u,i)=>{
     h+=`<tr class="u${i%2?" alt":""}" id="row_${i}"><td class="num">${i+1}</td><td class="uname"><button type="button" data-note="${i}" id="un_${i}" aria-expanded="false">${esc(u)}</button></td>`;
-    for(const c of CONDS){h+=`<td class="segc"><div class="seg" role="group" aria-label="Unidad ${i+1}, ${c.n}">`+[2,1,0.5,0].map(v=>`<button type="button" data-u="${i}" data-c="${c.k}" data-v="${v}" aria-pressed="false">${v===0.5?"½":v}</button>`).join("")+`</div></td>`;}
+    for(const c of CONDS){h+=`<td class="segc"><div class="seg" role="group" aria-label="Unidad ${i+1}, ${c.n}">`+[2,1,0.5,0].map(v=>`<button type="button" data-u="${i}" data-c="${c.k}" data-v="${v}" aria-label="Unidad ${i+1}, ${c.n}, ${v} puntos" aria-pressed="false">${v===0.5?"½":v}</button>`).join("")+`</div></td>`;}
     h+=`</tr><tr class="notes" id="nrow_${i}" hidden><td></td><td colspan="4"><div class="notes-grid">`+CONDS.map(c=>`<label class="f">${c.n}<textarea rows="1" id="n_${c.k}_${i}" placeholder="Observación"></textarea></label>`).join("")+`</div></td></tr>`;
   });
   $("scBody").innerHTML=h;
@@ -22558,21 +22577,32 @@ function renderDyn(){
 /* ---------- modelo de tablas (fuente única para HTML, PNG y Word) ---------- */
 function cell(lines,o={}){if(!Array.isArray(lines)) lines=[{t:String(lines),b:!!o.b}]; return Object.assign({lines,align:"left"},o)}
 function hdr(t,align="center"){return cell([{t,b:true}],{fill:NAVY,color:"FFFFFF",align})}
+const SCORE_FILL={2:"E0EFDF",1:"FBEFCC",0.5:"FFE0BF",0:"F7DCDB"};
 function buildModels(){
   const models=[], aplicadas=condicionesAplicadas(), n=aplicadas.length;
   if(!n) return models;
   const columnas=(fijas,resto)=>[...fijas,...aplicadas.map(()=>resto/n)];
   const tipo=S.tipo&&S.cond.copia.applied?`Tipo de copia: ${S.tipo}.`:"";
+  const resultados=barRows();
+  const tarjetas=aplicadas.map((_,i)=>{
+    const r=resultados[2*i];
+    const [fill,color]=BAND_FILL[r.band]||[ALT,"1B2333"];
+    return cell([{t:r.disp,b:true},{t:"Percentil "+pcText(r.pc)},{t:r.band||"Sin clasificación",b:true}],{align:"center",fill,color});
+  });
+  models.push({id:"visual",file:"Resumen_visual",title:"Resumen visual",cols:columnas([],100),
+    rows:[aplicadas.map(c=>hdr(c.n)),tarjetas],header:1});
+  if(S.resumenPx.trim()) models.push({id:"familia",file:"Resumen_familiar",title:"Resumen para el paciente y la familia",
+    cols:[100],rows:[[cell(S.resumenPx.trim().split(/\n+/).map(t=>({t})),{fill:ALT,color:"1B2333"})]],header:0});
   // 1. Calificación
   const r1=[[hdr("N°"),hdr("Unidad","left"),...aplicadas.map(c=>hdr(c.s))]];
-  UNITS.forEach((u,i)=>{const fill=i%2?ALT:null; r1.push([cell(String(i+1),{align:"center",fill}),cell(u,{fill}),...aplicadas.map(c=>cell(fmtScore(S.cond[c.k].scores[i]),{align:"center",fill}))])});
+  UNITS.forEach((u,i)=>{const fill=i%2?ALT:null; r1.push([cell(String(i+1),{align:"center",fill}),cell(u,{fill}),...aplicadas.map(c=>cell(fmtScore(S.cond[c.k].scores[i]),{align:"center",fill:SCORE_FILL[S.cond[c.k].scores[i]]||fill,color:"1B2333",b:true}))])});
   r1.push([cell("",{fill:TOTFILL}),cell([{t:"Puntuación total",b:true}],{fill:TOTFILL}),...aplicadas.map(c=>cell([{t:`${fmtNum(total(c.k))} / 36`,b:true}],{align:"center",fill:TOTFILL}))]);
   r1.push([cell("",{fill:TOTFILL}),cell([{t:"Tiempo",b:true}],{fill:TOTFILL}),...aplicadas.map(c=>{const t=parseTime(S.cond[c.k].time); return cell([{t:t!=null?`${fmtTime(t)} (${t} s)`:"–",b:true}],{align:"center",fill:TOTFILL})})]);
   models.push({id:"calif",file:"Calificacion",title:"Figura Compleja de Rey-Osterrieth: calificación por unidad",cols:columnas([7,48],45),rows:r1,header:1,caption:tipo});
   // 2. Baremación
   const normativo=Boolean(currentGroup());
   const r2=[[hdr("Variable","left"),hdr("Valor"),...(normativo?[hdr("Percentil"),hdr("Clasificación")]:[])]];
-  barRows().forEach((r,i)=>{const fill=i%2?ALT:null; const bf=r.band?BAND_FILL[r.band]:null; r2.push([cell(r.label,{fill}),cell(r.disp,{align:"center",fill}),...(normativo?[cell(pcText(r.pc),{align:"center",fill}),cell(r.band?[{t:r.band,b:true}]:"–",{align:"center",fill:bf?bf[0]:fill,color:bf?bf[1]:null})]:[])])});
+  resultados.forEach((r,i)=>{const fill=i%2?ALT:null; const bf=r.band?BAND_FILL[r.band]:null; r2.push([cell(r.label,{fill}),cell(r.disp,{align:"center",fill}),...(normativo?[cell(pcText(r.pc),{align:"center",fill}),cell(r.band?[{t:r.band,b:true}]:"–",{align:"center",fill:bf?bf[0]:fill,color:bf?bf[1]:null})]:[])])});
   models.push({id:"baremo",file:"Baremacion",title:"Figura Compleja de Rey-Osterrieth: baremación",cols:normativo?[40,22,14,24]:[65,35],rows:r2,header:1,caption:groupCaption()});
   // 2b. Gráfica
   const gi=chartImage(); if(gi) models.push({id:"grafica",file:"Grafica",title:"Figura Compleja de Rey-Osterrieth: perfil de percentiles",cols:[100],rows:[[cell([],{img:gi,align:"center"})]],header:0,caption:groupCaption()});
@@ -22601,7 +22631,8 @@ function buildModels(){
   if(wa.length){const r5=[[hdr("Condición","left"),hdr("Análisis cualitativo","left")]]; wa.forEach((c,j)=>{const fill=j%2?ALT:null; r5.push([cell([{t:c.n,b:true}],{fill}),cell(clean(S.cond[c.k].obs),{fill})]);}); models.push({id:"analisis",file:"Analisis",title:"Figura Compleja de Rey-Osterrieth: análisis cualitativo",cols:[24,76],rows:r5,header:1,caption:""});}
   // 6. Indicadores cualitativos
   const ind=CUAL.filter(([q])=>aplicadas.some(c=>(S.cond[c.k].cual?.[q]||"").trim()));
-  if(ind.length){const r6=[[hdr("Indicador","left"),...aplicadas.map(c=>hdr(c.s,"left"))]]; ind.forEach(([q,nm],j)=>{const fill=j%2?ALT:null; r6.push([cell([{t:nm,b:true}],{fill}),...aplicadas.map(c=>cell(clean(S.cond[c.k].cual?.[q]||"")||"–",{fill}))]);}); models.push({id:"indicadores",file:"Indicadores_cualitativos",title:"Figura Compleja de Rey-Osterrieth: indicadores cualitativos",cols:columnas([24],76),rows:r6,header:1,caption:""});}
+  if(aplicadas.some(({k})=>S.cond[k].colores.trim())) ind.unshift(["colores","Orden de colores y trazado"]);
+  if(ind.length){const r6=[[hdr("Indicador","left"),...aplicadas.map(c=>hdr(c.s,"left"))]]; ind.forEach(([q,nm],j)=>{const fill=j%2?ALT:null; r6.push([cell([{t:nm,b:true}],{fill}),...aplicadas.map(c=>cell((q==="colores"?S.cond[c.k].colores.trim():clean(S.cond[c.k].cual?.[q]))||"–",{fill}))]);}); models.push({id:"indicadores",file:"Indicadores_cualitativos",title:"Figura Compleja de Rey-Osterrieth: indicadores cualitativos",cols:columnas([24],76),rows:r6,header:1,caption:""});}
   // 7. Integración cualitativa
   if((S.integracion||"").trim()) models.push({id:"integracion",file:"Integracion",title:"Figura Compleja de Rey-Osterrieth: integración cualitativa",cols:[100],rows:[[hdr("Integración cualitativa","left")],[cell(S.integracion.trim().split(/\n{2,}/).map(x=>({t:x})))]],header:1,caption:""});
   return models;
@@ -22618,10 +22649,10 @@ function cellHTML(c){
 }
 function filasHTML(rows){return rows.map(row=>`<tr>${row.map(cellHTML).join("")}</tr>`).join("");}
 function renderPaper(){
-  const font=`"${S.font}",${S.font==="Times New Roman"?"Times,serif":"Helvetica,Arial,sans-serif"}`;
+  const font=`'${S.font}',${S.font==="Times New Roman"?"Times,serif":"Helvetica,Arial,sans-serif"}`;
   $("paper").innerHTML=`<div id="paperPaciente" style="font-family:${font}">${esc(patientSummary())}</div>`+buildModels().map(m=>`
     <div class="xblock" data-reporte="${m.id}" style="font-family:${font}">
-      <div class="xbar"><button type="button" data-png="${m.id}">${icono("bajar")}Descargar PNG</button></div>
+      <div class="xbar"><button type="button" data-png="${m.id}" aria-label="Descargar PNG de ${esc(m.title)}">${icono("bajar")}Descargar PNG</button></div>
       <div class="xtitle">${esc(m.title)}</div>
       <table class="xt"><colgroup>${m.cols.map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead>${filasHTML(m.rows.slice(0,m.header))}</thead><tbody>${filasHTML(m.rows.slice(m.header))}</tbody></table>
       ${m.caption?`<div class="xcap">${esc(m.caption)}</div>`:""}
@@ -22714,7 +22745,7 @@ function buildDocx(){
   if(info) children.push(new Paragraph({spacing:{after:200},children:[new TextRun({text:info,font,size:18,color:"404040"})]}));
   buildModels().forEach(m=>{
     const widths=m.cols.map(p=>Math.round(CW*p/100)); widths[widths.length-1]+=CW-widths.reduce((a,b)=>a+b,0);
-    children.push(new Paragraph({pageBreakBefore:m.id==="grafica"||m.id==="lamina"&&Boolean(chartImage()),keepNext:true,spacing:{before:120,after:100},children:[new TextRun({text:m.title,bold:true,font,size:22})]}));
+    children.push(new Paragraph({pageBreakBefore:["baremo","lamina"].includes(m.id)&&Boolean(chartImage()),keepNext:true,spacing:{before:120,after:100},children:[new TextRun({text:m.title,bold:true,font,size:22})]}));
     const rows=m.rows.map((r,ri)=>new TableRow({tableHeader:ri<m.header,cantSplit:true,children:r.map((c,j)=>{
       let paras;
       if(c.img){
@@ -22728,10 +22759,10 @@ function buildDocx(){
         if(!paras.length) paras=[[new TextRun({text:"",font,size:18})]];
         paras=paras.map(runs=>new Paragraph({alignment:AL[c.align],children:runs}));
       }
-      return new TableCell({width:{size:widths[j],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:m.id==="grafica"?{top:0,bottom:0,left:0,right:0}:{top:60,bottom:60,left:100,right:100},shading:c.fill?{type:ShadingType.CLEAR,color:"auto",fill:c.fill}:undefined,children:paras});
+      return new TableCell({width:{size:widths[j],type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,margins:["familia","visual"].includes(m.id)?{top:100,bottom:100,left:140,right:140}:m.id==="grafica"?{top:0,bottom:0,left:0,right:0}:{top:60,bottom:60,left:100,right:100},shading:c.fill?{type:ShadingType.CLEAR,color:"auto",fill:c.fill}:undefined,children:paras});
     })}));
     children.push(new Table({width:{size:CW,type:WidthType.DXA},columnWidths:widths,layout:TableLayoutType.FIXED,borders,rows}));
-    children.push(new Paragraph({spacing:{before:80,after:320},children:m.caption?[new TextRun({text:m.caption,italics:true,font,size:15,color:"333333"})]:[]}));
+    children.push(new Paragraph({spacing:{before:60,after:120},children:m.caption?[new TextRun({text:m.caption,italics:true,font,size:15,color:"333333"})]:[]}));
   });
   if(notaNoAplicadas()) children.push(new Paragraph({children:[new TextRun({
     text:notaNoAplicadas(),font,size:15,color:"333333"})]}));
@@ -22775,24 +22806,24 @@ async function saveFile(filename,data){
 /* ---------- calificación automática ---------- */
 const REF_B64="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";
 const DESC=[
- "Cruz situada fuera del rectángulo grande, en su esquina superior izquierda: línea vertical larga cruzada por un trazo horizontal corto, unida al rectángulo.",
- "Rectángulo grande que sirve de armazón central de toda la figura.",
- "Las dos diagonales del rectángulo grande, que se cruzan en su centro.",
- "Línea horizontal que divide el rectángulo grande en mitad superior e inferior.",
- "Línea vertical que divide el rectángulo grande en mitad izquierda y derecha.",
- "Pequeño rectángulo (o cuadrado) dentro del cuadrante superior izquierdo, pegado al lado izquierdo, con sus dos diagonales.",
- "Segmento horizontal corto situado justo encima del rectángulo 6, dentro del cuadrante superior izquierdo.",
- "Cuatro líneas horizontales paralelas en la parte alta del cuadrante superior izquierdo, entre el lado superior y la diagonal.",
- "Triángulo rectángulo encima del lado superior del rectángulo grande, apoyado en la mitad derecha, con el ángulo recto sobre la mediana vertical.",
- "Línea vertical corta en el cuadrante superior derecho que baja desde el lado superior del rectángulo grande.",
- "Círculo con tres puntos dentro (dos arriba, uno abajo), en el cuadrante superior derecho.",
- "Cinco líneas cortas paralelas que cruzan la diagonal del cuadrante inferior derecho.",
- "Dos lados de un triángulo isósceles adosado al lado derecho del rectángulo grande (el lado derecho es la base).",
- "Pequeño rombo colocado en el vértice derecho del triángulo 13.",
- "Línea vertical dentro del triángulo 13, paralela al lado derecho del rectángulo grande.",
- "Prolongación de la mediana horizontal (4) dentro del triángulo 13 hasta su vértice.",
- "Cruz debajo del rectángulo grande, en la parte inferior derecha: línea horizontal bajo la base unida a un trazo vertical corto.",
- "Cuadrado debajo de la esquina inferior izquierda del rectángulo grande, con una diagonal."
+ "Fuera del lado izquierdo, arriba: vertical larga con travesaño corto superior y unión lateral al armazón.",
+ "Armazón central: cuatro lados cerrados, más ancho que alto. Comprueba las esquinas.",
+ "De esquina a esquina del armazón: dos diagonales en X que se cruzan en el centro.",
+ "Entre los puntos medios de los lados izquierdo y derecho: horizontal continua por el centro.",
+ "Entre los puntos medios de techo y base: vertical por el centro, sin contar las prolongaciones.",
+ "Adosado por dentro al lado izquierdo, centrado sobre la horizontal 4: rectángulo con dos diagonales.",
+ "Justo encima de 6: segmento corto horizontal desde el lado izquierdo hasta la diagonal superior.",
+ "Entre la diagonal superior izquierda y la vertical 5: cuenta cuatro horizontales paralelas de longitud decreciente.",
+ "Sobre la mitad derecha del techo: vertical alineada con 5 y oblicua hasta la esquina superior derecha.",
+ "En el cuadrante superior derecho, cerca de 5: vertical desde el techo hasta la diagonal ascendente.",
+ "A la derecha de 10, entre la diagonal y 4: círculo cerrado con tres puntos interiores.",
+ "En el cuadrante inferior derecho: cuenta cinco trazos cortos paralelos que cruzan la diagonal descendente.",
+ "Desde las dos esquinas derechas: dos oblicuas convergen en un vértice exterior a la altura de 4.",
+ "Debajo del vértice de 13: rombo cerrado unido por su punta superior.",
+ "Dentro de 13, cerca de su base: vertical paralela al lado derecho que une las dos oblicuas.",
+ "Desde el lado derecho hasta el vértice de 13: horizontal alineada con 4 que cruza 15.",
+ "Bajo la base, desde el borde derecho de 18: horizontal con una vertical corta cerca del extremo derecho.",
+ "Bajo la esquina inferior izquierda: cuadrado unido a la base con diagonal descendente hacia la derecha."
 ];
 const PROVIDERS={
   google:{name:"Google",keyLabel:"API key de Google AI Studio",ph:"AIza…",help:"Se obtiene en aistudio.google.com → Get API key (tiene uso gratuito con límites).",models:["gemini-3.1-pro-preview","gemini-3-flash-preview","gemini-2.5-flash"],keyStore:"fcr-gemini-key",modelStore:"fcr-gemini-model"},
@@ -22804,7 +22835,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, lsSet
 
 function clean(s){
   s=String(s||"").replace(/\s*[—–]\s*/g,", ").replace(/[“”«»]/g,'"').replace(/\*\*?/g,"")
-    .replace(/\b(aparentemente|posiblemente|al parecer|se observa que|se aprecia que|en la imagen|en la fotografía|en la foto)\b,?\s*/gi,"")
+    .replace(/\b(parece|aparentemente|posiblemente|al parecer|se observa que|se aprecia que|en la imagen|en la fotografía|en la foto)\b,?\s*/gi,"")
     .replace(/\s+([,.;:])/g,"$1").replace(/,\s*,/g,",").replace(/\s{2,}/g," ").trim().replace(/[,;:]+(?=[.!?…]|$)/g,"").trim();
   if(!s) return ""; s=s.charAt(0).toUpperCase()+s.slice(1); if(!/[.!?…]$/.test(s)) s+="."; return s;
 }
@@ -22812,15 +22843,17 @@ async function copyText(t){if(!t){toast("No hay texto para copiar");return;} try
 
 function renderAIStatic(){
   $("aiConds").innerHTML=CONDS.map(c=>`<div class="aicond"><b>${c.n}</b>
-    <label class="chk"><input type="checkbox" id="blank_${c.k}"> Ejecución en blanco (no dibujó nada)</label>
+    <label class="chk"><input type="checkbox" id="blank_${c.k}" aria-label="${c.n} en blanco"> Ejecución en blanco (no dibujó nada)</label>
+    <label class="f">Orden de colores y trazado<textarea id="colores_${c.k}" rows="2" aria-label="Orden de colores y trazado de ${c.n}" placeholder="Ej. azul para el rectángulo, después rojo para los detalles"></textarea></label>
     <div class="qa"><button type="button" id="an_${c.k}">Calificar ${c.n.toLowerCase()}</button></div>
-    <div class="aist" id="ast_${c.k}">Pendiente</div></div>`).join("");
+    <div class="aist" role="status" id="ast_${c.k}">Pendiente</div></div>`).join("");
   $("cualBox").innerHTML=CONDS.map(c=>`<div class="obsc"><b>${c.n}</b>${CUAL.map(([q,n])=>`<label class="f">${n}<input id="cu_${c.k}_${q}" autocomplete="off"></label>`).join("")}</div>`).join("");
-  $("obsBox").innerHTML=CONDS.map(c=>`<div class="obsc"><div class="row"><b>${c.n}</b><button type="button" id="cp_${c.k}">Copiar</button></div><textarea id="obs_${c.k}" rows="5" placeholder="Análisis cualitativo de ${c.n.toLowerCase()}"></textarea></div>`).join("");
+  $("obsBox").innerHTML=CONDS.map(c=>`<div class="obsc"><div class="row"><b>${c.n}</b><button type="button" id="cp_${c.k}">Copiar</button></div><textarea id="obs_${c.k}" aria-label="Análisis cualitativo de ${c.n}" rows="5" placeholder="Análisis cualitativo de ${c.n.toLowerCase()}"></textarea></div>`).join("");
 }
 function fillAI(){
+  $("resumenPx").value=S.resumenPx;
   $("evalNotes").value=S.evalNotes||""; $("integ").value=S.integracion||"";
-  CONDS.forEach(c=>{const d=S.cond[c.k]; $("blank_"+c.k).checked=!!d.blank; $("an_"+c.k).disabled=!!d.blank; $("obs_"+c.k).value=d.obs||""; CUAL.forEach(([q])=>{$("cu_"+c.k+"_"+q).value=(d.cual&&d.cual[q])||"";});
+  CONDS.forEach(c=>{const d=S.cond[c.k]; $("colores_"+c.k).value=d.colores; $("blank_"+c.k).checked=!!d.blank; $("an_"+c.k).disabled=!!d.blank; $("obs_"+c.k).value=d.obs||""; CUAL.forEach(([q])=>{$("cu_"+c.k+"_"+q).value=(d.cual&&d.cual[q])||"";});
     if(d.blank) aiStatus(c.k,"ok","En blanco · 0 / 36"); else if(d.scores.every(v=>v==null)||!$("ast_"+c.k).classList.contains("ok")) aiStatus(c.k,"",d.img?"Imagen lista para calificar":"Sube la imagen en Ejecuciones");});
 }
 function aiStatus(k,cls,msg){const s=$("ast_"+k); if(!s) return; s.className="aist"+(cls?" "+cls:""); s.textContent=msg;}
@@ -22831,7 +22864,7 @@ function patientCtx(){
   return s.join("\n");
 }
 function copyCtx(){
-  const c=S.cond.copia; if(c.blank) return "En la copia no produjo ningún trazo.";
+  const c=S.cond.copia; if(!c.applied) return ""; if(c.blank) return "En la copia no produjo ningún trazo.";
   if(c.scores.every(v=>v==null)) return "";
   return "Resultado de la copia de este mismo paciente (úsalo para comparar qué conserva y qué pierde de memoria):\n"+UNITS.map((u,i)=>`${i+1}. ${u}: ${c.scores[i]==null?"sin calificar":c.scores[i]}${c.notes[i]?` (${c.notes[i]})`:""}`).join("\n");
 }
@@ -22843,10 +22876,11 @@ function buildPrompt(cond){
 
 Recibirás dos imágenes: (1) la figura de referencia con las 18 unidades numeradas; (2) la ejecución del paciente. ${mem}
 ${ctx?"\nDatos del caso:\n"+ctx+"\n":""}${cc?"\n"+cc+"\n":""}
-Unidades:
+Primero escribe "inventario" en una frase corta, sin puntuar. Enumera solo las formas, cruces y grupos de trazos realmente dibujados, sin completar de memoria lo que falta.
+Después contrasta el inventario con estas anclas de emplazamiento y comprueba cada unidad:
 ${crit}
 
-Criterios para CADA unidad (usa solo estos valores):
+Para cada n devuelve presente (hay trazo atribuible), reconocible (se identifica), exacta (forma, partes y cantidad correctas) y ubicada (emplazamiento correcto respecto al resto de la propia ejecución) como booleanos independientes. Si falta, marca todos falsos. Separa la forma de la posición. No devuelvas puntuaciones. La aplicación calcula la nota numérica con estos criterios:
 - "2": correcta y bien situada.
 - "1": correcta pero mal situada, O deformada/incompleta pero reconocible y bien situada.
 - "0.5": deformada o incompleta pero reconocible, y mal situada.
@@ -22864,6 +22898,8 @@ Cómo redactar "nota" de cada unidad (va a la tabla del informe):
 - Máximo 15 palabras, una sola oración, en español, con verbo en tercera persona y sin sujeto (nada de "el paciente" ni "la paciente").
 - No repitas el nombre de la unidad ni la puntuación. No menciones imágenes, fotos, escaneos, calidad de la imagen, modelos, sistemas ni análisis automáticos. No uses "parece", "posiblemente", "aparentemente", "se observa que" ni guiones largos.
 
+Orden de colores y trazado registrado para ${cond.n}: ${S.cond[cond.k].colores.trim()||"sin registro"}.
+Prioriza esta secuencia y las observaciones del evaluador en plan y analisis. Relaciona cada cambio de color documentado con la construcción del armazón o los detalles. No deduzcas cronología del color aislado ni de la numeración de referencia. No uses el orden para cambiar puntos.
 Cómo llenar "cualitativo" (indicadores del proceso, no de la puntuación; basados en Rey-Osterrieth y en los sistemas cualitativos tipo Boston):
 - Una frase breve (máximo 15 palabras, sin sujeto) por indicador; deja la cadena vacía si no hay hallazgo.
 - prop: proporciones y distorsiones de los elementos (alargados, comprimidos, ángulos abiertos).
@@ -22894,10 +22930,18 @@ ${cond.k==="copia"?`- OBLIGATORIO: en "tipo_copia" elige SIEMPRE uno de los 7 ti
   VII. Garabatos: solo garabatos sin elementos reconocibles.
   Si las observaciones del evaluador describen el orden de trazado, dales prioridad. Si no, infiere la estrategia por la integridad del rectángulo grande (trazo continuo frente a segmentos), la continuidad de medianas y diagonales y la organización global.`:""}`;
 }
+const rasgos=["presente","reconocible","exacta","ubicada"];
+function puntosUnidad(e){
+  if(e?.presente===false||e?.reconocible===false) return 0;
+  if(!e||!rasgos.every(q=>typeof e[q]==="boolean")) return null;
+  if(e.exacta&&e.ubicada) return 2;
+  return e.exacta||e.ubicada?1:0.5;
+}
 const SCHEMA_BASE={type:"OBJECT",properties:{
-  elementos:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"INTEGER"},puntuacion:{type:"STRING",enum:["2","1","0.5","0"]},nota:{type:"STRING"}},required:["n","puntuacion","nota"]}},
+  inventario:{type:"STRING"},
+  elementos:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"INTEGER"},...Object.fromEntries(rasgos.map(q=>[q,{type:"BOOLEAN"}])),nota:{type:"STRING"}},required:["n",...rasgos,"nota"]}},
   analisis:{type:"STRING"},
-  cualitativo:{type:"OBJECT",properties:Object.fromEntries(CUAL.map(([q])=>[q,{type:"STRING"}])),required:CUAL.map(([q])=>q)}},required:["elementos","analisis","cualitativo"]};
+  cualitativo:{type:"OBJECT",properties:Object.fromEntries(CUAL.map(([q])=>[q,{type:"STRING"}])),required:CUAL.map(([q])=>q)}},required:["inventario","elementos","analisis","cualitativo"]};
 function schemaFor(cond){const s=JSON.parse(JSON.stringify(SCHEMA_BASE)); if(cond.k==="copia"){s.properties.tipo_copia={type:"STRING",enum:TIPOS.slice(1)}; s.required.push("tipo_copia");} return s;}
 function matchTipo(v){
   if(!v) return ""; const s=String(v).trim();
@@ -22914,7 +22958,7 @@ function toOpenAISchema(s){
 }
 async function callOpenAI(cond,key,model){
   const img=S.cond[cond.k].img;
-  const body={model,messages:[{role:"user",content:[
+  const body={model,temperature:0,messages:[{role:"user",content:[
     {type:"text",text:buildPrompt(cond)},
     {type:"text",text:"Imagen 1 · Figura de referencia con unidades numeradas:"},
     {type:"image_url",image_url:{url:"data:image/jpeg;base64,"+REF_B64,detail:"high"}},
@@ -22958,8 +23002,13 @@ async function analyze(k){
   const b=$("an_"+k); b.disabled=true; aiStatus(k,"run","Calificando…");
   try{
     const o=await callModel(cond);
-    const got=new Map((o.elementos||[]).map(e=>[+e.n,e])); let n=0;
-    UNITS.forEach((u,i)=>{const e=got.get(i+1); const v=e?parseFloat(e.puntuacion):NaN;
+    if(S.cond[k]!==c||c.blank) return false;
+    const got=new Map();
+    for(const e of o.elementos||[]){
+      if(Number.isInteger(e?.n)) got.set(e.n,got.has(e.n)?null:e);
+    }
+    let n=0;
+    UNITS.forEach((u,i)=>{const e=got.get(i+1); const v=puntosUnidad(e);
       if([0,0.5,1,2].includes(v)){c.scores[i]=v; const nt=String(e.nota||"").trim(); c.notes[i]=v===2&&/^(correct|bien)/i.test(nt)?"":clean(nt); n++;} else {c.scores[i]=null;c.notes[i]="";}});
     c.obs=clean(o.analisis); c.cual=Object.fromEntries(CUAL.map(([q])=>[q,clean(String(o.cualitativo?.[q]||""))]));
     if(k==="copia"){const tp=matchTipo(o.tipo_copia); if(tp) S.tipo=tp;}
@@ -22973,10 +23022,10 @@ async function analyze(k){
 }
 function promptIntegracion(){
   const P=S.patient, ap=condicionesAplicadas();
-  const datos=[P.age&&`Edad: ${ageLabel()||P.age+" años"}.`,P.esc&&`Escolaridad: ${P.esc} años.`,S.tipo&&`Tipo de copia (Osterrieth): ${S.tipo}.`,(S.evalNotes||"").trim()&&`Observaciones del evaluador: ${S.evalNotes.trim()}`].filter(Boolean).join("\n");
+  const datos=[P.age&&`Edad: ${ageLabel()||P.age+" años"}.`,P.esc&&`Escolaridad: ${P.esc} años.`,S.cond.copia.applied&&S.tipo&&`Tipo de copia (Osterrieth): ${S.tipo}.`,(S.evalNotes||"").trim()&&`Observaciones del evaluador: ${S.evalNotes.trim()}`].filter(Boolean).join("\n");
   const bar=barRows().map(r=>`- ${r.label}: ${r.disp}${r.pc!=null?`, percentil ${pcText(r.pc)} (${r.band})`:""}`).join("\n");
   const cond=ap.map(c=>{const d=S.cond[c.k], ind=CUAL.filter(([q])=>(d.cual&&d.cual[q]||"").trim()).map(([q,n])=>`  · ${n}: ${clean(d.cual[q])}`).join("\n");
-    return `${c.n.toUpperCase()}${d.blank?" (en blanco)":""}\n  Análisis: ${clean(d.obs)||"sin análisis"}${ind?"\n"+ind:""}`;}).join("\n\n");
+    return `${c.n.toUpperCase()}${d.blank?" (en blanco)":""}\n  Orden de colores y trazado: ${d.colores.trim()||"sin registro"}\n  Análisis: ${clean(d.obs)||"sin análisis"}${ind?"\n"+ind:""}`;}).join("\n\n");
   return `Actúa como neuropsicólogo clínico. Redacta la INTEGRACIÓN CUALITATIVA de la Figura Compleja de Rey-Osterrieth de este paciente para el informe, firmado por el evaluador. Marco: el análisis cualitativo se centra en el proceso con que se dibuja la copia y la reproducción (proporciones y distorsiones, ubicación, omisiones, rotaciones), y se complementa con la planificación, fragmentación, perseveración y pulcritud del trazo.
 
 ${datos?"Datos del caso:\n"+datos+"\n\n":""}Resultados cuantitativos (baremo ENBA-Neuronorma):
@@ -22986,6 +23035,7 @@ Hallazgos por condición:
 ${cond||"sin hallazgos"}
 
 Redacta entre 2 y 3 párrafos en prosa clínica sobria, en tercera persona y español:
+Da prioridad a las observaciones del evaluador y relaciona los cambios de color documentados con la estrategia de construcción. No inventes secuencias ni uses "parece".
 1. Perfil de procesamiento: estrategia de construcción, organización global, tipo de errores predominantes.
 2. Impacto cualitativo sobre la lectura de las puntuaciones: cómo los hallazgos matizan o explican la puntuación (por ejemplo, si el rendimiento en memoria cae por pérdida de organización desde la copia o por olvido de detalles), comparando copia con memoria inmediata y diferida.
 3. Implicaciones funcionales descritas con cautela (habilidades visoespaciales, planificación, memoria visual) y qué conviene contrastar con otras pruebas.
@@ -22997,7 +23047,7 @@ async function callText(prompt){
   const schema={type:"OBJECT",properties:{texto:{type:"STRING"}},required:["texto"]};
   let r,j,txt;
   if(prov()==="openai"){
-    try{r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model,messages:[{role:"user",content:prompt}],response_format:{type:"json_schema",json_schema:{name:"integracion_fcr",strict:true,schema:toOpenAISchema(schema)}}})});}
+    try{r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model,temperature:0,messages:[{role:"user",content:prompt}],response_format:{type:"json_schema",json_schema:{name:"integracion_fcr",strict:true,schema:toOpenAISchema(schema)}}})});}
     catch(e){throw new Error("No se pudo conectar con OpenAI. Revisa tu conexión.");}
     j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||`Error HTTP ${r.status}`);
     const m=j.choices&&j.choices[0]&&j.choices[0].message; if(!m) throw new Error("El servicio no devolvió respuesta");
@@ -23011,7 +23061,7 @@ async function callText(prompt){
   try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,"")).texto||"";}catch(e){throw new Error("Respuesta no válida del servicio; vuelve a intentarlo");}
 }
 async function integrar(){
-  const hay=condicionesAplicadas().some(c=>{const d=S.cond[c.k]; return (d.obs||"").trim()||Object.values(d.cual||{}).some(Boolean);});
+  const hay=condicionesAplicadas().some(c=>{const d=S.cond[c.k]; return d.colores.trim()||(d.obs||"").trim()||Object.values(d.cual||{}).some(Boolean);});
   if(!hay){aiStatus("integ","err","Primero califica al menos una condición");return;}
   const b=$("btnInteg"); b.disabled=true; aiStatus("integ","run","Integrando…");
   try{
@@ -23027,7 +23077,35 @@ function setBlank(k,on){
   if(!on) $("ast_"+k).className="aist";
   fillInputs(); changed();
 }
+function promptPaciente(){
+  const resultados=condicionesAplicadas().map(({k,n})=>{
+    const d=S.cond[k];
+    return {condicion:n,analisis:d.obs,indicadores:d.cual,orden:d.colores,
+      unidades:UNITS.flatMap((u,i)=>d.scores[i]==null?[]:[[u,d.scores[i],d.notes[i]]])};
+  });
+  return `Redacta para el paciente y su familia dos párrafos breves en español claro y cálido. Explica qué se evaluó en las tareas aplicadas y cómo lo hizo, empezando por fortalezas documentadas. Describe con respeto lo que costó y sugiere una actividad concreta y sencilla para apoyar en casa. Sin cifras, percentiles, puntuaciones, tecnicismos, diagnósticos, listas, guiones largos ni la palabra "parece". No menciones imágenes ni sistemas. No inventes logros ni interpretes tareas sin datos. Cada unidad incluye nombre, puntos (2 completa, 1 parcial, 0.5 reconocible, 0 omitida o irreconocible) y nota. Usa estos datos solo como evidencia:
+${JSON.stringify({resultados,observaciones:S.evalNotes,integracion:S.integracion})}`;
+}
+async function redactarPaciente(){
+  const caso=S, anterior=S.resumenPx, b=$("btnPx");
+  const aplicadas=condicionesAplicadas();
+  if(!aplicadas.length||(!S.integracion.trim()&&!aplicadas.some(({k})=>scored(k)||S.cond[k].obs?.trim()||Object.values(S.cond[k].cual).some(Boolean)))){
+    aiStatus("px","err","Registra resultados antes de redactar el resumen."); return;
+  }
+  b.disabled=true; aiStatus("px","run","Redactando…");
+  try{
+    const texto=String(await callText(promptPaciente())).split(/\n{2,}/).map(clean).filter(Boolean).join("\n\n");
+    if(S!==caso) return;
+    if(S.resumenPx!==anterior) throw new Error("Se conservó tu edición.");
+    if(!texto||/\d|percentil|%/i.test(texto)) throw new Error("El resumen no cumple el formato. Vuelve a intentarlo.");
+    $("resumenPx").value=S.resumenPx=texto;
+    changed(); aiStatus("px","ok","Revisa y edita el resumen antes de compartirlo.");
+  }catch(e){if(S===caso) aiStatus("px","err",e.message);}
+  finally{b.disabled=false;}
+}
 function bindAI(){
+  $("btnPx").addEventListener("click",redactarPaciente);
+  $("resumenPx").addEventListener("input",e=>{S.resumenPx=e.target.value; changed();});
   const applyProv=()=>{
     const P=PROVIDERS[prov()];
     $("keyLabel").textContent=P.keyLabel; $("apiKey").placeholder=P.ph; $("keyHelp").textContent=P.help; $("provName").textContent="Las imágenes se envían a "+P.name;
@@ -23043,6 +23121,7 @@ function bindAI(){
   $("model").addEventListener("change",e=>lsSet(PROVIDERS[prov()].modelStore,e.target.value.trim()));
   $("evalNotes").addEventListener("input",e=>{S.evalNotes=e.target.value; changed();});
   CONDS.forEach(({k})=>{
+    $("colores_"+k).addEventListener("input",e=>{S.cond[k].colores=e.target.value; changed();});
     $("an_"+k).addEventListener("click",()=>analyze(k));
     $("blank_"+k).addEventListener("change",e=>setBlank(k,e.target.checked));
     $("obs_"+k).addEventListener("input",e=>{S.cond[k].obs=e.target.value; changed();});
@@ -23054,7 +23133,7 @@ function bindAI(){
   $("btnInteg").addEventListener("click",integrar);
   $("copyAll").addEventListener("click",()=>copyText(CONDS.filter(c=>(S.cond[c.k].obs||"").trim()).map(c=>`${c.n}. ${clean(S.cond[c.k].obs)}`).join("\n\n")));
   $("btnAll").addEventListener("click",async e=>{
-    const b=e.currentTarget, ks=CONDS.filter(c=>S.cond[c.k].img&&!S.cond[c.k].blank).map(c=>c.k);
+    const b=e.currentTarget, ks=condicionesAplicadas().filter(c=>S.cond[c.k].img&&!S.cond[c.k].blank).map(c=>c.k);
     if(!ks.length){toast(CONDS.some(c=>S.cond[c.k].blank)?"No hay condiciones con imagen por calificar":"Sube al menos una imagen en Ejecuciones");return;}
     b.disabled=true; const res=[];
     if(ks.includes("copia")) res.push(await analyze("copia"));
@@ -23127,6 +23206,8 @@ function prepararCalendario(campo, fp, usaPuntero) {
   visible.setAttribute("aria-describedby", campo.id + "-aviso");
   visible.autocomplete = "off";
   calendario.classList.add("noprint");
+  fp.prevMonthNav.setAttribute("aria-label","Mes anterior");
+  fp.nextMonthNav.setAttribute("aria-label","Mes siguiente");
 
   const anioNativo = fp.yearElements[0].parentNode;
   const anio = document.createElement("select");
@@ -23360,8 +23441,8 @@ function agregarCopias(rows){
   });
 }
 function hayCaso(){
-  return !S.example&&(Object.values(S.patient).some(Boolean)||S.tipo||S.evalNotes||S.integracion||S.ageMode==="manual"||
-    CONDS.some(({k})=>{const d=S.cond[k]; return d.img||d.time||d.obs||Object.values(d.cual||{}).some(Boolean)||d.blank||!d.applied||d.scores.some(v=>v!=null)||d.notes.some(Boolean);}));
+  return !S.example&&(Object.values(S.patient).some(Boolean)||S.tipo||S.evalNotes||S.integracion||S.resumenPx||S.ageMode==="manual"||
+    CONDS.some(({k})=>{const d=S.cond[k]; return d.img||d.time||d.colores||d.obs||Object.values(d.cual||{}).some(Boolean)||d.blank||!d.applied||d.scores.some(v=>v!=null)||d.notes.some(Boolean);}));
 }
 async function respaldo(tipo){
   const version=revision;
@@ -23400,7 +23481,7 @@ function fechaCopia(iso){
   return fechaLocal(d)+"_"+[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,"0")).join("-");
 }
 function cargarCaso(datos){
-  S=datos; S.example=false; revision++;
+  S=datos; S.example=false; revision++; aiStatus("px","","Puedes escribir el resumen o generar un borrador para revisarlo.");
   $("avisoRecuperado").hidden=true;
   fichaAnterior=null;
   $("fichaBanner").hidden=true;
@@ -23526,6 +23607,8 @@ async function prepImage(file,rotate=0){
 
 /* ---------- eventos ---------- */
 function bind(){
+  document.addEventListener("keydown",()=>document.documentElement.classList.add("teclado"),true);
+  document.addEventListener("pointerdown",()=>document.documentElement.classList.remove("teclado"),true);
   const pmap={p_name:"name",p_exp:"exp",p_age:"age",p_esc:"esc"};
   for(const [id,k] of Object.entries(pmap)) $(id).addEventListener("input",e=>{
     S.patient[k]=e.target.value;
@@ -23630,6 +23713,7 @@ function recalcularGrupo(fechaCambio,guardar){
 }
 function icono(tipo){
   const paths={
+    redactar:"M4 20l4-1L21 6l-3-3L5 16l-1 4Zm11-14 3 3M12 20h9",
     guardar:"M4 3h13l4 4v14H3V3h1Zm3 0v7h10V3M7 21v-7h10v7",
     copias:"M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM12 7v5l3 2",
     bajar:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
@@ -23644,7 +23728,7 @@ function esJson(f){return f&&(/\.json$/i.test(f.name)||f.type==="application/jso
 function bindArchivos(){
   const dialog=$("dialogoCopias");
   for(const [id,tipo] of Object.entries({btnSave:"guardar",btnCopias:"copias",btnJson:"bajar",
-    btnCargar:"subir",btnNew:"nuevo",btnClearEx:"nuevo",btnDocx:"word",copiasTodas:"bajar"})){
+    btnPx:"redactar",btnCargar:"subir",btnNew:"nuevo",btnClearEx:"nuevo",btnDocx:"word",copiasTodas:"bajar"})){
     $(id).insertAdjacentHTML("afterbegin",icono(tipo));
   }
   $("btnSave").onclick=guardarManual;

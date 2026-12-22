@@ -89,6 +89,10 @@
   textarea.analysis{width:100%;min-height:160px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-family:inherit;font-size:13.5px;line-height:1.5;color:var(--ink);background:#fff;resize:vertical;}
   .ai-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .ai-status.err{color:var(--danger);}
+  #chartGuide{margin:16px auto;padding:16px 20px;background:#eef6f5;color:#1c2a33;border-left:4px solid #3d6b70;line-height:1.5;max-width:900px}
+  #chartGuide ul{margin:6px 0 0;padding-left:20px}
+  .chart-scroll{overflow-x:auto}
+  @media screen{.chart-scroll canvas.chart{min-width:800px}}
   canvas.chart{width:100%;max-width:900px;display:block;margin:14px auto;background:#fff;border:1px solid var(--line-soft);border-radius:3px;}
   .btn-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
   textarea.paste{width:100%;min-height:70px;border:1px dashed var(--accent);border-radius:3px;padding:8px 10px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;background:#f8fbfb;resize:vertical;}
@@ -360,7 +364,7 @@ button:disabled{opacity:.6;cursor:default}
     <h2>Resumen de puntuaciones de síntomas</h2>
     <div class="table-wrap"><table class="summary" id="sumTable"></table></div>
     <div class="note">Percentiles según las hojas de valoración de síntomas por sexo y edad (5–7, 8–10, 11–13, 14–17). Si la puntuación cae entre dos filas se toma el percentil inferior; si coincide con varias filas, el más alto. Clasificación orientativa: rango típico &lt;P80 · elevado (en riesgo) P80–P92 · clínicamente significativo ≥P93. Síntomas presentes = ítems calificados 2 (a menudo) o 3 (muy a menudo).</div>
-    <canvas class="chart" id="symCanvas" width="900" height="420"></canvas>
+    <div class="chart-scroll" tabindex="0"><canvas class="chart" id="symCanvas"></canvas></div>
     <div class="btn-row no-print"><button class="small" id="btnSym">Descargar gráfica (.png)</button></div>
   </section>
 
@@ -368,7 +372,7 @@ button:disabled{opacity:.6;cursor:default}
     <h2>Deterioro funcional</h2>
     <div class="table-wrap"><table class="summary" id="impTable"></table></div>
     <div class="note">Cada dominio se califica de 0 (ningún problema) a 3 (problema grave), una vez para los síntomas de inatención y otra para los de hiperactividad-impulsividad. Una calificación de 2 o 3 indica deterioro clínicamente relevante. El manual ofrece una sola hoja de deterioro por sexo y contexto; se aplica a ambas calificaciones.</div>
-    <canvas class="chart" id="impCanvas" width="900" height="400"></canvas>
+    <div class="chart-scroll" tabindex="0"><canvas class="chart" id="impCanvas"></canvas></div>
     <div class="btn-row no-print"><button class="small" id="btnImp">Descargar gráfica (.png)</button></div>
   </section>
 
@@ -382,6 +386,17 @@ button:disabled{opacity:.6;cursor:default}
     <h2>Conteo de síntomas DSM-5</h2>
     <div class="chips" id="dsmChips"></div>
     <div class="note" id="dsmNote"></div>
+    <div class="chart-scroll" tabindex="0"><canvas class="chart" id="dsmCanvas"></canvas></div>
+    <div class="btn-row no-print"><button class="small" id="btnDsm">Descargar gráfica (.png)</button></div>
+    <aside id="chartGuide">
+      <strong>Cómo leer estas gráficas</strong>
+      <ul>
+        <li>El percentil compara la puntuación con la de otros niños de la misma edad y sexo. P95 indica una puntuación superior a la de unos 95 de cada 100.</li>
+        <li>Padres y maestros pueden observar conductas distintas en casa y en la escuela. «Sin dato» indica que falta información.</li>
+        <li>En la vida diaria, 2 significa dificultad moderada y 3, grave. El conteo DSM-5 incluye síntomas que ocurren a menudo o muy a menudo.</li>
+        <li>Este cuestionario es de cribado. El profesional integra los resultados con la historia y la evaluación clínica para establecer el diagnóstico.</li>
+      </ul>
+    </aside>
   </section>
 
   <section>
@@ -1167,101 +1182,177 @@ function renderDsm(){
 }
 
 /* ================== GRÁFICAS ================== */
-const COL = {home:'#3d6b70', school:'#a9752c', homeL:'#8fb3b6', schoolL:'#d6b382', ink:'#1c2a33', gray:'#5b6b73', grid:'#e9edf0', danger:'#a5473a', amber:'#a9752c'};
-function roundRect(ctx, x, y, w, h, r){
-  if(h <= 0) return;
-  r = Math.min(r, h/2, w/2);
-  ctx.beginPath(); ctx.moveTo(x, y+h); ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
-  ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r); ctx.lineTo(x+w, y+h); ctx.closePath(); ctx.fill();
-}
-function renderSymChart(ctx, W, H){
-  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
-  const L = 64, Rm = 96, T = 44, B = 64, pw = W-L-Rm, ph = H-T-B;
-  ctx.font = '600 14px Helvetica, Arial, sans-serif'; ctx.fillStyle = COL.ink; ctx.textAlign = 'left';
-  ctx.fillText('Perfil de percentiles de síntomas', L, 26);
-  const y = p => T + ph - (p/100)*ph;
-  ctx.font = '11px Helvetica, Arial, sans-serif'; ctx.textAlign = 'right';
-  [0,25,50,75,100].forEach(p=>{ ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y(p)); ctx.lineTo(L+pw, y(p)); ctx.stroke(); ctx.fillStyle = COL.gray; ctx.fillText('P' + p, L-8, y(p)+4); });
-  [[80,COL.amber,'P80 riesgo',4],[93,COL.danger,'P93 clínico',-2]].forEach(([p,c,t,dy])=>{
-    ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, y(p)); ctx.lineTo(L+pw, y(p)); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.font = '600 11px Helvetica, Arial, sans-serif'; ctx.fillText(t, L+pw+8, y(p)+dy+4);
-  });
-  const sets = conjuntosAplicados();
-  const groups = ['IA','HI','TOT'], gw = pw/3, bw = Math.min(70, gw/3.2);
-  groups.forEach((sc,gi)=>{
-    const cx = L + gw*gi + gw/2;
-    sets.forEach((set,si)=>{
-      const x = R[set][sc];
-      const bx = cx + (sets.length === 1 ? -bw/2 : si === 0 ? -bw-6 : 6);
-      if(x.pct){
-        ctx.fillStyle = COL[set];
-        roundRect(ctx, bx, y(Math.min(x.pct.p,100)), bw, ph - (y(Math.min(x.pct.p,100)) - T), 3);
-        ctx.fillStyle = COL.ink; ctx.textAlign = 'center'; ctx.font = '700 12px Helvetica, Arial, sans-serif';
-        ctx.fillText(x.pct.label, bx + bw/2, y(Math.min(x.pct.p,100)) - 6);
-      } else {
-        ctx.fillStyle = '#9aa4a9'; ctx.textAlign = 'center'; ctx.font = '11px Helvetica, Arial, sans-serif';
-        ctx.fillText('sin dato', bx + bw/2, T + ph - 6);
-      }
-    });
-    ctx.fillStyle = COL.ink; ctx.textAlign = 'center'; ctx.font = '600 12.5px Helvetica, Arial, sans-serif';
-    ctx.fillText(SC_LABEL[sc], cx, T + ph + 22);
-  });
-  // leyenda
-  let lx = L; const ly = H - 18;
-  sets.forEach(set=>{ ctx.fillStyle = COL[set]; ctx.fillRect(lx, ly-9, 12, 12); ctx.fillStyle = COL.ink; ctx.textAlign = 'left'; ctx.font = '12px Helvetica, Arial, sans-serif'; ctx.fillText(SET_LABEL[set], lx + 18, ly + 1); lx += 180; });
-}
-function renderImpChart(ctx, W, H){
-  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
-  const L = 54, Rm = 20, T = 44, B = 70, pw = W-L-Rm, ph = H-T-B;
-  ctx.font = '600 14px Helvetica, Arial, sans-serif'; ctx.fillStyle = COL.ink; ctx.textAlign = 'left';
-  ctx.fillText('Perfil de deterioro funcional (0–3)', L, 26);
-  const y = v => T + ph - (v/3)*ph;
-  const labs = ['0 Ninguno','1 Menor','2 Moderado','3 Grave'];
-  ctx.font = '10.5px Helvetica, Arial, sans-serif';
-  [0,1,2,3].forEach(v=>{ ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(L+pw, y(v)); ctx.stroke(); ctx.fillStyle = COL.gray; ctx.textAlign = 'right'; ctx.fillText(String(v), L-8, y(v)+4); });
-  ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle = COL.danger; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, y(2)); ctx.lineTo(L+pw, y(2)); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = COL.danger; ctx.textAlign = 'right'; ctx.font = '600 10.5px Helvetica, Arial, sans-serif'; ctx.fillText('deterioro significativo', L+pw-4, y(2)-5);
-  const series = [['home','IA',COL.home],['home','HI',COL.homeL],['school','IA',COL.school],['school','HI',COL.schoolL]].filter(([set])=>$(set+'-aplicado').checked);
-  const gw = pw/6, bw = Math.min(22, (gw-16)/4);
-  for(let d=0;d<6;d++){
-    const x0 = L + gw*d + (gw - series.length*(bw+2) + 2)/2;
-    series.forEach(([set,sc,c],k)=>{
-      const v = R[set][sc].imp[d];
-      const bx = x0 + k*(bw+2);
-      if(v === null){ ctx.fillStyle = '#c4cbcf'; ctx.fillRect(bx, T+ph-2, bw, 2); return; }
-      ctx.fillStyle = c; roundRect(ctx, bx, y(v), bw, ph - (y(v)-T) || 0.0001, 2);
-      if(v === 0){ ctx.fillStyle = c; ctx.fillRect(bx, T+ph-3, bw, 3); }
-    });
-    ctx.fillStyle = COL.ink; ctx.textAlign = 'center'; ctx.font = '600 11px Helvetica, Arial, sans-serif';
-    const lab = DOMAIN_SHORT[d].split(' ');
-    if(lab.length > 1 && DOMAIN_SHORT[d].length > 12){ ctx.fillText(lab[0], L + gw*d + gw/2, T+ph+18); ctx.fillText(lab.slice(1).join(' '), L + gw*d + gw/2, T+ph+31); }
-    else ctx.fillText(DOMAIN_SHORT[d], L + gw*d + gw/2, T+ph+18);
+const COL = {home:'#3d6b70', school:'#90601e', homeL:'#8fb3b6', schoolL:'#d6b382', ink:'#1c2a33', gray:'#5b6b73', grid:'#e9edf0', danger:'#a5473a', amber:'#a9752c'};
+const chartNames = {home:'Padres', school:'Maestros'};
+const chartScales = {IA:'Inatención', HI:'Hiperactividad-impulsividad', TOT:'Total'};
+const zones = [
+  ['#e5f4eb','#20563e','Esperado para su edad'],
+  ['#fff1cf','#754600','Zona de vigilancia'],
+  ['#fce5e2','#87352c','Clínicamente significativo']
+];
+function chartHeader(ctx,title,hint){
+  const sets = conjuntosAplicados(), description = [title,hint];
+  function rect(x,y,w,h,color){
+    ctx.fillStyle=color;
+    ctx.fillRect(x,y,w,h);
   }
-  let lx = L; const ly = H - 12;
-  series.forEach(([set,sc,c])=>{ ctx.fillStyle = c; ctx.fillRect(lx, ly-9, 12, 12); ctx.fillStyle = COL.ink; ctx.textAlign = 'left'; ctx.font = '11.5px Helvetica, Arial, sans-serif'; const t = (set==='home'?'Padres':'Maestros') + ' · ' + (sc==='IA'?'inatención':'hiperact.-imp.'); ctx.fillText(t, lx+17, ly+1); lx += ctx.measureText(t).width + 40; });
+  function label(str,x,y,size=15,bold=false,align='left',color=COL.ink){
+    ctx.fillStyle=color;
+    ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+    ctx.textAlign=align;
+    ctx.textBaseline='middle';
+    ctx.fillText(str,x,y);
+  }
+  function key(set,x,y){
+    rect(x,y-7,14,14,COL[set]);
+    label(chartNames[set],x+22,y,17,true);
+  }
+  rect(0,0,900,ctx.canvas.height,'white');
+  label(title,22,27,22,true);
+  label(hint,22,58,16);
+  sets.forEach((set,i)=>key(set,22+i*135,89));
+  return {sets,description,rect,label,key};
 }
-function chartToCanvas(kind, scale){
-  const W = 900, H = kind === 'sym' ? 420 : 400;
-  const c = document.createElement('canvas'); c.width = W*scale; c.height = H*scale;
-  const ctx = c.getContext('2d'); ctx.scale(scale, scale);
-  (kind === 'sym' ? renderSymChart : renderImpChart)(ctx, W, H);
+function renderSymChart(ctx){
+  const {sets,description,rect,label} = chartHeader(ctx,
+    '¿Cuántos síntomas presenta frente a otros niños de su edad y sexo?',
+    'Cuanto más alta es la barra, mayor es la puntuación en comparación con ese grupo.');
+  const left=54, width=630;
+  const y = p=>430-3.2*p;
+  [[0,80,'< P80'],[80,93,'P80–P92'],[93,100,'≥ P93']].forEach(([lo,hi,range],i)=>{
+    const [bg,ink,name]=zones[i];
+    rect(left,y(hi),width,y(lo)-y(hi),bg);
+    const mid=[302,155,116][i];
+    label(name,788,mid-8,14,true,'center',ink);
+    label(range,788,mid+8,14,true,'center',ink);
+  });
+  let lastY=Infinity;
+  [0,25,50,80,93,100].forEach(p=>{
+    if(lastY-y(p)<26) return;
+    lastY=y(p);
+    label('P'+p,47,y(p),14,true,'right');
+    rect(left,y(p),width,1,'#1c2a3326');
+  });
+  Object.entries(chartScales).forEach(([sc,name],i)=>{
+    const center=left+(i+0.5)*width/Object.keys(chartScales).length;
+    label(name,center,452,sc==='HI'?13:16,true,'center');
+    sets.forEach((set,j)=>{
+      const x=center+(j-(sets.length-1)/2)*68;
+      const pct=R[set][sc].pct;
+      let value='sin dato', meaning='', zone='';
+      if(pct){
+        const p=pct.p;
+        value=pct.label;
+        meaning=pct.label.startsWith('≤') ? 'entre las puntuaciones más bajas' :
+          'más que '+(pct.label==='>P99'?99:p)+' de cada 100';
+        zone=zones[{clin:2,risk:1,ok:0}[symClass(p).k]][2];
+        rect(x-24,y(p),48,y(0)-y(p),COL[set]);
+      }
+      label(value,x,pct && pct.p<14?y(pct.p)-13:410,14,true,'center',pct && pct.p>=14?'white':COL.ink);
+      const row=487+i*sets.length*26+j*26;
+      if(!j) label(name,22,row,15,true);
+      rect(245,row-7,14,14,COL[set]);
+      label(chartNames[set],268,row,15);
+      label(value+(meaning?' · '+meaning:''),375,row,15,true);
+      label(zone,874,row,15,true,'right');
+      description.push([name,chartNames[set],value,meaning,zone].filter(Boolean).join(', '));
+    });
+  });
+  return description;
+}
+function renderImpChart(ctx){
+  const {sets,description,rect,label}=chartHeader(ctx,
+    '¿Cuánto afectan los síntomas su vida diaria?',
+    'Cada barra muestra la dificultad en un área. Una puntuación de 2 o 3 indica una dificultad significativa.');
+  const left=110, width=612;
+  const levels=['Ninguna','Leve','Moderada','Grave'];
+  const domains=['Relación con adultos','Compañeros','Tareas','Desempeño académico','Conducta','Autoestima'];
+  ['IA','HI'].forEach((sc,i)=>{
+    const top=145+i*222;
+    label(chartScales[sc],22,top-21,18,true);
+    [[0,2,0,'Sin dificultad / leve','0–1'],[2,3,2,'Afecta su vida diaria','2–3']].forEach(([lo,hi,z,name,range])=>{
+      rect(left,top+(3-hi)*43,width,(hi-lo)*43,zones[z][0]);
+      const mid=top+(3-(lo+hi)/2)*43;
+      label(name,808,mid-8,14,true,'center',zones[z][1]);
+      label(range,808,mid+8,14,true,'center',zones[z][1]);
+    });
+    levels.forEach((level,v)=>{
+      const y=top+(3-v)*43;
+      label(v+' '+level,left-9,y,14,true,'right');
+      rect(left,y,width,1,'#1c2a3326');
+    });
+    domains.forEach((domain,d)=>{
+      const center=left+(d+0.5)*width/domains.length;
+      const words=domain.length>15?domain.split(/ (?=[^ ]+$)/):[domain];
+      words.forEach((word,k)=>label(word,center,top+148+k*16,14,true,'center'));
+      sets.forEach((set,j)=>{
+        const v=R[set][sc].imp[d], x=center+(j-(sets.length-1)/2)*40;
+        const value=v===null?'sin dato':v+' · '+levels[v];
+        if(v!==null){
+          const barTop=top+129-Math.max(3,v*43);
+          rect(x-16,barTop,32,Math.max(3,v*43),COL[set]);
+        }
+        label(v===null?'—':v,x,top+113,16,true,'center',v?'white':COL.ink);
+        description.push([chartScales[sc],domain,chartNames[set],value+(v>=2?', afecta su vida diaria':'')].join(', '));
+      });
+    });
+  });
+  return description;
+}
+function renderDsmChart(ctx){
+  const {thr}=lastDsm;
+  const {sets,description,rect,label,key}=chartHeader(ctx,'Síntomas presentes según DSM-5',
+    'Cada casilla llena representa un síntoma presente. El recuadro marca el umbral de '+thr+' de 9 para la edad.');
+  const step=42;
+  for(let n=1;n<=9;n++) label(n,342+n*35,94,15,true,'center');
+  ['IA','HI'].forEach((sc,i)=>{
+    sets.forEach((set,j)=>{
+      const y=132+(i*sets.length+j)*step+i*12;
+      if(!j) label(chartScales[sc],22,y,15,true);
+      key(set,253,y);
+      const count=lastDsm[sc][set];
+      for(let n=1;n<=9;n++){
+        const x=342+n*35;
+        rect(x-13,y-13,26,26,n<=count?COL[set]:'#e3e9ec');
+        if(n===thr){
+          ctx.strokeStyle=COL.ink;
+          ctx.lineWidth=2;
+          ctx.strokeRect(x-16,y-16,32,32);
+        }
+      }
+      const reached=count>=thr;
+      const result=reached?'Alcanza el umbral':'No alcanza el umbral';
+      label(count+'/9',686,y,18,true);
+      label(result,730,y,15,true,'left',reached?COL.danger:COL.gray);
+      description.push([chartScales[sc],chartNames[set],count+' de 9',result].join(', '));
+    });
+  });
+  return description;
+}
+const charts={
+  sym:{render:renderSymChart,height:()=>478+78*conjuntosAplicados().length,file:'sintomas'},
+  imp:{render:renderImpChart,height:()=>550,file:'deterioro'},
+  dsm:{render:renderDsmChart,height:()=>138+84*conjuntosAplicados().length,file:'DSM5'}
+};
+function chartToCanvas(kind,scale,c=document.createElement('canvas')){
+  const chart=charts[kind];
+  c.width=900*scale;
+  c.height=chart.height()*scale;
+  const ctx=c.getContext('2d');
+  ctx.scale(scale,scale);
+  c.setAttribute('role','img');
+  c.setAttribute('aria-label',chart.render(ctx).join('. '));
   return c;
 }
 function drawCharts(){
-  [['sym','symCanvas'],['imp','impCanvas']].forEach(([k,id])=>{
-    const cv = $(id), dpr = window.devicePixelRatio || 1;
-    const W = 900, H = k === 'sym' ? 420 : 400;
-    cv.width = W*dpr; cv.height = H*dpr;
-    const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
-    (k === 'sym' ? renderSymChart : renderImpChart)(ctx, W, H);
-  });
+  Object.keys(charts).forEach(kind=>chartToCanvas(kind,window.devicePixelRatio||1,$(kind+'Canvas')));
 }
 function downloadDataUrl(url, name){
   const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function exportChart(kind){
-  downloadDataUrl(chartToCanvas(kind, 3).toDataURL('image/png'), archivoCaso(kind === 'sym' ? 'Grafica_sintomas' : 'Grafica_deterioro','png'));
+  downloadDataUrl(chartToCanvas(kind, 3).toDataURL('image/png'), archivoCaso('Grafica_'+charts[kind].file,'png'));
 }
 
 /* ================== GUARDADO ================== */
@@ -1931,18 +2022,22 @@ async function exportDocx(){
       });
     }
     if(notaNoAplicadas()) body.push(nota(notaNoAplicadas()));
+    const imagenPerfil = (kind,nombre) => {
+      const canvas=chartToCanvas(kind,3);
+      return P([new D.ImageRun({type:'png',data:dataUrlToBytes(canvas.toDataURL('image/png')),
+        transformation:{width:624,height:Math.round(624*canvas.height/canvas.width)},
+        altText:{title:nombre,description:canvas.getAttribute('aria-label'),name:nombre}})],
+        {align:'center',before:120,after:60});
+    };
     const cantidad = conjuntosAplicados().length;
     if(cantidad){
       const resumen = $('sumTable').closest('section'), deterioro = $('impTable').closest('section');
-      const agregarPerfil = (sec, id, cols, kind, nombre, alto, nuevaPagina) => {
-        body.push(titulo(texto(sec,'h2'),nuevaPagina),tablaVisible($(id),cols),nota(texto(sec,'.note')),
-          P([new D.ImageRun({type:'png',data:dataUrlToBytes(chartToCanvas(kind,3).toDataURL('image/png')),
-            transformation:{width:624,height:Math.round(624*alto/900)},altText:{title:nombre,description:nombre,name:nombre}})],
-            {align:'center',before:120,after:60}));
+      const agregarPerfil = (sec, id, cols, kind, nombre, nuevaPagina) => {
+        body.push(titulo(texto(sec,'h2'),nuevaPagina),tablaVisible($(id),cols),nota(texto(sec,'.note')),imagenPerfil(kind,nombre));
       };
-      agregarPerfil(resumen,'sumTable',[1150,1450,910,900,900,3100,950],'sym','Perfil de percentiles de síntomas',420,true);
+      agregarPerfil(resumen,'sumTable',[1150,1450,910,900,900,3100,950],'sym','Perfil de percentiles de síntomas',true);
       agregarPerfil(deterioro,'impTable',[2160,...Array(4*cantidad).fill(1800/cantidad)],
-        'imp','Perfil de deterioro funcional',400,true);
+        'imp','Perfil de deterioro funcional',true);
     }
     if(cantidad === SETS.length){
       body.push(titulo(texto($('rules').closest('section'),'h2'),true));
@@ -1953,13 +2048,16 @@ async function exportDocx(){
       body.push(nota(texto($('rules').closest('section'),'.note')));
     }
     if(cantidad){
-      body.push(titulo('Conteo de síntomas DSM-5',cantidad !== SETS.length));
+      body.push(titulo('Conteo de síntomas DSM-5',true));
       const chips = Array.from($('dsmChips').children), mitad = chips.length/2, cols = Array(mitad).fill(ancho/mitad);
       body.push(tabla([chips.slice(0,mitad),chips.slice(mitad)].map(grupo=>fila(grupo.map(chip=>
         celda([P(texto(chip,'.l'),{font:SANS,size:7.5,caps:true,color:'5B6B73'}),
                P(texto(chip,'.v'),{font:SANS,size:14,bold:true,color:chip.classList.contains('met')?color('danger'):color('ink')})],
           {width:cols[0],fill:hex(getComputedStyle(chip).backgroundColor)})))),cols));
-      body.push(nota($('dsmNote').textContent));
+      const guia = [subtitulo(texto($('chartGuide'),'strong')),
+        ...Array.from($('chartGuide').querySelectorAll('li'),li=>P('•  '+li.textContent,{font:SANS,after:60}))];
+      body.push(nota($('dsmNote').textContent),imagenPerfil('dsm','Síntomas presentes según DSM-5'),
+        tabla([fila([celda(guia,{width:ancho,fill:'EEF6F5'})])],[ancho]));
     }
     if(val('analisis').trim()){
       body.push(titulo('Interpretación clínica'));
@@ -2235,6 +2333,7 @@ function elegirArchivo(paquete = false){ $(paquete ? 'loadPackage' : 'loadFile')
   ['btnPegar','#455a74','documento',pasteFromClipboard],
   ['btnColocar','#356655','subir',applyPastedRow],
   ['btnAI','#8a4b24','documento',analyzeWithAI],
+  ['btnDsm','#6151c2','imagen',()=>exportChart('dsm')],
   ['btnImp','#634579','imagen',()=>exportChart('imp')],
   ['btnDescartar','','papelera',clearAll],
   ['btnUsarFicha','#2f7d32','subir',()=>{ if(fichaPendiente) cambiarCaso(()=>aplicarFicha(fichaPendiente)); }],

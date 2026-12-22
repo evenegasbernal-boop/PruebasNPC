@@ -65,7 +65,10 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
 .settled .node,.settled .edge{transition-delay:0ms!important}
 .dim{opacity:.18!important}
 .in .node.dim{opacity:.18}
-.n-center{width:300px;padding:22px 20px;border-radius:26px;background:var(--primary);color:#fff;box-shadow:0 0 0 10px var(--primary-soft),0 0 0 11px rgba(194,65,12,.35),0 18px 40px -12px rgba(194,65,12,.55);cursor:default}
+.n-center{width:300px;padding:22px 20px;border-radius:26px;background:var(--pc,var(--primary));color:#fff;box-shadow:0 0 0 10px var(--pcs,var(--primary-soft)),0 0 0 11px rgba(var(--pcr,194,65,12),.35),0 18px 40px -12px rgba(var(--pcr,194,65,12),.55);cursor:default}
+.origin-pill{display:inline-block;margin-top:9px;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.origcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}.origcols em{font-style:normal;font-size:12px;color:var(--muted)}
+@media (max-width:700px){.origcols{grid-template-columns:1fr}}
 .n-center .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
 .n-center .name{font-size:22px;font-weight:800;line-height:1.15;margin:6px 0}
 .n-center .zone{font-size:13px;opacity:.92}
@@ -130,6 +133,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
     <div><label for="p-escolaridad">Escolaridad</label><input id="p-escolaridad" placeholder="p. ej. 4.º primaria"></div>
   </div>
   <div><label for="p-motivo">Motivo de consulta</label><input id="p-motivo" autocomplete="off"></div>
+  <div><label for="p-enfoque">Origen del cuadro</label><select id="p-enfoque"><option value="auto">Que ChatGPT lo determine (orgánico, emocional o mixto)</option><option value="organico">Analizar como orgánico / neurológico</option><option value="emocional">Analizar como emocional / psicológico</option></select></div>
   <div>
     <label>Reporte o expediente</label>
     <label class="drop" id="drop" for="file" style="display:block;margin:0">
@@ -151,7 +155,8 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   <label class="check"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label>
   <div class="btns">
     <button class="np-btn c-ambar" id="go" type="button">Generar con ChatGPT</button>
-    <button class="np-btn c-violeta" id="demo" type="button"><!--I:ejemplo-->Cargar ejemplo</button>
+    <button class="np-btn c-violeta" id="demo" type="button"><!--I:ejemplo-->Ejemplo orgánico</button>
+    <button class="np-btn c-violeta" id="demoEmo" type="button"><!--I:ejemplo-->Ejemplo emocional</button>
   </div>
   <div id="status" role="status"></div>
   <div class="note">La clave se usa solo desde su navegador para llamar a la API de OpenAI. Los archivos se leen en su navegador. Al generar, se envía a OpenAI el texto de la casilla (revíselo antes); se omiten de forma automática líneas con nombre, expediente, teléfono, correo y domicilio, pero conviene verificar que no quede ningún dato identificador. La API requiere saldo; ChatGPT Plus no la incluye. El mapa es apoyo para el razonamiento clínico y debe contrastarse con la evaluación completa.</div>
@@ -174,6 +179,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
   </div>
   <div class="bottom" id="bottom" hidden>
     <div><b>Lectura sindrómica</b><span id="concl"></span></div>
+    <div id="origRow" hidden><div><b>¿Orgánico o emocional?</b><span id="origTxt"></span></div><div class="origcols"><div><em>Pistas a favor de lo emocional</em><div class="chips" id="origEmo"></div></div><div><em>Pistas a favor de lo orgánico</em><div class="chips" id="origOrg"></div></div></div></div>
     <div id="histRow" hidden><b>Datos de la historia que lo apoyan</b><div class="chips" id="hist"></div></div>
     <div><b>Funciones conservadas</b><div class="chips" id="cons"></div></div>
   </div>
@@ -194,6 +200,32 @@ const FACTORES = [
   'Regulación y control (prefrontal): programación, control inhibitorio, flexibilidad, autorregulación'
 ];
 
+const ORIG = {
+  organico:{c:'#c2410c', soft:'#fde4d3', rgb:'194,65,12', hex:'C2410C', label:'Orgánico / neurológico'},
+  emocional:{c:'#6151c2', soft:'#e4e0f7', rgb:'97,81,194', hex:'6151C2', label:'Emocional / psicológico'},
+  mixto:{c:'#8a2f6b', soft:'#f3dcea', rgb:'138,47,107', hex:'8A2F6B', label:'Mixto (orgánico y emocional)'}
+};
+function origenDe(d){
+  const t = String(((d && d.origen) || {}).tipo || 'organico').toLowerCase();
+  const k = /emoc|psico|react/.test(t) ? 'emocional' : /mix/.test(t) ? 'mixto' : 'organico';
+  return Object.assign({k}, ORIG[k]);
+}
+const DEMO_EMO = {
+  primario:{factor:'Sobrecarga emocional (ansiedad)',zona:'No hay una zona dañada: el sistema que regula las emociones está saturado',simple:'La preocupación le ocupa la mente y le quita energía para atender, recordar y organizarse.',mecanismo:'Las funciones del pensamiento están íntegras, pero el estrés consume sus recursos.'},
+  origen:{tipo:'emocional',explicacion:'Los problemas empezaron tras la separación de los padres, cambian de un día a otro y mejoran en tareas sin presión. No hay antecedentes ni signos neurológicos.',
+    pistas_emocionales:['Inicio tras la separación familiar','Rinde mejor en tareas sin presión','Varía de un día a otro','Dolores de estómago antes de la escuela'],
+    pistas_organicas:['Sin antecedentes neurológicos','Sin fallas constantes en una sola función']},
+  expresiones:[
+    {area:'Preocupación y tensión',simple:'Se preocupa en exceso y le cuesta relajarse.',grado:'moderado',tipo:'directa',manifestaciones:['Miedo a equivocarse en las pruebas','Pide confirmación constante','Dolores de estómago antes de la escuela']},
+    {area:'Estado de ánimo',simple:'Se le ve triste y cansado desde hace meses.',grado:'moderado',tipo:'directa',manifestaciones:['Llanto fácil','Menos ganas de jugar','Duerme mal']},
+    {area:'Atención',simple:'Se distrae con sus pensamientos de preocupación.',grado:'moderado',tipo:'secundaria',manifestaciones:['Pierde el hilo al leer','Mejora cuando está tranquilo']},
+    {area:'Memoria',simple:'Aprende bien si está calmado y mal si está nervioso.',grado:'leve',tipo:'secundaria',manifestaciones:['Recuerda más con pistas','Rendimiento distinto según el día']},
+    {area:'Rendimiento escolar',simple:'Sus notas bajaron aunque sabe la materia.',grado:'moderado',tipo:'secundaria',manifestaciones:['Se bloquea en exámenes','Tareas sin terminar por cansancio']}
+  ],
+  historia:['Separación de los padres hace 6 meses','Cambio de casa y de escuela'],
+  conservado:['Lenguaje','Razonamiento visoespacial','Coordinación y praxias','Comprensión de instrucciones'],
+  conclusion:'El cuadro se explica mejor por una sobrecarga emocional que por una falla neurológica: las funciones están conservadas y su rendimiento cambia con el estado de ánimo. Conviene intervención psicológica y reevaluar después.'
+};
 const DEMO = {
   primario:{factor:'Regulación y control',zona:'Región prefrontal',simple:'Le cuesta organizarse, frenar impulsos y revisar lo que hace; por eso fallan otras áreas.',mecanismo:'Dificultad para programar, sostener y verificar la propia actividad.'},
   expresiones:[
@@ -234,7 +266,8 @@ function render(d){
 
   // 1) crear nodos y medir
   const c = el('div','node n-center');
-  c.append(el('div','tag','Lo que falla primero'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''));
+  const OR = origenDe(d); c.style.setProperty('--pc', OR.c); c.style.setProperty('--pcs', OR.soft); c.style.setProperty('--pcr', OR.rgb);
+  c.append(el('div','tag','Lo que falla primero'), el('div','name',cp.factor||'—'), el('div','zone',cp.zona||''), el('span','origin-pill','Origen: ' + OR.label));
   if(cp.simple) c.append(el('div','plain',cp.simple));
   if(cp.mecanismo) c.append(el('div','mech',cp.mecanismo));
   stage.appendChild(c);
@@ -307,6 +340,13 @@ function render(d){
   const hist = document.getElementById('hist'); hist.innerHTML = '';
   (d.historia||[]).forEach(t => { const x = el('span','chip',t); x.style.borderColor='rgba(194,65,12,.45)'; x.style.color='#9a3412'; x.style.background='#fdf0e6'; hist.appendChild(x); });
   document.getElementById('histRow').hidden = !(d.historia||[]).length;
+  const og = d.origen || null;
+  document.getElementById('origRow').hidden = !og;
+  if(og){
+    document.getElementById('origTxt').textContent = OR.label + '. ' + (og.explicacion || '');
+    const fill = (id, arr, col) => { const box = document.getElementById(id); box.innerHTML = ''; (arr||[]).forEach(t => { const x = el('span','chip',t); x.style.borderColor = col; x.style.color = col; x.style.background = '#fff'; box.appendChild(x); }); };
+    fill('origEmo', og.pistas_emocionales, ORIG.emocional.c); fill('origOrg', og.pistas_organicas, ORIG.organico.c);
+  }
   document.getElementById('bottom').hidden = false;
 
   fit(); viewport.scrollTop = 0;
@@ -358,7 +398,7 @@ function drawBox(ctx,n,o){
   const need = drawRows(ctx,o.rows,0,0,innerW,false) + o.py*2;
   const h = Math.max(n.h, need), x = n.x - n.w/2, y = n.y - h/2;
   ctx.save();
-  if(o.ring){ ctx.fillStyle = '#fde4d3'; rr(ctx,x-10,y-10,n.w+20,h+20,34); ctx.fill(); ctx.strokeStyle = 'rgba(194,65,12,.35)'; ctx.lineWidth = 1; ctx.stroke(); }
+  if(o.ring){ ctx.fillStyle = o.ringBg || '#fde4d3'; rr(ctx,x-10,y-10,n.w+20,h+20,34); ctx.fill(); ctx.strokeStyle = o.ringStroke || 'rgba(194,65,12,.35)'; ctx.lineWidth = 1; ctx.stroke(); }
   if(o.shadow){ ctx.shadowColor = o.shadow; ctx.shadowBlur = o.ring ? 34 : 16; ctx.shadowOffsetY = o.ring ? 14 : 7; }
   ctx.fillStyle = o.bg; rr(ctx,x,y,n.w,h,o.r); ctx.fill();
   ctx.restore();
@@ -380,6 +420,9 @@ function drawMapCanvas(scale, opt = {}){
   // medir el pie
   const sections = [];
   if(d.conclusion) sections.push({k:'Lectura sindrómica', text:d.conclusion});
+  if(d.origen) sections.push({k:'¿Orgánico o emocional?', text: origenDe(d).label + '. ' + (d.origen.explicacion||'')});
+  if(d.origen && (d.origen.pistas_emocionales||[]).length) sections.push({k:'Pistas a favor de lo emocional', chips:d.origen.pistas_emocionales, col:'e'});
+  if(d.origen && (d.origen.pistas_organicas||[]).length) sections.push({k:'Pistas a favor de lo orgánico', chips:d.origen.pistas_organicas, col:'o'});
   if((d.historia||[]).length) sections.push({k:'Datos de la historia que lo apoyan', chips:d.historia, col:'h'});
   if((d.conservado||[]).length) sections.push({k:'Funciones conservadas', chips:d.conservado, col:'g'});
   let footH = word ? 0 : 30;
@@ -398,10 +441,10 @@ function drawMapCanvas(scale, opt = {}){
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   setFont(ctx,30,800,0); ctx.fillStyle = '#1c1a16'; ctx.fillText('Mapa mental del análisis sindrómico de Luria', M, 54);
   setFont(ctx,14,400,0); ctx.fillStyle = '#6b665b'; ctx.fillText(''+ lineaPaciente(), M, 80);
-  [['#c2410c','Factor primario'],['#0f766e','Se nota directamente'],['#5b6b82','Consecuencia en otras áreas']].forEach((l,i) => {
+  [[origenDe(d).c,'Factor primario'],['#0f766e','Se nota directamente'],['#5b6b82','Consecuencia en otras áreas']].forEach((l,i) => {
     const lx = CW - M - 520 + i*0; });
   let lx = CW - M - 560;
-  [['#c2410c','Factor primario'],['#0f766e','Directo'],['#5b6b82','Consecuencia']].forEach(([c,t]) => {
+  [[origenDe(d).c,'Factor primario'],['#0f766e','Directo'],['#5b6b82','Consecuencia']].forEach(([c,t]) => {
     ctx.fillStyle = c; rr(ctx,lx,40,14,14,4); ctx.fill(); setFont(ctx,13,500,0); ctx.fillStyle = '#6b665b'; ctx.textBaseline = 'middle'; ctx.fillText(t,lx+22,48);
     lx += 22 + ctx.measureText(t).width + 26; });
   ctx.textBaseline = 'alphabetic';
@@ -426,12 +469,14 @@ function drawMapCanvas(scale, opt = {}){
   });
   // centro
   const C = SPEC.center, cp = d.primario || {};
+  const OR = origenDe(d);
   const crow = [{t:'Lo que falla primero',size:11,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.6},
                 {t:cp.factor||'—',size:22,weight:800,color:'#fff',mt:6,lh:1.15},
                 {t:cp.zona||'',size:13,weight:400,color:'rgba(255,255,255,.92)',mt:6}];
+  crow.splice(3, 0, {t:'Origen: ' + OR.label,size:11,weight:700,color:'#fff',upper:true,ls:.8,mt:9,bg:'rgba(255,255,255,.22)',pad:4});
   if(cp.simple) crow.push({t:cp.simple,size:15,weight:600,color:'#fff',mt:10,bg:'rgba(255,255,255,.16)',pad:9});
   if(cp.mecanismo) crow.push({t:cp.mecanismo,size:12.5,weight:400,color:'rgba(255,255,255,.95)',mt:16,line:true});
-  drawBox(ctx,{x:C.x,y:C.y,w:C.w,h:C.h},{bg:'#c2410c',ring:true,shadow:'rgba(194,65,12,.45)',r:26,px:20,py:22,rows:crow});
+  drawBox(ctx,{x:C.x,y:C.y,w:C.w,h:C.h},{bg:OR.c,ring:true,ringBg:OR.soft,ringStroke:`rgba(${OR.rgb},.35)`,shadow:`rgba(${OR.rgb},.45)`,r:26,px:20,py:22,rows:crow});
   ctx.restore();
   if(word) return cv;
   // pie
@@ -441,9 +486,9 @@ function drawMapCanvas(scale, opt = {}){
     setFont(ctx,11.5,700,1.4); ctx.fillStyle = '#6b665b'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(sc.k.toUpperCase(), M, y); y += 24;
     if(sc.text){ setFont(ctx,15,400,0); ctx.fillStyle = '#1c1a16'; wrap(ctx,sc.text,CW-M*2).forEach(l => { ctx.fillText(l,M,y); y += 22; }); y += 14; }
     else chipsLayout(ctx,sc.chips,CW-M*2).forEach(row => { let x = M;
-      row.forEach(c => { const h = sc.col==='h';
-        ctx.fillStyle = h ? '#fdf0e6' : '#eef6ec'; rr(ctx,x,y,c.w,28,14); ctx.fill(); ctx.strokeStyle = h ? 'rgba(194,65,12,.45)' : 'rgba(63,125,58,.5)'; ctx.lineWidth = 1; ctx.stroke();
-        setFont(ctx,13,500,0); ctx.fillStyle = h ? '#9a3412' : '#3f7d3a'; ctx.textBaseline = 'middle'; ctx.fillText(c.t,x+13,y+14.5); x += c.w + 8; });
+      row.forEach(c => { const CC = {h:['#fdf0e6','rgba(194,65,12,.45)','#9a3412'], o:['#fdf0e6','rgba(194,65,12,.45)','#9a3412'], e:['#eeebfa','rgba(97,81,194,.5)','#4b3f9c'], g:['#eef6ec','rgba(63,125,58,.5)','#3f7d3a']}[sc.col] || ['#eef6ec','rgba(63,125,58,.5)','#3f7d3a'];
+        ctx.fillStyle = CC[0]; rr(ctx,x,y,c.w,28,14); ctx.fill(); ctx.strokeStyle = CC[1]; ctx.lineWidth = 1; ctx.stroke();
+        setFont(ctx,13,500,0); ctx.fillStyle = CC[2]; ctx.textBaseline = 'middle'; ctx.fillText(c.t,x+13,y+14.5); x += c.w + 8; });
       y += 36; });
     if(!sc.text) y += 10;
   });
@@ -476,12 +521,23 @@ function drawMapVerticalPages(scale){
   const measure = (rows, innerW, py) => drawRows(px, rows, 0, 0, innerW, false) + py*2;
   const blocks = [];
   // centro
+  const OR = origenDe(d);
   const crow = [{t:'Lo que falla primero',size:12,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.8},
                 {t:cp.factor||'—',size:27,weight:800,color:'#fff',mt:6,lh:1.15},
                 {t:cp.zona||'',size:14.5,weight:400,color:'rgba(255,255,255,.92)',mt:5}];
+  crow.splice(3, 0, {t:'Origen: ' + OR.label,size:12,weight:700,color:'#fff',upper:true,ls:.8,mt:9,bg:'rgba(255,255,255,.22)',pad:5});
   if(cp.simple) crow.push({t:cp.simple,size:16.5,weight:600,color:'#fff',mt:10,bg:'rgba(255,255,255,.16)',pad:10});
   if(cp.mecanismo) crow.push({t:cp.mecanismo,size:13.5,weight:400,color:'rgba(255,255,255,.95)',mt:14,line:true});
   blocks.push({type:'center', rows:crow, h:measure(crow, BW-40, 22) + 22, gap:18});
+  if(d.origen){
+    const lista = (t, a) => (a||[]).length ? t + ': ' + a.join('; ') + '.' : '';
+    const orow = [{t:'¿Orgánico o emocional?',size:13,weight:700,color:OR.c,upper:true,ls:1.2},
+                  {t:OR.label + '. ' + (d.origen.explicacion||''),size:14.5,weight:500,color:'#1c1a16',mt:5}];
+    const le = lista('A favor de lo emocional', d.origen.pistas_emocionales), lo = lista('A favor de lo orgánico', d.origen.pistas_organicas);
+    if(le) orow.push({t:le,size:13.5,weight:400,color:'#4b3f9c',mt:6});
+    if(lo) orow.push({t:lo,size:13.5,weight:400,color:'#9a3412',mt:4});
+    blocks.push({type:'origen', rows:orow, h:measure(orow, BW-44, 12), gap:18, color:OR});
+  }
   [['r','Dónde se nota directamente', a => !a.sec], ['l','Qué se afecta como consecuencia', a => a.sec]].forEach(([k, titulo, f]) => {
     const list = SPEC.areas.map(A => A.a).filter(f); if(!list.length) return;
     blocks.push({type:'head', k, titulo, h:40, gap:12, keep:true});
@@ -515,11 +571,13 @@ function drawMapVerticalPages(scale){
     let y = 20;
     pg.forEach(b => {
       if(b.type === 'ctx'){
-        setFont(ctx,14,700,0); ctx.fillStyle = '#c2410c'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        setFont(ctx,14,700,0); ctx.fillStyle = OR.c; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('Factor primario: ' + (cp.factor||'') + '  ·  continuación', MX, y + 14);
         ctx.fillStyle = '#e5dfd0'; ctx.fillRect(MX, y + 30, BW, 1.5);
       } else if(b.type === 'center'){
-        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:BW - 24, h:b.h}, {bg:'#c2410c', ring:true, shadow:'rgba(194,65,12,.35)', r:24, px:20, py:22, rows:b.rows});
+        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:BW - 24, h:b.h}, {bg:OR.c, ring:true, ringBg:OR.soft, ringStroke:`rgba(${OR.rgb},.35)`, shadow:`rgba(${OR.rgb},.35)`, r:24, px:20, py:22, rows:b.rows});
+      } else if(b.type === 'origen'){
+        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:BW, h:b.h}, {bg:b.color.soft, border:`rgba(${b.color.rgb},.55)`, r:12, px:22, py:12, rows:b.rows});
       } else if(b.type === 'head'){
         const col = b.k === 'r' ? '#0f766e' : '#5b6b82';
         ctx.fillStyle = b.k === 'r' ? '#d6efe9' : '#e6eaf0'; rr(ctx, MX, y, BW, b.h, 10); ctx.fill();
@@ -611,6 +669,9 @@ async function exportDocx(){
     para('Factor primario: ' + (cp.factor||'') + (cp.zona ? ' (' + cp.zona + ')' : ''),{sz:24,b:1,before:240,after:60,color:'C2410C'}) +
     (cp.simple ? para('En palabras simples: ' + cp.simple,{after:80}) : '') +
     para('Lectura sindrómica',{b:1,sz:24,before:160,color:'C2410C'}) + para(d.conclusion||'',{after:160}) +
+    (d.origen ? para('¿Orgánico o emocional?',{b:1,sz:22,before:120,color:origenDe(d).hex}) + para(origenDe(d).label + '. ' + (d.origen.explicacion||''),{after:60}) +
+      ((d.origen.pistas_emocionales||[]).length ? para('A favor de lo emocional',{b:1,after:20}) + bullets(d.origen.pistas_emocionales) : '') +
+      ((d.origen.pistas_organicas||[]).length ? para('A favor de lo orgánico',{b:1,before:60,after:20}) + bullets(d.origen.pistas_organicas) : '') : '') +
     ((d.historia||[]).length ? para('Datos de la historia que lo apoyan',{b:1,sz:22,before:120,color:'C2410C'}) + bullets(d.historia) : '') +
     ((d.conservado||[]).length ? para('Funciones conservadas',{b:1,sz:22,before:160,color:'C2410C'}) + bullets(d.conservado) : '') +
     pics +
@@ -644,9 +705,15 @@ const savedModel = store.get('luria_ai_model') || '';
 function status(msg, err){ const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
 
 function buildPrompt(){
-  return `Haz un análisis sindrómico según A. R. Luria y el enfoque de factores de Quintanar y Solovieva.
+  const enf = $('p-enfoque').value;
+  const ENF = enf === 'organico' ? 'El clínico pide analizar el cuadro como ORGÁNICO / NEUROLÓGICO: el factor primario es un factor de Luria. Aun así, llena "origen" y, si los datos apuntan claramente a lo emocional, dilo en "explicacion".'
+    : enf === 'emocional' ? 'El clínico pide analizar el cuadro como EMOCIONAL / PSICOLÓGICO: el factor primario es un factor emocional (no uno de Luria) y las fallas cognitivas se explican como efecto funcional de ese estado. Aun así, llena "origen" y, si los datos apuntan claramente a lo orgánico, dilo en "explicacion".'
+    : 'Decide tú si el cuadro se explica mejor por una causa ORGÁNICA / NEUROLÓGICA, EMOCIONAL / PSICOLÓGICA o MIXTA.';
+  return `Haz un análisis sindrómico según A. R. Luria y el enfoque de factores de Quintanar y Solovieva, distinguiendo si el origen es orgánico o emocional.
 Factores posibles:
 ${FACTORES.map(f=>'- '+f).join('\n')}
+
+Origen del cuadro: ${ENF}
 
 Datos del caso:
 Edad: ${edadActual ? edadTexto(edadActual) : 'no indicada'}
@@ -658,6 +725,9 @@ ${$('hallazgos').value.trim()}
 
 Reglas:
 - Integra TODO el material: historia clínica y del desarrollo, antecedentes, queja principal, cada prueba aplicada con sus puntuaciones y las observaciones conductuales. Contrasta los datos entre sí antes de decidir.
+- Origen. Pistas a favor de lo EMOCIONAL: inicio ligado a un evento (separación, duelo, mudanza, acoso, maltrato, cambio escolar, enfermedad de un familiar), rendimiento que varía de un día a otro o según la presión, mejora en tareas de baja demanda, quejas mayores que el desempeño, ansiedad, tristeza, irritabilidad, miedo o evitación, alteraciones del sueño o somáticas, funciones básicas (lenguaje, praxias, percepción) conservadas, ausencia de signos neurológicos. Pistas a favor de lo ORGÁNICO: antecedentes perinatales, del desarrollo o neurológicos (convulsiones, traumatismo, infecciones, prematurez), curso estable o progresivo, fallas consistentes en una misma función entre pruebas, errores cualitativos propios de un factor, signos focales, historia familiar de trastornos del neurodesarrollo. En "origen": "tipo" (organico|emocional|mixto), "explicacion" (máximo 40 palabras), "pistas_emocionales" y "pistas_organicas" (de 0 a 4 datos del expediente cada una, máximo 12 palabras). Es una hipótesis clínica: no emitas diagnósticos psiquiátricos y recomienda confirmar con la evaluación completa si hay duda.
+- Si el origen es EMOCIONAL, el factor primario NO es un factor de Luria: nómbralo como el estado emocional que lo sostiene (por ejemplo "Sobrecarga emocional (ansiedad)", "Tristeza y desánimo", "Estrés por un evento reciente"); en "zona" explica en palabras simples que no hay una zona cerebral dañada sino un sistema de regulación emocional sobrecargado; en "mecanismo" explica cómo el estado emocional le quita recursos al pensamiento. Las "expresiones" directas son lo emocional y conductual; las secundarias, el efecto en atención, memoria, lenguaje, planeación o rendimiento escolar. En "conservado" pon lo que sí funciona bien, porque eso apoya lo emocional.
+- Si el origen es MIXTO, el factor primario es el que explique más y menciona el otro componente en "explicacion".
 - Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
 - Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
 - Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 12 palabras.
@@ -667,7 +737,7 @@ Reglas:
 - "conservado": de 2 a 5 funciones que los datos muestran preservadas.
 - "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
 Responde solo con este JSON:
-{"primario":{"factor":"","zona":"","simple":"","mecanismo":""},"expresiones":[{"area":"","simple":"","grado":"leve|moderado|severo","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
+{"primario":{"factor":"","zona":"","simple":"","mecanismo":""},"origen":{"tipo":"organico|emocional|mixto","explicacion":"","pistas_emocionales":[""],"pistas_organicas":[""]},"expresiones":[{"area":"","simple":"","grado":"leve|moderado|severo","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
 }
 
 async function callOpenAI(key, model, prompt){
@@ -817,7 +887,8 @@ const dz = $('drop');
 ['dragleave','drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
 
-$('demo').addEventListener('click', () => { render(DEMO); status('Ejemplo ilustrativo; no corresponde a un paciente real.'); });
+$('demo').addEventListener('click', () => { render(DEMO); status('Ejemplo orgánico ilustrativo; no corresponde a un paciente real.'); });
+$('demoEmo').addEventListener('click', () => { render(DEMO_EMO); status('Ejemplo emocional ilustrativo; no corresponde a un paciente real.'); });
 
 
 /* ===================== Estándar de calculadoras NP: paciente, edad, guardado, copias, ficha ===================== */
@@ -826,7 +897,7 @@ const APP = 'mapa-luria';
 const STORAGE_KEY = 'mapa_luria_v1';
 const VERSION_AVANCE = 1;
 const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_FICHA_APLICADA = APP + '_ficha_aplicada';
-const CAMPOS = ['p-nombre','p-sexo','p-nac','p-fecha','p-escolaridad','p-motivo','hallazgos'];
+const CAMPOS = ['p-nombre','p-sexo','p-nac','p-fecha','p-escolaridad','p-motivo','p-enfoque','hallazgos'];
 let edadActual = null;
 
 function nombrePaciente(){ return $('p-nombre').value.trim(); }

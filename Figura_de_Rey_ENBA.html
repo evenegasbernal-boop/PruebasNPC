@@ -21905,6 +21905,10 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 input,select,textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:34px}
 .warn{font-size:12.5px;color:var(--lim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips button{padding:4px 10px;font-size:12.5px;border-radius:999px;transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 150ms ease}
+.chips button:active{transform:scale(.97)}
+.chips button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .conds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .cond{border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;overflow:hidden;background:var(--surface)}
 .cond-h{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
@@ -22245,7 +22249,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <label class="f">Servicio<select id="provider"><option value="google">Google Gemini</option><option value="openai">OpenAI (ChatGPT)</option></select></label>
       <label class="f wide"><span id="keyLabel">API key de Google AI Studio</span><input type="password" id="apiKey" autocomplete="off" placeholder="AIza…"></label>
       <label class="f">Modelo<input id="model" list="models" autocomplete="off"><datalist id="models"></datalist></label>
+      <label class="f">Razonamiento (OpenAI)<select id="effort"><option value="high">Alto (más detenido)</option><option value="medium">Medio</option><option value="low">Bajo (más rápido)</option><option value="auto">Automático</option></select></label>
     </div>
+    <div class="chips" id="modelChips" role="group" aria-label="Modelos sugeridos"></div>
+    <label class="chk"><input type="checkbox" id="detenida" checked aria-label="Revisión detenida"> Revisión detenida: una segunda pasada que recuenta líneas y puntos y reverifica las unidades dudosas (usa el doble de llamadas)</label>
     <label class="chk"><input type="checkbox" id="rememberKey" aria-label="Recordar la API key en este navegador"> Recordar la API key en este navegador</label>
     <div class="hint" id="keyHelp"></div>
     <label class="f">Observaciones durante la aplicación (opcional: por dónde empezó, lateralidad, temblor, si giró la hoja, conducta)
@@ -22827,7 +22834,7 @@ const DESC=[
 ];
 const PROVIDERS={
   google:{name:"Google",keyLabel:"API key de Google AI Studio",ph:"AIza…",help:"Se obtiene en aistudio.google.com → Get API key (tiene uso gratuito con límites).",models:["gemini-3.1-pro-preview","gemini-3-flash-preview","gemini-2.5-flash"],keyStore:"fcr-gemini-key",modelStore:"fcr-gemini-model"},
-  openai:{name:"OpenAI",keyLabel:"API key de OpenAI",ph:"sk-…",help:"Se obtiene en platform.openai.com → API keys. Es de pago por uso y aparte de la suscripción ChatGPT Plus: necesitas cargar saldo en la plataforma.",models:["gpt-5","gpt-5.1","gpt-4.1"],keyStore:"fcr-openai-key",modelStore:"fcr-openai-model"}
+  openai:{name:"OpenAI",keyLabel:"API key de OpenAI",ph:"sk-…",help:"Se obtiene en platform.openai.com → API keys. Es de pago por uso y aparte de la suscripción ChatGPT Plus: necesitas cargar saldo en la plataforma.",models:["gpt-5.2","gpt-5.5","gpt-5.1","gpt-5","gpt-4.1"],keyStore:"fcr-openai-key",modelStore:"fcr-openai-model"}
 };
 const PROVSTORE="fcr-provider";
 const prov=()=>PROVIDERS[$("provider").value]?$("provider").value:"google";
@@ -22879,6 +22886,12 @@ ${ctx?"\nDatos del caso:\n"+ctx+"\n":""}${cc?"\n"+cc+"\n":""}
 Primero escribe "inventario" en una frase corta, sin puntuar. Enumera solo las formas, cruces y grupos de trazos realmente dibujados, sin completar de memoria lo que falta.
 Después contrasta el inventario con estas anclas de emplazamiento y comprueba cada unidad:
 ${crit}
+
+PROTOCOLO DE CONTEO (hazlo ANTES de evaluar y con mucho detenimiento): llena "conteos".
+- Unidad 8: son 4 líneas horizontales cortas en el cuadrante superior izquierdo, entre la diagonal y la mediana vertical. Enuméralas una por una de arriba hacia abajo en "u8_detalle" (por ejemplo "1) larga arriba; 2) …") y escribe el total en "u8_total".
+- Unidad 12: son 5 líneas cortas paralelas apoyadas sobre la diagonal que va del centro a la esquina inferior derecha del rectángulo. Enuméralas una por una de izquierda a derecha en "u12_detalle" y escribe el total en "u12_total". La diagonal misma, la mediana o los trazos de otras unidades NO cuentan como una de estas líneas. Cuenta cada trazo corto distinguible, aunque sea pequeño o esté inclinado.
+- Unidad 11: cuenta los puntos dentro del círculo y escribe el total en "u11_puntos".
+- Cuenta dos veces (en ambos sentidos) y, si difieren, vuelve a mirar hasta resolver. Reporta lo que realmente hay, no lo que debería haber. La aplicación compara tus totales con 4, 5 y 3.
 
 Para cada n devuelve presente (hay trazo atribuible), reconocible (se identifica), exacta (forma, partes y cantidad correctas) y ubicada (emplazamiento correcto respecto al resto de la propia ejecución) como booleanos independientes. Si falta, marca todos falsos. Separa la forma de la posición. No devuelvas puntuaciones. La aplicación calcula la nota numérica con estos criterios:
 - "2": correcta y bien situada.
@@ -22937,11 +22950,22 @@ function puntosUnidad(e){
   if(e.exacta&&e.ubicada) return 2;
   return e.exacta||e.ubicada?1:0.5;
 }
+const CONTEOS_SCHEMA={type:"OBJECT",properties:{u8_detalle:{type:"STRING"},u8_total:{type:"INTEGER"},u12_detalle:{type:"STRING"},u12_total:{type:"INTEGER"},u11_puntos:{type:"INTEGER"}},required:["u8_detalle","u8_total","u12_detalle","u12_total","u11_puntos"]};
+const CONTEOS_ESPERADOS=[[8,"u8_total",4],[12,"u12_total",5],[11,"u11_puntos",3]];
+function aplicarConteos(o){
+  const c=o?.conteos; if(!c||!Array.isArray(o.elementos)) return;
+  for(const [n,k,esperado] of CONTEOS_ESPERADOS){
+    const v=c[k]; if(!Number.isInteger(v)||v===esperado) continue;
+    const e=o.elementos.find(x=>x?.n===n);
+    if(e&&e.presente!==false){e.exacta=false; if(!String(e.nota||"").trim()) e.nota=`Traza ${v} en lugar de ${esperado}.`;}
+  }
+}
 const SCHEMA_BASE={type:"OBJECT",properties:{
   inventario:{type:"STRING"},
+  conteos:CONTEOS_SCHEMA,
   elementos:{type:"ARRAY",items:{type:"OBJECT",properties:{n:{type:"INTEGER"},...Object.fromEntries(rasgos.map(q=>[q,{type:"BOOLEAN"}])),nota:{type:"STRING"}},required:["n",...rasgos,"nota"]}},
   analisis:{type:"STRING"},
-  cualitativo:{type:"OBJECT",properties:Object.fromEntries(CUAL.map(([q])=>[q,{type:"STRING"}])),required:CUAL.map(([q])=>q)}},required:["inventario","elementos","analisis","cualitativo"]};
+  cualitativo:{type:"OBJECT",properties:Object.fromEntries(CUAL.map(([q])=>[q,{type:"STRING"}])),required:CUAL.map(([q])=>q)}},required:["inventario","conteos","elementos","analisis","cualitativo"]};
 function schemaFor(cond){const s=JSON.parse(JSON.stringify(SCHEMA_BASE)); if(cond.k==="copia"){s.properties.tipo_copia={type:"STRING",enum:TIPOS.slice(1)}; s.required.push("tipo_copia");} return s;}
 function matchTipo(v){
   if(!v) return ""; const s=String(v).trim();
@@ -22956,15 +22980,17 @@ function toOpenAISchema(s){
   if(s.properties){o.properties={}; for(const [k,v] of Object.entries(s.properties)) o.properties[k]=toOpenAISchema(v); o.required=Object.keys(s.properties); o.additionalProperties=false;}
   return o;
 }
-async function callOpenAI(cond,key,model){
+async function callOpenAI(cond,key,model,opts={}){
   const img=S.cond[cond.k].img;
-  const body={model,temperature:0,messages:[{role:"user",content:[
-    {type:"text",text:buildPrompt(cond)},
+  const razona=/^(gpt-5|o\d)/i.test(model), esfuerzo=$("effort")?.value||"high";
+  const body={model,messages:[{role:"user",content:[
+    {type:"text",text:opts.prompt||buildPrompt(cond)},
     {type:"text",text:"Imagen 1 · Figura de referencia con unidades numeradas:"},
     {type:"image_url",image_url:{url:"data:image/jpeg;base64,"+REF_B64,detail:"high"}},
     {type:"text",text:`Imagen 2 · Ejecución del paciente (${cond.n}):`},
     {type:"image_url",image_url:{url:img.src,detail:"high"}}
-  ]}],response_format:{type:"json_schema",json_schema:{name:"calificacion_fcr",strict:true,schema:toOpenAISchema(schemaFor(cond))}}};
+  ]}],response_format:{type:"json_schema",json_schema:{name:"calificacion_fcr",strict:true,schema:toOpenAISchema(opts.schema||schemaFor(cond))}}};
+  if(razona){if(esfuerzo!=="auto") body.reasoning_effort=esfuerzo;} else body.temperature=0;
   let r;
   try{r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify(body)});}
   catch(e){throw new Error("No se pudo conectar con OpenAI. Revisa tu conexión.");}
@@ -22975,18 +23001,18 @@ async function callOpenAI(cond,key,model){
   if(m.refusal) throw new Error("El servicio rechazó la solicitud: "+m.refusal);
   try{return JSON.parse(String(m.content||"").replace(/^```(?:json)?\s*|\s*```$/g,""));}catch(e){throw new Error("Respuesta no válida del servicio; vuelve a intentarlo");}
 }
-async function callModel(cond){
+async function callModel(cond,opts={}){
   const P=PROVIDERS[prov()], key=$("apiKey").value.trim(), model=$("model").value.trim()||P.models[0];
   if(!key) throw new Error("Falta la "+P.keyLabel);
-  if(prov()==="openai") return callOpenAI(cond,key,model);
+  if(prov()==="openai") return callOpenAI(cond,key,model,opts);
   const img=S.cond[cond.k].img;
   const body={contents:[{role:"user",parts:[
-    {text:buildPrompt(cond)},
+    {text:opts.prompt||buildPrompt(cond)},
     {text:"Imagen 1 · Figura de referencia con unidades numeradas:"},
     {inline_data:{mime_type:"image/jpeg",data:REF_B64}},
     {text:`Imagen 2 · Ejecución del paciente (${cond.n}):`},
     {inline_data:{mime_type:"image/jpeg",data:img.src.split(",")[1]}}
-  ]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:schemaFor(cond)}};
+  ]}],generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:opts.schema||schemaFor(cond)}};
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error((j.error&&j.error.message)||`Error HTTP ${r.status}`);
@@ -22994,6 +23020,32 @@ async function callModel(cond){
   if(!cand||!cand.content) throw new Error("El servicio no devolvió respuesta"+(j.promptFeedback&&j.promptFeedback.blockReason?` (${j.promptFeedback.blockReason})`:""));
   const txt=(cand.content.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join("");
   try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,""));}catch(e){throw new Error("Respuesta no válida del servicio; vuelve a intentarlo");}
+}
+const UNIDAD_CORR={type:"OBJECT",properties:{n:{type:"INTEGER"},...Object.fromEntries(rasgos.map(q=>[q,{type:"BOOLEAN"}])),nota:{type:"STRING"},motivo:{type:"STRING"}},required:["n",...rasgos,"nota","motivo"]};
+const SCHEMA_VERIF={type:"OBJECT",properties:{conteos:CONTEOS_SCHEMA,correcciones:{type:"ARRAY",items:UNIDAD_CORR}},required:["conteos","correcciones"]};
+function promptVerificacion(cond,o){
+  const dudosas=(o.elementos||[]).filter(e=>e&&(e.presente===false||e.reconocible===false||e.exacta===false||e.ubicada===false)).map(e=>`${e.n}. ${UNITS[e.n-1]||""}: presente=${e.presente}, reconocible=${e.reconocible}, exacta=${e.exacta}, ubicada=${e.ubicada}${e.nota?` (${e.nota})`:""}`).join("\n")||"ninguna";
+  const c=o.conteos||{};
+  return `Eres un neuropsicólogo clínico que REVISA con detenimiento una primera lectura automática de la Figura Compleja de Rey-Osterrieth (${cond.k==="copia"?"copia":"reproducción de memoria de "+cond.n.toLowerCase()}). Recibes la figura de referencia con unidades numeradas (imagen 1) y la ejecución del paciente (imagen 2).
+
+Primera lectura de conteos: unidad 8 = ${c.u8_total??"?"} líneas (esperadas 4); unidad 12 = ${c.u12_total??"?"} líneas (esperadas 5); unidad 11 = ${c.u11_puntos??"?"} puntos (esperados 3).
+Unidades que la primera lectura marcó con algún fallo:
+${dudosas}
+
+Haz esto, mirando la imagen 2 con mucho detenimiento:
+1. Recuenta desde cero los trazos de las unidades 8 y 12 y los puntos de la unidad 11. Enumera cada trazo con su posición aproximada ("1) …; 2) …"). Unidad 12: 5 líneas cortas paralelas apoyadas sobre la diagonal del centro a la esquina inferior derecha; la diagonal misma y los trazos de otras unidades no cuentan. Unidad 8: 4 líneas horizontales en el cuadrante superior izquierdo. Reporta lo que realmente hay.
+2. Para cada unidad marcada con fallo, vuelve a mirarla y decide si el fallo es real (forma, cantidad o emplazamiento) o fue un error de lectura. Separa la forma de la posición; evalúa la ubicación respecto al resto de la propia ejecución.
+3. En "correcciones" devuelve SOLO las unidades cuyo veredicto cambia respecto a la primera lectura (con presente, reconocible, exacta, ubicada, nota y motivo breve). Si nada cambia, devuelve una lista vacía.
+Mismas reglas de redacción: "nota" de máximo 15 palabras, sin sujeto, sin mencionar imágenes ni sistemas.`;
+}
+async function verificar(cond,o){
+  const r=await callModel(cond,{prompt:promptVerificacion(cond,o),schema:SCHEMA_VERIF});
+  if(r&&r.conteos) o.conteos=r.conteos;
+  for(const cr of r?.correcciones||[]){
+    const i=(o.elementos||[]).findIndex(e=>e?.n===cr.n);
+    if(i>=0&&rasgos.every(q=>typeof cr[q]==="boolean")) o.elementos[i]={...o.elementos[i],...cr,nota:cr.nota||o.elementos[i].nota};
+  }
+  return o;
 }
 async function analyze(k){
   const cond=CONDS.find(c=>c.k===k), c=S.cond[k];
@@ -23003,6 +23055,12 @@ async function analyze(k){
   try{
     const o=await callModel(cond);
     if(S.cond[k]!==c||c.blank) return false;
+    aplicarConteos(o);
+    if($("detenida")?.checked){
+      aiStatus(k,"run","Revisando con detenimiento…");
+      try{await verificar(cond,o); if(S.cond[k]!==c||c.blank) return false; aplicarConteos(o);}
+      catch(err){toast("No se pudo completar la revisión detenida; se usa la primera lectura.");}
+    }
     const got=new Map();
     for(const e of o.elementos||[]){
       if(Number.isInteger(e?.n)) got.set(e.n,got.has(e.n)?null:e);
@@ -23110,9 +23168,16 @@ function bindAI(){
     const P=PROVIDERS[prov()];
     $("keyLabel").textContent=P.keyLabel; $("apiKey").placeholder=P.ph; $("keyHelp").textContent=P.help; $("provName").textContent="Las imágenes se envían a "+P.name;
     $("models").innerHTML=P.models.map(m=>`<option value="${m}">`).join("");
+    $("modelChips").innerHTML=P.models.map(m=>`<button type="button" data-m="${m}" aria-pressed="false">${m}</button>`).join("");
     const sk=lsGet(P.keyStore); $("apiKey").value=sk||""; $("rememberKey").checked=!!sk;
     const sm=lsGet(P.modelStore); $("model").value=sm&&sm!=="gemini-2.5-pro"&&sm!=="gpt-5-mini"?sm:P.models[0];
+    marcarModelo(); $("effort").closest("label").hidden=prov()!=="openai";
   };
+  const marcarModelo=()=>document.querySelectorAll("#modelChips button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===$("model").value.trim())));
+  $("modelChips").addEventListener("click",e=>{const b=e.target.closest("button[data-m]"); if(!b) return; $("model").value=b.dataset.m; lsSet(PROVIDERS[prov()].modelStore,b.dataset.m); marcarModelo();});
+  $("model").addEventListener("input",marcarModelo);
+  $("effort").value=lsGet("fcr-effort")||"high"; $("effort").addEventListener("change",e=>lsSet("fcr-effort",e.target.value));
+  $("detenida").checked=lsGet("fcr-detenida")!=="0"; $("detenida").addEventListener("change",e=>lsSet("fcr-detenida",e.target.checked?"1":"0"));
   const sp=lsGet(PROVSTORE); if(sp&&PROVIDERS[sp]) $("provider").value=sp;
   applyProv();
   $("provider").addEventListener("change",e=>{lsSet(PROVSTORE,e.target.value); applyProv();});
@@ -23597,12 +23662,12 @@ function revisarFicha(){
 /* ---------- imágenes ---------- */
 async function prepImage(file,rotate=0){
   const src=typeof file==="string"?file:await new Promise((res,rej)=>{const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file);});
-  const im=await loadImg(src); const MAX=1800;
+  const im=await loadImg(src); const MAX=2400;
   let w=im.naturalWidth,h=im.naturalHeight; const k=Math.min(1,MAX/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
   const rot=rotate%180!==0; const cv=document.createElement("canvas"); cv.width=rot?h:w; cv.height=rot?w:h;
   const ctx=cv.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.translate(cv.width/2,cv.height/2); ctx.rotate(rotate*Math.PI/180); ctx.drawImage(im,-w/2,-h/2,w,h);
-  return {src:cv.toDataURL("image/jpeg",0.9),w:cv.width,h:cv.height};
+  return {src:cv.toDataURL("image/jpeg",0.92),w:cv.width,h:cv.height};
 }
 
 /* ---------- eventos ---------- */

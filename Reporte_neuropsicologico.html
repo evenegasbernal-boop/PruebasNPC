@@ -481,6 +481,755 @@
 <\/script>
   </script>
 
+  <script>
+// Funciones compartidas por los cuatro formularios. El HTML y los avances se consideran externos.
+window.tablasWord = (() => {
+  const lados = ["Top", "Right", "Bottom", "Left"];
+  const longitud = /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:pt|px|cm|in|%|em))$/i;
+  const color = /^(?:#[\da-f]{3}(?:[\da-f]{3})?|rgb\([\d., %]+\)|[a-z]+)$/i;
+  function copiarEstilo(n, destino) {
+    const tag = n.localName,
+      s = destino.style;
+    if (!/^(table|colgroup|col|tr|th|td|p|span|strong|em|b|i|u|font)$/.test(tag)) return;
+    if (/^col/.test(tag) && n.span > 1) destino.span = n.span;
+    const reglas = {
+      color,
+      "background-color": color,
+      "font-family": /^[\p{L}\d ,"'-]+$/u,
+      "font-size": longitud,
+      "font-weight": /^(normal|bold|bolder|[1-9]00)$/,
+      "font-style": /^(normal|italic|oblique)$/,
+      "text-decoration": /^underline$/,
+      "text-align": /^(left|center|right|justify|start|end)$/,
+      "vertical-align": /^(top|bottom|middle|baseline)$/,
+      "white-space": /^(normal|nowrap|pre|pre-wrap|pre-line|break-spaces)$/,
+      "border-collapse": /^(collapse|separate)$/,
+    };
+    if (/^(table|colgroup|col|td|th)$/.test(tag)) reglas.width = longitud;
+    if (/^(tr|th|td)$/.test(tag)) reglas.height = longitud;
+    function aplicar(prop, v) {
+      if (!v) return;
+      v = v.trim().replace(/\bwindowtext\b/gi, "black");
+      if (/^(?:inherit|initial|unset|revert|currentcolor)$/i.test(v)) return;
+      if (/^border(?:-top|-right|-bottom|-left)?-(width|style|color)$/.test(prop)) {
+        const partes = v.replace(/rgb\([\d., %]+\)/gi, "black").split(/\s+/);
+        if (
+          !partes.every((x) =>
+            prop.endsWith("width")
+              ? longitud.test(x) || x === "medium"
+              : prop.endsWith("style")
+                ? /^(none|solid|dashed|dotted|double)$/.test(x)
+                : color.test(x) && CSS.supports("color", x),
+          )
+        )
+          return;
+      } else if (/^padding(-top|-right|-bottom|-left)?$/.test(prop)) {
+        if (!v.split(/\s+/).every((x) => longitud.test(x))) return;
+      } else if (/^border(-top|-right|-bottom|-left)?$/.test(prop)) {
+        if (
+          !v
+            .replace(/rgb\([\d., %]+\)/gi, "black")
+            .split(/\s+/)
+            .every(
+              (x) =>
+                longitud.test(x) ||
+                /^(none|solid|dashed|dotted|double)$/i.test(x) ||
+                (color.test(x) && CSS.supports("color", x)),
+            )
+        )
+          return;
+      } else if (!Object.hasOwn(reglas, prop) || !reglas[prop].test(v)) return;
+      if (/^border(-top|-right|-bottom|-left)?$/.test(prop) && v === "none") v = "0pt none black";
+      s.setProperty(prop, v);
+    }
+    for (const [a, k] of Object.entries({
+      width: "width",
+      height: "height",
+      bgcolor: "background-color",
+      align: "text-align",
+      valign: "vertical-align",
+      color: "color",
+      face: "font-family",
+    })) {
+      const v = n.getAttribute(a);
+      aplicar(k, v && /^\d+$/.test(v) && /^(width|height)$/.test(k) ? v + "px" : v);
+    }
+    const declaraciones = (n.getAttribute("style") || "")
+      .split(";")
+      .map((x) => x.split(":"))
+      .filter((x) => x.length === 2);
+    for (const [clave, valor] of declaraciones.sort(
+      ([a], [b]) => Number(b.trim().startsWith("mso-")) - Number(a.trim().startsWith("mso-")),
+    )) {
+      let k = clave.trim().toLowerCase();
+      if (/^mso-(?:border(?:-(?:left|right|top|bottom))?|padding)-alt$/.test(k)) k = k.slice(4, -4);
+      if (/^(background|mso-shading|mso-background-source|mso-highlight)$/.test(k)) k = "background-color";
+      if (/^mso-(ascii|fareast|hansi)-font-family$/.test(k)) k = "font-family";
+      if (k === "text-decoration-line") k = "text-decoration";
+      if (k === "mso-bidi-font-size") k = "font-size";
+      if (k === "mso-vertical-align-alt") k = "vertical-align";
+      if (k === "mso-ansi-font-size") k = "font-size";
+      aplicar(k, valor.replace(/\bsingle\b/i, "solid"));
+    }
+  }
+  // Writer expresa las dimensiones HTML heredadas sin el relleno de la celda.
+  function normalizarWriter(fragmento) {
+    if (!fragmento.querySelector('meta[name="generator"][content*="LibreOffice"]')) return;
+    for (const t of fragmento.querySelectorAll("table[cellpadding]")) {
+      const margen = Number(t.getAttribute("cellpadding"));
+      if (!(margen > 0 && margen < 100)) continue;
+      for (const e of t.querySelectorAll("col,td,th")) {
+        for (const k of ["height", "width"]) {
+          const v = e.getAttribute(k);
+          if (!v || !/^\d+$/.test(v) || e.style[k]) continue;
+          const medida = Number(v) + 2 * margen;
+          e.setAttribute(k, medida);
+          // Writer anota la altura en la primera celda, incluso cuando abarca varias filas.
+          if (k === "height" && e.rowSpan > 1) {
+            const inicio = e.parentElement.rowIndex;
+            for (const fila of Array.from(t.rows).slice(inicio, inicio + e.rowSpan)) {
+              if (!fila.style.height && !fila.hasAttribute("height")) fila.style.height = medida + "px";
+            }
+          }
+        }
+      }
+    }
+  }
+  const ctx = document.createElement("canvas").getContext("2d");
+  function hex(v) {
+    ctx.fillStyle = "#000000";
+    ctx.fillStyle = v;
+    return ctx.fillStyle.slice(1).toUpperCase();
+  }
+  function dxa(v, base = 240) {
+    if (!v || !Number.isFinite(parseFloat(v))) return 0;
+    return Math.round(
+      parseFloat(v) *
+        ({ pt: 20, px: 15, cm: 1440 / 2.54, in: 1440, em: 240, "%": base / 100 }[v.replace(/[\d.]/g, "")] || 0),
+    );
+  }
+  function texto(n, previo = {}) {
+    const s = n.style,
+      o = { ...previo };
+    if (s.fontWeight) o.bold = /bold|[6-9]00/.test(s.fontWeight);
+    if (s.fontStyle) o.italics = s.fontStyle !== "normal";
+    if (n.localName === "u" || s.textDecorationLine === "underline") o.underline = { type: "single" };
+    if (s.color) o.color = hex(s.color);
+    if (s.fontSize)
+      o.size = Math.max(
+        1,
+        Math.round(
+          s.fontSize.endsWith("em")
+            ? parseFloat(s.fontSize) * (o.size || 24)
+            : dxa(s.fontSize, (o.size || 24) * 10) / 10,
+        ),
+      );
+    if (s.fontFamily) o.font = s.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+    if (s.backgroundColor && n.matches("p,span,b,strong,em,i,u"))
+      o.shading = { type: "clear", fill: hex(s.backgroundColor) };
+    return o;
+  }
+  function parrafo(n) {
+    const a = n.closest('[style*="text-align"]')?.style.textAlign;
+    return {
+      ...(a ? { alignment: a === "justify" ? "both" : a } : {}),
+      ...(n.closest(".tabla-original") ? { spacing: { before: 0, after: 0, line: 240, lineRule: "auto" } } : {}),
+    };
+  }
+  function celda(n) {
+    if (!n) return {};
+    const s = n.style,
+      o = {},
+      bordes = {},
+      margenes = { top: 70, bottom: 70, left: 80, right: 80 };
+    const fondo = n.closest('[style*="background"]')?.style.backgroundColor;
+    if (fondo) o.shading = { type: "clear", fill: hex(fondo) };
+    const alineacion = s.verticalAlign || n.parentElement?.style.verticalAlign;
+    if (alineacion || (n.hasAttribute("style") && n.closest(".tabla-original")))
+      o.verticalAlign = { middle: "center", top: "top", bottom: "bottom" }[alineacion || "middle"];
+    for (const lado of lados) {
+      const k = lado.toLowerCase(),
+        b = "border" + lado;
+      if (s["padding" + lado]) margenes[k] = dxa(s["padding" + lado]);
+      const borde = s[b + "Style"] ? s : n.parentElement?.style || s;
+      const estilo = borde[b + "Style"];
+      if (estilo) {
+        const grosor = borde[b + "Width"];
+        const oculto = estilo === "none" || parseFloat(grosor) === 0;
+        bordes[k] = {
+          style: oculto ? "nil" : estilo === "solid" ? "single" : estilo,
+          size: oculto ? 0 : Math.max(1, Math.round((dxa(grosor) || 20) * 0.4)),
+          color: hex(borde[b + "Color"] || "black"),
+        };
+      }
+    }
+    if (Object.keys(bordes).length) o.borders = bordes;
+    return { ...o, margins: margenes };
+  }
+  function anchos(tabla, filas, medidas, limite) {
+    const total = dxa(tabla.style.width, limite),
+      base = total || limite;
+    const cols = [...tabla.querySelectorAll(":scope > colgroup")].flatMap((g) =>
+      g.children.length
+        ? Array.from(g.children).flatMap((c) => Array(c.span).fill(dxa(c.style.width || g.style.width, base)))
+        : Array(g.span).fill(dxa(g.style.width, base)),
+    );
+    const lista = medidas
+      .map(
+        (_, i) =>
+          cols[i] || filas.map((f) => f[i]).find((c) => c?.columnas === 1 && c.celdaHtml.style.width)?.celdaHtml,
+      )
+      .map((x) => (typeof x === "number" ? x : dxa(x?.style.width, base)));
+    for (const fila of filas)
+      fila.forEach((entrada, i) => {
+        if (!entrada || entrada === fila[i - 1] || entrada.columnas === 1) return;
+        const valores = lista.slice(i, i + entrada.columnas);
+        const restante = dxa(entrada.celdaHtml.style.width, base) - valores.reduce((a, b) => a + b, 0);
+        if (restante > 0)
+          valores.forEach((v, j) => {
+            if (!v) lista[i + j] = restante / valores.filter((x) => !x).length;
+          });
+      });
+    const suma = (a) => a.reduce((x, y) => x + y, 0);
+    if (!total && !suma(lista)) return;
+    const libres = lista.filter((x) => !x).length;
+    const resto = (base - suma(lista)) / libres;
+    const valores = lista.map((x, i) => x || (resto > 0 ? resto : medidas[i]));
+    const ancho = Math.min(limite, total || suma(valores));
+    valores.forEach((v, i) => (medidas[i] = Math.max(1, Math.round((v * ancho) / suma(valores)))));
+    return { size: suma(medidas), type: "dxa" };
+  }
+  function bordesTabla(t, base) {
+    const bordes = {
+      top: base,
+      bottom: base,
+      left: base,
+      right: base,
+      insideHorizontal: base,
+      insideVertical: base,
+    };
+    return { ...bordes, ...celda(t).borders };
+  }
+  function altura(fila) {
+    const value = Math.max(
+      dxa(fila.style.height),
+      ...[...fila.cells].map((c) => dxa(c.style.height) / (c.rowSpan || 1)),
+    );
+    return value ? { value, rule: "atLeast" } : undefined;
+  }
+  let cargando;
+  async function zip() {
+    if (window.JSZip) return window.JSZip;
+    return (cargando ||= (async () => {
+      for (const cdn of ["cdn.jsdelivr.net/npm", "unpkg.com"]) {
+        const script = document.createElement("script");
+        script.src = "https://" + cdn + "/jszip@3.10.1/dist/jszip.min.js";
+        await new Promise((fin) => {
+          script.onload = script.onerror = fin;
+          document.head.append(script);
+        });
+        if (window.JSZip) return window.JSZip;
+      }
+      cargando = null;
+      throw Error("No se pudo cargar JSZip. Comprueba la conexión.");
+    })());
+  }
+  const xml = (n) => new XMLSerializer().serializeToString(n);
+  function leer(str) {
+    if (/<!DOCTYPE/i.test(str)) throw Error("XML no admitido");
+    const doc = new DOMParser().parseFromString(str, "application/xml");
+    if (doc.querySelector("parsererror")) throw Error("XML de Word inválido");
+    return doc;
+  }
+  const hijos = (n, k) => Array.from(n?.children || []).filter((x) => x.localName === k);
+  const uno = (n, k) => hijos(n, k)[0];
+  const attr = (n, k = "val") => n?.getAttribute("w:" + k);
+  const val = (n, k) => attr(uno(n, k));
+  const todos = (n, k) => Array.from(n?.getElementsByTagNameNS("*", k) || []);
+  const nuevo = (k) => document.createElement(k);
+  const id = () => "npc" + crypto.getRandomValues(new Uint32Array(3)).join("");
+  const mime = {
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+    bmp: "image/bmp",
+    tif: "image/tiff",
+    tiff: "image/tiff",
+    emf: "image/x-emf",
+    wmf: "image/x-wmf",
+    svg: "image/svg+xml",
+  };
+  function pintar(n, pr) {
+    const s = n.style;
+    for (const [k, p, v] of [
+      ["b", "fontWeight", "bold"],
+      ["i", "fontStyle", "italic"],
+      ["u", "textDecoration", "underline"],
+    ])
+      if (uno(pr, k)) s[p] = /^(0|false|none)$/.test(val(pr, k)) ? (k === "u" ? "none" : "normal") : v;
+    if (val(pr, "color")) s.color = "#" + val(pr, "color");
+    if (val(pr, "sz")) s.fontSize = val(pr, "sz") / 2 + "pt";
+    const fuente = attr(uno(pr, "rFonts"), "ascii") || attr(uno(pr, "rFonts"), "hAnsi");
+    if (fuente) s.fontFamily = fuente;
+    if (val(pr, "highlight")) s.backgroundColor = val(pr, "highlight");
+    const fill = attr(uno(pr, "shd"), "fill");
+    if (fill) s.backgroundColor = "#" + fill;
+    if (val(pr, "jc")) s.textAlign = val(pr, "jc") === "both" ? "justify" : val(pr, "jc");
+  }
+  function vista(tbl, estilos, media) {
+    const t = nuevo("table"),
+      grid = nuevo("colgroup"),
+      filas = hijos(tbl, "tr"),
+      fusion = [];
+    t.className = "tabla-original";
+    t.append(grid);
+    const props = uno(tbl, "tblPr");
+
+    const cadena = (clave) => {
+      const a = [];
+      for (let e = estilos.get(clave); e && !a.includes(e); e = estilos.get(val(e, "basedOn"))) a.unshift(e);
+      return a;
+    };
+    const bases = cadena(val(props, "tblStyle"));
+    const cols = hijos(uno(tbl, "tblGrid"), "gridCol");
+    for (const col of cols) {
+      const c = nuevo("col");
+      c.style.width = attr(col, "w") / 20 + "pt";
+      grid.append(c);
+    }
+    const ancho = cols.reduce((a, c) => a + Number(attr(c, "w")), 0);
+    if (ancho) t.style.width = ancho / 20 + "pt";
+    filas.forEach((fila, y) => {
+      const tr = t.insertRow();
+      const alto = val(uno(fila, "trPr"), "trHeight");
+      if (alto) tr.style.height = alto / 20 + "pt";
+      const formatos = bases.flatMap((e) => [
+        e,
+        ...hijos(e, "tblStylePr").filter(
+          (p) =>
+            attr(p, "type") === "wholeTable" ||
+            (!y && attr(p, "type") === "firstRow" && attr(uno(props, "tblLook"), "firstRow") !== "0"),
+        ),
+      ]);
+      let x = 0;
+      for (const tc of hijos(fila, "tc")) {
+        const pr = uno(tc, "tcPr"),
+          span = Number(val(pr, "gridSpan")) || 1,
+          merge = uno(pr, "vMerge");
+        const inicio = x;
+        x += span;
+        if (merge && attr(merge) !== "restart" && fusion[inicio]) {
+          fusion[inicio].rowSpan++;
+          continue;
+        }
+        const td = tr.insertCell();
+        fusion[inicio] = merge ? td : null;
+        td.colSpan = span;
+        td.style.padding = "0 5.4pt";
+        const w = uno(pr, "tcW");
+        if (attr(w, "type") === "dxa") td.style.width = attr(w, "w") / 20 + "pt";
+        if (attr(w, "type") === "pct") td.style.width = attr(w, "w") / 50 + "%";
+        for (const f of [...formatos, tbl, tc]) {
+          const cp = uno(f, "tcPr"),
+            tp = uno(f, "tblPr");
+          pintar(td, cp);
+          pintar(td, uno(f, "rPr"));
+          if (val(cp, "vAlign"))
+            td.style.verticalAlign = val(cp, "vAlign") === "center" ? "middle" : val(cp, "vAlign");
+          for (const l of lados) {
+            const k = l.toLowerCase();
+            const lado = { top: y, bottom: y < filas.length - 1, left: inicio, right: x < cols.length }[k]
+              ? l === "Left" || l === "Right"
+                ? "insideV"
+                : "insideH"
+              : k;
+            const b = uno(uno(cp, "tcBorders"), k) || uno(uno(tp, "tblBorders"), lado);
+            if (b) {
+              const estilo =
+                { nil: "none", none: "none", dashed: "dashed", double: "double", dotted: "dotted" }[attr(b)] ||
+                "solid";
+              const rgb = attr(b, "color");
+              td.style["border" + l] =
+                estilo === "none"
+                  ? "none"
+                  : (attr(b, "sz") / 8 || 0.5) +
+                    "pt " +
+                    estilo +
+                    " #" +
+                    (/^[a-f\d]{6}$/i.test(rgb) ? rgb : "000000");
+            }
+            const m = uno(uno(cp, "tcMar"), k) || uno(uno(tp, "tblCellMar"), k);
+            if (m) td.style["padding" + l] = attr(m, "w") / 20 + "pt";
+          }
+        }
+        for (const par of hijos(tc, "p")) {
+          const p = nuevo("p"),
+            pp = uno(par, "pPr");
+          td.append(p);
+          for (const e of [...formatos, ...cadena(val(pp, "pStyle"))]) {
+            pintar(p, uno(e, "pPr"));
+            pintar(p, uno(e, "rPr"));
+          }
+          pintar(p, pp);
+          for (const r of todos(par, "r")) {
+            const s = nuevo("span"),
+              rp = uno(r, "rPr");
+            p.append(s);
+            for (const e of [...cadena(val(rp, "rStyle")), r]) pintar(s, uno(e, "rPr"));
+            for (const el of r.children) {
+              if (el.localName === "t") s.append(el.textContent);
+              if (el.localName === "br") s.append(nuevo("br"));
+              if (el.localName === "tab") s.append("\u2003");
+              for (const blip of [...todos(el, "blip"), ...todos(el, "imagedata")]) {
+                const m = media.find((a) => a.rid === (blip.getAttribute("r:embed") || blip.getAttribute("r:id")));
+                if (!m) continue;
+                const img = nuevo("img");
+                img.src = "data:" + mime[m.ext] + ";base64," + m.data;
+                const cx = todos(el, "extent")[0]?.getAttribute("cx");
+                if (cx) img.width = Math.round(cx / 9525);
+                s.append(img);
+              }
+            }
+          }
+        }
+      }
+    });
+    return t;
+  }
+  // Se conservan los bytes de texto originales, incluidas las tablas anidadas.
+  function fragmentos(str) {
+    const lista = [],
+      pila = [];
+    for (const m of str.matchAll(/<!--[\s\S]*?-->|<\/?w:tbl(?=[\s>])[^>]*>/g)) {
+      if (m[0].startsWith("<!--")) continue;
+      if (m[0][1] === "/") {
+        const i = pila.pop();
+        lista[i] = str.slice(lista[i], m.index + m[0].length);
+      } else {
+        pila.push(lista.length);
+        lista.push(m.index);
+      }
+    }
+    return lista;
+  }
+  const rutaDoc = "word/document.xml",
+    rutaRel = "word/_rels/document.xml.rels",
+    rutaEst = "word/styles.xml";
+  async function abrir(file) {
+    const Zip = await zip(),
+      z = await Zip.loadAsync(new Uint8Array(await file.arrayBuffer()));
+    const raw = await z.file(rutaDoc)?.async("string");
+    if (!raw) throw Error("Selecciona un archivo .docx válido.");
+    const doc = leer(raw),
+      tablas = fragmentos(raw);
+    const ns = Array.from(doc.documentElement.attributes)
+      .filter((a) => a.name.startsWith("xmlns:"))
+      .map((a) => [a.name, a.value]);
+    const estilos = new Map(
+      todos(leer((await z.file(rutaEst)?.async("string")) || "<styles/>"), "style").map((e) => [
+        attr(e, "styleId"),
+        e,
+      ]),
+    );
+    const rels = todos(leer((await z.file(rutaRel)?.async("string")) || "<Relationships/>"), "Relationship");
+    return Promise.all(
+      todos(doc, "tbl").map(async (tbl, i) => {
+        const usados = new Map(),
+          media = [];
+        function incluir(clave) {
+          const e = estilos.get(clave);
+          if (!e || usados.has(clave)) return;
+          usados.set(clave, xml(e));
+          incluir(val(e, "basedOn"));
+        }
+        for (const k of ["tblStyle", "pStyle", "rStyle"]) todos(tbl, k).forEach((e) => incluir(attr(e)));
+        for (const r of rels) {
+          const rid = r.getAttribute("Id"),
+            target = r.getAttribute("Target");
+          if (
+            !r.getAttribute("Type").endsWith("/image") ||
+            ![...tbl.querySelectorAll("*")].some((e) =>
+              [e.getAttribute("r:embed"), e.getAttribute("r:id")].includes(rid),
+            )
+          )
+            continue;
+          const ext = target.split(".").pop().toLowerCase();
+          if (!Object.hasOwn(mime, ext) || r.getAttribute("TargetMode") === "External") continue;
+          const data = await z.file(target.startsWith("/") ? target.slice(1) : "word/" + target)?.async("base64");
+          if (data) media.push({ rid, ext, data });
+        }
+        const tabla = vista(tbl, estilos, media);
+        async function guardar() {
+          const paquete = new Zip();
+          paquete.file("tabla.json", JSON.stringify({ raw: tablas[i], ns, styles: [...usados.values()], media }));
+          tabla.dataset.docx = await paquete.generateAsync({ type: "base64", compression: "DEFLATE" });
+          return objeto(tabla);
+        }
+        return { tabla, guardar };
+      }),
+    );
+  }
+  function objeto(t) {
+    const div = nuevo("div"),
+      b = nuevo("button");
+    div.contentEditable = "false";
+    div.className = "objeto-word";
+    b.type = "button";
+    b.className = "btn btn-sm btn-outline-danger mb-1";
+    b.textContent = "Quitar tabla";
+    b.onclick = () => {
+      const editor = div.parentElement;
+      div.remove();
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    div.append(b, t);
+    return div;
+  }
+  function instalar(editor, imagen, avisar, guardar) {
+    const boton = nuevo("button"),
+      input = nuevo("input");
+    boton.type = "button";
+    boton.className = "btn btn-sm btn-success";
+    boton.textContent = "📥 Tabla desde Word (.docx)";
+    imagen.after(boton);
+    input.type = "file";
+    input.accept = ".docx";
+    input.hidden = true;
+    boton.after(input);
+    boton.onclick = () => input.click();
+    editor.addEventListener("input", guardar);
+    input.onchange = async () => {
+      if (!input.files.length) return;
+      boton.disabled = true;
+      try {
+        const opciones = await abrir(input.files[0]);
+        if (!opciones.length) throw Error("El documento no contiene tablas.");
+        const d = editor.ownerDocument,
+          dialog = d.createElement("dialog");
+        dialog.style.cssText = "width:min(92vw,850px);max-height:85vh;border:0;border-radius:12px;padding:1.4rem";
+        dialog.innerHTML =
+          '<h4>Selecciona las tablas</h4><section style="max-height:55vh;overflow:auto"></section><button type="button" class="btn btn-success me-2" disabled>Insertar selección</button><button type="button" class="btn btn-secondary">Cancelar</button>';
+        const insertar = dialog.querySelector("button");
+        const checks = opciones.map(({ tabla }, i) => {
+          const label = d.createElement("label"),
+            c = d.createElement("input");
+          label.style.cssText = "display:block;cursor:pointer;padding:10px;border-bottom:1px solid #ddd";
+          c.type = "checkbox";
+          c.onchange = () => (insertar.disabled = !checks.some((x) => x.checked));
+          const mini = tabla.cloneNode(true);
+          while (mini.rows.length > 4) mini.deleteRow(-1);
+          mini.style.zoom = ".65";
+          label.append(
+            c,
+            " " +
+              (i + 1) +
+              ". " +
+              Array.from(tabla.rows[0]?.cells || [], (x) => x.textContent)
+                .join(" · ")
+                .slice(0, 140),
+            mini,
+          );
+          dialog.querySelector("section").append(label);
+          return c;
+        });
+        dialog.lastElementChild.onclick = () => dialog.close();
+        dialog.onclose = () => dialog.remove();
+        insertar.onclick = async () => {
+          insertar.disabled = true;
+          try {
+            const objetos = await Promise.all(
+              opciones.filter((_, i) => checks[i].checked).map((o) => o.guardar()),
+            );
+            if (dialog.open) {
+              editor.append(...objetos, d.createElement("p"));
+              guardar();
+              dialog.close();
+              dialog.remove();
+            }
+          } catch (e) {
+            dialog.close();
+            avisar(e.message, "danger");
+          }
+        };
+        d.body.append(dialog);
+        dialog.showModal();
+      } catch (e) {
+        avisar(e.message, "warning");
+      } finally {
+        input.value = "";
+        boton.disabled = false;
+      }
+    };
+  }
+  function marcar(n, D, limite) {
+    const marca = id();
+    (D.tablasOriginales ||= []).push({ marca, limite, datos: n.dataset.docx });
+    return marca;
+  }
+  function ajustar(t, limite) {
+    const ancho = uno(uno(t, "tblPr"), "tblW");
+    const total =
+      hijos(uno(t, "tblGrid"), "gridCol").reduce((s, c) => s + Number(attr(c, "w")), 0) ||
+      Math.max(
+        0,
+        ...hijos(t, "tr").map((f) =>
+          hijos(f, "tc").reduce((s, c) => {
+            const w = uno(uno(c, "tcPr"), "tcW");
+            return s + (attr(w, "type") === "dxa" ? Number(attr(w, "w")) : 0);
+          }, 0),
+        ),
+      );
+    const factor = limite / Math.max(total, attr(ancho, "type") === "dxa" ? Number(attr(ancho, "w")) : 0);
+    if (factor < 1)
+      for (const k of ["tblW", "gridCol", "tcW"])
+        for (const e of todos(t, k)) {
+          if (k === "gridCol" || attr(e, "type") === "dxa")
+            e.setAttribute("w:w", Math.round(attr(e, "w") * factor));
+        }
+    return factor < 1;
+  }
+  // Al ajustar medidas o referencias, conservar incluso los espacios y prefijos del XML origen.
+  function sustituirAtributos(raw, tabla) {
+    const nodos = [tabla, ...tabla.querySelectorAll("*")];
+    let indice = 0;
+    const resultado = raw.replace(
+      /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<([\w:.-]+)(?:[^>"']|"[^"]*"|'[^']*')*>/g,
+      (inicio, nombre) => {
+        if (!nombre) return inicio;
+        const nodo = nodos[indice++];
+        if (nodo?.nodeName !== nombre) throw Error("Estructura de tabla no reconocida");
+        return inicio.replace(/(\s)([\w:.-]+)(\s*=\s*)(["'])(.*?)\4/gs, (original, espacio, k, igual, q, v) => {
+          const valor = nodo.getAttribute(k);
+          if (!/^(?:w:w|w:val|r:embed|r:id)$/.test(k) || valor === v || !/^(?:npc)?\d+$/.test(valor))
+            return original;
+          return espacio + k + igual + q + valor + q;
+        });
+      },
+    );
+    if (indice !== nodos.length) throw Error("Tabla incompleta");
+    return resultado;
+  }
+  async function completar(blob, lista) {
+    if (!lista?.length) return blob;
+    const Zip = await zip(),
+      z = await Zip.loadAsync(new Uint8Array(await blob.arrayBuffer()));
+    const tipos = "[Content_Types].xml";
+    const [doc, est, rel, ct] = await Promise.all(
+      [rutaDoc, rutaEst, rutaRel, tipos].map(async (path) => leer(await z.file(path).async("string"))),
+    );
+    // La librería puede emitir primero un encabezado predeterminado y luego el personalizado.
+    const originales = new Map();
+    for (const e of todos(est, "style").reverse()) {
+      const clave = attr(e, "styleId");
+      if (originales.has(clave)) e.remove();
+      else originales.set(clave, xml(e));
+    }
+    const reemplazos = new Map(),
+      cache = new Map();
+    function anexar(d, k, attrs) {
+      const e = d.createElementNS(d.documentElement.namespaceURI, k);
+      for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v);
+      d.documentElement.append(e);
+    }
+    for (const { datos, limite, marca } of lista) {
+      const paquete = await Zip.loadAsync(datos, { base64: true });
+      const { raw, ns, styles, media } = JSON.parse(await paquete.file("tabla.json").async("string"));
+      const raiz = doc.documentElement.cloneNode(false);
+      for (const [k, v] of ns)
+        if (/^xmlns:[\w.-]+$/.test(k) && !raiz.hasAttribute(k)) {
+          for (const el of [raiz, doc.documentElement]) el.setAttributeNS("http://www.w3.org/2000/xmlns/", k, v);
+        }
+      const contenedor = leer(xml(raiz).replace(/\/>$/, () => ">" + raw + "</w:document>")).documentElement;
+      const t = contenedor.firstElementChild;
+      if (t?.nodeName !== "w:tbl" || contenedor.childElementCount !== 1) throw Error("Tabla dañada");
+      let cambio = ajustar(t, limite);
+      const elementos = styles.map((s) => leer(s).documentElement);
+      const ids = new Map();
+      // Resolver primero basedOn: dos estilos iguales pueden depender de bases distintas.
+      const pendientes = new Map(elementos.map((e) => [attr(e, "styleId"), e]));
+      function resolver(clave) {
+        const e = pendientes.get(clave);
+        if (!e) return;
+        pendientes.delete(clave);
+        if (e.nodeName !== "w:style" || !clave) throw Error("Estilo inválido");
+        const base = val(e, "basedOn");
+        resolver(base);
+        if (ids.has(base)) uno(e, "basedOn").setAttribute("w:val", ids.get(base));
+        const firma = xml(e);
+        if (originales.has(clave) && originales.get(clave) !== firma) {
+          if (!cache.has(firma)) cache.set(firma, id());
+          ids.set(clave, cache.get(firma));
+        }
+      }
+      for (const clave of pendientes.keys()) resolver(clave);
+      for (const e of [t, ...elementos]) {
+        for (const k of ["tblStyle", "pStyle", "rStyle", "basedOn", "link", "next"])
+          for (const ref of todos(e, k)) {
+            if (ids.has(attr(ref))) {
+              ref.setAttribute("w:val", ids.get(attr(ref)));
+              if (e === t) cambio = true;
+            }
+          }
+        if (e === t) continue;
+        const clave = attr(e, "styleId");
+        if (ids.has(clave)) {
+          e.setAttribute("w:styleId", ids.get(clave));
+          e.removeAttribute("w:default");
+        }
+        if (!originales.has(attr(e, "styleId"))) {
+          originales.set(attr(e, "styleId"), xml(e));
+          est.documentElement.append(e);
+        }
+      }
+      for (const { rid, ext, data } of media) {
+        if (!Object.hasOwn(mime, ext)) throw Error("Imagen no admitida");
+        const nuevoId = id(),
+          Target = "media/" + nuevoId + "." + ext;
+        z.file("word/" + Target, data, { base64: true });
+        anexar(rel, "Relationship", {
+          Id: nuevoId,
+          Target,
+          Type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+        });
+        if (!todos(ct, "Default").some((e) => e.getAttribute("Extension") === ext))
+          anexar(ct, "Default", { Extension: ext, ContentType: mime[ext] });
+        for (const e of t.querySelectorAll("*"))
+          for (const k of ["r:embed", "r:id"]) if (e.getAttribute(k) === rid) e.setAttribute(k, nuevoId);
+        cambio = true;
+      }
+      const p = todos(doc, "p").find((p) => p.textContent === marca);
+      if (!p) throw Error("No se encontró la posición de la tabla.");
+      p.replaceWith(doc.createComment(marca));
+      reemplazos.set(marca, cambio ? sustituirAtributos(raw, t) : raw);
+    }
+    const resultado = xml(doc).replace(/<!--(npc\d+)-->/g, (m, k) => reemplazos.get(k) || m);
+    leer(resultado);
+    z.file(rutaDoc, resultado);
+    for (const [path, d] of [
+      [rutaEst, est],
+      [rutaRel, rel],
+      [tipos, ct],
+    ])
+      z.file(path, xml(d));
+    return z.generateAsync({ type: "blob", mimeType: blob.type, compression: "DEFLATE" });
+  }
+  return {
+    normalizarWriter,
+    copiarEstilo,
+    texto,
+    parrafo,
+    celda,
+    bordesTabla,
+    anchos,
+    altura,
+    objeto,
+    instalar,
+    marcar,
+    completar,
+  };
+})();
+  </script>
   <script type="text/plain" id="plantilla-infantil">
 <!DOCTYPE html>
 <html lang="es">
@@ -564,9 +1313,12 @@
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
     .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
     .editor-resultado img { max-width: 100%; height: auto; }
-    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
-    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
-    .editor-resultado :is(thead, th) { background: #e6ecf4; }
+    .tabla-original { border-collapse: collapse; margin-bottom: .5rem; }
+    .tabla-original p { margin: 0; line-height: normal; }
+    .objeto-word { overflow: auto; padding: .5rem 0; }
+    .editor-resultado table:not(.tabla-original) { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado table:not(.tabla-original) :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado table:not(.tabla-original) :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -1636,7 +2388,7 @@
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
-  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const etiquetasResultado = new Set("p br b strong i em u span colgroup col ul ol li table thead tbody tfoot tr th td img".split(" "));
   const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
   const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
   const insercionesResultados = new Set();
@@ -1644,6 +2396,7 @@
   function sanearResultado(html, paraPegar = false) {
     const origen = document.createElement("template");
     origen.innerHTML = html;
+    if (paraPegar) parent.tablasWord.normalizarWriter(origen.content);
     const salida = document.createDocumentFragment();
     let imagenOmitida = false;
 
@@ -1654,7 +2407,7 @@
       }
       if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
       const tag = nodo.localName;
-      if (omitirResultado.has(tag)) return;
+      if (omitirResultado.has(tag) || tag === "button") return;
       if (tag === "img") {
         const src = nodo.getAttribute("src") || "";
         if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
@@ -1664,23 +2417,28 @@
         const img = document.createElement("img");
         img.src = src;
         img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        if (nodo.width && nodo.closest("table")) img.width = Math.min(nodo.width, 2000);
         destino.append(img);
         return;
       }
 
       // Los editores suelen usar div para representar cada línea.
-      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      const etiqueta = tag === "font" ? "span" : tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
       let contenedor = destino;
       if (etiquetasResultado.has(etiqueta)) {
         contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        parent.tablasWord.copiarEstilo(nodo, contenedor);
         if (tag === "td" || tag === "th") {
           if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
           if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
         }
-        destino.append(contenedor);
+        if (tag === "table" && !paraPegar && /^[a-zA-Z0-9+/]+=*$/.test(nodo.dataset.docx || "")) {
+          contenedor.dataset.docx = nodo.dataset.docx;
+          destino.append(parent.tablasWord.objeto(contenedor));
+        } else destino.append(contenedor);
       }
       // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
-      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+      if (/^(div|a|li)$/.test(tag)) {
         const formatos = [];
         if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
         if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
@@ -1694,6 +2452,9 @@
     }
 
     origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    for (const t of salida.querySelectorAll("table")) {
+      if (t.dataset.docx || t.hasAttribute("style") || t.querySelector("[style]")) t.className = "tabla-original";
+    }
     return { salida, imagenOmitida };
   }
 
@@ -1824,6 +2585,7 @@
     }
 
     bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    parent.tablasWord.instalar(editor, bloque.querySelector('[data-accion="imagen"]'), avisar, programarAutoguardado);
     archivo.addEventListener("change", evento => {
       evento.stopPropagation();
       insertarResultado(editor, "", "", [...archivo.files], false);
@@ -1870,6 +2632,7 @@
       const editor = bloque.querySelector("[contenteditable]");
       const limpio = document.createElement("div");
       limpio.append(sanearResultado(editor.innerHTML).salida);
+      for (const objeto of limpio.querySelectorAll(".objeto-word")) objeto.replaceWith(objeto.querySelector("table"));
       return {
         titulo: bloque.querySelector('input[type="text"]').value,
         html: limpio.innerHTML,
@@ -2481,7 +3244,7 @@
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
-      const blob = await lib.Packer.toBlob(doc);
+      const blob = await parent.tablasWord.completar(await lib.Packer.toBlob(doc), D.tablasOriginales);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
       avisar("Reporte generado.", "success");
@@ -2916,8 +3679,9 @@
     const numeracionResultados = [];
     function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
       const contenido = [];
+      let ultimaTabla;
       let runs = [];
-      let opciones = parrafoInicial;
+      let opciones = { ...(origen.style ? parent.tablasWord.parrafo(origen) : {}), ...parrafoInicial };
 
       function cerrarParrafo(forzar = false) {
         if (runs.length || forzar) {
@@ -2935,6 +3699,7 @@
           if (texto.trim() || runs.length) runs.push(run(texto, estilo));
           return;
         }
+        if (nodo.localName === "button") return;
         switch (nodo.localName) {
           case "br":
             runs.push(new TextRun({ break: 1 }));
@@ -2956,6 +3721,13 @@
           }
           case "table": {
             cerrarParrafo(Boolean(opciones.numbering));
+            // Word y LibreOffice pueden unir tablas contiguas y alterar sus anchos.
+            if (ultimaTabla === contenido.length) contenido.push(p([], { spacing: { before: 0, after: 0, line: 40, lineRule: "exact" } }));
+            ultimaTabla = contenido.length + 1;
+            if (nodo.dataset.docx) {
+              contenido.push(p([run(parent.tablasWord.marcar(nodo, D, ancho))]));
+              break;
+            }
             const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
             if (tablaResultado) contenido.push(tablaResultado);
             break;
@@ -2980,11 +3752,13 @@
           }
           case "p":
             cerrarParrafo();
+            Object.assign(opciones, parent.tablasWord.parrafo(nodo));
+            estilo = parent.tablasWord.texto(nodo, estilo);
             nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
             cerrarParrafo(true);
             break;
           default: {
-            const enfasis = { ...estilo };
+            const enfasis = parent.tablasWord.texto(nodo, estilo);
             if (nodo.matches("b, strong")) enfasis.bold = true;
             if (nodo.matches("i, em")) enfasis.italics = true;
             nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
@@ -3030,6 +3804,7 @@
       const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
       const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
       if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      const anchoOriginal = parent.tablasWord.anchos(tablaHtml, cuadricula, medidas, ancho);
       let repetirEncabezado = true;
       const rows = cuadricula.map((fila, y) => {
         const encabezado = filas[y].parentElement.localName === "thead" ||
@@ -3042,7 +3817,7 @@
           const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
           const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
           const children = entrada && !entrada.continuacion
-            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), [tablaHtml, filas[y], entrada.celdaHtml].reduce((o, n) => parent.tablasWord.texto(n, o), sombrear ? { bold: true } : {}))
             : [];
           celdas.push(new TableCell({
             children: children.length ? children : [p([])],
@@ -3052,18 +3827,19 @@
               : undefined,
             width: { size: w, type: WidthType.DXA },
             shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
-            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+            margins: { top: 70, bottom: 70, left: 80, right: 80 },
+            ...parent.tablasWord.celda(entrada?.celdaHtml)
           }));
           x += span;
         }
-        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+        return new TableRow({ children: celdas, cantSplit: true, height: parent.tablasWord.altura(filas[y]), tableHeader: repetirEncabezado });
       });
       const borde = linea();
       return new Table({
         rows, columnWidths: medidas,
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: anchoOriginal || { size: 100, type: WidthType.PERCENTAGE },
         layout: TableLayoutType.FIXED,
-        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+        borders: parent.tablasWord.bordesTabla(tablaHtml, borde)
       });
     }
 
@@ -4708,9 +5484,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
     .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
     .editor-resultado img { max-width: 100%; height: auto; }
-    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
-    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
-    .editor-resultado :is(thead, th) { background: #e6ecf4; }
+    .tabla-original { border-collapse: collapse; margin-bottom: .5rem; }
+    .tabla-original p { margin: 0; line-height: normal; }
+    .objeto-word { overflow: auto; padding: .5rem 0; }
+    .editor-resultado table:not(.tabla-original) { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado table:not(.tabla-original) :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado table:not(.tabla-original) :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -5822,7 +6601,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
-  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const etiquetasResultado = new Set("p br b strong i em u span colgroup col ul ol li table thead tbody tfoot tr th td img".split(" "));
   const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
   const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
   const insercionesResultados = new Set();
@@ -5830,6 +6609,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   function sanearResultado(html, paraPegar = false) {
     const origen = document.createElement("template");
     origen.innerHTML = html;
+    if (paraPegar) parent.tablasWord.normalizarWriter(origen.content);
     const salida = document.createDocumentFragment();
     let imagenOmitida = false;
 
@@ -5840,7 +6620,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
       if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
       const tag = nodo.localName;
-      if (omitirResultado.has(tag)) return;
+      if (omitirResultado.has(tag) || tag === "button") return;
       if (tag === "img") {
         const src = nodo.getAttribute("src") || "";
         if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
@@ -5850,23 +6630,28 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         const img = document.createElement("img");
         img.src = src;
         img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        if (nodo.width && nodo.closest("table")) img.width = Math.min(nodo.width, 2000);
         destino.append(img);
         return;
       }
 
       // Los editores suelen usar div para representar cada línea.
-      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      const etiqueta = tag === "font" ? "span" : tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
       let contenedor = destino;
       if (etiquetasResultado.has(etiqueta)) {
         contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        parent.tablasWord.copiarEstilo(nodo, contenedor);
         if (tag === "td" || tag === "th") {
           if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
           if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
         }
-        destino.append(contenedor);
+        if (tag === "table" && !paraPegar && /^[a-zA-Z0-9+/]+=*$/.test(nodo.dataset.docx || "")) {
+          contenedor.dataset.docx = nodo.dataset.docx;
+          destino.append(parent.tablasWord.objeto(contenedor));
+        } else destino.append(contenedor);
       }
       // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
-      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+      if (/^(div|a|li)$/.test(tag)) {
         const formatos = [];
         if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
         if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
@@ -5880,6 +6665,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    for (const t of salida.querySelectorAll("table")) {
+      if (t.dataset.docx || t.hasAttribute("style") || t.querySelector("[style]")) t.className = "tabla-original";
+    }
     return { salida, imagenOmitida };
   }
 
@@ -6010,6 +6798,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    parent.tablasWord.instalar(editor, bloque.querySelector('[data-accion="imagen"]'), avisar, programarAutoguardado);
     archivo.addEventListener("change", evento => {
       evento.stopPropagation();
       insertarResultado(editor, "", "", [...archivo.files], false);
@@ -6056,6 +6845,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const editor = bloque.querySelector("[contenteditable]");
       const limpio = document.createElement("div");
       limpio.append(sanearResultado(editor.innerHTML).salida);
+      for (const objeto of limpio.querySelectorAll(".objeto-word")) objeto.replaceWith(objeto.querySelector("table"));
       return {
         titulo: bloque.querySelector('input[type="text"]').value,
         html: limpio.innerHTML,
@@ -6639,7 +7429,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
-      const blob = await lib.Packer.toBlob(doc);
+      const blob = await parent.tablasWord.completar(await lib.Packer.toBlob(doc), D.tablasOriginales);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_Adolescente_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
       avisar("Reporte generado.", "success");
@@ -7082,8 +7872,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const numeracionResultados = [];
     function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
       const contenido = [];
+      let ultimaTabla;
       let runs = [];
-      let opciones = parrafoInicial;
+      let opciones = { ...(origen.style ? parent.tablasWord.parrafo(origen) : {}), ...parrafoInicial };
 
       function cerrarParrafo(forzar = false) {
         if (runs.length || forzar) {
@@ -7101,6 +7892,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           if (texto.trim() || runs.length) runs.push(run(texto, estilo));
           return;
         }
+        if (nodo.localName === "button") return;
         switch (nodo.localName) {
           case "br":
             runs.push(new TextRun({ break: 1 }));
@@ -7122,6 +7914,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "table": {
             cerrarParrafo(Boolean(opciones.numbering));
+            // Word y LibreOffice pueden unir tablas contiguas y alterar sus anchos.
+            if (ultimaTabla === contenido.length) contenido.push(p([], { spacing: { before: 0, after: 0, line: 40, lineRule: "exact" } }));
+            ultimaTabla = contenido.length + 1;
+            if (nodo.dataset.docx) {
+              contenido.push(p([run(parent.tablasWord.marcar(nodo, D, ancho))]));
+              break;
+            }
             const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
             if (tablaResultado) contenido.push(tablaResultado);
             break;
@@ -7146,11 +7945,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "p":
             cerrarParrafo();
+            Object.assign(opciones, parent.tablasWord.parrafo(nodo));
+            estilo = parent.tablasWord.texto(nodo, estilo);
             nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
             cerrarParrafo(true);
             break;
           default: {
-            const enfasis = { ...estilo };
+            const enfasis = parent.tablasWord.texto(nodo, estilo);
             if (nodo.matches("b, strong")) enfasis.bold = true;
             if (nodo.matches("i, em")) enfasis.italics = true;
             nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
@@ -7196,6 +7997,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
       const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
       if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      const anchoOriginal = parent.tablasWord.anchos(tablaHtml, cuadricula, medidas, ancho);
       let repetirEncabezado = true;
       const rows = cuadricula.map((fila, y) => {
         const encabezado = filas[y].parentElement.localName === "thead" ||
@@ -7208,7 +8010,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
           const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
           const children = entrada && !entrada.continuacion
-            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), [tablaHtml, filas[y], entrada.celdaHtml].reduce((o, n) => parent.tablasWord.texto(n, o), sombrear ? { bold: true } : {}))
             : [];
           celdas.push(new TableCell({
             children: children.length ? children : [p([])],
@@ -7218,18 +8020,19 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               : undefined,
             width: { size: w, type: WidthType.DXA },
             shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
-            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+            margins: { top: 70, bottom: 70, left: 80, right: 80 },
+            ...parent.tablasWord.celda(entrada?.celdaHtml)
           }));
           x += span;
         }
-        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+        return new TableRow({ children: celdas, cantSplit: true, height: parent.tablasWord.altura(filas[y]), tableHeader: repetirEncabezado });
       });
       const borde = linea();
       return new Table({
         rows, columnWidths: medidas,
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: anchoOriginal || { size: 100, type: WidthType.PERCENTAGE },
         layout: TableLayoutType.FIXED,
-        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+        borders: parent.tablasWord.bordesTabla(tablaHtml, borde)
       });
     }
 
@@ -8928,9 +9731,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
     .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
     .editor-resultado img { max-width: 100%; height: auto; }
-    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
-    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
-    .editor-resultado :is(thead, th) { background: #e6ecf4; }
+    .tabla-original { border-collapse: collapse; margin-bottom: .5rem; }
+    .tabla-original p { margin: 0; line-height: normal; }
+    .objeto-word { overflow: auto; padding: .5rem 0; }
+    .editor-resultado table:not(.tabla-original) { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado table:not(.tabla-original) :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado table:not(.tabla-original) :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -10020,7 +10826,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
-  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const etiquetasResultado = new Set("p br b strong i em u span colgroup col ul ol li table thead tbody tfoot tr th td img".split(" "));
   const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
   const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
   const insercionesResultados = new Set();
@@ -10028,6 +10834,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   function sanearResultado(html, paraPegar = false) {
     const origen = document.createElement("template");
     origen.innerHTML = html;
+    if (paraPegar) parent.tablasWord.normalizarWriter(origen.content);
     const salida = document.createDocumentFragment();
     let imagenOmitida = false;
 
@@ -10038,7 +10845,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
       if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
       const tag = nodo.localName;
-      if (omitirResultado.has(tag)) return;
+      if (omitirResultado.has(tag) || tag === "button") return;
       if (tag === "img") {
         const src = nodo.getAttribute("src") || "";
         if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
@@ -10048,23 +10855,28 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         const img = document.createElement("img");
         img.src = src;
         img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        if (nodo.width && nodo.closest("table")) img.width = Math.min(nodo.width, 2000);
         destino.append(img);
         return;
       }
 
       // Los editores suelen usar div para representar cada línea.
-      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      const etiqueta = tag === "font" ? "span" : tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
       let contenedor = destino;
       if (etiquetasResultado.has(etiqueta)) {
         contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        parent.tablasWord.copiarEstilo(nodo, contenedor);
         if (tag === "td" || tag === "th") {
           if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
           if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
         }
-        destino.append(contenedor);
+        if (tag === "table" && !paraPegar && /^[a-zA-Z0-9+/]+=*$/.test(nodo.dataset.docx || "")) {
+          contenedor.dataset.docx = nodo.dataset.docx;
+          destino.append(parent.tablasWord.objeto(contenedor));
+        } else destino.append(contenedor);
       }
       // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
-      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+      if (/^(div|a|li)$/.test(tag)) {
         const formatos = [];
         if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
         if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
@@ -10078,6 +10890,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    for (const t of salida.querySelectorAll("table")) {
+      if (t.dataset.docx || t.hasAttribute("style") || t.querySelector("[style]")) t.className = "tabla-original";
+    }
     return { salida, imagenOmitida };
   }
 
@@ -10208,6 +11023,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    parent.tablasWord.instalar(editor, bloque.querySelector('[data-accion="imagen"]'), avisar, programarAutoguardado);
     archivo.addEventListener("change", evento => {
       evento.stopPropagation();
       insertarResultado(editor, "", "", [...archivo.files], false);
@@ -10254,6 +11070,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const editor = bloque.querySelector("[contenteditable]");
       const limpio = document.createElement("div");
       limpio.append(sanearResultado(editor.innerHTML).salida);
+      for (const objeto of limpio.querySelectorAll(".objeto-word")) objeto.replaceWith(objeto.querySelector("table"));
       return {
         titulo: bloque.querySelector('input[type="text"]').value,
         html: limpio.innerHTML,
@@ -10901,7 +11718,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
-      const blob = await lib.Packer.toBlob(doc);
+      const blob = await parent.tablasWord.completar(await lib.Packer.toBlob(doc), D.tablasOriginales);
       descargarArchivo(blob, nombreArchivo(D.pacienteNombre, "Word", "docx"));
       avisar("Reporte generado.", "success");
       crearCopia("Al exportar a Word", { silenciosa: true });
@@ -11355,8 +12172,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const numeracionResultados = [];
     function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
       const contenido = [];
+      let ultimaTabla;
       let runs = [];
-      let opciones = parrafoInicial;
+      let opciones = { ...(origen.style ? parent.tablasWord.parrafo(origen) : {}), ...parrafoInicial };
 
       function cerrarParrafo(forzar = false) {
         if (runs.length || forzar) {
@@ -11374,6 +12192,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           if (texto.trim() || runs.length) runs.push(run(texto, estilo));
           return;
         }
+        if (nodo.localName === "button") return;
         switch (nodo.localName) {
           case "br":
             runs.push(new TextRun({ break: 1 }));
@@ -11395,6 +12214,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "table": {
             cerrarParrafo(Boolean(opciones.numbering));
+            // Word y LibreOffice pueden unir tablas contiguas y alterar sus anchos.
+            if (ultimaTabla === contenido.length) contenido.push(p([], { spacing: { before: 0, after: 0, line: 40, lineRule: "exact" } }));
+            ultimaTabla = contenido.length + 1;
+            if (nodo.dataset.docx) {
+              contenido.push(p([run(parent.tablasWord.marcar(nodo, D, ancho))]));
+              break;
+            }
             const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
             if (tablaResultado) contenido.push(tablaResultado);
             break;
@@ -11419,11 +12245,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "p":
             cerrarParrafo();
+            Object.assign(opciones, parent.tablasWord.parrafo(nodo));
+            estilo = parent.tablasWord.texto(nodo, estilo);
             nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
             cerrarParrafo(true);
             break;
           default: {
-            const enfasis = { ...estilo };
+            const enfasis = parent.tablasWord.texto(nodo, estilo);
             if (nodo.matches("b, strong")) enfasis.bold = true;
             if (nodo.matches("i, em")) enfasis.italics = true;
             nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
@@ -11469,6 +12297,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
       const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
       if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      const anchoOriginal = parent.tablasWord.anchos(tablaHtml, cuadricula, medidas, ancho);
       let repetirEncabezado = true;
       const rows = cuadricula.map((fila, y) => {
         const encabezado = filas[y].parentElement.localName === "thead" ||
@@ -11481,7 +12310,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
           const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
           const children = entrada && !entrada.continuacion
-            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), [tablaHtml, filas[y], entrada.celdaHtml].reduce((o, n) => parent.tablasWord.texto(n, o), sombrear ? { bold: true } : {}))
             : [];
           celdas.push(new TableCell({
             children: children.length ? children : [p([])],
@@ -11491,18 +12320,19 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               : undefined,
             width: { size: w, type: WidthType.DXA },
             shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
-            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+            margins: { top: 70, bottom: 70, left: 80, right: 80 },
+            ...parent.tablasWord.celda(entrada?.celdaHtml)
           }));
           x += span;
         }
-        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+        return new TableRow({ children: celdas, cantSplit: true, height: parent.tablasWord.altura(filas[y]), tableHeader: repetirEncabezado });
       });
       const borde = linea();
       return new Table({
         rows, columnWidths: medidas,
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: anchoOriginal || { size: 100, type: WidthType.PERCENTAGE },
         layout: TableLayoutType.FIXED,
-        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+        borders: parent.tablasWord.bordesTabla(tablaHtml, borde)
       });
     }
 
@@ -14089,9 +14919,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     .form-text-hint { font-size: .78rem; color: #8a97a8; }
     .editor-resultado { min-height: 7rem; overflow: auto; overflow-wrap: anywhere; }
     .editor-resultado img { max-width: 100%; height: auto; }
-    .editor-resultado table { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
-    .editor-resultado :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
-    .editor-resultado :is(thead, th) { background: #e6ecf4; }
+    .tabla-original { border-collapse: collapse; margin-bottom: .5rem; }
+    .tabla-original p { margin: 0; line-height: normal; }
+    .objeto-word { overflow: auto; padding: .5rem 0; }
+    .editor-resultado table:not(.tabla-original) { border-collapse: collapse; width: 100%; margin-bottom: .5rem; }
+    .editor-resultado table:not(.tabla-original) :is(td, th) { border: 1px solid #d5dbe3; padding: .35rem; }
+    .editor-resultado table:not(.tabla-original) :is(thead, th) { background: #e6ecf4; }
     .progress-bar-container { background-color: #e4e8ee; border-radius: 10px; height: 16px; width: 100%; overflow: hidden; }
     .progress-bar-fill { height: 100%; width: 0%; border-radius: 10px; transition: width 0.4s ease, background-color 0.4s ease; }
     .legend span { display: inline-flex; align-items: center; margin: 0 10px 4px 0; font-size: .8rem; color: #5a6b80; }
@@ -15178,7 +16011,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   // ================================================================
   //  DATOS: leer / aplicar / guardar / cargar
   // ================================================================
-  const etiquetasResultado = new Set("p br b strong i em ul ol li table thead tbody tfoot tr th td img".split(" "));
+  const etiquetasResultado = new Set("p br b strong i em u span colgroup col ul ol li table thead tbody tfoot tr th td img".split(" "));
   const omitirResultado = new Set("script style template iframe object embed svg math noscript head".split(" "));
   const imagenResultadoLocal = (src) => /^data:image\/(png|jpeg);base64,[a-z\d+/]+={0,2}$/i.test(src);
   const insercionesResultados = new Set();
@@ -15186,6 +16019,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
   function sanearResultado(html, paraPegar = false) {
     const origen = document.createElement("template");
     origen.innerHTML = html;
+    if (paraPegar) parent.tablasWord.normalizarWriter(origen.content);
     const salida = document.createDocumentFragment();
     let imagenOmitida = false;
 
@@ -15196,7 +16030,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       }
       if (nodo.nodeType !== Node.ELEMENT_NODE || nodo.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
       const tag = nodo.localName;
-      if (omitirResultado.has(tag)) return;
+      if (omitirResultado.has(tag) || tag === "button") return;
       if (tag === "img") {
         const src = nodo.getAttribute("src") || "";
         if (!imagenResultadoLocal(src) && !(paraPegar && /^(blob:|data:image\/)/i.test(src))) {
@@ -15206,23 +16040,28 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
         const img = document.createElement("img");
         img.src = src;
         img.alt = nodo.getAttribute("alt") || "Resultado gráfico";
+        if (nodo.width && nodo.closest("table")) img.width = Math.min(nodo.width, 2000);
         destino.append(img);
         return;
       }
 
       // Los editores suelen usar div para representar cada línea.
-      const etiqueta = tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
+      const etiqueta = tag === "font" ? "span" : tag === "div" && !nodo.querySelector("table, ul, ol, div, p") ? "p" : tag;
       let contenedor = destino;
       if (etiquetasResultado.has(etiqueta)) {
         contenedor = document.createElement(etiqueta === "tfoot" ? "tbody" : etiqueta);
+        parent.tablasWord.copiarEstilo(nodo, contenedor);
         if (tag === "td" || tag === "th") {
           if (nodo.colSpan > 1) contenedor.colSpan = nodo.colSpan;
           if (nodo.rowSpan !== 1) contenedor.rowSpan = nodo.rowSpan;
         }
-        destino.append(contenedor);
+        if (tag === "table" && !paraPegar && /^[a-zA-Z0-9+/]+=*$/.test(nodo.dataset.docx || "")) {
+          contenedor.dataset.docx = nodo.dataset.docx;
+          destino.append(parent.tablasWord.objeto(contenedor));
+        } else destino.append(contenedor);
       }
       // Excel y Sheets pueden representar énfasis mediante estilos en lugar de etiquetas.
-      if (/^(p|div|span|a|li|th|td)$/.test(tag)) {
+      if (/^(div|a|li)$/.test(tag)) {
         const formatos = [];
         if (/^(bold|bolder|[6-9]00)$/.test(nodo.style.fontWeight)) formatos.push("strong");
         if (/^(italic|oblique)/.test(nodo.style.fontStyle)) formatos.push("em");
@@ -15236,6 +16075,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     origen.content.childNodes.forEach(nodo => copiar(nodo, salida));
+    for (const t of salida.querySelectorAll("table")) {
+      if (t.dataset.docx || t.hasAttribute("style") || t.querySelector("[style]")) t.className = "tabla-original";
+    }
     return { salida, imagenOmitida };
   }
 
@@ -15366,6 +16208,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
 
     bloque.querySelector('[data-accion="imagen"]').onclick = () => archivo.click();
+    parent.tablasWord.instalar(editor, bloque.querySelector('[data-accion="imagen"]'), avisar, programarAutoguardado);
     archivo.addEventListener("change", evento => {
       evento.stopPropagation();
       insertarResultado(editor, "", "", [...archivo.files], false);
@@ -15412,6 +16255,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const editor = bloque.querySelector("[contenteditable]");
       const limpio = document.createElement("div");
       limpio.append(sanearResultado(editor.innerHTML).salida);
+      for (const objeto of limpio.querySelectorAll(".objeto-word")) objeto.replaceWith(objeto.querySelector("table"));
       return {
         titulo: bloque.querySelector('input[type="text"]').value,
         html: limpio.innerHTML,
@@ -16050,7 +16894,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const D = obtenerDatos();
       D.resultadosWord = await prepararResultadosWord(D.resultados);
       const doc = construirDocumento(D, lib, { centro: CENTRO, areas: areasActivas(leerConfigAreas(D.areas_config)), niveles: mapaAfectacion, logo: LOGO_CLINICA, marcaAgua: MARCA_AGUA });
-      const blob = await lib.Packer.toBlob(doc);
+      const blob = await parent.tablasWord.completar(await lib.Packer.toBlob(doc), D.tablasOriginales);
       const exp = D.expedienteNo ? "_" + nombreSeguro(D.expedienteNo) : "";
       descargarArchivo(blob, `Reporte_Neuropsicologico_${nombreSeguro(D.pacienteNombre)}${exp}.docx`);
       avisar("Reporte generado.", "success");
@@ -16501,8 +17345,9 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     const numeracionResultados = [];
     function contenidoResultadoWord(origen, imagenes, ancho = W, formato = {}, nivel = 0, parrafoInicial = {}) {
       const contenido = [];
+      let ultimaTabla;
       let runs = [];
-      let opciones = parrafoInicial;
+      let opciones = { ...(origen.style ? parent.tablasWord.parrafo(origen) : {}), ...parrafoInicial };
 
       function cerrarParrafo(forzar = false) {
         if (runs.length || forzar) {
@@ -16520,6 +17365,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           if (texto.trim() || runs.length) runs.push(run(texto, estilo));
           return;
         }
+        if (nodo.localName === "button") return;
         switch (nodo.localName) {
           case "br":
             runs.push(new TextRun({ break: 1 }));
@@ -16541,6 +17387,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "table": {
             cerrarParrafo(Boolean(opciones.numbering));
+            // Word y LibreOffice pueden unir tablas contiguas y alterar sus anchos.
+            if (ultimaTabla === contenido.length) contenido.push(p([], { spacing: { before: 0, after: 0, line: 40, lineRule: "exact" } }));
+            ultimaTabla = contenido.length + 1;
+            if (nodo.dataset.docx) {
+              contenido.push(p([run(parent.tablasWord.marcar(nodo, D, ancho))]));
+              break;
+            }
             const tablaResultado = tablaResultadoWord(nodo, imagenes, ancho);
             if (tablaResultado) contenido.push(tablaResultado);
             break;
@@ -16565,11 +17418,13 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           }
           case "p":
             cerrarParrafo();
+            Object.assign(opciones, parent.tablasWord.parrafo(nodo));
+            estilo = parent.tablasWord.texto(nodo, estilo);
             nodo.childNodes.forEach(hijo => convertir(hijo, estilo));
             cerrarParrafo(true);
             break;
           default: {
-            const enfasis = { ...estilo };
+            const enfasis = parent.tablasWord.texto(nodo, estilo);
             if (nodo.matches("b, strong")) enfasis.bold = true;
             if (nodo.matches("i, em")) enfasis.italics = true;
             nodo.childNodes.forEach(hijo => convertir(hijo, enfasis));
@@ -16615,6 +17470,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
       const medidas = pesos.map(w => Math.max(minimo, Math.floor(ancho * w / total)));
       const exceso = medidas.reduce((a, b) => a + b, 0) - ancho;
       if (exceso) { const i = medidas.indexOf(Math.max(...medidas)); medidas[i] -= exceso; }
+      const anchoOriginal = parent.tablasWord.anchos(tablaHtml, cuadricula, medidas, ancho);
       let repetirEncabezado = true;
       const rows = cuadricula.map((fila, y) => {
         const encabezado = filas[y].parentElement.localName === "thead" ||
@@ -16627,7 +17483,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
           const w = medidas.slice(x, x + span).reduce((a, b) => a + b, 0);
           const sombrear = encabezado || entrada?.celdaHtml.localName === "th";
           const children = entrada && !entrada.continuacion
-            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), sombrear ? { bold: true } : {})
+            ? contenidoResultadoWord(entrada.celdaHtml, imagenes, Math.max(15, w - 160), [tablaHtml, filas[y], entrada.celdaHtml].reduce((o, n) => parent.tablasWord.texto(n, o), sombrear ? { bold: true } : {}))
             : [];
           celdas.push(new TableCell({
             children: children.length ? children : [p([])],
@@ -16637,18 +17493,19 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
               : undefined,
             width: { size: w, type: WidthType.DXA },
             shading: sombrear ? { fill: C.fillHead, type: ShadingType.CLEAR } : undefined,
-            margins: { top: 70, bottom: 70, left: 80, right: 80 }
+            margins: { top: 70, bottom: 70, left: 80, right: 80 },
+            ...parent.tablasWord.celda(entrada?.celdaHtml)
           }));
           x += span;
         }
-        return new TableRow({ children: celdas, cantSplit: true, tableHeader: repetirEncabezado });
+        return new TableRow({ children: celdas, cantSplit: true, height: parent.tablasWord.altura(filas[y]), tableHeader: repetirEncabezado });
       });
       const borde = linea();
       return new Table({
         rows, columnWidths: medidas,
-        width: { size: 100, type: WidthType.PERCENTAGE },
+        width: anchoOriginal || { size: 100, type: WidthType.PERCENTAGE },
         layout: TableLayoutType.FIXED,
-        borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde }
+        borders: parent.tablasWord.bordesTabla(tablaHtml, borde)
       });
     }
 

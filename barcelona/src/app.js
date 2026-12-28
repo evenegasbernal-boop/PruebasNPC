@@ -94,7 +94,7 @@ const BAREMOS = {
   }
 };
 
-/* Tramos provisionales y catálogo de ambas familias. REVISADO se genera en extraer.py. */
+/* Tramos de escolaridad (confirmados por el usuario) y catálogo de ambas familias. REVISADO se genera en extraer.py. */
 const ESCOLARIDAD = [
   ["baja", 0],
   ["media", 6],

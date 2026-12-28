@@ -41,7 +41,7 @@ let store = inicial(),
   actual,
   camposEnCarga = false;
 $("tramos").textContent =
-  "Escolaridad (provisional, por confirmar) · " +
+  "Escolaridad (años) · " +
   ESCOLARIDAD.map(
     ([n, x], i) =>
       n +

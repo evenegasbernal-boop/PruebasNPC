@@ -30,7 +30,7 @@ Los cortes salen del texto de los PDF originales (`python3 extraer.py`, con sus 
 - G2: mecánica de la escritura imprime (3) en P5, entre paréntesis. Se deja sin clasificación.
 - V36 (palabras con P) no tiene corte de un minuto; los perfiles completos usan tres minutos.
 - Niveles usados: Inferior < P5; Mínimo P5-P25; Medio P30-P75; Máximo P80 o más. Confirmar con el manual.
-- Los tramos de escolaridad 0-5, 6-11 y 12 o más son provisionales.
+- Los tramos de escolaridad 0-5, 6-11 y 12 o más están confirmados.
 
 ## Protocolo mexicano alfa 2006
 

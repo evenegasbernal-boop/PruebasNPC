@@ -174,7 +174,7 @@ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
 .np-tipo{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;background:#eef0ee;color:#4a5568;white-space:nowrap;}
 .np-tipo.manual{background:#e5efe5;color:#2f7d32;}
 *{box-sizing:border-box}
-body{margin:auto;padding:18px;max-width:1080px;background:#eef3f7;color:#183450;font:16px/1.45 Arial,sans-serif;--accent:#08695f}
+body{margin:auto;padding:18px;max-width:1240px;background:#eef3f7;color:#183450;font:16px/1.45 Arial,sans-serif;--accent:#08695f}
 h1,h2,p{margin:6px 0 12px}h1{font-size:24px}h2{font-size:19px}
 header,.pbar,summary,.opts,.pitem,.psec,.pdirect,.switch,.clock,.edit,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header,.psec,.group{justify-content:space-between}
@@ -239,6 +239,18 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 #protoBody .clock .resultado button.no[aria-pressed=true]{background:#b3261e;color:white}
 #protoBody .clock{display:flex;flex-basis:100%}
 #protoBody button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.proto{display:grid;grid-template-columns:220px minmax(0,1fr);gap:10px;align-items:start}
+#indice{position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 24px}
+#indice .area{margin:10px 0 2px;font-size:12px;font-weight:bold;color:var(--c)}
+#indice button{display:flex;justify-content:space-between;gap:6px;width:100%;text-align:left;font-size:13px;line-height:1.25;font-weight:bold;padding:7px 8px;margin:3px 0;border:1px solid #cfdbe5;border-left:6px solid var(--c)}
+#indice button.hecha{background:color-mix(in srgb,var(--c) 18%,white)}
+#indice button.hecha:after{content:"✓";color:var(--c)}
+#indice button.omitida{opacity:.45;text-decoration:line-through}
+#indice button[aria-current=true]{background:var(--c);border-color:var(--c);color:white}
+#indice button[aria-current=true]:after{color:white}
+#salto{visibility:hidden}
+@media(min-width:601px){.pbar{position:static;justify-content:flex-end}#salto{position:absolute}#protoBody .pcard{scroll-margin-top:8px}}
+@media(max-width:600px){.proto{display:block}#indice{display:none}#salto{visibility:visible}}
 @media(max-width:820px){.pname{flex-basis:100%}body{padding:9px}.pbody{padding:9px}.pbar button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){button:active,.np-btn:active{transform:none}*{transition-property:opacity!important}}
 .teclado *{transition:none!important}
@@ -264,11 +276,13 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 <small id="tramos"></small>
 </section>
 <nav class="np-toolbar"><button id="tabProto">1. Calificar protocolo</button><button id="tabPerfil">2. Perfil y Word</button></nav>
-<main id="vistaProto">
+<main id="vistaProto"><div class="proto">
+<nav id="indice" aria-label="Subpruebas"></nav>
+<div class="contenido">
 <div class="pbar"><select id="salto" aria-label="Ir a subprueba"></select><button onclick="plegarTodo(true)">Expandir todo</button><button onclick="plegarTodo(false)">Contraer todo</button></div>
 <b id="protoProgreso"></b>
 <p>Use las láminas y materiales originales. Pulse una puntuación para marcarla y repita para borrarla. El reloj sugiere puntos solo si la respuesta es correcta. Confirme la sugerencia o elija otro valor.</p>
-<div id="protoBody"></div></main>
+<div id="protoBody"></div></div></div></main>
 <section id="vistaPerfil" hidden>
 <div class="box"><h2>Aplicación y corrección de PD</h2>
 <p>Las PD llegan del protocolo. Si cambia un ítem, se recalculan las PD de esa prueba.</p>
@@ -21473,9 +21487,51 @@ function construirProtocolo(){
     cont.appendChild(det);
     pintarGrupo(g);
   });
+  construirIndice();
   actualizarProgreso();
 }
+/* Índice lateral: un toque abre esa subprueba y cierra las demás. */
+function construirIndice(){
+  const nav = document.getElementById("indice");
+  nav.replaceChildren();
+  let sec = "", area = -1;
+  GRUPOS.forEach(g => {
+    if(g.sec !== sec){
+      sec = g.sec; area++;
+      const h = document.createElement("div"); h.className = "area"; h.textContent = sec;
+      h.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
+      nav.append(h);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.id = g.id;
+    b.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
+    b.textContent = g.t.split(" · ")[0];
+    b.onclick = () => irA(g.id);
+    nav.append(b);
+  });
+}
+function irA(id){
+  document.querySelectorAll("#protoBody details").forEach(d => d.open = d.id === "g_" + id);
+  marcarActual(id);
+  document.getElementById("g_" + id).scrollIntoView();
+}
+function marcarActual(id){
+  document.querySelectorAll("#indice button").forEach(b => {
+    b.setAttribute("aria-current", String(b.dataset.id === id));
+    if(b.dataset.id === id) b.scrollIntoView({ block: "nearest" });
+  });
+}
+/* La marca sigue a la tarjeta que se abre tocando su título. */
+document.addEventListener("toggle", e => {
+  if(e.target.open && e.target.matches?.("#protoBody details") &&
+     document.querySelectorAll("#protoBody details[open]").length === 1) marcarActual(e.target.id.slice(2));
+}, true);
 function actualizarProgreso(){
+  document.querySelectorAll("#indice button").forEach(b => {
+    const g = GRUPOS.find(g => g.id === b.dataset.id);
+    b.classList.toggle("hecha", calificada(g));
+    b.classList.toggle("omitida", !g.out.some(aplicada));
+  });
   const activos=GRUPOS.filter(g=>g.out.some(aplicada)); const hechos=activos.filter(calificada).length;
   document.getElementById("protoProgreso").textContent = hechos + " de " + activos.length + " subpruebas con calificación";
 }

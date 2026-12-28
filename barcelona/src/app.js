@@ -590,9 +590,51 @@ function construirProtocolo(){
     cont.appendChild(det);
     pintarGrupo(g);
   });
+  construirIndice();
   actualizarProgreso();
 }
+/* Índice lateral: un toque abre esa subprueba y cierra las demás. */
+function construirIndice(){
+  const nav = document.getElementById("indice");
+  nav.replaceChildren();
+  let sec = "", area = -1;
+  GRUPOS.forEach(g => {
+    if(g.sec !== sec){
+      sec = g.sec; area++;
+      const h = document.createElement("div"); h.className = "area"; h.textContent = sec;
+      h.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
+      nav.append(h);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.id = g.id;
+    b.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
+    b.textContent = g.t.split(" · ")[0];
+    b.onclick = () => irA(g.id);
+    nav.append(b);
+  });
+}
+function irA(id){
+  document.querySelectorAll("#protoBody details").forEach(d => d.open = d.id === "g_" + id);
+  marcarActual(id);
+  document.getElementById("g_" + id).scrollIntoView();
+}
+function marcarActual(id){
+  document.querySelectorAll("#indice button").forEach(b => {
+    b.setAttribute("aria-current", String(b.dataset.id === id));
+    if(b.dataset.id === id) b.scrollIntoView({ block: "nearest" });
+  });
+}
+/* La marca sigue a la tarjeta que se abre tocando su título. */
+document.addEventListener("toggle", e => {
+  if(e.target.open && e.target.matches?.("#protoBody details") &&
+     document.querySelectorAll("#protoBody details[open]").length === 1) marcarActual(e.target.id.slice(2));
+}, true);
 function actualizarProgreso(){
+  document.querySelectorAll("#indice button").forEach(b => {
+    const g = GRUPOS.find(g => g.id === b.dataset.id);
+    b.classList.toggle("hecha", calificada(g));
+    b.classList.toggle("omitida", !g.out.some(aplicada));
+  });
   const activos=GRUPOS.filter(g=>g.out.some(aplicada)); const hechos=activos.filter(calificada).length;
   document.getElementById("protoProgreso").textContent = hechos + " de " + activos.length + " subpruebas con calificación";
 }

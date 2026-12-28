@@ -30,6 +30,7 @@ const inicial = () => ({
   proto: {},
   head: {},
   omitidas: [],
+  modoPD: {},
   vista: "proto",
   norma: "",
   manual: "",
@@ -324,6 +325,7 @@ function mostrar(v) {
   $("vistaPerfil").hidden = $("informe").hidden = v === "proto";
   $("tabProto").setAttribute("aria-pressed", v === "proto");
   $("tabPerfil").setAttribute("aria-pressed", v === "perfil");
+  if (v === "proto") GRUPOS.filter(enDirecto).forEach(pintarGrupo);
   if (v === "perfil") {
     perfil();
     informe();

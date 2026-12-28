@@ -371,6 +371,59 @@ function aplicarTodoProtocolo(){
   GRUPOS.forEach(g => { if(calcularGrupo(g)) aplicarGrupo(g); });
 }
 
+/* ---------- Puntuación directa (ya calificada fuera de la tablet) ---------- */
+const enDirecto = (g) => g.tipo !== "direct" && !!store.modoPD?.[g.id];
+const tienePD = (k) => String(store.pd[k] ?? "").trim() !== "";
+const calificada = (g) => enDirecto(g) ? g.out.some(tienePD) : !!calcularGrupo(g);
+function cambiarModo(g, directo) {
+  if (directo === enDirecto(g)) return;
+  const r = calcularGrupo(g);
+  if (!directo && r && g.out.some((k, i) => tienePD(k) && Number(String(store.pd[k]).replace(",", ".")) !== r.res[i]) &&
+      !confirm("La suma de los ítems reemplazará la puntuación directa que escribió. ¿Continuar?")) return;
+  (store.modoPD ??= {})[g.id] = directo;
+  if (!directo) aplicarGrupo(g);
+  pintarGrupo(g);
+  programarGuardado();
+}
+function selectorModo(g) {
+  const w = document.createElement("div");
+  w.className = "modo";
+  w.setAttribute("role", "group");
+  w.setAttribute("aria-label", "Forma de calificar");
+  for (const [directo, texto] of [[false, "Calificar por ítems"], [true, "Anotar puntuación directa"]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = texto;
+    b.setAttribute("aria-pressed", String(enDirecto(g) === directo));
+    b.onclick = () => cambiarModo(g, directo);
+    w.append(b);
+  }
+  return w;
+}
+function camposDirectos(g) {
+  const w = document.createElement("div");
+  w.className = "directos";
+  const max = maximosGrupo(g);
+  g.out.forEach((k, i) => {
+    const l = document.createElement("label");
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "0-" + max[i];
+    inp.value = store.pd[k] ?? "";
+    inp.oninput = () => {
+      const raw = inp.value.trim().replace(",", "."), x = Number(raw);
+      const mal = raw !== "" && !(x >= 0 && x <= max[i]);
+      inp.classList.toggle("bad", mal);
+      // un valor fuera de rango no pasa a la calculadora ni deja el anterior
+      store.pd[k] = raw === "" || mal ? "" : String(x);
+      delete store.auto[k];
+      actualizarResumen(g);
+      programarGuardado();
+    };
+    l.append(k + " (0 a " + max[i] + ")", inp);
+    w.append(l);
+  });
+  return w;
+}
+
 /* ---------- Interfaz ---------- */
 function fmt(x){ return String(x); }
 function setValor(g, key, val){
@@ -408,7 +461,12 @@ function actualizarResumen(g){
   const r = calcularGrupo(g);
   const mx = maximosGrupo(g), lab = etiquetasSalida(g);
   const tot = det.querySelector(".ptot");
-  det.classList.toggle("hecho", !!r);
+  det.classList.toggle("hecho", calificada(g));
+  if(enDirecto(g)){
+    actualizarProgreso();
+    tot.textContent = calificada(g) ? "PD directa · " + g.out.map((k, i) => lab[i] + " " + (tienePD(k) ? store.pd[k] : "—")).join(" · ") : "sin calificar";
+    return;
+  }
   if(!r){ actualizarProgreso(); tot.textContent = "sin calificar"; return; }
   tot.textContent = lab.map((l, i) => l + " " + fmt(r.res[i]) + "/" + mx[i]).join(" · ") + "  (" + r.n + "/" + totalItems(g) + ")";
   actualizarProgreso();
@@ -437,6 +495,10 @@ function pintarGrupo(g){
       const c=casilla([k],k); c.append(nodo("span"," · "+k)); opciones.append(c); c.sync();
     }
     body.append(opciones);
+  }
+  if(g.tipo !== "direct"){
+    body.append(selectorModo(g));
+    if(enDirecto(g)){ body.append(camposDirectos(g)); actualizarResumen(g); return; }
   }
   if(g.guia) body.append(nodo("div",g.guia,"guia"));
   if(g.nota){ const n = document.createElement("div"); n.className = "pnota"; n.textContent = g.nota; body.appendChild(n); }
@@ -490,17 +552,20 @@ function pintarGrupo(g){
   }
   actualizarResumen(g);
 }
+/* Todos con contraste AA sobre blanco y con texto blanco. */
+const COLORES_AREA = ["#1d4ed8","#7c3aed","#be185d","#b45309","#047857","#0e7490","#b91c1c","#4338ca","#a21caf","#c2410c","#0369a1","#4d7c0f"];
 function construirProtocolo(){
   const cont = document.getElementById("protoBody");
   cont.innerHTML = "";
-  let secActual = "";
+  let secActual = "", area = -1;
   GRUPOS.forEach(g => {
     if(g.sec !== secActual){
-      secActual = g.sec;
-      const h = document.createElement("div"); h.className = "psec"; h.textContent = g.sec; h.append(casilla(GRUPOS.filter(a=>a.sec===g.sec).flatMap(a=>a.out),g.sec)); cont.appendChild(h);
+      secActual = g.sec; area++;
+      const h = document.createElement("div"); h.className = "psec"; h.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]); h.textContent = g.sec; h.append(casilla(GRUPOS.filter(a=>a.sec===g.sec).flatMap(a=>a.out),g.sec)); cont.appendChild(h);
     }
     const det = document.createElement("details");
     det.className = "pcard"; det.id = "g_" + g.id; det.open = false;
+    det.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
     const sm = document.createElement("summary");
     sm.innerHTML = "<span class='pt'></span><span class='ptot'></span>";
     sm.querySelector(".pt").textContent = g.t;
@@ -512,7 +577,7 @@ function construirProtocolo(){
   actualizarProgreso();
 }
 function actualizarProgreso(){
-  const activos=GRUPOS.filter(g=>g.out.some(aplicada)); const hechos=activos.filter(calcularGrupo).length;
+  const activos=GRUPOS.filter(g=>g.out.some(aplicada)); const hechos=activos.filter(calificada).length;
   document.getElementById("protoProgreso").textContent = hechos + " de " + activos.length + " subpruebas con calificación";
 }
 function plegarTodo(abrir){ document.querySelectorAll("#protoBody details").forEach(d => d.open = abrir); }

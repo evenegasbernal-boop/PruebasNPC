@@ -1,270 +1,254 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perfil Test Barcelona Abreviado &ndash; Calculadora unificada de baremos</title>
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Barcelona · Abreviado</title>
 <style>
-  :root{
-    --navy:#1c3a5e;
-    --navy-dark:#16304e;
-    --gray-line:#dbe2ea;
-    --row-alt:#f4f6f9;
-    --red:#c0392b;
-    --orange:#e08a2e;
-    --green:#4caf7d;
-    --blue:#4a90d2;
-    --nodata:#c4ccd6;
-    --text:#1f2933;
-  }
+/* ===== Núcleo compartido: botones, avisos, calendario estilo Apple, hoja de copias ===== */
+:root{
+  --np-ease-out: cubic-bezier(.23,1,.32,1);
+  --np-violeta:#6151c2; --np-rojo:#ad3024; --np-azul:#1b639f; --np-ambar:#9a5b0b; --np-turquesa:#0f766e;
+  --np-pizarra:#4a5568; --np-pdf:#8b5917; --np-word:#1d5fb8; --np-verde:#2f7d32; --np-indigo:#3f51b5;
+  --np-acento: var(--accent, #3d6b70);
+}
+.np-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 
-  *{ box-sizing:border-box; }
+/* ---------- Botones: un color por acción ---------- */
+.np-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;font-weight:600;letter-spacing:.03em;
+  text-transform:none;line-height:1;white-space:nowrap;
+  border:1px solid transparent;border-radius:8px;padding:9px 13px;min-height:36px;
+  color:#fff;background:var(--np-c,#4a5568);cursor:pointer;
+  transition: transform 140ms var(--np-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.np-btn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.np-btn:active{transform:scale(.97);}
+.np-btn:disabled{opacity:.6;cursor:default;transform:none;}
+.np-btn:focus-visible{outline:2px solid var(--np-c,#4a5568);outline-offset:2px;}
+@media (hover:hover) and (pointer:fine){ .np-btn:hover:not(:disabled){filter:brightness(1.1);} }
+.np-btn.c-violeta{--np-c:var(--np-violeta);} .np-btn.c-rojo{--np-c:var(--np-rojo);} .np-btn.c-azul{--np-c:var(--np-azul);}
+.np-btn.c-ambar{--np-c:var(--np-ambar);} .np-btn.c-turquesa{--np-c:var(--np-turquesa);} .np-btn.c-pizarra{--np-c:var(--np-pizarra);}
+.np-btn.c-pdf{--np-c:var(--np-pdf);} .np-btn.c-word{--np-c:var(--np-word);} .np-btn.c-verde{--np-c:var(--np-verde);}
+.np-btn.c-indigo{--np-c:var(--np-indigo);}
+.np-btn.c-peligro{--np-c:#ad3024;background:#fff;color:#ad3024;border-color:#ad3024;}
+.np-btn.c-claro{--np-c:#4a5568;background:#fff;color:#1c2a33;border-color:#d8dee2;}
+.np-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.np-guardado{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;min-height:14px;}
 
-  body{
-    font-family: "Segoe UI", Arial, sans-serif;
-    background:#eef1f4;
-    margin:0;
-    padding:32px 16px;
-    color:var(--text);
-  }
+/* ---------- Avisos (pila inferior) ---------- */
+.np-avisos{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;
+  width:min(600px, calc(100% - 32px));pointer-events:none;}
+.np-aviso{
+  pointer-events:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#1c2a33;color:#fff;border-radius:12px;padding:11px 14px;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.35;
+  box-shadow:0 8px 28px rgba(16,24,32,.22);
+  opacity:1;transform:translateY(0);
+  transition: opacity 220ms var(--np-ease-out), transform 220ms var(--np-ease-out);
+}
+@starting-style{ .np-aviso{opacity:0;transform:translateY(8px);} }
+.np-aviso.saliendo{opacity:0;transform:translateY(6px);transition-duration:160ms;}
+.np-aviso.error{background:#7d2219;}
+.np-aviso.ok{background:#1f5130;}
+.np-aviso .np-aviso-txt{flex:1 1 220px;}
+.np-aviso button{
+  font-family:inherit;font-size:12px;font-weight:600;border-radius:7px;padding:6px 10px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;
+  transition: transform 140ms var(--np-ease-out);
+}
+.np-aviso button.principal{background:#fff;color:#1c2a33;border-color:#fff;}
+.np-aviso button:active{transform:scale(.97);}
+@media (hover:hover) and (pointer:fine){ .np-aviso button:hover{filter:brightness(1.15);} }
+@media (prefers-reduced-motion: reduce){
+  .np-aviso, .np-aviso.saliendo{transform:none !important;}
+  @starting-style{ .np-aviso{transform:none;} }
+}
 
-  .sheet{
-    max-width:900px;
-    margin:0 auto;
-    background:#ffffff;
-    padding:20px 22px 34px;
-    border:1px solid #d7dde4;
-    box-shadow:0 1px 4px rgba(0,0,0,0.08);
-  }
+/* ---------- Zona para soltar archivos ---------- */
+.np-drop{position:fixed;inset:12px;z-index:70;border:2px dashed var(--np-acento);border-radius:18px;
+  background:rgba(251,250,247,.9);display:flex;align-items:center;justify-content:center;
+  font-family:'Helvetica Neue',Arial,sans-serif;font-size:18px;font-weight:600;color:var(--np-acento);
+  opacity:0;pointer-events:none;transition:opacity 160ms var(--np-ease-out);}
+.np-drop.visible{opacity:1;}
 
-  .page-title{ text-align:center; font-size:15px; font-weight:700; letter-spacing:.2px; margin:0 0 14px; }
+/* ---------- Campo de fecha + edad ---------- */
+input.np-fecha-alt{cursor:pointer;}
+input[aria-invalid="true"]{border-bottom-color:#a5473a !important;}
+.np-edad{font-family:'Helvetica Neue',Arial,sans-serif;font-size:13.5px;color:var(--ink,#1c2a33);padding:3px 1px;border-bottom:1px solid var(--line,#d8dee2);min-height:26px;}
+.np-edad.vacio{color:#8a969c;font-style:italic;font-size:12px;}
+.np-edad.error{color:#a5473a;font-size:12px;}
 
-  .id-box{
-    display:flex; justify-content:space-between; align-items:flex-start; gap:16px;
-    border:1px solid var(--gray-line); border-radius:4px; padding:12px 16px; margin-bottom:14px;
-  }
-  .id-left .test-title{ font-size:16px; font-weight:800; color:var(--navy); margin:0 0 4px; }
-  .id-left .test-sub{ font-size:11px; color:#6b7280; }
-  .id-right{ text-align:right; font-size:11px; line-height:1.55; color:#374151; white-space:nowrap; }
-  .id-right .patient-name{ font-weight:700; color:var(--navy); font-size:12.5px; }
+/* ---------- Calendario estilo Apple (flatpickr) ---------- */
+.flatpickr-calendar.np-cal{
+  width:308px;padding:12px 12px 10px;box-sizing:border-box;
+  background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);
+  border-radius:14px;border:1px solid rgba(28,42,51,.1);
+  box-shadow:0 12px 34px rgba(16,24,32,.16), 0 2px 6px rgba(16,24,32,.06);
+  font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;color:#1c2a33;
+  opacity:0;transform:scale(.96);
+  transition: opacity 150ms var(--np-ease-out), transform 150ms var(--np-ease-out);
+}
+.flatpickr-calendar.np-cal.open{
+  opacity:1;transform:scale(1);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out);
+}
+@starting-style{ .flatpickr-calendar.np-cal.open{opacity:0;transform:scale(.96);} }
+.flatpickr-calendar.np-cal.np-cerrando{display:block;visibility:visible;pointer-events:none;opacity:0;transform:scale(.96);}
+.flatpickr-calendar.np-cal:before,.flatpickr-calendar.np-cal:after{display:none;}
+.np-cal .flatpickr-months{display:flex;align-items:center;gap:2px;padding:0 0 8px;position:relative;}
+.np-cal .flatpickr-months .flatpickr-month{order:0;flex:1;height:34px;color:#1c2a33;fill:#1c2a33;overflow:visible;text-align:left;}
+.np-cal .flatpickr-current-month{position:static;width:auto;left:0;padding:0;height:34px;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700;transform:none;}
+.np-cal .flatpickr-months .flatpickr-prev-month,.np-cal .flatpickr-months .flatpickr-next-month{
+  position:static;order:1;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  color:var(--np-acento);fill:var(--np-acento);transition: transform 140ms var(--np-ease-out);}
+.np-cal .flatpickr-months .flatpickr-next-month{order:2;}
+.np-cal .flatpickr-months .flatpickr-prev-month svg,.np-cal .flatpickr-months .flatpickr-next-month svg{width:12px;height:12px;}
+.np-cal .flatpickr-months .flatpickr-prev-month:active,.np-cal .flatpickr-months .flatpickr-next-month:active{transform:scale(.94);}
+.np-cal .flatpickr-disabled{opacity:.3;}
+.np-cal .np-sel{position:relative;display:inline-flex;align-items:center;}
+.np-cal .np-sel::after{content:'▾';position:absolute;right:6px;font-size:11px;color:var(--np-acento);pointer-events:none;}
+.np-cal .np-sel select, .np-cal .flatpickr-current-month .flatpickr-monthDropdown-months{
+  appearance:none;-webkit-appearance:none;margin:0;
+  font:inherit;font-weight:700;font-size:15px;color:#1c2a33;background:transparent;border:none;border-radius:7px;
+  padding:4px 20px 4px 6px;cursor:pointer;height:auto;line-height:1.2;}
+.np-cal .np-sel select:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-current-month .numInputWrapper{display:none;}
+@media (hover:hover) and (pointer:fine){
+  .np-cal .np-sel select:hover{background:rgba(61,107,112,.08);}
+  .np-cal .flatpickr-months .flatpickr-prev-month:hover,.np-cal .flatpickr-months .flatpickr-next-month:hover{background:rgba(61,107,112,.1);}
+  .np-cal .flatpickr-day:hover:not(.selected):not(.flatpickr-disabled){background:rgba(61,107,112,.1);border-color:transparent;}
+}
+.np-cal .flatpickr-innerContainer,.np-cal .flatpickr-rContainer{display:block;width:280px;margin:0 auto;}
+.np-cal .flatpickr-weekdays{height:auto;margin-bottom:2px;}
+.np-cal .flatpickr-weekdaycontainer{display:grid;grid-template-columns:repeat(7,40px);}
+.np-cal span.flatpickr-weekday{font-size:11px;font-weight:600;color:#8a969c;text-transform:uppercase;line-height:24px;}
+.np-cal .flatpickr-days{width:280px !important;border:none;}
+.np-cal .dayContainer{width:280px;min-width:280px;max-width:280px;display:grid;grid-template-columns:repeat(7,40px);grid-auto-rows:40px;padding:0;}
+.np-cal .flatpickr-day{
+  width:36px;height:36px;max-width:none;line-height:36px;margin:2px;flex-basis:auto;
+  border-radius:50%;border:none;font-size:14px;color:#1c2a33;
+  transition: transform 140ms var(--np-ease-out);
+}
+.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:scale(.94);}
+.np-cal .flatpickr-day.prevMonthDay,.np-cal .flatpickr-day.nextMonthDay{color:#b5bec3;}
+.np-cal .flatpickr-day.today{color:var(--np-acento);font-weight:700;border:none;}
+.np-cal .flatpickr-day.selected,.np-cal .flatpickr-day.selected:focus{background:var(--np-acento);color:#fff;font-weight:700;}
+.np-cal .flatpickr-day:focus-visible{outline:2px solid var(--np-acento);outline-offset:1px;}
+.np-cal .flatpickr-day.flatpickr-disabled{color:#c9d0d4;}
+.np-cal .np-fp-pie{display:flex;justify-content:space-between;padding:8px 2px 0;border-top:1px solid rgba(28,42,51,.08);margin-top:6px;}
+.np-cal .np-fp-pie button{
+  font:inherit;font-size:13px;font-weight:600;color:var(--np-acento);background:transparent;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;
+  transition: transform 140ms var(--np-ease-out);}
+.np-cal .np-fp-pie button:active{transform:scale(.97);}
+.np-cal .np-fp-pie button:focus-visible{outline:2px solid var(--np-acento);}
+@media (hover:hover) and (pointer:fine){ .np-cal .np-fp-pie button:hover{background:rgba(61,107,112,.08);} }
+@media (prefers-reduced-motion: reduce){
+  .flatpickr-calendar.np-cal, .flatpickr-calendar.np-cal.open, .flatpickr-calendar.np-cal.np-cerrando{transform:none;}
+  @starting-style{ .flatpickr-calendar.np-cal.open{transform:none;} }
+  .np-cal .flatpickr-day:active{transform:none;}
+}
 
-  .legend{ display:flex; align-items:center; gap:14px; font-size:11px; font-weight:600; margin-bottom:10px; flex-wrap:wrap; }
-  .legend .lbl{ color:#374151; letter-spacing:.3px; }
-
-  .chip{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:4px; color:#fff; font-size:10.5px; font-weight:700; }
-  .chip.inferior{ background:var(--red); }
-  .chip.minimo{ background:var(--orange); }
-  .chip.medio{ background:var(--green); }
-  .chip.maximo{ background:var(--blue); }
-
-  .section{ margin-bottom:16px; border:1px solid var(--gray-line); border-radius:4px; overflow:hidden; }
-  .section-head{ background:var(--navy); color:#fff; font-size:11.5px; font-weight:700; letter-spacing:.4px; padding:7px 14px; text-transform:uppercase; }
-
-  .table-head{
-    display:grid; grid-template-columns: 26% 8% 14% 52%;
-    background:var(--navy-dark); color:#dce6f2; font-size:10.5px; font-weight:600; padding:6px 14px;
-  }
-  .table-head span:nth-child(4){ text-align:center; }
-
-  .row{
-    position:relative;
-    display:grid; grid-template-columns: 26% 8% 14% 52%;
-    align-items:center; padding:6px 14px; font-size:11.5px; border-top:1px solid var(--gray-line);
-  }
-  .row:nth-child(even){ background:var(--row-alt); }
-
-  .cell-subprueba{ padding-right:6px; }
-  .cell-pd{ text-align:center; font-weight:600; min-height:1.2em; }
-  .cell-pd:empty:not(:focus){ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4'%3E%3Crect y='1' width='12' height='1.5' fill='%23a6b0bc'/%3E%3C/svg%3E") center no-repeat; }
-
-  .level-badge{
-    display:inline-block; min-width:64px; text-align:center; padding:2px 8px; border-radius:4px;
-    color:#fff; font-size:10px; font-weight:700; pointer-events:none;
-  }
-  .level-badge.sin{ background:var(--nodata); }
-  .level-badge.inferior{ background:var(--red); }
-  .level-badge.minimo{ background:var(--orange); }
-  .level-badge.medio{ background:var(--green); }
-  .level-badge.maximo{ background:var(--blue); }
-
-  .bar-track{
-    position:relative; height:14px;
-    background:repeating-linear-gradient(to right, #eef1f4 0, #eef1f4 calc(10% - 1px), #dfe4ea calc(10% - 1px), #dfe4ea 10%);
-    border-radius:2px; overflow:hidden;
-  }
-  .bar-fill{ height:100%; border-radius:2px 0 0 2px; width:0%; transition:width .15s ease; }
-  .bar-fill.inferior{ background:var(--red); }
-  .bar-fill.minimo{ background:var(--orange); }
-  .bar-fill.medio{ background:var(--green); }
-  .bar-fill.maximo{ background:var(--blue); }
-
-  [contenteditable="true"]{ outline:none; border-radius:2px; }
-  [contenteditable="true"]:hover{ background:rgba(74,144,210,0.08); }
-  [contenteditable="true"]:focus{ background:#fff9db; box-shadow:0 0 0 1px #e2c94c; }
-  .cell-pd[contenteditable="true"]{ cursor:text; }
-
-  .toolbar{ max-width:900px; margin:0 auto 10px; display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
-  .toolbar .left, .toolbar .right{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .toolbar button, .toolbar select{ font-size:11px; padding:6px 12px; border-radius:4px; border:1px solid #c7d0da; background:#fff; cursor:pointer; font-family:inherit; }
-  .toolbar button:hover, .toolbar select:hover{ background:#f0f3f6; }
-  .toolbar button.primary{ background:var(--navy); color:#fff; border-color:var(--navy); }
-  .toolbar button.primary:hover{ background:var(--navy-dark); }
-  .toolbar button.danger{ color:var(--red); }
-  .toolbar input[type=text]{ font-size:12px; padding:6px 10px; border-radius:4px; border:1px solid #c7d0da; width:240px; font-family:inherit; font-weight:600; color:var(--navy); }
-  .toolbar input[type=text]:focus{ outline:none; border-color:var(--blue); box-shadow:0 0 0 2px rgba(74,144,210,.2); }
-  .toolbar label{ font-size:11px; font-weight:600; color:#374151; }
-  .toolbar select{ font-weight:600; color:var(--navy); }
-  .toolbar select option:disabled{ color:#9aa5b1; }
-
-  .status{ max-width:900px; margin:0 auto 8px; font-size:11px; color:#6b7280; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  .status .save-ok{ color:#2e7d57; font-weight:600; }
-  .status .save-err{ color:var(--red); font-weight:600; }
-
-  .add-btn{ font-size:10.5px; padding:4px 10px; border-radius:4px; border:1px dashed #c7d0da; background:#fff; cursor:pointer; font-family:inherit; }
-  .row-del{
-    position:absolute; right:2px; top:50%; transform:translateY(-50%);
-    border:none; background:transparent; color:#9aa5b1; font-size:14px; cursor:pointer; line-height:1; padding:2px 4px;
-  }
-  .row-del:hover{ color:var(--red); }
-
-
-  .tabs{ max-width:900px; margin:0 auto 10px; display:flex; gap:6px; }
-  .tab{ font-size:12px; font-weight:700; padding:8px 16px; border-radius:6px 6px 0 0; border:1px solid #c7d0da; background:#e4e9ef; color:#4b5563; cursor:pointer; font-family:inherit; }
-  .tab.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
-  #vistaProto{ max-width:900px; margin:0 auto; }
-  .datos{ background:#fff; border:1px solid var(--gray-line); border-radius:6px; padding:12px 16px; margin-bottom:10px; }
-  .dtitulo{ font-size:12px; font-weight:700; color:var(--navy); margin-bottom:8px; }
-  .dtitulo small{ font-weight:400; color:#6b7280; }
-  .dgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
-  .dgrid label{ font-size:10.5px; font-weight:600; color:#374151; display:flex; flex-direction:column; gap:3px; }
-  .dgrid input{ font-size:12px; padding:6px 8px; border:1px solid #c7d0da; border-radius:4px; font-family:inherit; }
-  .daviso{ font-size:11px; color:#2e7d57; margin-top:6px; min-height:14px; }
-  .pbar{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11px; color:#6b7280; margin-bottom:8px; }
-  .pbar button{ font-size:11px; padding:5px 10px; border-radius:4px; border:1px solid #c7d0da; background:#fff; cursor:pointer; font-family:inherit; }
-  .pbar button.primary{ background:var(--navy); color:#fff; border-color:var(--navy); }
-  .psec{ font-size:11.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--navy); margin:16px 0 6px; padding-bottom:3px; border-bottom:2px solid var(--navy); }
-  .pcard{ background:#fff; border:1px solid var(--gray-line); border-radius:6px; margin-bottom:8px; overflow:hidden; }
-  .pcard summary{ cursor:pointer; display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 12px; background:#f4f6f9; font-size:12px; font-weight:700; color:var(--text); }
-  .pcard.hecho summary{ background:#e8f5ee; }
-  .ptot{ font-size:11px; font-weight:600; color:#6b7280; white-space:nowrap; }
-  .pcard.hecho .ptot{ color:#2e7d57; }
-  .pbody{ padding:6px 12px 10px; }
-  .pnota{ font-size:10.5px; color:#6b7280; margin:2px 0 6px; }
-  .pitem{ display:grid; align-items:center; gap:10px; padding:4px 0; border-top:1px solid #eef1f4; font-size:11.5px; }
-  .pitem.phead{ border-top:none; font-size:10px; font-weight:700; color:#6b7280; }
-  .pcol{ text-align:center; }
-  .pname small{ display:block; color:#6b7280; font-size:10px; }
-  .opts{ display:inline-flex; gap:3px; justify-content:center; }
-  .ob{ min-width:28px; height:26px; padding:0 6px; border:1px solid #c7d0da; background:#fff; border-radius:4px; font-size:11px; font-weight:600; cursor:pointer; font-family:inherit; color:#374151; }
-  .ob:hover:not(:disabled){ background:#e8eef6; }
-  .ob.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
-  .ob:disabled{ opacity:.35; cursor:not-allowed; }
-  .ob.on:disabled{ opacity:.75; }
-  input.tiempo{ width:56px; height:26px; border:1px solid #c7d0da; border-radius:4px; text-align:center; font:inherit; font-size:12px; }
-  input.tiempo.bad{ border-color:#c0392b; background:#fdecea; }
-  .pdirect{ display:flex; align-items:center; gap:10px; font-size:11px; color:#6b7280; }
-  .pdirect input{ width:90px; font-size:14px; font-weight:700; text-align:center; padding:6px; border:1px solid #c7d0da; border-radius:4px; font-family:inherit; }
-  .pdirect input.bad{ border-color:var(--red); background:#fdecea; }
-  .hint{ max-width:900px; margin:0 auto 10px; font-size:11px; color:#6b7280; }
-
-  @media print{
-    body{ background:#fff; padding:0; }
-    .toolbar,.hint,.status,.add-btn,.row-del,.tabs,#vistaProto{ display:none !important; }
-    #vistaPerfil{ display:block !important; }
-    .sheet{ border:none; box-shadow:none; padding:0; }
-    .section{ break-inside:avoid; }
-    .section > div:has(> .add-btn){ display:none; }
-    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  }
-</style>
-</head>
+/* ---------- Hoja de copias de seguridad (<dialog>) ---------- */
+dialog.np-hoja{
+  border:none;border-radius:16px;padding:0;width:min(760px, calc(100% - 32px));max-height:min(80vh, 720px);
+  background:rgba(255,255,255,.98);color:#1c2a33;box-shadow:0 24px 60px rgba(16,24,32,.25);
+  font-family:'Helvetica Neue',Arial,sans-serif;
+  opacity:0;transform:scale(.96);
+  transition: opacity 200ms var(--np-ease-out), transform 200ms var(--np-ease-out);
+}
+dialog.np-hoja[open]{opacity:1;transform:scale(1);}
+@starting-style{ dialog.np-hoja[open]{opacity:0;transform:scale(.96);} }
+dialog.np-hoja::backdrop{background:rgba(16,24,32,0);}
+dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
+@starting-style{ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,0);} }
+@media (prefers-reduced-motion: reduce){ dialog.np-hoja, dialog.np-hoja[open]{transform:none;} @starting-style{ dialog.np-hoja[open]{transform:none;} } }
+.np-hoja-cab{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #e9edf0;}
+.np-hoja-cab h2{margin:0;flex:1;font-size:16px;letter-spacing:0;text-transform:none;color:#1c2a33;border:none;padding:0;display:block;}
+.np-hoja-cuerpo{padding:6px 18px 18px;overflow:auto;max-height:calc(min(80vh,720px) - 70px);}
+.np-hoja table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.np-hoja th{background:#f4f6f5;color:#5b6b73;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:8px;border:none;border-bottom:1px solid #e9edf0;}
+.np-hoja td{padding:8px;border:none;border-bottom:1px solid #f0f2f3;text-align:left;vertical-align:middle;}
+.np-hoja td.acciones{white-space:nowrap;text-align:right;}
+.np-hoja td.acciones .np-btn{padding:6px 9px;min-height:30px;font-size:11px;margin-left:4px;}
+.np-hoja .vacio{padding:24px 4px;color:#7a8890;font-style:italic;}
+.np-tipo{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;background:#eef0ee;color:#4a5568;white-space:nowrap;}
+.np-tipo.manual{background:#e5efe5;color:#2f7d32;}
+*{box-sizing:border-box}
+body{margin:auto;padding:18px;max-width:1080px;background:#eef3f7;color:#183450;font:16px/1.45 Arial,sans-serif;--accent:#08695f}
+h1,h2,p{margin:6px 0 12px}h1{font-size:24px}h2{font-size:19px}
+header,.pbar,summary,.opts,.pitem,.psec,.pdirect,.switch,.clock,.edit,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.psec,.group{justify-content:space-between}
+.box,.pcard,.pbar{background:white;border:1px solid #cfdbe5;border-radius:14px;padding:16px;margin:10px 0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:10px}
+.fields label,.switch,small,#saveStatus,.ptot{font-size:14px;font-weight:bold;color:#465e71}
+button,input,select,textarea{font:inherit;border:1px solid #adbfce;background:white;color:inherit;border-radius:8px;padding:8px;min-width:44px;min-height:44px;max-width:100%}
+.fields :is(input,select,textarea){display:block;width:100%;font:16px Arial;margin-top:4px}
+button,.switch,summary{cursor:pointer;touch-action:manipulation}
+button,.np-btn,.np-aviso button,.np-hoja button{min-height:44px;font-size:15px;font-weight:bold;transition:transform 140ms var(--np-ease-out)}
+button:active{transform:scale(.97)}button:disabled{opacity:.6}
+.on,button[aria-pressed=true]{color:white;background:#08695f;border-color:#08695f}
+:focus-visible{outline:3px solid #147db2;outline-offset:2px}
+#avisoEdad,.bad{color:#922e13;background:#fff0dc}#avisoEdad:not(:empty){padding:10px}
+#normInfo{font-weight:bold;margin:10px 0}.flash{background:#d8f6ed}
+.pbar{position:sticky;top:0;z-index:4;padding:8px;box-shadow:0 4px 15px #16304e0c}
+#salto{flex:1;min-width:155px;width:0}
+.psec,.group{background:#1c3a5e;color:white;padding:6px 14px;border-radius:9px;margin-top:18px;font-weight:bold}
+.switch{min-height:44px;gap:5px;color:inherit}
+.switch input{min-height:22px;min-width:22px;width:22px;height:22px;accent-color:#0a756b;margin:0}
+.pcard{padding:0;scroll-margin-top:120px}summary{padding:10px 14px}
+.pt,.pname,.edit>span{flex:1;min-width:140px;font-weight:bold}
+.pt:before{content:"▸ ";color:#08695f}details[open] .pt:before{content:"▾ "}
+.hecho .ptot{color:#08695f}
+.pbody{padding:12px 16px}.guia,.pnota{white-space:pre-line;padding:12px;background:#eff7fb;margin-bottom:10px;border-radius:8px}
+.guia{font-size:19px;line-height:1.65}
+.pitem,.edit{border-top:1px solid #dae4ec;padding:10px 0}
+.phead{display:none}.opts{gap:4px}.opts small,.pname small{display:block;width:100%}
+.tiempo,.edit input[type=text],.pdirect input{width:80px}
+.clock{margin:4px 0}.clock button{color:#075b56;background:#ecfaf7}
+.off{opacity:.55}.edit strong{min-width:94px;text-align:center}
+.page{background:white;font:9pt Arial;color:#1c3a5e;max-width:6.5in;margin:18px auto;overflow-wrap:anywhere}
+.page h2{font-size:15pt}.page p{white-space:pre-line;margin:5pt 0}
+table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Arial}
+.report td,.report th{border:1px solid #ccd8e2;padding:3pt;text-align:center}
+.report :first-child:is(td,th){text-align:left}.report tr{break-inside:avoid}
+.report td:nth-child(3){white-space:nowrap;font-weight:bold}
+.note{font:7.5pt Arial;color:#526577}
+@media(max-width:820px){.pname{flex-basis:100%}body{padding:9px}.pbody{padding:9px}.pbar button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){button:active,.np-btn:active{transform:none}*{transition-property:opacity!important}}
+.teclado *{transition:none!important}
+.np-cal .flatpickr-months .flatpickr-prev-month,.np-cal .flatpickr-months .flatpickr-next-month{width:44px;height:44px}
+.np-cal .flatpickr-months .flatpickr-month,.np-cal .flatpickr-current-month{height:44px}
+.np-cal .np-sel select{padding-left:2px;padding-right:15px}
+.pbody>.np-toolbar{margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){.np-cal :active,.np-aviso button:active,.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:none!important}}
+@page{size:letter portrait;margin:1in}
+@media print{body{background:white;padding:0}body>:not(#informe){display:none!important}#informe{display:block!important}.page{margin:0;break-before:page}.page:first-child{break-before:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head>
 <body>
-
-<div class="toolbar">
-  <div class="left">
-    <label for="pacienteInput">Paciente:</label>
-    <input type="text" id="pacienteInput" placeholder="Apellidos, Nombre" autocomplete="off" oninput="nombreDesdeInput(this.value)">
-    <label for="edadSelect">Edad:</label>
-    <select id="edadSelect" onchange="cambiarEdad(this.value)">
-      <option value="20-49">20&ndash;49 años</option>
-      <option value="50-70">50&ndash;70 años</option>
-      <option value="70">Mayores de 70 años</option>
-    </select>
-    <label for="escSelect">Escolaridad:</label>
-    <select id="escSelect" onchange="cambiarEsc(this.value)">
-      <option value="baja">Baja</option>
-      <option value="media">Media</option>
-      <option value="alta">Alta</option>
-    </select>
-  </div>
-  <div class="right">
-    <button class="primary" onclick="guardarAhora()">Guardar</button>
-    <button onclick="window.print()">Imprimir / Guardar PDF</button>
-    <button onclick="saveWordDocx()">Guardar en Word (.docx)</button>
-    <button onclick="descargarAvance()">Descargar avance (.json)</button>
-    <button onclick="document.getElementById('fileAvance').click()">Cargar avance</button>
-    <input type="file" id="fileAvance" accept=".json,application/json" style="display:none" onchange="cargarAvance(this)">
-    <button class="danger" onclick="nuevoPaciente()">Nuevo paciente</button>
-  </div>
-</div>
-<div class="status"><span id="saveStatus">Autoguardado activo</span><span id="baremoNota"></span></div>
-<div class="tabs">
-  <button id="tabProto" class="tab on" onclick="mostrar('proto')">1. Calificar protocolo</button>
-  <button id="tabPerfil" class="tab" onclick="mostrar('perfil')">2. Perfil y Word</button>
-</div>
-
-<div id="vistaProto">
-  <div class="datos">
-    <div class="dtitulo">Datos del paciente <small>(el nombre se escribe arriba, en &ldquo;Paciente&rdquo;)</small></div>
-    <div class="dgrid">
-      <label>Edad (años)<input type="number" id="d_edad" min="0" max="120" oninput="datosCambio()"></label>
-      <label>Años de escolaridad<input type="number" id="d_esc" min="0" max="40" oninput="datosCambio()"></label>
-      <label>Expediente<input type="text" id="d_exp" oninput="datosCambio()"></label>
-      <label>Fecha de examen<input type="date" id="d_fecha" oninput="datosCambio()"></label>
-      <label>Examinador<input type="text" id="d_eval" oninput="datosCambio()"></label>
-    </div>
-    <div id="avisoEdad" class="daviso"></div>
-  </div>
-  <div class="pbar">
-    <span id="protoProgreso"></span>
-    <span><button onclick="plegarTodo(true)">Expandir todo</button> <button onclick="plegarTodo(false)">Contraer todo</button> <button class="primary" onclick="mostrar('perfil')">Ver perfil →</button></span>
-  </div>
-  <div id="protoBody"></div>
-</div>
-
-<div id="vistaPerfil" style="display:none">
-<div class="hint">El PD de cada subprueba llega solo desde la pestaña &ldquo;Calificar protocolo&rdquo;; aquí también puedes escribirlo o corregirlo a mano, y el nivel y la barra se recalculan solos. Al cambiar de baremo se conservan los PD ya capturados. Todo se guarda automáticamente en este navegador; con &ldquo;Descargar avance&rdquo; obtienes un .json que puedes volver a cargar en cualquier equipo. Cada subprueba tiene sus propios cortes Inferior / Mín / Medio / Máximo. Una subprueba sin PD queda en gris (&ldquo;Sin dato&rdquo;).</div>
-
-<div class="sheet">
-
-  <div class="page-title" contenteditable="true" data-field="pageTitle">Perfil Test Barcelona Abreviado.</div>
-
-  <div class="id-box">
-    <div class="id-left">
-      <div class="test-title" contenteditable="true" data-field="testTitle">TEST BARCELONA REVISADO · Perfil de Rendimiento</div>
-      <div class="test-sub"></div>
-    </div>
-    <div class="id-right">
-      <div class="patient-name" contenteditable="true" data-field="p0">Apellidos, Nombre</div>
-      <div contenteditable="true" data-field="p1">Edad: &mdash; · Escolaridad: &mdash;</div>
-      <div contenteditable="true" data-field="p2">Expediente: &mdash; · Fecha: &mdash;</div>
-      <div contenteditable="true" data-field="p3">Evaluador: &mdash;</div>
-    </div>
-  </div>
-
-  <div class="legend">
-    <span class="lbl">NIVELES:</span>
-    <span class="chip inferior">Inferior</span>
-    <span class="chip minimo">Mínimo</span>
-    <span class="chip medio">Medio</span>
-    <span class="chip maximo">Máximo</span>
-  </div>
-
-  <div id="sections"></div>
-
-</div>
-</div>
-
+<header><h1>Test Barcelona · Abreviado</h1><span id="saveStatus" role="status" aria-live="polite"></span></header>
+<div class="np-toolbar" id="acciones"></div>
+<input type="file" id="archivo" accept=".json,application/json" hidden>
+<section class="box">
+<div id="campos" class="fields"></div>
+<details><summary>Datos clínicos y observaciones</summary><div id="otros" class="fields"></div></details>
+<div class="fields">
+<label>Norma<select id="norma"><option value="">Automático</option><option value="V">Villa 1999</option><option value="R">Peña-Casanova Revisado</option></select></label>
+<label>Baremo<select id="baremo"></select></label></div>
+<div id="normInfo" role="status"></div><div id="avisoEdad" role="status"></div>
+<small id="tramos"></small>
+</section>
+<nav class="np-toolbar"><button id="tabProto">1. Calificar protocolo</button><button id="tabPerfil">2. Perfil y Word</button></nav>
+<main id="vistaProto">
+<div class="pbar"><select id="salto" aria-label="Ir a subprueba"></select><button onclick="plegarTodo(true)">Expandir todo</button><button onclick="plegarTodo(false)">Contraer todo</button></div>
+<b id="protoProgreso"></b>
+<p>Use las láminas y materiales originales. Pulse una puntuación para marcarla y repita para borrarla. El reloj sugiere puntos solo si la respuesta es correcta. Confirme la sugerencia o elija otro valor.</p>
+<div id="protoBody"></div></main>
+<section id="vistaPerfil" hidden>
+<div class="box"><h2>Aplicación y corrección de PD</h2>
+<p>Las PD llegan del protocolo. Si cambia un ítem, se recalculan las PD de esa prueba.</p>
+<button onclick="document.getElementById('informe').scrollIntoView()">Ver informe</button>
+<div id="sections"></div></div></section>
+<div id="informe" hidden></div>
 <script>var docx = function(exports) {
   "use strict";var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
@@ -20381,6 +20365,496 @@ var __async = (__this, __arguments, generator) => {
   return exports;
 }({});</script>
 <script>
+/* ===================== NÚCLEO COMPARTIDO (calculadora y protocolo) ===================== */
+
+/* ---------- Almacenamiento local seguro ---------- */
+function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storageSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function storageDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+/* ---------- Fechas y edad cronológica ---------- */
+const NP_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// Cuenta los meses completos desde el nacimiento (si el día no existe en el mes,
+// cuenta el último día de ese mes) y después los días restantes.
+function edadCronologica(nacimiento, evaluacion) {
+  const diaUTC = (a, m, d) => Date.UTC(a, m, Math.min(d, new Date(Date.UTC(a, m + 1, 0)).getUTCDate()));
+  const a0 = nacimiento.getFullYear(), m0 = nacimiento.getMonth(), d0 = nacimiento.getDate();
+  const fin = Date.UTC(evaluacion.getFullYear(), evaluacion.getMonth(), evaluacion.getDate());
+  if (fin < Date.UTC(a0, m0, d0)) return null; // evaluación anterior al nacimiento
+  let meses = (evaluacion.getFullYear() - a0) * 12 + evaluacion.getMonth() - m0;
+  if (diaUTC(a0, m0 + meses, d0) > fin) meses--;
+  const dias = Math.round((fin - diaUTC(a0, m0 + meses, d0)) / 864e5);
+  return { anios: Math.floor(meses / 12), meses: meses % 12, dias };
+}
+function edadTexto(e){
+  if(!e) return '';
+  const p = (n, s, pl) => n + ' ' + (n === 1 ? s : pl);
+  return `${p(e.anios,'año','años')} ${p(e.meses,'mes','meses')} ${p(e.dias,'día','días')}`;
+}
+function isoValida(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if(!m) return false;
+  const d = new Date(+m[1], +m[2]-1, +m[3]);
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2]-1 && d.getDate() === +m[3];
+}
+function isoADate(s){ if(!isoValida(s)) return null; const [a,m,d] = s.split('-').map(Number); return new Date(a, m-1, d); }
+function dateAIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hoyIso(){ return dateAIso(new Date()); }
+function fechaLarga(iso){ const d = isoADate(iso); return d ? `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}` : ''; }
+function fechaCorta(iso){ const d = isoADate(iso); return d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : ''; }
+function sinAcentos(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/* Acepta dd/mm/aaaa (también con - o .), "14 de marzo de 2019" e ISO AAAA-MM-DD. Devuelve ISO o null. */
+function parseFechaFlexible(texto){
+  const s = sinAcentos(String(texto || '').trim().toLowerCase());
+  if(!s) return null;
+  let m, a, mes, d;
+  if((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))){ a = +m[1]; mes = +m[2]; d = +m[3]; }
+  else if((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(s))){ d = +m[1]; mes = +m[2]; a = +m[3]; }
+  else if((m = /^(\d{1,2})\s*(?:de\s+)?([a-z]+)\.?\s*(?:de(?:l)?\s+)?(\d{4})$/.exec(s))){
+    const idx = NP_MESES.findIndex(x => x === m[2] || (m[2].length >= 3 && x.startsWith(m[2])) || (m[2] === 'setiembre' && x === 'septiembre'));
+    if(idx < 0) return null;
+    d = +m[1]; mes = idx + 1; a = +m[3];
+  } else return null;
+  const iso = `${a}-${String(mes).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  return isoValida(iso) ? iso : null;
+}
+
+/* ---------- Nombres de archivo: {Paciente}_{Prueba}_{Documento}_{AAAA-MM-DD}.{ext} ---------- */
+function limpiarParaArchivo(s){
+  return sinAcentos(s)
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/[^A-Za-z0-9_\-]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^[_\-]+|[_\-]+$/g, '');
+}
+function nombreArchivo(paciente, prueba, documento, fecha, ext){
+  let pac = limpiarParaArchivo(paciente).slice(0, 60).replace(/[_\-]+$/,'');
+  if(!pac) pac = 'Sin_nombre';
+  const f = fecha || hoyIso();
+  const base = [pac, prueba, documento, f].filter(Boolean).join('_');
+  return ext ? `${base}.${ext}` : base;
+}
+function fechaHoraArchivo(d){
+  d = d || new Date();
+  return `${dateAIso(d)}_${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function descargarBlob(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function descargarJSON(obj, nombre){ descargarBlob(new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'}), nombre); }
+/* Imprimir / Guardar en PDF proponiendo el nombre de archivo correcto */
+function imprimirConNombre(nombreSinExt){
+  const anterior = document.title;
+  document.title = nombreSinExt;
+  window.addEventListener('afterprint', ()=>{ document.title = anterior; }, {once:true});
+  window.print();
+}
+
+/* ---------- Avisos con aria-live (sin alert) ---------- */
+function npContenedorAvisos(){
+  let c = document.getElementById('npAvisos');
+  if(!c){ c = document.createElement('div'); c.id = 'npAvisos'; c.className = 'np-avisos'; c.setAttribute('role','status'); c.setAttribute('aria-live','polite'); document.body.appendChild(c); }
+  return c;
+}
+/* npAviso(texto, {tipo:'info'|'ok'|'error', acciones:[{texto, fn, principal}], duracion:ms, id}) */
+function npAviso(texto, opt = {}){
+  const c = npContenedorAvisos();
+  if(opt.id){ const prev = document.getElementById(opt.id); if(prev) prev.remove(); }
+  const el = document.createElement('div');
+  el.className = 'np-aviso' + (opt.tipo ? ' ' + opt.tipo : '');
+  if(opt.id) el.id = opt.id;
+  const t = document.createElement('span'); t.className = 'np-aviso-txt'; t.textContent = texto; el.appendChild(t);
+  const cerrar = ()=>{ if(!el.isConnected) return; el.classList.add('saliendo'); setTimeout(()=>el.remove(), 170); };
+  (opt.acciones || []).forEach(a=>{
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = a.texto;
+    if(a.principal) b.className = 'principal';
+    b.addEventListener('click', ()=>{ cerrar(); a.fn && a.fn(); });
+    el.appendChild(b);
+  });
+  if(opt.cerrable !== false && (opt.acciones || []).length === 0 && !opt.duracion){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Cerrar'; b.addEventListener('click', cerrar); el.appendChild(b);
+  }
+  c.appendChild(el);
+  const dur = opt.duracion === undefined ? ((opt.acciones || []).length ? 0 : 5000) : opt.duracion;
+  if(dur) setTimeout(cerrar, dur);
+  el.cerrar = cerrar;
+  return el;
+}
+function npAnunciar(texto){
+  let r = document.getElementById('npAnuncio');
+  if(!r){ r = document.createElement('div'); r.id = 'npAnuncio'; r.className = 'np-sr'; r.setAttribute('aria-live','assertive'); document.body.appendChild(r); }
+  r.textContent = ''; setTimeout(()=>{ r.textContent = texto; }, 30);
+}
+
+/* ---------- Carga de librerías externas ---------- */
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('no se pudo cargar ' + src));
+    document.head.appendChild(s);
+  });
+}
+/* ---------- Calendario estilo Apple (flatpickr 4.6.13) ---------- */
+function npFechaInit(input, opt = {}){
+  const etiqueta = opt.etiqueta || 'Fecha';
+  const notificar = ()=>{ input.dispatchEvent(new Event('input', {bubbles:true})); input.dispatchEvent(new Event('change', {bubbles:true})); };
+  if(!window.flatpickr){
+    // Respaldo: campo nativo <input type="date">
+    input.type = 'date';
+    if(opt.maxHoy) input.max = hoyIso();
+    return null;
+  }
+  input.type = 'text';
+  const locale = Object.assign({}, (flatpickr.l10ns && flatpickr.l10ns.es) || {}, {firstDayOfWeek: 1});
+  const anioMax = new Date().getFullYear() + 1;
+  let selAnio = null;
+  const sincronizar = (fp)=>{
+    if(!selAnio) return;
+    const y = String(fp.currentYear);
+    if(![...selAnio.options].some(o=>o.value === y)){ const o = document.createElement('option'); o.value = o.textContent = y; selAnio.appendChild(o); }
+    selAnio.value = y;
+  };
+  const fp = flatpickr(input, {
+    locale, dateFormat: 'Y-m-d', altInput: true, altFormat: 'larga', altInputClass: (input.className || '') + ' np-fecha-alt',
+    allowInput: true, disableMobile: true, monthSelectorType: 'dropdown', animate: false,
+    maxDate: opt.maxHoy ? 'today' : null,
+    ariaDateFormat: 'larga',
+    formatDate: (d, f)=> f === 'Y-m-d' ? dateAIso(d) : `${d.getDate()} de ${NP_MESES[d.getMonth()]} de ${d.getFullYear()}`,
+    parseDate: (s)=>{ const iso = parseFechaFlexible(s); return iso ? isoADate(iso) : undefined; },
+    onReady: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cal');
+      cal.setAttribute('aria-label', 'Calendario: ' + etiqueta);
+      // Mes: desplegable con flechita
+      const mesSel = fp.monthsDropdownContainer;
+      if(mesSel){
+        mesSel.setAttribute('aria-label', 'Mes');
+        const envMes = document.createElement('span'); envMes.className = 'np-sel';
+        mesSel.parentNode.insertBefore(envMes, mesSel); envMes.appendChild(mesSel);
+      }
+      // Año: desplegable propio (año actual + 1 → 1920)
+      const wrap = fp.currentYearElement && fp.currentYearElement.parentNode;
+      selAnio = document.createElement('select');
+      selAnio.className = 'selector-anio'; selAnio.setAttribute('aria-label', 'Año');
+      for(let y = anioMax; y >= 1920; y--){ const o = document.createElement('option'); o.value = o.textContent = String(y); selAnio.appendChild(o); }
+      selAnio.addEventListener('change', ()=> fp.changeYear(+selAnio.value));
+      const envAnio = document.createElement('span'); envAnio.className = 'np-sel'; envAnio.appendChild(selAnio);
+      if(wrap && wrap.parentNode) wrap.parentNode.insertBefore(envAnio, wrap.nextSibling);
+      sincronizar(fp);
+      // Pie: Hoy / Borrar
+      const pie = document.createElement('div'); pie.className = 'np-fp-pie';
+      const bHoy = document.createElement('button'); bHoy.type = 'button'; bHoy.textContent = 'Hoy';
+      bHoy.addEventListener('click', ()=>{ fp.setDate(new Date(), true); fp.close(); });
+      const bBorrar = document.createElement('button'); bBorrar.type = 'button'; bBorrar.textContent = 'Borrar';
+      bBorrar.addEventListener('click', ()=>{ fp.clear(); fp.close(); notificar(); });
+      pie.appendChild(bHoy); pie.appendChild(bBorrar); cal.appendChild(pie);
+      // Normaliza lo escrito al salir del campo
+      const alt = fp.altInput;
+      if(alt){
+        alt.setAttribute('aria-label', etiqueta + ' (dd/mm/aaaa)');
+        alt.placeholder = opt.placeholder || 'dd/mm/aaaa';
+        alt.addEventListener('blur', ()=>{
+          const txt = alt.value.trim();
+          if(!txt){ alt.removeAttribute('aria-invalid'); if(input.value){ fp.clear(); notificar(); } return; }
+          const iso = parseFechaFlexible(txt);
+          if(!iso || (opt.maxHoy && iso > hoyIso())){
+            alt.setAttribute('aria-invalid','true');
+            npAviso(`${etiqueta}: "${txt}" no es una fecha válida${iso ? ' (no puede ser futura)' : ''}. Escriba dd/mm/aaaa o "14 de marzo de 2019".`, {tipo:'error', id:'aviso-fecha-' + input.id});
+            return;
+          }
+          alt.removeAttribute('aria-invalid');
+          if(iso !== input.value){ fp.setDate(iso, true); }
+          else alt.value = fechaLarga(iso);
+        });
+      }
+    },
+    onOpen: (sel, str, fp)=>{
+      sincronizar(fp);
+      const cal = fp.calendarContainer;
+      cal.classList.remove('np-cerrando');
+      const arriba = cal.classList.contains('arrowBottom');
+      const derecha = cal.classList.contains('arrowRight');
+      cal.style.transformOrigin = `${derecha ? 'right' : 'left'} ${arriba ? 'bottom' : 'top'}`;
+    },
+    onClose: (sel, str, fp)=>{
+      const cal = fp.calendarContainer;
+      cal.classList.add('np-cerrando');
+      clearTimeout(cal._npT); cal._npT = setTimeout(()=>cal.classList.remove('np-cerrando'), 160);
+    },
+    onYearChange: (s, t, fp)=> sincronizar(fp),
+    onMonthChange: (s, t, fp)=> sincronizar(fp),
+    onChange: (sel, str, fp)=>{
+      sincronizar(fp);
+      if(fp.altInput) fp.altInput.removeAttribute('aria-invalid');
+      if(sel[0]) npAnunciar(`${etiqueta}: ${fechaLarga(dateAIso(sel[0]))}`);
+      notificar();
+    }
+  });
+  input._fp = fp;
+  return fp;
+}
+/* Asigna una fecha ISO a un campo (con o sin flatpickr) sin disparar eventos */
+function npFechaSet(input, iso){
+  if(input._fp){ if(iso && isoValida(iso)) input._fp.setDate(iso, false); else input._fp.clear(false); }
+  else input.value = (iso && isoValida(iso)) ? iso : '';
+}
+function npCargarFlatpickr(){
+  return new Promise((res)=>{
+    if(window.flatpickr) return res(true);
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css';
+    document.head.insertBefore(css, document.head.firstChild);
+    const t = setTimeout(()=>res(!!window.flatpickr), 6000);
+    loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js')
+      .then(()=>loadScript('https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js'))
+      .then(()=>{ clearTimeout(t); res(!!window.flatpickr); })
+      .catch(()=>{ clearTimeout(t); res(false); });
+  });
+}
+
+/* ---------- Copias de seguridad en IndexedDB ---------- */
+const NPCopias = {
+  _db: null,
+  abrir(){
+    if(this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej)=>{
+      if(!window.indexedDB) return rej(new Error('Este navegador no permite copias de seguridad (IndexedDB).'));
+      const r = indexedDB.open('np_copias_seguridad', 1);
+      r.onupgradeneeded = ()=>{ const s = r.result.createObjectStore('copias', {keyPath:'id', autoIncrement:true}); s.createIndex('app', 'app'); };
+      r.onsuccess = ()=>{ this._db = r.result; res(this._db); };
+      r.onerror = ()=> rej(r.error);
+    });
+  },
+  async _tx(modo, fn){
+    const db = await this.abrir();
+    return new Promise((res, rej)=>{
+      const tx = db.transaction('copias', modo); const st = tx.objectStore('copias');
+      let out; const p = fn(st); if(p) p.onsuccess = ()=>{ out = p.result; };
+      tx.oncomplete = ()=>res(out); tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error);
+    });
+  },
+  async agregar(app, tipo, paciente, datos, fecha){
+    const reg = {app, tipo, paciente: paciente || '', fecha: fecha || new Date().toISOString(), datos};
+    reg.tamano = new Blob([JSON.stringify(datos)]).size;
+    const id = await this._tx('readwrite', st=>st.add(reg));
+    await this.podar(app, 30);
+    return id;
+  },
+  async listar(app){
+    const todas = await this._tx('readonly', st=>st.index('app').getAll(app));
+    return (todas || []).sort((a,b)=> b.fecha.localeCompare(a.fecha));
+  },
+  obtener(id){ return this._tx('readonly', st=>st.get(id)); },
+  borrar(id){ return this._tx('readwrite', st=>st.delete(id)); },
+  async podar(app, max){
+    const autos = (await this.listar(app)).filter(c=>c.tipo === "Automática");
+    for(const c of autos.slice(max)) await this.borrar(c.id);
+  }
+};
+function npTamano(b){ return b < 1024 ? b + ' B' : (b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB'); }
+function npHoraHHMM(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function npFechaHoraLegible(iso){ const d = new Date(iso); if(isNaN(d)) return ''; return fechaCorta(dateAIso(d)) + ' ' + npHoraHHMM(d); }
+
+/* Panel de copias. cfg = {app, prueba, restaurar(datos), antesDeRestaurar()} */
+async function npAbrirCopias(cfg){
+  let dlg = document.getElementById('npHojaCopias');
+  if(!dlg){
+    dlg = document.createElement('dialog');
+    dlg.id = 'npHojaCopias'; dlg.className = 'np-hoja';
+    dlg.setAttribute('aria-labelledby', 'npHojaCopiasTit');
+    dlg.innerHTML = `<div class="np-hoja-cab"><h2 id="npHojaCopiasTit">Copias de seguridad</h2>
+      <button type="button" class="np-btn c-turquesa" id="npCopiasTodas">${NP_ICON.descargar}Descargar todas</button>
+      <button type="button" class="np-btn c-claro" id="npCopiasCerrar" aria-label="Cerrar">Cerrar</button></div>
+      <div class="np-hoja-cuerpo" id="npCopiasCuerpo"></div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e=>{ if(e.target === dlg) dlg.close(); });
+    dlg.querySelector('#npCopiasCerrar').addEventListener('click', ()=>dlg.close());
+  }
+  const pintar = async ()=>{
+    const cuerpo = dlg.querySelector('#npCopiasCuerpo');
+    let lista = [];
+    try{ lista = await NPCopias.listar(cfg.app); }catch(e){ cuerpo.innerHTML = `<div class="vacio">${e.message}</div>`; return; }
+    if(!lista.length){ cuerpo.innerHTML = '<div class="vacio">Todavía no hay copias. Se crean solas cada 5 minutos si hubo cambios, y antes de limpiar, cargar o restaurar.</div>'; return; }
+    cuerpo.innerHTML = `<table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Tamaño</th><th></th></tr></thead><tbody>${
+      lista.map(c=>`<tr data-id="${c.id}"><td>${npFechaHoraLegible(c.fecha)}</td><td>${(c.paciente || 'Sin nombre').replace(/</g,'&lt;')}</td>
+        <td><span class="np-tipo${c.tipo === 'Manual' ? ' manual' : ''}">${String(c.tipo).replace(/</g,'&lt;')}</span></td><td>${npTamano(c.tamano || 0)}</td>
+        <td class="acciones"><button type="button" class="np-btn c-verde" data-acc="restaurar">Restaurar</button><button type="button" class="np-btn c-turquesa" data-acc="descargar">Descargar</button><button type="button" class="np-btn c-peligro" data-acc="eliminar">Eliminar</button></td></tr>`).join('')
+    }</tbody></table>`;
+  };
+  dlg.onclick = async (e)=>{
+    const b = e.target.closest('button[data-acc]'); if(!b) return;
+    const id = +b.closest('tr').dataset.id;
+    const c = await NPCopias.obtener(id); if(!c) return;
+    if(b.dataset.acc === 'restaurar'){
+      if(!confirm(`¿Restaurar la copia del ${npFechaHoraLegible(c.fecha)} (${c.paciente || 'sin nombre'})? Antes se guardará una copia del estado actual.`)) return;
+      await cfg.antesDeRestaurar();
+      cfg.restaurar(c.datos);
+      dlg.close();
+      npAviso('Copia restaurada (' + npFechaHoraLegible(c.fecha) + ').', {tipo:'ok'});
+    } else if(b.dataset.acc === 'descargar'){
+      descargarJSON({app: cfg.app, tipo: 'avance', version: cfg.version, guardado: c.fecha, datos: c.datos},
+        nombreArchivo(c.paciente, cfg.prueba, 'Copia_de_seguridad', fechaHoraArchivo(new Date(c.fecha)), 'json'));
+    } else if(b.dataset.acc === 'eliminar'){
+      if(!confirm('¿Eliminar esta copia de seguridad?')) return;
+      await NPCopias.borrar(id); pintar();
+    }
+  };
+  dlg.querySelector('#npCopiasTodas').onclick = async ()=>{
+    const lista = await NPCopias.listar(cfg.app);
+    if(!lista.length){ npAviso('No hay copias para descargar.'); return; }
+    descargarJSON({app: cfg.app, tipo: 'copias', version: cfg.version, guardado: new Date().toISOString(), copias: lista.map(({id, ...r})=>r)},
+      nombreArchivo(cfg.pacienteActual ? cfg.pacienteActual() : '', cfg.prueba, 'Copias_de_seguridad', fechaHoraArchivo(), 'json'));
+  };
+  await pintar();
+  if(!dlg.open) dlg.showModal();
+}
+async function npImportarPaqueteCopias(app, paquete){
+  let n = 0;
+  for(const c of (paquete.copias || [])){
+    if(!c || typeof c !== 'object' || !c.datos) continue;
+    await NPCopias.agregar(app, c.tipo === 'Manual' ? 'Manual' : (c.tipo || 'Importada'), c.paciente || '', c.datos, c.fecha);
+    n++;
+  }
+  return n;
+}
+
+/* ---------- Ficha de paciente (np-ficha-paciente v1) ---------- */
+function npValidarFicha(f){
+  if(!f || typeof f !== 'object' || f.formato !== 'np-ficha-paciente' || !f.paciente || typeof f.paciente !== 'object') return null;
+  const p = f.paciente, out = {};
+  ['nombre','sexo','edad','escolaridad','escuela','lateralidad','evaluador','motivo'].forEach(k=>{ out[k] = typeof p[k] === 'string' ? p[k].trim() : ''; });
+  ['fechaNacimiento','fechaEvaluacion'].forEach(k=>{ out[k] = (typeof p[k] === 'string' && isoValida(p[k])) ? p[k] : ''; });
+  return {formato: f.formato, version: f.version, exportado: typeof f.exportado === 'string' ? f.exportado : '', origen: typeof f.origen === 'string' ? f.origen : '', paciente: out};
+}
+function npMapearSexo(s, opciones){
+  const v = sinAcentos(s).toLowerCase();
+  if(!v) return '';
+  const fem = /^(f|femenino|mujer)$/.test(v), mas = /^(m|masculino|hombre|varon)$/.test(v);
+  const buscar = (cands)=> opciones.find(o=> cands.includes(sinAcentos(o).toLowerCase())) || '';
+  if(fem) return buscar(['mujer','f','femenino']);
+  if(mas) return buscar(['hombre','varon','m','masculino']);
+  return buscar([v]);
+}
+/* Escucha la ficha que deja el reporte, archivos arrastrados y pegados.
+   cfg = {app, alRecibirJSON(obj, origen), revisarPendiente()} */
+function npConfigurarEntradas(cfg){
+  // Arrastrar y soltar
+  let zona = document.getElementById('npDrop');
+  if(!zona){ zona = document.createElement('div'); zona.id = 'npDrop'; zona.className = 'np-drop'; zona.textContent = 'Suelta la ficha o el avance aquí'; document.body.appendChild(zona); }
+  let cont = 0;
+  const esArchivo = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  window.addEventListener('dragenter', e=>{ if(!esArchivo(e)) return; e.preventDefault(); cont++; zona.classList.add('visible'); });
+  window.addEventListener('dragover', e=>{ if(esArchivo(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', e=>{ if(!esArchivo(e)) return; cont = Math.max(0, cont-1); if(!cont) zona.classList.remove('visible'); });
+  window.addEventListener('drop', e=>{
+    if(!esArchivo(e)) return;
+    e.preventDefault(); cont = 0; zona.classList.remove('visible');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) npLeerArchivoJSON(f).then(obj=>cfg.alRecibirJSON(obj, 'archivo')).catch(err=>npAviso(err.message, {tipo:'error'}));
+  });
+  // Pegar (fuera de campos de texto)
+  document.addEventListener('paste', e=>{
+    const t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const txt = e.clipboardData && e.clipboardData.getData('text');
+    if(!txt || !/^\s*\{/.test(txt)) return;
+    try{ cfg.alRecibirJSON(JSON.parse(txt), 'pegado'); e.preventDefault(); }
+    catch(err){ npAviso('Lo pegado no es una ficha ni un avance válido.', {tipo:'error'}); }
+  });
+  // Ficha enviada desde el reporte
+  const revisar = ()=>{ try{ cfg.revisarPendiente(); }catch(e){} };
+  window.addEventListener('focus', revisar);
+  window.addEventListener('storage', e=>{ if(!e.key || cfg.clavesVigiladas.includes(e.key)) revisar(); });
+  revisar();
+}
+function npLeerArchivoJSON(file){
+  return new Promise((res, rej)=>{
+    const r = new FileReader();
+    r.onload = ()=>{ try{ res(JSON.parse(r.result)); }catch(e){ rej(new Error('El archivo "' + file.name + '" no es un JSON válido.')); } };
+    r.onerror = ()=>rej(new Error('No se pudo leer el archivo.'));
+    r.readAsText(file);
+  });
+}
+
+/* ---------- Íconos SVG ---------- */
+const NP_ICON = {
+  guardar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v13H3V3z"/><path d="M7 3v6h9V3M7 21v-7h10v7"/></svg>',
+  cargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M12 17v-6M9 14l3-3 3 3"/></svg>',
+  descargar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>',
+  copias:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>',
+  word:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11l1.3 6 1.7-4 1.7 4 1.3-6"/></svg>',
+  imprimir:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/></svg>',
+  limpiar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  borrar:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+  tablet:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+  enviar:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
+  ejemplo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>'
+};
+// Generado por extraer.py desde los PDF originales · G1 a G4
+const REVISADO = {
+  "Fluencia y gramática": [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]],
+  "Contenido informativo": [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]],
+  "Orientación persona": [[7, 7, 7], [6, 7, 7], [7, 7, 7], [7, 7, 7]],
+  "Orientación lugar": [[5, 5, 5], [5, 5, 5], [5, 5, 5], [5, 5, 5]],
+  "Orientación tiempo": [[22, 23, 23], [21, 23, 23], [23, 23, 23], [23, 23, 23]],
+  "Dígitos directos": [[4, 6, 8], [3, 4, 5], [5, 5, 6], [6, 6, 7]],
+  "Dígitos inversos": [[3, 4, 6], [2, 3, 4], [2, 3, 5], [4, 4, 5]],
+  "Series orden directo": [[3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]],
+  "Series orden directo T.": [[5, 6, 6], [2, 5, 6], [5, 6, 6], [3, 5, 6]],
+  "Series inversas": [[2, 3, 3], [2, 2, 3], [2, 3, 3], [2, 3, 3]],
+  "Series inversas T.": [[5, 6, 6], [3, 4, 6], [4, 5, 6], [4, 6, 6]],
+  "Repetición de logatomos": [[8, 8, 8], [6, 8, 8], [7, 8, 8], [7, 7, 8]],
+  "Repetición palabras": [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]],
+  "Denominación imágenes": [[14, 14, 14], [12, 14, 14], [14, 14, 14], [14, 14, 14]],
+  "Denominación imágenes T.": [[41, 42, 42], [39, 42, 42], [39, 42, 42], [40, 42, 42]],
+  "Respuesta denominando": [[6, 6, 6], [6, 6, 6], [6, 6, 6], [6, 6, 6]],
+  "Respuesta denominando T.": [[18, 18, 18], [18, 18, 18], [18, 18, 18], [18, 18, 18]],
+  "Evoc. categ. animales 1 min": [[14, 19, 28], [13, 16, 21], [12, 16, 26], [14, 19, 25]],
+  "Comp. realización órdenes": [[16, 16, 16], [14, 16, 16], [15, 16, 16], [15, 16, 16]],
+  "Material verbal complejo": [[7, 8, 9], [5, 8, 9], [7, 8, 9], [7, 9, 9]],
+  "Material verbal complejo T.": [[22, 24, 27], [14, 23, 27], [21, 26, 27], [22, 24, 27]],
+  "Lectura logatomos": [[6, 6, 6], [6, 6, 6], [6, 6, 6], [6, 6, 6]],
+  "Lectura logatomos T.": [[18, 18, 18], [15, 18, 18], [15, 18, 18], [18, 18, 18]],
+  "Lectura texto": [[55, 56, 56], [48, 55, 56], [54, 56, 56], [55, 56, 56]],
+  "Comp. logatomos": [[5, 6, 6], [3, 6, 6], [6, 6, 6], [5, 6, 6]],
+  "Comp. logatomos T.": [[15, 18, 18], [9, 15, 18], [14, 18, 18], [13, 18, 18]],
+  "Comp. frases y textos": [[6, 8, 8], [4, 7, 8], [5, 8, 8], [6, 8, 8]],
+  "Comp. frases y textos T.": [[16, 23, 24], [5, 16, 24], [10, 20, 24], [19, 24, 24]],
+  "Mecánica de la escritura": [[5, 5, 5], null, [5, 5, 5], [5, 5, 5]],
+  "Dictado logatomos": [[6, 6, 6], [3, 6, 6], [5, 6, 6], [6, 6, 6]],
+  "Dictado logatomos T.": [[15, 18, 18], [4, 10, 18], [10, 15, 18], [11, 15, 18]],
+  "Denominación escrita": [[6, 6, 6], [4, 6, 6], [5, 6, 6], [6, 6, 6]],
+  "Denominación escrita T.": [[18, 18, 18], [14, 18, 18], [15, 18, 18], [18, 18, 18]],
+  "Gesto simbólico orden derecha": [[10, 10, 10], [8, 10, 10], [9, 10, 10], [10, 10, 10]],
+  "Gesto simbólico orden izquierda": [[10, 10, 10], [8, 10, 10], [9, 10, 10], [10, 10, 10]],
+  "Gesto simbólico imitac. derecha": [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]],
+  "Gesto simbólico imitac. izquierda": [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]],
+  "Imitación posturas bilat.": [[8, 8, 8], [6, 8, 8], [7, 8, 8], [7, 8, 8]],
+  "Secuencia de posturas derecha": [[7, 8, 8], [4, 8, 8], [5, 8, 8], [6, 8, 8]],
+  "Secuencia de posturas izquierda": [[6, 8, 8], [4, 7, 8], [5, 8, 8], [5, 8, 8]],
+  "Praxis const. copia": [[14, 17, 18], [9, 12, 16], [10, 13, 18], [10, 17, 18]],
+  "Praxis const. copia T.": [[31, 35, 36], [14, 26, 31], [18, 30, 35], [29, 34, 36]],
+  "Imágenes superpuestas": [[19, 20, 20], [16, 18, 20], [17, 19, 20], [12, 20, 20]],
+  "Imág. superpuestas T.": [[29, 35, 35], [22, 27, 35], [22, 30, 35], [19, 33, 35]],
+  "Memoria textos": [[10, 14, 19], [9, 12, 18], [9, 13, 17], [10, 14, 19]],
+  "Memoria textos preg.": [[14, 17, 20], [12, 16, 20], [12, 16, 20], [14, 19, 21]],
+  "Memoria textos diferida": [[10, 14, 19], [8, 12, 17], [7, 13, 17], [9, 15, 21]],
+  "Memoria textos dif. preg.": [[13, 17, 21], [12, 15, 20], [11, 16, 20], [15, 18, 22]],
+  "Memoria vis. reproducción": [[9, 14, 16], [3, 6, 9], [4, 9, 13], [9, 12, 16]],
+  "Problemas aritméticos": [[4, 6, 10], [2, 3, 5], [3, 5, 8], [3, 8, 10]],
+  "Problemas aritméticos T.": [[8, 12, 18], [2, 5, 9], [5, 9, 16], [5, 13, 20]],
+  "Semejanzas-abstracción": [[7, 9, 12], [3, 5, 8], [4, 6, 9], [5, 8, 11]],
+  "Clave de números": [[28, 37, 45], [9, 13, 20], [10, 18, 30], [16, 27, 39]],
+  "Cubos": [[3, 5, 6], [2, 2, 4], [2, 4, 6], [2, 5, 6]],
+  "Cubos T.": [[8, 13, 18], [2, 4, 10], [5, 8, 15], [2, 10, 16]]
+};
 const LEVELS = ["sin","inferior","minimo","medio","maximo"];
 const LEVEL_LABEL = {sin:"Sin dato", inferior:"Inferior", minimo:"Mínimo", medio:"Medio", maximo:"Máximo"};
 const LEVEL_WIDTH = {sin:"0%", inferior:"9%", minimo:"22%", medio:"58%", maximo:"96%"};
@@ -20477,95 +20951,60 @@ const BAREMOS = {
   }
 };
 
-/* ---------- Estado y autoguardado ---------- */
-let store = { edad:"50-70", esc:"baja", head:{}, pd:{}, extras:[], proto:{}, datos:{}, auto:{}, vista:"proto" };
-let saveTimer = null;
-
-function cargarEstado(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){
-      const s = JSON.parse(raw);
-      if(s && typeof s === "object"){
-        store = Object.assign(store, s);
-        store.head = store.head || {}; store.pd = store.pd || {}; store.extras = store.extras || [];
-        store.proto = store.proto || {}; store.datos = store.datos || {}; store.auto = store.auto || {};
-      }
-    }
-  }catch(e){}
-}
-
-function recolectar(){
-  const pd = Object.assign({}, store.pd);
-  const extras = [];
-  document.querySelectorAll("#sections .section").forEach(sec=>{
-    const titulo = sec.querySelector(".section-head").textContent.trim();
-    sec.querySelectorAll(".row").forEach(r=>{
-      const nombre = r.querySelector(".cell-subprueba").textContent.trim();
-      const val = r.querySelector(".cell-pd").textContent.trim();
-      if(r.hasAttribute("data-extra")){
-        extras.push({ sec:titulo, name:nombre, pd:val,
-          t:[r.getAttribute("data-tmin"), r.getAttribute("data-tmedio"), r.getAttribute("data-tmax")].map(Number) });
-      }else{
-        pd[nombre] = val;
-      }
+/* Tramos provisionales y catálogo de ambas familias. REVISADO se genera en extraer.py. */
+const ESCOLARIDAD = [
+  ["baja", 0],
+  ["media", 6],
+  ["alta", 12],
+];
+const EDADES = [
+  ["20-49", 20, 49],
+  ["50-70", 50, 70],
+  ["70", 71, Infinity],
+];
+const normas = { V: "Villa 1999", R: "Peña-Casanova Revisado" };
+const catalogo = [];
+for (const [e, desde, hasta] of EDADES) {
+  const tramo = hasta === Infinity ? desde + " o más" : desde + "–" + hasta;
+  for (const [s, b] of Object.entries(BAREMOS[e] || {})) {
+    const cortes = Object.fromEntries(
+      b.secciones.flatMap(([, l]) =>
+        l.split("|").map((x) => {
+          const [k, ...t] = x.split(":");
+          return [k, t.map(Number)];
+        }),
+      ),
+    );
+    catalogo.push({
+      id: "V" + e + s,
+      f: "V",
+      e,
+      esc: [s],
+      titulo: tramo + " años · " + s,
+      cortes,
+      nota: b.nota,
     });
+  }
+}
+for (const [i, esc] of [
+  ["media", "alta"],
+  ["baja"],
+  ["media"],
+  ["alta"],
+].entries()) {
+  const e = i ? "50-70" : "20-49";
+  catalogo.push({
+    id: "R" + (i + 1),
+    f: "R",
+    e,
+    esc,
+    titulo: "Grupo " + (i + 1) + " · " + e + " años · " + esc.join("-"),
+    cortes: Object.fromEntries(
+      Object.entries(REVISADO).map(([k, v]) => [k, v[i]]),
+    ),
   });
-  store.pd = pd;
-  store.extras = extras;
-  document.querySelectorAll("[data-field]").forEach(el=>{ store.head[el.getAttribute("data-field")] = el.innerHTML; });
 }
 
-function marcarEstado(ok, msg){
-  const el = document.getElementById("saveStatus");
-  el.className = ok ? "save-ok" : "save-err";
-  el.textContent = msg;
-}
-
-function guardar(){
-  recolectar();
-  try{
-    localStorage.setItem(KEY, JSON.stringify(store));
-    const h = new Date().toLocaleTimeString("es-MX");
-    marcarEstado(true, "● Guardado automáticamente a las " + h);
-    return true;
-  }catch(e){
-    marcarEstado(false, "No se pudo guardar en este navegador (almacenamiento bloqueado). Usa Word o PDF para conservar el perfil.");
-    return false;
-  }
-}
-
-function programarGuardado(){
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(guardar, 400);
-}
-
-function guardarAhora(){
-  clearTimeout(saveTimer);
-  if(guardar()){
-    const h = new Date().toLocaleTimeString("es-MX");
-    marcarEstado(true, "✓ Guardado a las " + h);
-  }
-}
-
-/* ---------- Nombre del paciente (campo + encabezado sincronizados) ---------- */
-const NOMBRE_DEFECTO = "Apellidos, Nombre";
-function nombreActual(){
-  const v = (document.querySelector(".patient-name").innerText || "").trim();
-  return (v === NOMBRE_DEFECTO) ? "" : v;
-}
-function nombreDesdeInput(v){
-  document.querySelector(".patient-name").textContent = v.trim() === "" ? NOMBRE_DEFECTO : v;
-  programarGuardado();
-}
-function sincronizarNombre(){
-  document.getElementById("pacienteInput").value = nombreActual();
-}
-function nombreArchivo(){
-  return nombreActual().replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/\s+/g, " ").trim() || "paciente";
-}
-
-/* ---------- Lógica de niveles ---------- */
 function classify(pd, tMin, tMedio, tMax){
   if(isNaN(pd)) return "sin";
   if(pd < tMin) return "inferior";
@@ -20574,392 +21013,6 @@ function classify(pd, tMin, tMedio, tMax){
   return "maximo";
 }
 
-function applyLevel(row, level){
-  row.setAttribute("data-level", level);
-  const badge = row.querySelector(".level-badge");
-  LEVELS.forEach(l=>badge.classList.remove(l));
-  badge.classList.add(level);
-  badge.textContent = LEVEL_LABEL[level];
-
-  const fill = row.querySelector(".bar-fill");
-  LEVELS.forEach(l=>fill.classList.remove(l));
-  fill.classList.add(level);
-  fill.style.width = LEVEL_WIDTH[level];
-}
-
-function recalc(row){
-  const tMin = parseFloat(row.getAttribute("data-tmin"));
-  const tMedio = parseFloat(row.getAttribute("data-tmedio"));
-  const tMax = parseFloat(row.getAttribute("data-tmax"));
-  const pdText = row.querySelector(".cell-pd").textContent.trim().replace(",",".");
-  const pd = pdText === "" ? NaN : parseFloat(pdText);
-  applyLevel(row, classify(pd, tMin, tMedio, tMax));
-}
-
-function buildRow(name, tMin, tMedio, tMax, pd, extra){
-  const row = document.createElement("div");
-  row.className = "row";
-  row.setAttribute("data-tmin", tMin);
-  row.setAttribute("data-tmedio", tMedio);
-  row.setAttribute("data-tmax", tMax);
-  if(extra) row.setAttribute("data-extra", "1");
-
-  const c1 = document.createElement("div");
-  c1.className = "cell-subprueba";
-  if(extra) c1.setAttribute("contenteditable", "true");
-  c1.textContent = name;
-
-  const c2 = document.createElement("div");
-  c2.className = "cell-pd";
-  c2.setAttribute("contenteditable", "true");
-  c2.textContent = (pd === undefined || pd === null) ? "" : String(pd);
-
-  const c3 = document.createElement("div");
-  c3.innerHTML = '<span class="level-badge">Nivel</span>';
-
-  const c4 = document.createElement("div");
-  c4.className = "bar-track";
-  c4.innerHTML = '<div class="bar-fill" style="width:0%;"></div>';
-
-  row.append(c1, c2, c3, c4);
-
-  if(extra){
-    const del = document.createElement("button");
-    del.className = "row-del";
-    del.title = "Quitar subprueba";
-    del.textContent = "×";
-    del.onclick = ()=>{ row.remove(); guardar(); };
-    row.appendChild(del);
-  }
-
-  c2.addEventListener("input", ()=>{ recalc(row); if(!extra) delete store.auto[name]; });
-  c2.addEventListener("blur", ()=> recalc(row));
-  c2.addEventListener("keydown", (e)=>{
-    if(e.key === "Enter"){ e.preventDefault(); c2.blur(); }
-  });
-  recalc(row);
-  return row;
-}
-
-function addRow(btn){
-  const entrada = prompt("Cortes de la nueva subprueba, separados por coma:\nMínimo, Medio, Máximo (ej. 3,6,9)", "3,6,9");
-  if(entrada === null) return;
-  const t = entrada.split(",").map(x=>parseFloat(x.trim().replace(",",".")));
-  if(t.length !== 3 || t.some(isNaN)){ alert("Escribe tres números separados por coma, por ejemplo 3,6,9."); return; }
-  const body = btn.closest(".section").querySelector(".rows-body");
-  body.appendChild(buildRow("Nueva subprueba", t[0], t[1], t[2], "", true));
-  guardar();
-}
-
-/* ---------- Render y cambio de baremo ---------- */
-function renderBaremo(){
-  const baremo = BAREMOS[store.edad][store.esc];
-  document.querySelector(".test-sub").textContent = baremo.etiqueta;
-  document.getElementById("baremoNota").textContent = baremo.nota || "";
-
-  const cont = document.getElementById("sections");
-  cont.innerHTML = "";
-
-  baremo.secciones.forEach(([titulo, items])=>{
-    const sec = document.createElement("div");
-    sec.className = "section";
-    sec.innerHTML =
-      '<div class="section-head"></div>' +
-      '<div class="table-head"><span>Subprueba</span><span>PD</span><span>Nivel</span><span style="text-align:center;">Perfil de rendimiento</span></div>' +
-      '<div class="rows-body"></div>' +
-      '<div style="padding:6px 14px;"><button class="add-btn" onclick="addRow(this)">+ Añadir subprueba</button></div>';
-    sec.querySelector(".section-head").textContent = titulo;
-    const body = sec.querySelector(".rows-body");
-
-    items.split("|").forEach(entry=>{
-      const p = entry.split(":");
-      const previo = Object.prototype.hasOwnProperty.call(store.pd, p[0]) ? store.pd[p[0]] : "";
-      body.appendChild(buildRow(p[0], parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3]), previo, false));
-    });
-
-    store.extras.filter(x=>x.sec === titulo).forEach(x=>{
-      body.appendChild(buildRow(x.name, x.t[0], x.t[1], x.t[2], x.pd, true));
-    });
-
-    cont.appendChild(sec);
-  });
-}
-
-function refrescarSelects(){
-  const edadSel = document.getElementById("edadSelect");
-  const escSel = document.getElementById("escSelect");
-  edadSel.value = store.edad;
-  Array.from(escSel.options).forEach(o=>{
-    const hay = !!BAREMOS[store.edad][o.value];
-    o.disabled = !hay;
-    o.textContent = ({baja:"Baja", media:"Media", alta:"Alta"})[o.value] + (hay ? "" : " (sin baremo cargado)");
-  });
-  escSel.value = store.esc;
-}
-
-function cambiarEdad(edad){
-  recolectar();
-  store.edad = edad;
-  if(!BAREMOS[edad][store.esc]){
-    store.esc = Object.keys(BAREMOS[edad])[0];
-  }
-  refrescarSelects();
-  renderBaremo();
-  guardar();
-}
-
-function cambiarEsc(esc){
-  recolectar();
-  store.esc = esc;
-  renderBaremo();
-  guardar();
-}
-
-function nuevoPaciente(){
-  if(!confirm("Se borrarán los datos del paciente y todos los PD capturados. ¿Continuar?")) return;
-  store.pd = {};
-  store.extras = [];
-  store.head = {};
-  store.proto = {}; store.datos = {}; store.auto = {};
-  document.querySelectorAll("[data-field]").forEach(el=>{ el.innerHTML = el.getAttribute("data-default"); });
-  renderBaremo();
-  llenarDatos();
-  construirProtocolo();
-  document.getElementById("avisoEdad").textContent = "";
-  sincronizarNombre();
-  guardar();
-}
-
-/* ---------- Descargar / cargar avance (.json) ---------- */
-function descargarAvance(){
-  guardar();
-  const data = { app:"tbr_perfil_unificado", version:1, guardado:new Date().toISOString(), estado:store };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
-  const nombre = nombreArchivo();
-  const fecha = new Date().toISOString().slice(0,10);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "avance_tbr_" + nombre + "_" + fecha + ".json";
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
-  marcarEstado(true, "✓ Avance descargado (" + a.download + ")");
-}
-
-function cargarAvance(input){
-  const f = input.files && input.files[0];
-  input.value = "";
-  if(!f) return;
-  const rd = new FileReader();
-  rd.onload = ()=>{
-    try{
-      const d = JSON.parse(rd.result);
-      const s = d && d.app === "tbr_perfil_unificado" ? d.estado : null;
-      if(!s || !BAREMOS[s.edad] || !BAREMOS[s.edad][s.esc]) throw new Error("formato");
-      if(!confirm("Se reemplazará el avance actual con el archivo \"" + f.name + "\". ¿Continuar?")) return;
-      store = { edad:s.edad, esc:s.esc, head:s.head || {}, pd:s.pd || {}, extras:s.extras || [], proto:s.proto || {}, datos:s.datos || {}, auto:s.auto || {}, vista:store.vista };
-      document.querySelectorAll("[data-field]").forEach(el=>{
-        const k = el.getAttribute("data-field");
-        el.innerHTML = (typeof store.head[k] === "string") ? store.head[k] : el.getAttribute("data-default");
-      });
-      refrescarSelects();
-      renderBaremo();
-      llenarDatos();
-      construirProtocolo();
-      aplicarTodoProtocolo();
-      sincronizarNombre();
-      guardar();
-      marcarEstado(true, "✓ Avance cargado desde " + f.name);
-    }catch(e){
-      alert("No se pudo cargar el archivo. Verifica que sea un avance descargado desde esta calculadora.");
-    }
-  };
-  rd.readAsText(f);
-}
-
-/* ---------- Exportar a Word (.docx), replica la tabla del HTML ---------- */
-function levelHex(level){
-  return { sin:"C4CCD6", inferior:"C0392B", minimo:"E08A2E", medio:"4CAF7D", maximo:"4A90D2" }[level] || "888888";
-}
-function levelSegments(level){
-  return { sin:0, inferior:1, minimo:2, medio:6, maximo:10 }[level] || 0;
-}
-
-async function saveWordDocx(){
-  if(typeof docx === "undefined"){
-    alert("No se pudo cargar la librería para generar el .docx.");
-    return;
-  }
-  guardar();
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-          WidthType, ShadingType, AlignmentType, BorderStyle, VerticalAlign,
-          TableLayoutType, HeightRule, LineRuleType } = docx;
-
-  const FONT = "Segoe UI";
-  const NAVY = "1C3A5E", NAVY_DARK = "16304E";
-  // Carta vertical con márgenes de 0.6": ancho útil 10512 DXA
-  const COL = { name:3300, pd:800, lvl:1100, seg:531 };
-  const W = COL.name + COL.pd + COL.lvl + COL.seg*10;   // 10510
-
-  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const thin = { style: BorderStyle.SINGLE, size: 4, color: "DBE2EA" };
-  const bThin = { top: thin, bottom: thin, left: thin, right: thin };
-  const bNone = { top: none, bottom: none, left: none, right: none };
-  const shade = fill => ({ type: ShadingType.CLEAR, color: "auto", fill });
-  const dxa = n => ({ size: n, type: WidthType.DXA });
-
-  const run = (text, o = {}) => new TextRun({ text, font: FONT, size: o.size || 17, bold: !!o.bold, color: o.color });
-  const para = (runs, o = {}) => new Paragraph({
-    children: runs, alignment: o.align, keepNext: !!o.keepNext,
-    spacing: { before: 0, after: o.after || 0 }
-  });
-  const cell = (w, children, o = {}) => new TableCell({
-    width: dxa(w), children, columnSpan: o.span,
-    shading: o.fill ? shade(o.fill) : undefined,
-    borders: o.borders || bThin,
-    verticalAlign: VerticalAlign.CENTER,
-    margins: o.margins || { top: 50, bottom: 50, left: 100, right: 100 }
-  });
-  // Pastilla o segmento: el color va en el párrafo (alto fijo), no en toda la celda,
-  // así queda delgado y centrado como en el HTML.
-  const chip = (text, fill, o = {}) => new Paragraph({
-    alignment: AlignmentType.CENTER, keepNext: !!o.keepNext,
-    shading: shade(fill),
-    spacing: { before: 0, after: 0, line: o.line || 250, lineRule: LineRuleType.EXACT },
-    children: [ new TextRun({ text: text || "", font: FONT, size: o.size || 15, bold: true, color: o.color || "FFFFFF" }) ]
-  });
-  const bRow = { top: thin, bottom: none, left: none, right: none };
-  const spacer = (after) => new Paragraph({ children: [ new TextRun({ text: "", size: 4 }) ], spacing: { before: 0, after: after || 120 } });
-
-  const txt = sel => (document.querySelector(sel).innerText || "").trim();
-  const pageTitle = txt(".page-title");
-  const testTitle = txt(".test-title");
-  const testSub = txt(".test-sub");
-  const idRight = Array.from(document.querySelectorAll(".id-right > div")).map(d => (d.innerText || "").trim());
-
-  const children = [];
-
-  children.push(para([ run(pageTitle, { size: 24, bold: true }) ], { align: AlignmentType.CENTER, after: 200 }));
-
-  // Caja de identificación
-  children.push(new Table({
-    width: dxa(W), columnWidths: [6300, W - 6300], layout: TableLayoutType.FIXED,
-    rows: [ new TableRow({ children: [
-      cell(6300, [
-        para([ run(testTitle, { size: 24, bold: true, color: NAVY }) ], { after: 60 }),
-        para([ run(testSub, { size: 16, color: "6B7280" }) ])
-      ], { margins: { top: 120, bottom: 120, left: 160, right: 120 } }),
-      cell(W - 6300, idRight.map((line, i) =>
-        para([ run(line, i === 0 ? { size: 19, bold: true, color: NAVY } : { size: 16, color: "374151" }) ], { align: AlignmentType.RIGHT })
-      ), { margins: { top: 120, bottom: 120, left: 120, right: 160 } })
-    ]}) ]
-  }));
-  children.push(spacer(140));
-
-  // Leyenda
-  const legW = Math.floor((W - 1400) / 4);
-  const legendCells = [ cell(1400, [ para([ run("NIVELES:", { size: 16, bold: true, color: "374151" }) ]) ], { borders: bNone }) ];
-  ["inferior","minimo","medio","maximo"].forEach(l => {
-    legendCells.push(cell(legW, [ chip(LEVEL_LABEL[l], levelHex(l), { size: 16, line: 260 }) ],
-      { borders: bNone, margins: { top: 40, bottom: 40, left: 60, right: 60 } }));
-  });
-  children.push(new Table({
-    width: dxa(1400 + legW * 4), columnWidths: [1400, legW, legW, legW, legW], layout: TableLayoutType.FIXED,
-    rows: [ new TableRow({ children: legendCells }) ]
-  }));
-  children.push(spacer(220));
-
-  // Secciones
-  const columnWidths = [COL.name, COL.pd, COL.lvl, COL.seg * 10];
-  document.querySelectorAll("#sections .section").forEach(section => {
-    const sectionName = section.querySelector(".section-head").innerText.trim().toUpperCase();
-    const rows = [];
-
-    rows.push(new TableRow({ cantSplit: true, children: [
-      cell(W, [ para([ run(sectionName, { size: 18, bold: true, color: "FFFFFF" }) ], { keepNext: true }) ],
-        { span: 4, fill: NAVY, borders: bNone, margins: { top: 80, bottom: 80, left: 140, right: 140 } })
-    ]}));
-
-    const hm = { top: 60, bottom: 60, left: 100, right: 100 };
-    rows.push(new TableRow({ cantSplit: true, children: [
-      cell(COL.name, [ para([ run("Subprueba", { size: 16, bold: true, color: "DCE6F2" }) ], { keepNext: true }) ], { fill: NAVY_DARK, borders: bNone, margins: hm }),
-      cell(COL.pd,   [ para([ run("PD", { size: 16, bold: true, color: "DCE6F2" }) ], { align: AlignmentType.CENTER, keepNext: true }) ], { fill: NAVY_DARK, borders: bNone, margins: hm }),
-      cell(COL.lvl,  [ para([ run("Nivel", { size: 16, bold: true, color: "DCE6F2" }) ], { align: AlignmentType.CENTER, keepNext: true }) ], { fill: NAVY_DARK, borders: bNone, margins: hm }),
-      cell(COL.seg * 10, [ para([ run("Perfil de rendimiento", { size: 16, bold: true, color: "DCE6F2" }) ], { align: AlignmentType.CENTER, keepNext: true }) ], { fill: NAVY_DARK, borders: bNone, margins: hm }),
-    ]}));
-
-    const dataRows = Array.from(section.querySelectorAll(".row"));
-    dataRows.forEach((row, i) => {
-      const name = row.querySelector(".cell-subprueba").innerText.trim();
-      const pdRaw = row.querySelector(".cell-pd").innerText.trim();
-      const pd = pdRaw === "" ? "—" : pdRaw;
-      const level = row.getAttribute("data-level");
-      const rowShade = (i % 2 === 1) ? "F4F6F9" : "FFFFFF";
-      const barColor = levelHex(level);
-      const segs = levelSegments(level);
-      const last = i === dataRows.length - 1;
-
-      const pct = { sin:0, inferior:0.09, minimo:0.22, medio:0.58, maximo:0.96 }[level];
-      const inner = COL.seg * 10 - 80;
-      const fw = Math.round(inner * pct);
-      const barCellsNested = [];
-      const nb = { top: none, bottom: none, left: none, right: none };
-      if(fw > 0) barCellsNested.push(new TableCell({ width: dxa(fw), borders: nb, margins: { top: 0, bottom: 0, left: 0, right: 0 }, children: [ chip("", barColor, { line: 210, size: 4 }) ] }));
-      barCellsNested.push(new TableCell({ width: dxa(inner - fw), borders: nb, margins: { top: 0, bottom: 0, left: 0, right: 0 }, children: [ chip("", "EEF1F4", { line: 210, size: 4 }) ] }));
-      const barTable = new Table({
-        width: dxa(inner), columnWidths: fw > 0 ? [fw, inner - fw] : [inner], layout: TableLayoutType.FIXED,
-        borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
-        rows: [ new TableRow({ children: barCellsNested }) ]
-      });
-      const tail = new Paragraph({ children: [ new TextRun({ text: "", size: 2 }) ], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, keepNext: !last });
-
-      const bot = last ? thin : none;
-      const bFirst = { top: thin, bottom: bot, left: thin, right: none };
-      const bMid = { top: thin, bottom: bot, left: none, right: none };
-      const bLast = { top: thin, bottom: bot, left: none, right: thin };
-      const cells = [
-        cell(COL.name, [ para([ run(name, { size: 17 }) ], { keepNext: !last }) ], { fill: rowShade, borders: bFirst }),
-        cell(COL.pd,   [ para([ run(pd, { size: 17, bold: true }) ], { align: AlignmentType.CENTER, keepNext: !last }) ], { fill: rowShade, borders: bMid }),
-        cell(COL.lvl,  [ chip(LEVEL_LABEL[level], barColor, { keepNext: !last, line: 250 }) ],
-          { fill: rowShade, borders: bMid, margins: { top: 40, bottom: 40, left: 100, right: 100 } }),
-        cell(COL.seg * 10, [ barTable, tail ], { fill: rowShade, borders: bLast, margins: { top: 40, bottom: 40, left: 40, right: 40 } })
-      ];
-      rows.push(new TableRow({ cantSplit: true, height: { value: 400, rule: HeightRule.ATLEAST }, children: cells }));
-    });
-
-    children.push(new Table({ width: dxa(W), columnWidths, layout: TableLayoutType.FIXED, rows }));
-    children.push(spacer(220));
-  });
-
-  const doc = new Document({
-    creator: "Calculadora Test Barcelona",
-    title: pageTitle,
-    styles: { default: { document: { run: { font: FONT, size: 17 } } } },
-    sections: [{
-      properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 720, bottom: 720, left: 864, right: 864 } } },
-      children
-    }]
-  });
-  const blob = await Packer.toBlob(doc);
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nombreArchivo() + " - Perfil Test Barcelona.docx";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url), 2000);
-}
-
-/* ---------- Protocolo: calificación por ítem (Test Barcelona Revisado, normalización mexicana) ----------
-   Cada subprueba del perfil abreviado se califica ítem por ítem como en el protocolo en papel y la suma
-   pasa sola a la fila correspondiente del perfil.
-   Reglas tomadas del propio protocolo:
-   - D = puntuación directa; T = puntuación con tiempo.
-   - Subpruebas con tiempo (0-1-2-3): D = número de ítems con puntaje mayor que 0; T = suma de los puntajes.
-   - Praxis constructiva copia: D = suma de la corrección; T = D + bonificación por tiempo (solo si corrección = 2 o 3).
-   - Imágenes superpuestas: D = suma de respuestas; T = D + bonificación (solo si respuestas = 4).
-   - Memoria de textos: Evoc = evocación texto A + texto B; Preg = preguntas texto A + texto B. */
 const O01 = [0,1], O012 = [0,1,2], O0123 = [0,1,2,3], O04 = [0,1,2,3,4], O05 = [0,1,2,3,4,5], OH = [0,0.5,1];
 const L = a => a.map(n => ({ n }));
 const LO = (a, o) => a.map((n, i) => ({ n, o: o[i] }));
@@ -20969,9 +21022,10 @@ const TXT_B = ["¿Cómo se llamaba el personaje de la historia?","¿Qué edad te
 
 const GESTOS = ["Saludo militar","«Loco»","Despedida","Amenaza","Váyase"];
 
+const HISTORIAS = "TEXTO A: Una mujer / anciana / tenía una gallina / que ponía huevos de oro / Como la mujer quiso tener pronto mucho oro / mató a la gallina / la abrió / para ver que tenía dentro / y vio que era una gallina como las demás.\n\nTEXTO B: Juan García / de 63 años de edad, / presidente municipal de Chalco / en el Estado de México / cuando estaba en su campaña electoral / empezó a notar dolores en la espalda. / Estuvo internado 3 días en el Hospital “20 de noviembre” del ISSSTE / para que le hicieran exámenes médicos. / Se le diagnóstico una enfermedad viral inofensiva. / Luego, con su mujer, / Carmen / y sus dos hijos: / Antonio y Tomás / continuaron la campaña.";
 const GRUPOS = [
-  { id:"fluencia", sec:"2. Fluencia y contenido informativo", t:"Fluencia y gramática (0-10) · V4", tipo:"direct", max:10, out:["Fluencia y gramática"] },
-  { id:"contenido", sec:"2. Fluencia y contenido informativo", t:"Contenido informativo (0-10) · V5", tipo:"direct", max:10, out:["Contenido informativo"] },
+  { id:"fluencia", guia:"Muestra de conversación para valorar el lenguaje espontáneo.\n1. Dígame su nombre.\n2. ¿Dónde vive usted?\n3. ¿Cuál es su ocupación? ¿En qué trabaja (trabajaba)?\n4. ¿Cómo está formada su familia?\n5. ¿Cómo se encuentra usted ahora?\n6. ¿Ha estado usted antes en este centro?\n7. Cuénteme qué le pasó…\n8. ¿Qué pruebas le han hecho?", sec:"2. Fluencia y contenido informativo", t:"Fluencia y gramática (0-10) · V4", tipo:"direct", max:10, out:["Fluencia y gramática"] },
+  { id:"contenido", nota:"Valore el contenido informativo de la muestra de lenguaje espontáneo en la escala de 0 a 10.", sec:"2. Fluencia y contenido informativo", t:"Contenido informativo (0-10) · V5", tipo:"direct", max:10, out:["Contenido informativo"] },
 
   { id:"opersona", sec:"4. Orientación", t:"Orientación en persona (07) · V8", tipo:"sum", opts:O01, out:["Orientación persona"],
     items:L(["Nombre y apellidos","Edad","Fecha de nacimiento","Lugar de nacimiento","Nombre de familiares cercanos","Dirección","Ocupación"]) },
@@ -20980,12 +21034,12 @@ const GRUPOS = [
   { id:"otiempo", sec:"4. Orientación", t:"Orientación en tiempo (23) · V10", tipo:"sum", out:["Orientación tiempo"],
     items:LO(["Día del mes","Mes","Año","Día de la semana","Hora","Parte del día"], [O01,[0,5],[0,5,10],O01,O01,[0,5]]) },
 
-  { id:"digdir", sec:"5. Dígitos (atención y memoria de trabajo)", t:"Dígitos directos (09) · V11", tipo:"direct", max:9, nota:"Anota la puntuación de la serie más larga repetida correctamente.", out:["Dígitos directos"] },
-  { id:"diginv", sec:"5. Dígitos (atención y memoria de trabajo)", t:"Dígitos inversos (08) · V12", tipo:"direct", max:8, nota:"Anota la puntuación de la serie más larga repetida correctamente.", out:["Dígitos inversos"] },
+  { id:"digdir", guia:"Repita en el mismo orden.\n3 dígitos   4-7-3   /   5-8-6\n4 dígitos   6-1-5-3   /   7-4-9-2\n5 dígitos   2-7-1-3-4   /   3-2-9-5-8\n6 dígitos   1-3-7-2-4-9   /   8-5-2-4-3-7\n7 dígitos   9-6-4-1-8-3-5   /   6-9-8-7-2-5-4\n8 dígitos   3-5-7-6-1-8-2-9   /   4-9-1-7-2-5-3-8\n9 dígitos   2-6-3-5-8-1-7-9-4   /   5-1-9-7-4-6-3-8-2", sec:"5. Dígitos (atención y memoria de trabajo)", t:"Dígitos directos (09) · V11", tipo:"direct", max:9, nota:"Anota la puntuación de la serie más larga repetida correctamente.", out:["Dígitos directos"] },
+  { id:"diginv", guia:"Repita en orden inverso.\n2 dígitos   5-2   /   7-9\n3 dígitos   2-6-3   /   8-4-7\n4 dígitos   6-1-4-9   /   4-7-6-3\n5 dígitos   3-5-8-2-6   /   1-3-9-4-5\n6 dígitos   9-8-1-5-3-6   /   4-7-2-6-1-9\n7 dígitos   8-6-5-7-2-4-3   /   2-5-9-1-4-8-6\n8 dígitos   7-4-6-8-9-3-1-2   /   3-7-1-5-4-2-8-6", sec:"5. Dígitos (atención y memoria de trabajo)", t:"Dígitos inversos (08) · V12", tipo:"direct", max:8, nota:"Anota la puntuación de la serie más larga repetida correctamente.", out:["Dígitos inversos"] },
 
-  { id:"serdir", sec:"6. Lenguaje automático-control mental", t:"Series en orden directo · V13 (D) y V14 (T)", tipo:"timed", opts:O012, nota:"Clave para el tiempo: 2 = 0-8 s, 1 = >8 s.",
+  { id:"serdir", guia:"Cuente del 1 al 20. Diga los días de la semana y los meses del año en orden.", sec:"6. Lenguaje automático-control mental", t:"Series en orden directo · V13 (D) y V14 (T)", tipo:"timed", opts:O012, nota:"Clave para el tiempo: 2 = 0-8 s, 1 = >8 s.",
     out:["Series orden directo","Series orden directo T."], items:L(["Contar de 1 a 20","Días de la semana","Meses del año"]) },
-  { id:"serinv", sec:"6. Lenguaje automático-control mental", t:"Series en orden inverso · V15 (D) y V16 (T)", tipo:"timed", opts:O012, nota:"Clave para el tiempo: 2 = 0-15 s, 1 = >15 s.",
+  { id:"serinv", guia:"Cuente del 20 al 1. Diga los días de la semana y los meses del año en orden inverso.", sec:"6. Lenguaje automático-control mental", t:"Series en orden inverso · V15 (D) y V16 (T)", tipo:"timed", opts:O012, nota:"Clave para el tiempo: 2 = 0-15 s, 1 = >15 s.",
     out:["Series inversas","Series inversas T."], items:L(["Contar de 20 a 1","Días de la semana","Meses del año"]) },
 
   { id:"replogat", sec:"8. Repetición verbal", t:"Repetición de logotomos (08) · V20", tipo:"sum", opts:O01, out:["Repetición de logatomos"],
@@ -21003,6 +21057,7 @@ const GRUPOS = [
 
   { id:"animales", sec:"12. Evocación categorial", t:"Evocación categorial de animales, 1 min · V35", tipo:"direct", max:99, nota:"Número de animales evocados en 1 minuto.", out:["Evoc. categ. animales 1 min"] },
 
+  { id:"palabrasP", sec:"12. Evocación categorial", t:"Palabras iniciadas con «P», 1 min · V36", tipo:"direct", max:99, nota:"Diga palabras que empiecen con P. Registro informativo sin cortes.", out:["Palabras con P · V36"] },
   { id:"ordenes", sec:"13. Comprensión verbal", t:"Comprensión de ejecución de órdenes (16) · V41", tipo:"sum", out:["Comp. realización órdenes"], nota:"Tiempo límite por ítem = 30 s.",
     items:LO(["Cierre los ojos","Enséñeme el puño","Señale al techo y luego al suelo","Ponga el lápiz encima de la tarjeta y después póngalo donde estaba antes","Ponga la llave al otro lado del lápiz y déle la vuelta a la tarjeta","Dé dos golpes a cada hombro, con dos dedos y manteniendo los ojos cerrados"], [O01,O01,O012,O0123,O04,O05]) },
   { id:"mvc", sec:"13. Comprensión verbal", t:"Material verbal complejo · V42 (D) y V43 (T)", tipo:"timed", opts:O0123, nota:"Clave para el tiempo: 3 = 0-5 s, 2 = 5-10 s, 1 = 10-30 s.",
@@ -21011,22 +21066,22 @@ const GRUPOS = [
 
   { id:"leclog", sec:"14. Lectura-verbalización", t:"Lectura de logotomos · V48 (D) y V49 (T)", tipo:"timed", opts:O0123, nota:"Clave para el tiempo: 3 = 0-3 s, 2 = 3-10 s, 1 = >10 s.",
     out:["Lectura logatomos","Lectura logatomos T."], items:L(["lafu","tumo","tolamo","sotupi","sinapa","basomeda"]) },
-  { id:"lectexto", sec:"14. Lectura-verbalización", t:"Lectura de texto (56) · V52", tipo:"direct", max:56, nota:"Palabras leídas correctamente (máximo 56).", out:["Lectura texto"] },
+  { id:"lectexto", guia:"Lea en voz alta.\nJuan era un niño a quien le gustaban mucho las manzanas especialmente si eran robadas. Una oscura noche se fue a una huerta, tomo una cosa que pensó que era una manzana y le clavó los dientes. Pero aquello era una pera verde, y su diente, que estaba flojo, se le quedó clavado en la fruta.", sec:"14. Lectura-verbalización", t:"Lectura de texto (56) · V52", tipo:"direct", max:56, nota:"Palabras leídas correctamente (máximo 56).", out:["Lectura texto"] },
 
   { id:"complog", sec:"15. Comprensión lectora (sin verbalización)", t:"Comprensión de logotomos · V59 (D) y V60 (T)", tipo:"timed", opts:O0123, nota:"Clave para el tiempo: 3 = 0-3 s, 2 = 3-10 s, 1 = 10-20 s.",
     out:["Comp. logatomos","Comp. logatomos T."], items:L(["tumi","midu","togamo","sotupe","adicapo","basomido"]) },
   { id:"compfrases", sec:"15. Comprensión lectora (sin verbalización)", t:"Comprensión de frases y textos · V62 (D) y V63 (T)", tipo:"timed", opts:O0123,
     nota:"Ítems 1-5: 3 = 0-5 s, 2 = 5-10 s, 1 = 10-20 s. Ítems 6-8: 3 = 0-10 s, 2 = 10-20 s, 1 = 20-30 s.",
     out:["Comp. frases y textos","Comp. frases y textos T."],
-    items:L(["1. El azúcar es... (DULCE)","2. Un gato puede... (MAULLAR)","3. Una madre tiene un... (HIJO)","4. El Sr. Martínez corta el cabello y el bigote. Es un... (PELUQUERO)","5. Muchos pájaros regresan en el verano. Construyen... (NIDOS)","6. Los artistas hacen pinturas o estatuas. Otro tipo de artista es el... (MÚSICO)","7. Las escuelas y las comunicaciones son muy caras. Todos pagamos por ellas a través de... (IMPUESTOS)","8. El aluminio fue muy caro de refinar. Ahora la electricidad ha solucionado el problema y el aluminio está... (BARATO)"]) },
+    items:L(["1. El azúcar es... (verde, salado, DULCE, agua)", "2. Un gato puede... (hablar, cantar, MAULLAR, perro)", "3. Una madre tiene un... (árbol, HIJO, criado, coche)", "4. El Sr. Martínez corta el cabello y el bigote. Es un... (afeitando, carnicero, niño, PELUQUERO)", "5. Muchos pájaros regresan en el verano. Construyen... (NIDOS, canario, huevos, gato)", "6. Los artistas son aquellos que hacen pinturas o estatuas. Otro tipo de artista es el... (MÚSICO,biblioteca, cuadro, soldado)", "7. Las escuelas y las comunicaciones son muy caras. Todos pagamos por ellas a través de... (casas, polícia, IMPUESTOS, coches)", "8. El aluminio fue muy caro de refinar. Ahora la electricidad ha solucionado el problema y el aluminio está... (muy duro, BARATO, un minero, electrónico)"]) },
 
-  { id:"mecanica", sec:"16. Mecánica de la escritura", t:"Mecánica de la escritura (05) · V64", tipo:"direct", max:5,
-    nota:"0 = no se reconoce; 1 = fracaso importante; 2 = imprenta con letras mal formadas; 3 = parcialmente ilegible; 4 = legible, cursiva inadecuada; 5 = normal.", out:["Mecánica de la escritura"] },
+  { id:"mecanica", guia:"1. Nombre · 2. Dirección · 3. Copia de frase", sec:"16. Mecánica de la escritura", t:"Mecánica de la escritura (05) · V64", tipo:"direct", max:5,
+    nota:"0 = no se reconoce; 1 = fracaso importante, capaz de formar alguna letra; 2 = imprenta con letras mal formadas; 3 = parcialmente ilegible; 4 = legible, cursiva inadecuada; 5 = normal.", out:["Mecánica de la escritura"] },
 
-  { id:"dictlog", sec:"17. Dictado (escritura sin verbalización)", t:"Dictado de logotomos · V69 (D) y V70 (T)", tipo:"timed", opts:O0123, nota:"Clave para el tiempo: 3 = 0-3 s, 2 = 3-10 s, 1 = >10 s.",
+  { id:"dictlog", sec:"17. Dictado (escritura sin verbalización)", t:"Dictado de logotomos · V69 (D) y V70 (T)", tipo:"timed", opts:O0123, nota:"Referencia de letras 3 = 0-3 s, 2 = 3-10 s, 1 = >10 s. Números usa 0-5, 5-10 y >10 s. Confirme la clave de logotomos.",
     out:["Dictado logatomos","Dictado logatomos T."], items:L(["lafo","togamo","sinapo","tumi","sotupo","basomida"]) },
 
-  { id:"denesc", sec:"18. Escritura espontánea", t:"Denominación escrita · V74 (D) y V75 (T)", tipo:"timed", opts:O0123,
+  { id:"denesc", nota:"Sin clave temporal explícita. Califique manualmente.", sec:"18. Escritura espontánea", t:"Denominación escrita · V74 (D) y V75 (T)", tipo:"timed", opts:O0123,
     out:["Denominación escrita","Denominación escrita T."], items:L(["vaca","botella","avión","cuchara","lápiz","bicicleta"]) },
 
   { id:"gestoorden", sec:"19. Gesto simbólico (10)", t:"Gesto simbólico a la orden · V77 (derecha) y V78 (izquierda)", tipo:"sides", opts:O012,
@@ -21037,32 +21092,32 @@ const GRUPOS = [
   { id:"posbil", sec:"22. Imitación de posturas", t:"Imitación de posturas bilateral (08) · V88", tipo:"sum", opts:O012, out:["Imitación posturas bilat."],
     items:L(["Dedos mano derecha horizontal-palma izquierda vertical","Índice-pulgar derechos contra izquierdos","Doble anillo entrelazado","«Mariposa»"]) },
 
-  { id:"secpos", sec:"23. Secuencias de posturas (08)", t:"Secuencias de posturas · V89 (derecha) y V90 (izquierda)", tipo:"sides", opts:O012,
+  { id:"secpos", nota:"Ensayo 30 s y observación 30 s.", sec:"23. Secuencias de posturas (08)", t:"Secuencias de posturas · V89 (derecha) y V90 (izquierda)", tipo:"sides", opts:O012,
     out:["Secuencia de posturas derecha","Secuencia de posturas izquierda"], items:L(["Puño-palma-lado","Tapping","Alternancia gráfica","Bucles gráficos"]) },
 
   { id:"copia", sec:"24. Praxis constructiva gráfica", t:"Praxis constructiva, copia · V93 (D) y V94 (T)", tipo:"copia",
-    nota:"Corrección 0-3. Anota el tiempo en segundos y la bonificación se calcula sola (solo si la corrección es 2 o 3). Sin tiempo, puedes marcar la bonificación a mano.",
+    nota:"Corrección 0-3. Anota el tiempo en segundos y la bonificación se calcula sola (solo si la corrección es 2 o 3). Puede corregir la bonificación a mano.",
     out:["Praxis const. copia","Praxis const. copia T."],
     items:[{n:"Círculo",h:"Bonif.: 3 = <5 s, 2 = 5-10 s, 1 = >10 s"},{n:"Cuadrado",h:"Bonif.: 3 = <5 s, 2 = 5-10 s, 1 = >10 s"},{n:"Triángulo",h:"Bonif.: 3 = <5 s, 2 = 5-10 s, 1 = >10 s"},{n:"Cruz",h:"Bonif.: 3 = <15 s, 2 = 15-30 s, 1 = >30 s"},{n:"Cubo",h:"Bonif.: 3 = <20 s, 2 = 20-40 s, 1 = >40 s"},{n:"Casita",h:"Bonif.: 3 = <30 s, 2 = 30-60 s, 1 = >60 s"}] },
 
   { id:"super", sec:"26. Imágenes superpuestas", t:"Imágenes superpuestas · V98 (D) y V99 (T)", tipo:"super",
-    nota:"Respuestas 0-4. Anota el tiempo en segundos y la bonificación se calcula sola (solo con 4 respuestas y menos de 45 s: 3 = hasta 15 s, 2 = 15-30 s, 1 = 30-45 s). Sin tiempo, puedes marcarla a mano.",
+    nota:"Respuestas 0-4. Anota el tiempo en segundos y la bonificación se calcula sola (solo con 4 respuestas y menos de 45 s: 3 = hasta 15 s, 2 = 15-30 s, 1 = 30-45 s). Puede corregirla a mano.",
     out:["Imágenes superpuestas","Imág. superpuestas T."],
     items:L(["1. a c d f b e g h","2. b d e f a c g h","3. b c d e a f g h","4. a b c f d e g h","5. a b c e d f g h"]) },
 
-  { id:"memtextos", sec:"32. Memoria", t:"Memoria de textos inmediata (23) · V125 (Evoc) y V126 (Preg)", tipo:"texto",
+  { id:"memtextos", guia:HISTORIAS, sec:"32. Memoria", t:"Memoria de textos inmediata (23) · V125 (Evoc) y V126 (Preg)", tipo:"texto",
     nota:"Cada ítem vale 0, 0.5 o 1. Evoc = evocación texto A + texto B; Preg = preguntas texto A + texto B.",
     out:["Memoria textos","Memoria textos preg."], items:TXT_A.concat(TXT_B) },
-  { id:"memdif", sec:"32. Memoria", t:"Memoria de textos diferida, 5 min (23) · V131 (Evoc) y V132 (Preg)", tipo:"texto",
+  { id:"memdif", guia:"A los 5 minutos. Referencia para el examinador, sin releer al paciente.\n"+HISTORIAS, sec:"32. Memoria", t:"Memoria de textos diferida, 5 min (23) · V131 (Evoc) y V132 (Preg)", tipo:"texto",
     nota:"Cada ítem vale 0, 0.5 o 1. Evoc = evocación texto A + texto B; Preg = preguntas texto A + texto B.",
     out:["Memoria textos diferida","Memoria textos dif. preg."], items:TXT_A.concat(TXT_B) },
-  { id:"memvis", sec:"34. Memoria visual", t:"Memoria visual, reproducción diferida (16) · V139", tipo:"sum", out:["Memoria vis. reproducción"],
+  { id:"memvis", nota:"Presentación 10 s. Después, contar números durante 10 s antes de reproducir.", sec:"34. Memoria visual", t:"Memoria visual, reproducción diferida (16) · V139", tipo:"sum", out:["Memoria vis. reproducción"],
     items:LO(["Figura 1","Figura 2","Figura 3","Figura 4","Figura 5"], [O0123,O0123,O0123,O0123,O04]) },
 
   { id:"probar", sec:"36. Problemas aritméticos", t:"Problemas aritméticos · V144 (D) y V145 (T)", tipo:"timed", opts:O012,
     nota:"Ítems 1-3: 2 = 1-10 s, 1 = 10-20 s. Ítems 4-7: 2 = 1-20 s, 1 = 20-40 s. Ítems 8-10: 2 = 1-40 s, 1 = 40-60 s.",
     out:["Problemas aritméticos","Problemas aritméticos T."],
-    items:L(["1. Juan tiene 5 naranjas y Antonio 6, ¿cuántas tienen entre los dos? (11)","2. María tiene 9 peras y da 3, ¿cuántas le quedan? (6)","3. ¿Cuántos huevos son dos docenas y media? (30)","4. María tiene 4 manzanas y Carmen 2 más que María, ¿cuántas tienen entre las dos? (10)","5. Un vendedor gana 25 pesos por cada uno de los 6 libros que vendió, ¿cuánto ganó en total? (150)","6. Si gastó 480 pesos comprando 20 metros de tela, ¿cuánto vale un metro? (24)","7. Un hombre va a la estación en 20 minutos, un ciclista va cinco veces más aprisa, ¿cuánto tardará? (4)","8. Un campesino tiene 10 hectáreas y saca 6 toneladas de cada una. Si entrega la tercera parte al gobierno, ¿cuánto le queda? (40)","9. Tenemos 18 libros en 2 libreros. En uno hay el doble que en el otro, ¿cuántos hay en cada uno? (6-12)","10. 25 obreros tardaron 10 días en hacer una obra, ¿cuántos días tardarán 10 obreros? (25)"]) },
+    items:L(["1. Juan tiene 5 naranjas y Antonio 6 ¿cuántas tienen entre los dos? (11)", "2. María tiene 9 peras y da 3 ¿cuántas le quedan? (6)", "3. ¿Cuántos huevos son dos docenas y media? (30)", "4. María tiene 4 manzanas y Carmen 2 más que María, ¿cuántas manzanas tienen entre las dos? (10)", "5. Si un vendedor de libros gana 25 pesos en cada uno de los 6 libros que vendió ¿cuánto ganó en total? (150)", "6. Si gastó 480 pesos comprando 20 metros de tela, ¿cuánto vale un metro de tela? (24)", "7. Un hombre va caminando a la estación en 20 minutos, un ciclista va cinco veces más aprisa ¿cuánto tardará el ciclista? (4)", "8. Un campesino tiene 10 hectáreas de tierra. De cada hectárea saca 6 toneladas de grano. Si entrega la tercera parte al gobierno ¿cuánto le queda? (40)", "9. Tenemos 18 libros en 2 libreros. En uno de ellos hay el doble que en el otro ¿cuántos hay en cada uno? (6-12)", "10. 25 obreros tardaron 10 días en hacer una obra, ¿cuántos días tardarán 10 obreros en hacer la misma obra? (25)"]) },
 
   { id:"semej", sec:"38. Abstracción verbal", t:"Semejanzas-abstracción (12) · V147", tipo:"sum", opts:O012, out:["Semejanzas-abstracción"],
     items:L(["Hacha-serrucho","Naranja-plátano","Perro-león","Poema-estatua","Ojo-oído","Caballo-manzana"]) },
@@ -21100,7 +21155,7 @@ function bonoAuto(g, i, o){
 }
 function bonoDeItem(g, i, o){
   const a = bonoAuto(g, i, o);
-  return a !== undefined ? a : o.b;
+  return store.proto[g.id]?.[i+"_manual"] ? o.b : a !== undefined ? a : o.b;
 }
 function etiquetasSalida(g){
   return { direct:["PD"], sum:["Total"], timed:["D","T"], sides:["Der","Izq"], texto:["Evoc","Preg"], copia:["D","T"], super:["D","T"] }[g.tipo];
@@ -21158,15 +21213,8 @@ function totalItems(g){
 }
 
 /* ---------- Pasar los resultados al perfil ---------- */
-function filaPerfil(nombre){
-  return Array.from(document.querySelectorAll("#sections .row:not([data-extra])"))
-    .find(r => r.querySelector(".cell-subprueba").textContent.trim() === nombre);
-}
-function aplicarPD(nombre, valor){
-  const txt = (valor === "" || valor === null || valor === undefined) ? "" : String(valor);
-  store.pd[nombre] = txt;
-  const fila = filaPerfil(nombre);
-  if(fila){ fila.querySelector(".cell-pd").textContent = txt; recalc(fila); }
+function aplicarPD(nombre,valor){
+  store.pd[nombre]=String(valor);
 }
 function aplicarGrupo(g){
   const r = calcularGrupo(g);
@@ -21185,38 +21233,16 @@ function fmt(x){ return String(x); }
 function setValor(g, key, val){
   const v = store.proto[g.id] = store.proto[g.id] || {};
   if(v[key] === val) delete v[key]; else v[key] = val;
+  if(key.endsWith("_b")) v[key.split("_")[0]+"_manual"]=v[key]!==undefined;
   // si cambia la columna principal y la bonificación deja de aplicar, se limpia
   if(g.tipo === "copia" || g.tipo === "super"){
     const i = key.split("_")[0];
     const cols = colsDe(g);
     const o = valoresItem(g, Number(i));
-    if(!cols[1].ok(o)) delete v[i + "_b"];
+    if(!cols[1].ok(o)){ delete v[i + "_b"]; delete v[i+"_manual"]; }
   }
   aplicarGrupo(g);
   pintarGrupo(g);
-  programarGuardado();
-}
-function setTiempo(g, i, input){
-  const v = store.proto[g.id] = store.proto[g.id] || {};
-  const raw = input.value.trim().replace(",", ".");
-  if(raw === ""){ delete v[i + "_t"]; input.classList.remove("bad"); }
-  else{
-    const x = Number(raw);
-    if(isNaN(x) || x < 0 || x > 999){ input.classList.add("bad"); return; }
-    input.classList.remove("bad");
-    v[i + "_t"] = x;
-  }
-  aplicarGrupo(g);
-  actualizarResumen(g);
-  // se actualiza el botón de bonificación del ítem sin perder el foco del campo
-  const fila = input.closest(".pitem");
-  if(fila){
-    const o = valoresItem(g, i), a = bonoAuto(g, i, o), bon = bonoDeItem(g, i, o), habil = colsDe(g)[1].ok(o);
-    fila.querySelectorAll(".opts")[1].querySelectorAll(".ob").forEach(b => {
-      b.classList.toggle("on", bon === Number(b.textContent));
-      b.disabled = !habil || a !== undefined;
-    });
-  }
   programarGuardado();
 }
 function setDirecto(g, input){
@@ -21240,7 +21266,7 @@ function actualizarResumen(g){
   const mx = maximosGrupo(g), lab = etiquetasSalida(g);
   const tot = det.querySelector(".ptot");
   det.classList.toggle("hecho", !!r);
-  if(!r){ tot.textContent = "sin calificar"; return; }
+  if(!r){ actualizarProgreso(); tot.textContent = "sin calificar"; return; }
   tot.textContent = lab.map((l, i) => l + " " + fmt(r.res[i]) + "/" + mx[i]).join(" · ") + "  (" + r.n + "/" + totalItems(g) + ")";
   actualizarProgreso();
 }
@@ -21250,6 +21276,7 @@ function botonesOpciones(g, key, opts, actual, habilitado){
   opts.forEach(o => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "ob" + (actual === o ? " on" : ""); b.textContent = fmt(o);
+    b.setAttribute("aria-pressed",String(actual===o));
     if(!habilitado) b.disabled = true;
     b.onclick = () => setValor(g, key, o);
     w.appendChild(b);
@@ -21261,43 +21288,60 @@ function pintarGrupo(g){
   const body = det.querySelector(".pbody");
   body.innerHTML = "";
   const v = store.proto[g.id] || {};
+  if(g.out.length>1){
+    const opciones=nodo("div","","np-toolbar");
+    for(const k of g.out){
+      const c=casilla([k],k); c.append(nodo("span"," · "+k)); opciones.append(c); c.sync();
+    }
+    body.append(opciones);
+  }
+  if(g.guia) body.append(nodo("div",g.guia,"guia"));
   if(g.nota){ const n = document.createElement("div"); n.className = "pnota"; n.textContent = g.nota; body.appendChild(n); }
+  if(["clave","animales","palabrasP","memdif"].includes(g.id)) body.append(reloj(g,0,g.id==="memdif"?"Espera":"Tiempo"));
+  if(g.id==="mecanica"){
+    const manos=nodo("div","","np-toolbar");
+    for(const k of ["Derecha","Izquierda"]){
+      const label=nodo("label",k+" "),sel=nodo("select");
+      sel.add(new Option("Sin dato",""));
+      for(const x of O05)sel.add(new Option(x,x));
+      sel.value=v[k]??"";
+      sel.onchange=()=>{
+        (store.proto[g.id]??={})[k]=sel.value;
+        programarGuardado()
+      };
+      label.append(sel);manos.append(label)
+    }
+    body.append(manos,nodo("p","Indique abajo la PD para el perfil sin sumar las manos."));
+  }
   if(g.tipo === "direct"){
     const w = document.createElement("div"); w.className = "pdirect";
     const inp = document.createElement("input");
     inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "0-" + g.max; inp.value = v.x === undefined ? "" : v.x;
     inp.oninput = () => setDirecto(g, inp);
     const sp = document.createElement("span"); sp.textContent = "PD (0 a " + g.max + ")";
-    w.append(inp, sp); body.appendChild(w);
+    inp.setAttribute("aria-label",g.t); w.append(inp, sp); body.appendChild(w);
   }else{
     const cols = colsDe(g);
-    if(cols.length > 1){
-      const h = document.createElement("div"); h.className = "pitem phead";
-      h.innerHTML = "<span></span>" + cols.map(c => "<span class='pcol'>" + c.l + "</span>").join("");
-      h.style.gridTemplateColumns = "minmax(160px,1fr) " + cols.map(() => "auto").join(" ");
-      body.appendChild(h);
-    }
     g.items.forEach((it, i) => {
       const row = document.createElement("div"); row.className = "pitem";
-      row.style.gridTemplateColumns = "minmax(160px,1fr) " + cols.map(() => "auto").join(" ");
       const nm = document.createElement("span"); nm.className = "pname"; nm.textContent = it.n;
       if(it.h){ const s = document.createElement("small"); s.textContent = it.h; nm.appendChild(s); }
       row.appendChild(nm);
       const vi = valoresItem(g, i);
       cols.forEach(c => {
         if(c.tiempo){
-          const inp = document.createElement("input");
-          inp.type = "text"; inp.inputMode = "decimal"; inp.className = "tiempo"; inp.placeholder = "s";
-          inp.value = vi.t === undefined ? "" : vi.t;
-          inp.oninput = () => setTiempo(g, i, inp);
-          row.appendChild(inp);
-          return;
+          row.append(reloj(g,i)); return;
         }
         const habil = c.ok ? c.ok(vi) : true;
-        const auto = c.k === "b" && bonoAuto(g, i, vi) !== undefined;
         const actual = c.k === "b" ? bonoDeItem(g, i, vi) : vi[c.k];
-        row.appendChild(botonesOpciones(g, i + "_" + c.k, it.o || c.opts, actual, habil && !auto));
+        const opciones=botonesOpciones(g,i+"_"+c.k,it.o||c.opts,actual,habil);
+        if(cols.length>1) opciones.prepend(nodo("small",c.l));
+        row.append(opciones);
       });
+      if(g.tipo==="timed"||g.id==="ordenes") row.append(reloj(g,i));
+      if(["memvis","secpos"].includes(g.id)){
+        row.append(reloj(g,i,g.id==="memvis"?"Presentación":"Ensayo"),reloj(g,i,g.id==="memvis"?"Latencia":"Observación","l"));
+      }
       body.appendChild(row);
     });
   }
@@ -21310,85 +21354,1071 @@ function construirProtocolo(){
   GRUPOS.forEach(g => {
     if(g.sec !== secActual){
       secActual = g.sec;
-      const h = document.createElement("div"); h.className = "psec"; h.textContent = g.sec; cont.appendChild(h);
+      const h = document.createElement("div"); h.className = "psec"; h.textContent = g.sec; h.append(casilla(GRUPOS.filter(a=>a.sec===g.sec).flatMap(a=>a.out),g.sec)); cont.appendChild(h);
     }
     const det = document.createElement("details");
-    det.className = "pcard"; det.id = "g_" + g.id; det.open = true;
+    det.className = "pcard"; det.id = "g_" + g.id; det.open = false;
     const sm = document.createElement("summary");
     sm.innerHTML = "<span class='pt'></span><span class='ptot'></span>";
     sm.querySelector(".pt").textContent = g.t;
     const body = document.createElement("div"); body.className = "pbody";
-    det.append(sm, body);
+    sm.prepend(casilla(g.out,g.t)); det.append(sm, body);
     cont.appendChild(det);
     pintarGrupo(g);
   });
   actualizarProgreso();
 }
 function actualizarProgreso(){
-  const hechos = GRUPOS.filter(g => calcularGrupo(g)).length;
-  document.getElementById("protoProgreso").textContent = hechos + " de " + GRUPOS.length + " subpruebas con calificación";
+  const activos=GRUPOS.filter(g=>g.out.some(aplicada)); const hechos=activos.filter(calcularGrupo).length;
+  document.getElementById("protoProgreso").textContent = hechos + " de " + activos.length + " subpruebas con calificación";
 }
 function plegarTodo(abrir){ document.querySelectorAll("#protoBody details").forEach(d => d.open = abrir); }
+const $ = (id) => document.getElementById(id);
+function nodo(tag, text = "", cls = "") {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = text;
+  return e;
+}
+function boton(t, fn) {
+  const b = nodo("button", t);
+  b.onclick = fn;
+  return b;
+}
+document.addEventListener(
+  "keydown",
+  () => document.body.classList.add("teclado"),
+  true,
+);
+document.addEventListener(
+  "pointerdown",
+  () => document.body.classList.remove("teclado"),
+  true,
+);
+const APP = "tbr_perfil_unificado",
+  TEST = "Barcelona_Abreviado";
+const inicial = () => ({
+  datos: {},
+  pd: {},
+  auto: {},
+  extras: [],
+  proto: {},
+  head: {},
+  omitidas: [],
+  vista: "proto",
+  norma: "",
+  manual: "",
+});
+let store = inicial(),
+  timer,
+  dirty = false,
+  pendiente = false,
+  actual,
+  camposEnCarga = false;
+$("tramos").textContent =
+  "Escolaridad (provisional, por confirmar) · " +
+  ESCOLARIDAD.map(
+    ([n, x], i) =>
+      n +
+      " " +
+      x +
+      (ESCOLARIDAD[i + 1] ? "–" + (ESCOLARIDAD[i + 1][1] - 1) : "+"),
+  ).join(" · ");
+function seleccionar() {
+  const d = store.datos,
+    a = isoADate(d.nac),
+    b = isoADate(d.fecha);
+  const edad = a && b && d.nac <= hoyIso() ? edadCronologica(a, b) : null;
+  const e = EDADES.find(
+    ([, x, y]) => edad && edad.anios >= x && edad.anios <= y,
+  )?.[0];
+  const esc = /^\d+$/.test(d.esc)
+    ? ESCOLARIDAD.filter(([, x]) => +d.esc >= x).at(-1)?.[0]
+    : null;
+  const coincide = (c) => c.e === e && c.esc.includes(esc);
+  const disponibles = catalogo.filter(coincide);
+  const auto = disponibles.find((c) => !store.norma || c.f === store.norma);
+  const manual = catalogo.find((c) => c.id === store.manual);
+  actual = disponibles.length ? manual || auto : null;
+  store.edad = e;
+  store.esc = esc;
+  store.edadExacta = edadTexto(edad);
+  store.modo = manual || store.norma ? "Manual" : "Automático";
+  store.baremo = actual?.id || "";
+  store.normaUsada = normas[actual?.f || store.norma] || "";
+  let aviso =
+    d.nac > hoyIso()
+      ? "El nacimiento no puede ser futuro."
+      : a && b && !edad
+        ? "La fecha de evaluación es anterior al nacimiento"
+        : !edad || !esc
+          ? "Complete las dos fechas y la escolaridad en años."
+          : "";
+  if (!actual)
+    aviso +=
+      " Sin baremo para esta combinación. Solo PD, sin niveles. De 20 a 49 años con escolaridad media o alta, de 50 a 70 con cualquier escolaridad y desde 71 con baja o alta.";
+  else if (!coincide(actual))
+    aviso = "El baremo manual no corresponde a la edad o escolaridad.";
+  store.aviso = [aviso, actual?.nota].filter(Boolean).join(" ");
+  const info = [
+    store.edadExacta,
+    store.modo,
+    store.normaUsada,
+    actual?.titulo || "Sin baremo",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if ($("normInfo").textContent !== info) {
+    $("normInfo").classList.add("flash");
+    setTimeout(() => $("normInfo").classList.remove("flash"), 850);
+  }
+  $("normInfo").textContent = info;
+  $("avisoEdad").textContent = store.aviso;
+  $("norma").value = store.norma;
+  const sel = $("baremo");
+  sel.replaceChildren(
+    new Option(
+      "Automático · " +
+        (store.edadExacta || "sin edad") +
+        " · " +
+        (auto?.titulo || "sin baremo"),
+      "",
+    ),
+  );
+  for (const c of catalogo)
+    if (!store.norma || c.f === store.norma)
+      sel.add(new Option(normas[c.f] + " · " + c.titulo, c.id));
+  sel.value = store.manual;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+$("norma").onchange = () => {
+  store.norma = $("norma").value;
+  store.manual = "";
+  seleccionar();
+  programarGuardado();
+};
+$("baremo").onchange = () => {
+  if ((store.manual || "") !== $("baremo").value) {
+    store.manual = $("baremo").value;
+    if (store.manual) store.norma = store.manual[0];
+    seleccionar();
+    programarGuardado();
+    return;
+  }
+  perfil();
+  informe();
+};
+const campos = {
+  nombre: "Paciente",
+  nac: "Nacimiento",
+  fecha: "Evaluación",
+  esc: "Años de escolaridad",
+  exp: "Expediente",
+  eval: "Evaluador",
+  sexo: "Sexo",
+  escuela: "Escuela",
+  lateralidad: "Lateralidad",
+  motivo: "Motivo de consulta",
+  obs: "Observaciones",
+};
+for (const [k, t] of Object.entries(campos)) {
+  const l = nodo("label", t),
+    input = nodo(["motivo", "obs"].includes(k) ? "textarea" : "input");
+  input.id = "d_" + k;
+  if (k === "esc") {
+    input.type = "number";
+    input.min = 0;
+    input.inputMode = "numeric";
+  }
+  const fecha = ["nac", "fecha"].includes(k);
+  if (fecha) npFechaInit(input, { maxHoy: k === "nac", etiqueta: t });
+  input.oninput = input.onchange = () => {
+    if (camposEnCarga || store.datos[k] === input.value) return;
+    store.datos[k] = input.value;
+    if (fecha) {
+      store.manual = store.norma = "";
+    }
+    if (fecha || k === "esc") seleccionar();
+    programarGuardado();
+  };
+  l.append(input);
+  $(["nombre", "nac", "fecha", "esc"].includes(k) ? "campos" : "otros").append(
+    l,
+  );
+}
+if (navigator.onLine)
+  npCargarFlatpickr().then((ok) => {
+    if (ok)
+      for (const k of ["nac", "fecha"])
+        npFechaInit($("d_" + k), { maxHoy: k === "nac", etiqueta: campos[k] });
+  });
 
-/* ---------- Datos del paciente ---------- */
-const CAMPOS_DATOS = ["edad","esc","exp","fecha","eval"];
-function gruposDeEdad(n){ return n < 20 ? null : n <= 49 ? "20-49" : n <= 70 ? "50-70" : "70"; }
-function lineaFecha(f){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : (f || ""); }
-function datosCambio(){
-  const d = {};
-  CAMPOS_DATOS.forEach(k => { d[k] = document.getElementById("d_" + k).value.trim(); });
-  store.datos = d;
-  const p = document.querySelectorAll(".id-right > div");
-  p[1].textContent = "Edad: " + (d.edad || "—") + " · Escolaridad: " + (d.esc ? d.esc + " años" : "—");
-  p[2].textContent = "Expediente: " + (d.exp || "—") + " · Fecha: " + (lineaFecha(d.fecha) || "—");
-  p[3].textContent = "Evaluador: " + (d.eval || "—");
-  const aviso = document.getElementById("avisoEdad");
-  aviso.textContent = "";
-  const n = parseInt(d.edad, 10);
-  if(!isNaN(n)){
-    const gr = gruposDeEdad(n);
-    if(!gr){ aviso.textContent = "No hay baremo cargado para menores de 20 años."; }
-    else{
-      aviso.textContent = "Baremo de edad sugerido: " + ({ "20-49":"20-49 años", "50-70":"50-70 años", "70":"mayores de 70 años" })[gr] + ". La escolaridad se elige arriba.";
-      if(gr !== store.edad) cambiarEdad(gr);
+const aplicada = (k) => !store.omitidas.includes(k);
+function casilla(keys, title) {
+  const l = nodo("label", "", "switch"),
+    c = nodo("input"),
+    s = nodo("span");
+  c.type = "checkbox";
+  c.setAttribute("aria-label", "Aplicada · " + title);
+  l.append(c, s);
+  l.onclick = (e) => e.stopPropagation();
+  l.sync = () => {
+    c.checked = keys.every(aplicada);
+    c.indeterminate = !c.checked && keys.some(aplicada);
+    s.textContent = c.checked
+      ? "Aplicada"
+      : c.indeterminate
+        ? "Parcial"
+        : "No aplicada";
+    const item = l.closest(".edit") || l.closest("summary")?.parentElement;
+    item?.classList.toggle("off", !keys.some(aplicada));
+  };
+  c.onchange = () => {
+    store.omitidas = store.omitidas.filter((k) => !keys.includes(k));
+    if (!c.checked) store.omitidas.push(...keys);
+    sincronizar();
+    programarGuardado();
+  };
+  return l;
+}
+function sincronizar() {
+  document.querySelectorAll(".switch").forEach((l) => l.sync());
+  actualizarProgreso();
+}
+function dominios() {
+  return S_20_49_ALTA.map(([titulo, items]) => {
+    const rows = items.split("|").map((s) => {
+      const key = s.split(":")[0];
+      return { key, name: key, t: actual?.cortes[key] };
+    });
+    if (titulo === "Funciones Ejecutivas")
+      rows.push({ key: "Palabras con P · V36", name: "Palabras con P · V36" });
+    store.extras.forEach((x, i) => {
+      if (x.sec === titulo)
+        rows.push({
+          key: "extra" + i,
+          name: x.name,
+          t: actual ? x.t : null,
+          extra: x,
+        });
+    });
+    for (const r of rows) {
+      r.pd = String(r.extra ? r.extra.pd : (store.pd[r.key] ?? "")).trim();
+      const n = r.pd === "" ? NaN : Number(r.pd.replace(",", "."));
+      r.level = r.t ? classify(n, ...r.t) : "sin";
+      r.label = r.t
+        ? LEVEL_LABEL[r.level]
+        : r.key.includes("V36")
+          ? "Informativa"
+          : "Sin corte";
+    }
+    return { titulo, rows };
+  });
+}
+function perfil() {
+  const cont = $("sections");
+  cont.replaceChildren();
+  for (const { titulo, rows } of dominios()) {
+    const h = nodo("div", titulo, "group");
+    h.append(
+      casilla(
+        rows.map((r) => r.key),
+        titulo,
+      ),
+    );
+    cont.append(h);
+    for (const r of rows) {
+      const row = nodo("div", "", "edit"),
+        inp = nodo("input"),
+        nivel = nodo("strong", r.label);
+      inp.type = "text";
+      inp.className = "cell-pd";
+      inp.inputMode = "decimal";
+      inp.value = r.pd;
+      inp.placeholder = "PD";
+      inp.setAttribute("aria-label", "PD · " + r.name);
+      inp.oninput = () => {
+        if (r.extra) r.extra.pd = inp.value;
+        else {
+          store.pd[r.key] = inp.value;
+          delete store.auto[r.key];
+        }
+        const n = Number(inp.value.replace(",", "."));
+        inp.classList.toggle("bad", isNaN(n));
+        if (r.t)
+          nivel.textContent =
+            LEVEL_LABEL[classify(inp.value.trim() ? n : NaN, ...r.t)];
+        programarGuardado();
+      };
+      row.append(casilla([r.key], r.name), nodo("span", r.name), inp, nivel);
+      if (r.extra)
+        row.append(
+          boton("Quitar", () => {
+            if (!confirm("¿Quitar la subprueba adicional?")) return;
+            const index = store.extras.indexOf(r.extra);
+            store.extras.splice(index, 1);
+            store.omitidas = store.omitidas
+              .filter((k) => k !== r.key)
+              .map((k) =>
+                /^extra\d+$/.test(k) && +k.slice(5) > index
+                  ? "extra" + (+k.slice(5) - 1)
+                  : k,
+              );
+            perfil();
+            programarGuardado();
+          }),
+        );
+      cont.append(row);
+    }
+    const add = boton("+ Añadir subprueba", () => {
+      const name = prompt("Nombre de la subprueba")?.trim();
+      if (!name) return;
+      const t = prompt(
+        "Cortes propios de mínimo, medio y máximo separados por comas",
+      )
+        ?.split(",")
+        .map((x) => (x.trim() ? Number(x) : NaN));
+      if (
+        t?.length !== 3 ||
+        !t.every(Number.isFinite) ||
+        t[0] > t[1] ||
+        t[1] > t[2]
+      )
+        return npAviso("Cortes no válidos.");
+      store.extras.push({ name, sec: titulo, t, pd: "" });
+      perfil();
+      programarGuardado();
+    });
+    cont.append(add);
+  }
+  sincronizar();
+}
+function mostrar(v) {
+  store.vista = v;
+  $("vistaProto").hidden = v !== "proto";
+  $("vistaPerfil").hidden = $("informe").hidden = v === "proto";
+  $("tabProto").setAttribute("aria-pressed", v === "proto");
+  $("tabPerfil").setAttribute("aria-pressed", v === "perfil");
+  if (v === "perfil") {
+    perfil();
+    informe();
+  }
+}
+for (const [id, v] of [
+  ["tabProto", "proto"],
+  ["tabPerfil", "perfil"],
+])
+  $(id).onclick = () => {
+    mostrar(v);
+    programarGuardado();
+  };
+$("salto").add(new Option("Ir a subprueba…", ""));
+for (const g of GRUPOS) $("salto").add(new Option(g.t, g.id));
+$("salto").onchange = (e) => {
+  const d = $("g_" + e.target.value);
+  if (d) {
+    d.open = true;
+    d.scrollIntoView();
+    e.target.value = "";
+  }
+};
+
+function sugerencia(id, i, t) {
+  const rangos = {
+    serdir: [8, Infinity],
+    serinv: [15, Infinity],
+    denimg: [3, 10, 30],
+    respden: [3, 10, 30],
+    mvc: [5, 10, 30],
+    leclog: [3, 10, Infinity],
+    complog: [3, 10, 20],
+    compfrases: i < 5 ? [5, 10, 20] : [10, 20, 30],
+    probar: i < 3 ? [10, 20] : i < 7 ? [20, 40] : [40, 60],
+    cubos: i < 4 ? [30, 60, 90] : [60, 120, 180],
+  }[id];
+  if (
+    !rangos ||
+    t === undefined ||
+    t > rangos.at(-1) ||
+    (id === "probar" && t < 1)
+  )
+    return;
+  if (id === "cubos") return t < rangos[0] ? 3 : t <= rangos[1] ? 2 : 1;
+  if (
+    (rangos.length === 3 &&
+      rangos.slice(0, 2).includes(t) &&
+      !(id === "leclog" && t === 10)) ||
+    (id === "probar" && t === rangos[0])
+  )
+    return;
+  return rangos.length - rangos.findIndex((x) => t <= x);
+}
+const relojes = new Map();
+function reloj(g, i, titulo = "Tiempo", campo = "t") {
+  const key = i + "_" + campo,
+    id = g.id + key,
+    w = nodo("span", "", "clock"),
+    inp = nodo("input", "", "tiempo");
+  const v = () => (store.proto[g.id] ??= {});
+  inp.type = "text";
+  inp.inputMode = "decimal";
+  inp.placeholder = "s";
+  inp.value = store.proto[g.id]?.[key] ?? "";
+  inp.setAttribute(
+    "aria-label",
+    titulo + " en segundos · " + (g.items?.[i].n || g.t),
+  );
+  const sugerir = boton("", () => {
+    v()[i + "_s"] = +sugerir.dataset.valor;
+    aplicarGrupo(g);
+    pintarGrupo(g);
+    programarGuardado();
+  });
+  function sugerirValor() {
+    const x = sugerencia(g.id, i, store.proto[g.id]?.[key]);
+    sugerir.hidden = x === undefined;
+    sugerir.dataset.valor = x;
+    sugerir.textContent = "Si acertó · " + x;
+  }
+  function guardarTiempo() {
+    const x = Number(inp.value.replace(",", "."));
+    if (!Number.isFinite(x) || x < 0) {
+      inp.classList.add("bad");
+      return;
+    }
+    inp.classList.remove("bad");
+    if (inp.value.trim()) v()[key] = x;
+    else delete v()[key];
+    delete v()[i + "_manual"];
+    sugerirValor();
+    if (["super", "copia"].includes(g.tipo)) {
+      const o = valoresItem(g, i),
+        bon = bonoDeItem(g, i, o);
+      inp
+        .closest(".pitem")
+        .querySelectorAll(".opts")[1]
+        .querySelectorAll("button")
+        .forEach((b) => {
+          b.classList.toggle("on", bon === +b.textContent);
+          b.setAttribute("aria-pressed", String(bon === +b.textContent));
+        });
+      aplicarGrupo(g);
+      actualizarResumen(g);
+    }
+    programarGuardado();
+  }
+  const b = boton("Iniciar", () => {
+    if (relojes.has(id)) {
+      inp.value = ((Date.now() - relojes.get(id)) / 1000).toFixed(2);
+      relojes.delete(id);
+      guardarTiempo();
+    } else relojes.set(id, Date.now());
+    tick();
+  });
+  function tick() {
+    const inicio = relojes.get(id);
+    inp.disabled = !!inicio;
+    b.textContent = inicio
+      ? "Parar · " + ((Date.now() - inicio) / 1000).toFixed(1) + " s"
+      : "Iniciar";
+  }
+  b.dataset.reloj = id;
+  b.tick = tick;
+  tick();
+  inp.oninput = guardarTiempo;
+  sugerirValor();
+  w.append(nodo("small", titulo + " (s)"), inp, b, sugerir);
+  return w;
+}
+setInterval(() => {
+  if (relojes.size)
+    document.querySelectorAll("[data-reloj]").forEach((b) => {
+      if (relojes.has(b.dataset.reloj)) b.tick();
+    });
+}, 100);
+
+const color = {
+  sin: "C4CCD6",
+  inferior: "C0392B",
+  minimo: "E08A2E",
+  medio: "4CAF7D",
+  maximo: "4A90D2",
+};
+const marca = "1C3A5E",
+  anchos = [3900, 780, 1440, ...Array(10).fill(324)];
+function modelo() {
+  const d = store.datos;
+  const cab = [
+    d.nombre || "Sin nombre",
+    $("normInfo").textContent,
+    store.aviso,
+    Object.entries(campos)
+      .filter(([k]) => !["nombre", "motivo", "obs"].includes(k) && d[k])
+      .map(
+        ([k, t]) =>
+          t + " · " + (["nac", "fecha"].includes(k) ? fechaCorta(d[k]) : d[k]),
+      )
+      .join("   |   "),
+    d.motivo && "Motivo de consulta · " + d.motivo,
+  ].filter(Boolean);
+  const paginas = [],
+    omitidas = [];
+  let filas = [];
+  function pagina() {
+    filas = [];
+    paginas.push(filas);
+  }
+  function celda(text, span = 1, bg = "FFFFFF", bold = false, fg = marca) {
+    return { text, span, bg, bold, fg };
+  }
+  pagina();
+  for (const { titulo, rows } of dominios()) {
+    const activas = rows.filter((r) => aplicada(r.key));
+    omitidas.push(...rows.filter((r) => !aplicada(r.key)).map((r) => r.name));
+    if (!activas.length) continue;
+    if (filas.length + activas.length + 1 > 30) pagina();
+    filas.push([celda(titulo, 13, marca, true, "FFFFFF")]);
+    for (const r of activas) {
+      const segmentos = {
+        sin: 0,
+        inferior: 1,
+        minimo: 2,
+        medio: 6,
+        maximo: 10,
+      }[r.level];
+      filas.push([
+        celda(r.name),
+        celda(r.pd || "—"),
+        celda(r.label, 1, color[r.level], true, r.level === "sin" ? marca : "FFFFFF"),
+        ...Array.from({ length: 10 }, (_, i) =>
+          celda("", 1, i < segmentos ? color[r.level] : "F6F8FA"),
+        ),
+      ]);
     }
   }
+  return paginas.map((rows, i) => ({
+    titulo: "Test Barcelona abreviado · Perfil de rendimiento",
+    cab: i ? [cab[0], cab[1], store.aviso].filter(Boolean) : cab,
+    rows: rows.length
+      ? [
+          [
+            celda("Subprueba", 1, "E5EEF7", true),
+            celda("PD", 1, "E5EEF7", true),
+            celda("Nivel", 1, "E5EEF7", true),
+            celda("Perfil de rendimiento", 10, "E5EEF7", true),
+          ],
+          ...rows,
+        ]
+      : [],
+    notas:
+      i === paginas.length - 1
+        ? [
+            omitidas.length
+              ? "Pruebas no aplicadas: " + omitidas.join(", ") + "."
+              : "",
+            d.obs && "Observaciones · " + d.obs,
+          ].filter(Boolean)
+        : [],
+  }));
+}
+function informe() {
+  const cont = $("informe");
+  cont.replaceChildren();
+  for (const p of modelo()) {
+    const page = nodo("article", "", "page");
+    page.append(nodo("h2", p.titulo), nodo("p", p.cab.join("\n")));
+    if (p.rows.length) {
+      const table = nodo("table", "", "report"),
+        cols = nodo("colgroup");
+      for (const w of anchos) {
+        const col = nodo("col");
+        col.style.width = w / 93.6 + "%";
+        cols.append(col);
+      }
+      table.append(cols);
+      const head = table.createTHead(),
+        body = table.createTBody();
+      p.rows.forEach((row, i) => {
+        const tr = (i ? body : head).insertRow();
+        for (const c of row) {
+          const td = tr.insertCell();
+          td.colSpan = c.span;
+          td.textContent = c.text;
+          td.style.backgroundColor = "#" + c.bg;
+          td.style.color = "#" + c.fg;
+          if (c.bold) td.style.fontWeight = "bold";
+        }
+      });
+      page.append(table);
+    }
+    for (const t of p.notas) page.append(nodo("p", t, "note"));
+    cont.append(page);
+  }
+}
+const nombre = () => store.datos.nombre || "";
+const archivo = (tipo, ext) =>
+  nombreArchivo(nombre(), TEST, tipo, store.datos.fecha, ext);
+async function word() {
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell } =
+    window.docx;
+  const children = [];
+  function parrafo(
+    text,
+    size = 18,
+    bold = false,
+    color = marca,
+    center = false,
+    pageBreakBefore = false,
+  ) {
+    return new Paragraph({
+      pageBreakBefore,
+      alignment: center ? "center" : "left",
+      spacing: { after: 0, before: 0, line: 250 },
+      children: text
+        .split("\n")
+        .map(
+          (text, i) =>
+            new TextRun({
+              text,
+              break: i ? 1 : 0,
+              size,
+              font: "Arial",
+              bold,
+              color,
+            }),
+        ),
+    });
+  }
+  const line = { style: "single", size: 6, color: "CCD8E2" };
+  modelo().forEach((p, i) => {
+    children.push(
+      parrafo(p.titulo, 30, true, marca, false, i > 0),
+      parrafo(p.cab.join("\n")),
+    );
+    if (p.rows.length)
+      children.push(
+        new Table({
+          width: { size: 9360, type: "dxa" },
+          columnWidths: anchos,
+          layout: "fixed",
+          margins: { top: 60, bottom: 60, left: 60, right: 60 },
+          borders: Object.fromEntries(
+            [
+              "top",
+              "left",
+              "right",
+              "bottom",
+              "insideHorizontal",
+              "insideVertical",
+            ].map((k) => [k, line]),
+          ),
+          rows: p.rows.map(
+            (r, j) =>
+              new TableRow({
+                tableHeader: j === 0,
+                cantSplit: true,
+                children: r.map(
+                  (c, k) =>
+                    new TableCell({
+                      columnSpan: c.span,
+                      width: {
+                        size: anchos
+                          .slice(k, k + c.span)
+                          .reduce((a, b) => a + b),
+                        type: "dxa",
+                      },
+                      shading: { fill: c.bg, type: "clear" },
+                      children: [parrafo(c.text, 18, c.bold, c.fg, k > 0)],
+                    }),
+                ),
+              }),
+          ),
+        }),
+      );
+    for (const t of p.notas) children.push(parrafo(t, 15, false, "526577"));
+  });
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { width: 12240, height: 15840, orientation: "portrait" },
+            margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
+          },
+        },
+        children,
+      },
+    ],
+  });
+  descargarBlob(await Packer.toBlob(doc), archivo("Reporte", "docx"));
+}
+window.addEventListener("beforeprint", informe);
+
+// Persistencia y migración de avances anteriores.
+function guardar() {
+  clearTimeout(timer);
+  store.guardado = new Date().toISOString();
+  pendiente = !storageSet(KEY, JSON.stringify(store));
+  $("saveStatus").textContent = pendiente
+    ? "No se pudo guardar. Descargue el avance."
+    : "Guardado automáticamente · " + npHoraHHMM(new Date());
+}
+function programarGuardado() {
+  dirty = pendiente = true;
+  clearTimeout(timer);
+  timer = setTimeout(guardar, 800);
+  if (store.vista === "perfil") informe();
+}
+for (const ev of ["pagehide", "visibilitychange"])
+  window.addEventListener(
+    ev,
+    () => {
+      if (pendiente) guardar();
+    },
+    true,
+  );
+async function copia(tipo) {
+  try {
+    await NPCopias.agregar(
+      APP,
+      tipo,
+      nombre(),
+      JSON.parse(JSON.stringify(store)),
+    );
+  } catch (e) {
+    npAviso("No se creó la copia de seguridad. " + e.message);
+    throw e;
+  }
+}
+setInterval(async () => {
+  if (dirty) {
+    dirty = false;
+    try {
+      await copia("Automática");
+    } catch {
+      dirty = true;
+    }
+  }
+}, 300000);
+async function manual() {
+  guardar();
+  await copia("Manual");
+  npAviso("Copia manual guardada.", { duracion: 2000 });
+}
+function valido(s) {
+  const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  const simple = (x) => typeof x === "string" || Number.isFinite(x);
+  if (!obj(s) || !obj(s.pd) || !Object.values(s.pd).every(simple)) return false;
+  if (
+    !["datos", "auto", "head", "proto"].every(
+      (k) => s[k] === undefined || obj(s[k]),
+    )
+  )
+    return false;
+  if (!Object.values(s.datos || {}).every(simple)) return false;
+  for (const k of ["nac", "fecha"])
+    if (s.datos?.[k] && !isoValida(s.datos[k])) return false;
+  if (
+    !Object.values(s.proto || {}).every(
+      (v) =>
+        obj(v) &&
+        Object.values(v).every((x) => simple(x) || typeof x === "boolean"),
+    )
+  )
+    return false;
+  if (
+    s.omitidas !== undefined &&
+    (!Array.isArray(s.omitidas) ||
+      !s.omitidas.every((k) => typeof k === "string"))
+  )
+    return false;
+  if (
+    s.extras !== undefined &&
+    (!Array.isArray(s.extras) ||
+      !s.extras.every(
+        (x) =>
+          obj(x) &&
+          typeof x.name === "string" &&
+          simple(x.pd) &&
+          Array.isArray(x.t) &&
+          x.t.length === 3 &&
+          x.t.every(Number.isFinite),
+      ))
+  )
+    return false;
+  return (
+    (!s.manual || catalogo.some((b) => b.id === s.manual && b.f === s.norma)) &&
+    ["", "V", "R"].includes(s.norma ?? "")
+  );
+}
+function cargarCampos() {
+  camposEnCarga = true;
+  for (const k in campos) {
+    const el = $("d_" + k);
+    if (["nac", "fecha"].includes(k)) npFechaSet(el, store.datos[k]);
+    else el.value = store.datos[k] ?? "";
+    for (const ev of ["input", "change"])
+      el.dispatchEvent(new Event(ev, { bubbles: true }));
+  }
+  camposEnCarga = false;
+  seleccionar();
+}
+function restaurar(s, save = true) {
+  if (!valido(s)) throw Error("Avance no válido");
+  $("ficha")?.remove();
+  relojes.clear();
+  store = { ...inicial(), ...s };
+  if (store.datos.nombre === undefined && typeof store.head.p0 === "string") {
+    const t = nodo("textarea");
+    t.innerHTML = store.head.p0.replace(/<[^>]*>/g, "");
+    if (t.value !== "Apellidos, Nombre") store.datos.nombre = t.value;
+  }
+  for (const g of GRUPOS)
+    if (calcularGrupo(g) && g.out.every((k) => !(k in store.pd)))
+      aplicarGrupo(g);
+  construirProtocolo();
+  cargarCampos();
+  mostrar(store.vista === "perfil" ? "perfil" : "proto");
+  if (save) {
+    dirty = true;
+    guardar();
+  }
+}
+function hayDatos() {
+  return (
+    Object.values(store.datos).some(Boolean) ||
+    Object.values(store.pd).some((x) => String(x) !== "") ||
+    store.extras.length ||
+    store.omitidas.length ||
+    Object.values(store.proto).some((x) => Object.keys(x).length)
+  );
+}
+async function limpiar() {
+  if (
+    hayDatos() &&
+    !confirm("¿Limpiar el caso actual? Antes se guardará una copia.")
+  )
+    return;
+  await copia("Antes de limpiar");
+  restaurar(inicial());
+  dirty = false;
+}
+const claveFicha = APP + "_ficha_aplicada",
+  fichaKey = "np_ficha_paciente";
+function marcarFicha(f) {
+  storageSet(claveFicha, JSON.stringify(f));
+}
+async function aplicarFicha(raw, automatica = false) {
+  const f = npValidarFicha(raw);
+  if (
+    !f ||
+    !Object.values(f.paciente).some(Boolean) ||
+    f.paciente.fechaNacimiento > hoyIso()
+  )
+    throw Error("Ficha no válida.");
+  const p = f.paciente,
+    anterior = { ...store.datos },
+    modo = { norma: store.norma, manual: store.manual };
+  if (hayDatos()) {
+    if (
+      !confirm(
+        "¿Reemplazar los datos de " +
+          (nombre() || "este caso") +
+          " por los de " +
+          (p.nombre || "la ficha") +
+          "? Las puntuaciones se conservan.",
+      )
+    )
+      return;
+    await copia("Antes de ficha");
+  }
+  store.datos = {
+    nombre: p.nombre,
+    sexo: p.sexo,
+    nac: p.fechaNacimiento,
+    fecha: p.fechaEvaluacion,
+    esc: p.escolaridad.match(/^\d+(?=\s*(?:años?)?$)/i)?.[0] || "",
+    eval: p.evaluador,
+    escuela: p.escuela,
+    lateralidad: p.lateralidad,
+    motivo: p.motivo,
+    obs: anterior.obs || "",
+  };
+  store.manual = store.norma = "";
+  cargarCampos();
+  marcarFicha(f);
   programarGuardado();
+  const caso = store,
+    datosAplicados = store.datos;
+  npAviso("Ficha aplicada · " + p.nombre, {
+    id: "ficha",
+    acciones: automatica
+      ? [
+          {
+            texto: "Deshacer",
+            fn: () => {
+              if (store !== caso || store.datos !== datosAplicados) return;
+              store.datos = anterior;
+              Object.assign(store, modo);
+              cargarCampos();
+              programarGuardado();
+            },
+          },
+        ]
+      : [],
+  });
 }
-function llenarDatos(){
-  const d = store.datos || {};
-  CAMPOS_DATOS.forEach(k => { document.getElementById("d_" + k).value = d[k] || ""; });
+function revisarPendiente() {
+  const f = npValidarFicha(JSON.parse(storageGet(fichaKey) || "null"));
+  if (
+    !f ||
+    f.paciente.fechaNacimiento > hoyIso() ||
+    !Object.values(f.paciente).some(Boolean) ||
+    storageGet(claveFicha) === JSON.stringify(f)
+  )
+    return;
+  if (!hayDatos()) return aplicarFicha(f, true);
+  npAviso(
+    "Hay datos de " +
+      f.paciente.nombre +
+      " (" +
+      fechaCorta(f.paciente.fechaNacimiento) +
+      ") enviados desde el reporte.",
+    {
+      id: "ficha",
+      acciones: [
+        { texto: "Usar datos", fn: () => aplicarFicha(f) },
+        { texto: "Ignorar", fn: () => marcarFicha(f) },
+      ],
+    },
+  );
 }
-
-function mostrar(v){
-  document.getElementById("vistaProto").style.display = v === "proto" ? "block" : "none";
-  document.getElementById("vistaPerfil").style.display = v === "perfil" ? "block" : "none";
-  document.getElementById("tabProto").classList.toggle("on", v === "proto");
-  document.getElementById("tabPerfil").classList.toggle("on", v === "perfil");
-  store.vista = v;
-  window.scrollTo(0, 0);
+async function recibir(o) {
+  try {
+    if (o?.formato === "np-ficha-paciente") return await aplicarFicha(o);
+    if (o?.app !== APP) throw Error();
+    if (o.tipo === "copias") {
+      if (
+        !Array.isArray(o.copias) ||
+        !o.copias.every(
+          (c) =>
+            valido(c.datos) &&
+            typeof c.fecha === "string" &&
+            Number.isFinite(Date.parse(c.fecha)) &&
+            typeof c.tipo === "string" &&
+            typeof c.paciente === "string",
+        )
+      )
+        throw Error();
+      const n = await npImportarPaqueteCopias(APP, o);
+      npAviso(n + " copias importadas.");
+      return;
+    }
+    const s = o.estado ?? (o.tipo === "avance" ? o.datos : null);
+    if (!valido(s)) throw Error();
+    if (hayDatos() && !confirm("¿Reemplazar el caso actual por el avance?"))
+      return;
+    await copia("Antes de cargar");
+    restaurar(s);
+    npAviso("Avance cargado.");
+  } catch {
+    npAviso("No se pudo cargar. Verifique la ficha, el avance o las copias.", {
+      tipo: "error",
+    });
+  }
 }
-
-/* ---------- Inicio ---------- */
-document.querySelectorAll("[data-field]").forEach(el=>{ el.setAttribute("data-default", el.innerHTML); });
-cargarEstado();
-if(!BAREMOS[store.edad] || !BAREMOS[store.edad][store.esc]){ store.edad = "50-70"; store.esc = "baja"; }
-document.querySelectorAll("[data-field]").forEach(el=>{
-  const k = el.getAttribute("data-field");
-  if(typeof store.head[k] === "string") el.innerHTML = store.head[k];
+$("archivo").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    await recibir(await npLeerArchivoJSON(f));
+  } catch (err) {
+    npAviso(err.message);
+  }
+};
+const acciones = [
+  ["guardar", "verde", "Guardar", manual],
+  [
+    "descargar",
+    "turquesa",
+    "Descargar avance",
+    () => {
+      guardar();
+      descargarJSON(
+        {
+          app: APP,
+          tipo: "avance",
+          version: 2,
+          guardado: store.guardado,
+          datos: store,
+        },
+        archivo("Avance", "json"),
+      );
+    },
+  ],
+  ["cargar", "azul", "Cargar avance o ficha", () => $("archivo").click()],
+  [
+    "copias",
+    "indigo",
+    "Copias de seguridad",
+    () =>
+      npAbrirCopias({
+        app: APP,
+        version: 2,
+        prueba: TEST,
+        pacienteActual: nombre,
+        antesDeRestaurar: () => copia("Antes de restaurar"),
+        restaurar,
+      }),
+  ],
+  [
+    "imprimir",
+    "pizarra",
+    "Imprimir / PDF",
+    () => imprimirConNombre(archivo("Reporte")),
+  ],
+  ["word", "word", "Exportar a Word", word],
+  ["limpiar", "rojo", "Limpiar caso", limpiar],
+];
+for (const [id, c, t, fn] of acciones) {
+  const b = boton(t, async () => {
+    try {
+      await fn();
+    } catch (err) {
+      npAviso("No se pudo completar la acción. " + err.message);
+    }
+  });
+  b.className = "np-btn c-" + c;
+  b.insertAdjacentHTML("afterbegin", NP_ICON[id]);
+  $("acciones").append(b);
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    $("acciones").firstChild.click();
+  }
 });
-refrescarSelects();
-renderBaremo();
-llenarDatos();
-construirProtocolo();
-aplicarTodoProtocolo();
-mostrar(store.vista || "proto");
-document.addEventListener("input", e=>{ if(e.target.classList && e.target.classList.contains("patient-name")) sincronizarNombre(); programarGuardado(); });
-sincronizarNombre();
-document.addEventListener("focusout", programarGuardado);
-window.addEventListener("pagehide", ()=>{ try{ guardar(); }catch(e){} });
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden") guardar(); });
-</script>
-
-</body>
-</html>
+try {
+  const raw = storageGet(KEY);
+  restaurar(raw ? JSON.parse(raw) : inicial(), false);
+  if (raw && hayDatos())
+    npAviso(
+      "Se recuperó el avance guardado " +
+        (store.guardado
+          ? "el " + npFechaHoraLegible(store.guardado)
+          : "en este navegador"),
+      {
+        acciones: [{ texto: "Descartar", fn: limpiar }, { texto: "Continuar" }],
+      },
+    );
+} catch (err) {
+  restaurar(inicial(), false);
+  npAviso("No se pudo recuperar el avance. " + err.message);
+}
+npConfigurarEntradas({
+  clavesVigiladas: [fichaKey],
+  alRecibirJSON: recibir,
+  revisarPendiente,
+});
+</script></body></html>

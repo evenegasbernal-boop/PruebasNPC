@@ -1,40 +1,98 @@
-"""Coordenadas de carácter en las transcripciones de diseño fijo de Poppler."""
-import re,json
+"""Extrae los cortes del perfil Peña-Casanova Revisado desde los PDF originales (texto con coordenadas).
+Requiere pdftotext (poppler) y los PDF en ref/baremos/. Genera src/revisado.js.
+G1 = perfil abreviado <50 media-alta; G2, G3, G4 = 50-70 baja, media y alta (perfil completo).
+Niveles: Inferior < P5 (zona "Deficitario"); Mínimo P5-P25; Medio P30-P75; Máximo P80 o más."""
+import collections, html, json, re, subprocess
 from pathlib import Path
-def lines(f):
- return Path('ref/baremos/'+f+'.txt').read_text().split('\n')
-ids=[14,15,*range(18,27),30,32,35,36,41,42,45,51,52,53,58,59,62,69,70,72,73,74,80,81,85,86,101,102,103,104,112,113,114,117,118,123,124,150,151,152,153,156,161,162,164,166,167,168]
-from PIL import Image
-# filas entre las líneas horizontales de cada tabla
-blocks=[[2,3,2,4,2,4,1,3,3,4,5,4,3,2,2,5,6],
- [3,2,2,3,2,4,1,6,1,6,4,2,7,9,11,2,9,3],
- [4,4,1,3,3,3,3,1,2,10,10,2,1,2,4,1,2,4,2,1,2,1,2]]
-def extract(f):
- short=f=='menos50E'
- l=lines(f)
- out=[]
- for page in ([0] if short else [1,2]):
-  a=Image.open(f'ref/baremos/{f}-{page or 1}.png').convert('L')
-  x,end,first=[(174,437,141),(160,395,133),(193,429,134)][page]
-  ys=[y for y in range(first,775) if sum(a.getpixel((i,y))<180 for i in range(x,end))>(end-x)*.8]
-  rows=[]
-  for top,bottom,k in zip(ys,ys[1:],blocks[page]):
-   assert 7<(bottom-top)/k<12,(f,top,bottom,k)
-   rows.extend(top+(i+.5)*(bottom-top)/k for i in range(k))
-  for i,n in enumerate(ids):
-   if page and (n>100)!=(page==2):continue
-   y=round(rows[i if short else n-(11 if page==1 else 101)])
-   s=l[i+12 if short else n]
-   vals=[int(m[0]) for m in re.finditer(r'\d+',s) if m.start()>50]
-   # Centros de las columnas de P5 a P95 en el PNG
-   xs=[250,264,277,291,304,318,332,346,360,374,388,401,415,429] if short else [v+(33 if page==2 else 0) for v in [234,247,260,275,290,304,318,331,346,360,381]]
-   filled=[sum(a.getpixel((u,v))<210 for u in range(c-5,c+5) for v in range(y-3,y+3))>=4 for c in xs]
-   cuts=[]
-   for start in ([0,4,11] if short else [0,3,8]):
-    count=sum(filled[start:])
-    cuts.append(vals[-count] if count and count<=len(vals) else None)
-   out.append(cuts)
- return out
-files=['menos50E','ec2n','ec4n','ec3n']
-data=[extract(f) for f in files]
-for i,r in enumerate(zip(*data)): print(i,lines(files[0])[12+i].strip()[:15].strip(),*r)
+
+PERCENTILES = {True: [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 95],
+               False: [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95]}
+NUM = re.compile(r'^>?\(?(\d+)(?:-\d+)?\)?→?$')
+
+def paginas(f):
+    x = subprocess.run(['pdftotext', '-bbox', f, '-'], capture_output=True, text=True, check=True).stdout
+    pat = r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="[\d.]+">(.*?)</word>'
+    return [[((float(a) + float(c)) / 2, float(b), html.unescape(t)) for a, b, c, t in re.findall(pat, p)]
+            for p in x.split('<page ')[1:]]
+
+def filas(nombre, corto):
+    """[(etiqueta, {percentil: PD}, celdas_entre_paréntesis)] en el orden impreso."""
+    pcs, out, cols = PERCENTILES[corto], [], None
+    for W in paginas(f'ref/baremos/{nombre}.pdf'):
+        rows = collections.defaultdict(list)
+        for w in W:
+            rows[round(w[1])].append(w)
+        cab = None
+        for y in sorted(rows):
+            r = sorted(rows[y])
+            if r[0][2] == 'SUBTEST':
+                cab = [x for x, _, t in r if t.isdigit()]
+                assert [int(t) for _, _, t in r if t.isdigit()] == pcs, (nombre, r)
+                cols = cab
+                continue
+            if not cab:
+                continue
+            borde = cols[0] - 7
+            cero = next((x for x, _, t in r if t == '0' and x > 140), None)
+            if cero is None:
+                continue
+            etiqueta = ' '.join(t for x, _, t in r if x < cero - 5)
+            celdas, dudosa = {}, False
+            for x, _, t in r:
+                m = NUM.match(t)
+                if not m or x < borde or x > cols[-1] + 12:
+                    continue
+                i = min(range(len(cols)), key=lambda k: abs(cols[k] - x))
+                celdas[pcs[i]] = int(m[1])
+                dudosa |= t.startswith('(')
+            out.append((etiqueta, celdas, dudosa))
+    return out
+
+def cortes(celdas):
+    def primero(desde):
+        return next((celdas[p] for p in sorted(celdas) if p >= desde), None)
+    t = [primero(5), primero(30), primero(80)]
+    return None if None in t else t
+
+# Orden de las 55 subpruebas de la calculadora = orden de filas del perfil abreviado.
+claves = [s for a in re.findall(r'out:\s*(\[[^\]]+\])',
+          Path('src/app.js').read_text().split('const GRUPOS = [')[1].split('/* ---------- Lógica')[0])
+          for s in json.loads(a) if s != 'Palabras con P · V36']
+# Etiquetas del perfil completo, en el mismo orden.
+COMPLETO = """Fluencia y gramática|Contenido informativo|Orientación en persona|Orientación en espacio|Orientación en tiempo
+Dígitos directos|Dígitos inversos|Series en orden directo|Series en orden directo T|Series en orden inverso|Series en orden inverso T
+Repetición de logotomos|Repetición de palabras|Demonimación de imágenes|Denominación de imágenes T|Respuesta denominando|Respuesta denominando T
+Evocación categorial de animales (1 min)|Comprensión de ejecución de órdenes|Material verbal complejo|Material verbal complejo T
+Lectura de logotomos|Lectura de logotomos T|Lectura de texto|Comprensión de logotomos|Comprensión de logotomos T
+Comprensión de frases y textos|Comprensión de frases y textos T|Mecánica de la escritura (mano derecha)|Dictado de logotomos|Dictado de logotomos T
+Denominación escrita|Denominación escrita T|Gesto simbólico-orden (D)|Gesto simbólico-orden (I)|Gesto simbólico-imitación (D)|Gesto simbólico-imitación (I)
+Imitación de posturas (bilateral)|Secuencias de posturas (D)|Secuencias de posturas (I)|Praxis constructiva gráfica-copia|Praxis constructiva gráfica-copia T
+Imágenes superpuestas|Imágenes superpuestas T|Memoria de textos inmediata (evocación)|Memoria de textos inmediata (preguntas)
+Memoria de textos diferida (evocación)|Memoria de textos diferida (preguntas)|Memoria visual de reproducción diferida|Problemas aritméticos|Problemas aritméticos T
+Semejanzas-abstracción|Clave de números|Cubos|Cubos T""".replace('\n', '|').split('|')
+assert len(claves) == len(COMPLETO) == 55
+
+grupos = []
+f1 = filas('menos50E', True)
+assert len(f1) == 55, [f[0] for f in f1]
+grupos.append(f1)
+for nombre in ('ec2n', 'ec4n', 'ec3n'):   # encabezados: Grupo 2, Grupo 3, Grupo 4
+    d = {f[0]: f for f in filas(nombre, False)}
+    faltan = [e for e in COMPLETO if e not in d]
+    assert not faltan, (nombre, faltan, list(d))
+    grupos.append([d[e] for e in COMPLETO])
+
+datos = []
+for i, clave in enumerate(claves):
+    fila = []
+    for g, grupo in enumerate(grupos):
+        etiqueta, celdas, dudosa = grupo[i]
+        t = None if dudosa else cortes(celdas)
+        if t is None or t != sorted(t):
+            print(f'sin clasificación: G{g+1} {clave} {celdas}')
+            t = None
+        fila.append(t)
+    datos.append((clave, fila))
+Path('src/revisado.js').write_text('// Generado por extraer.py desde los PDF originales · G1 a G4\nconst REVISADO = {\n'
+    + ',\n'.join(f'  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v)}' for k, v in datos) + '\n};\n')
+print('ok', len(datos))

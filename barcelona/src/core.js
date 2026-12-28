@@ -146,13 +146,40 @@ function npFechaInit(input, opt = {}){
   input.type = 'text';
   const locale = Object.assign({}, (flatpickr.l10ns && flatpickr.l10ns.es) || {}, {firstDayOfWeek: 1});
   const anioMax = new Date().getFullYear() + 1;
-  let selAnio = null;
-  const sincronizar = (fp)=>{
-    if(!selAnio) return;
-    const y = String(fp.currentYear);
-    if(![...selAnio.options].some(o=>o.value === y)){ const o = document.createElement('option'); o.value = o.textContent = y; selAnio.appendChild(o); }
-    selAnio.value = y;
-  };
+  /* Año en dos toques: primero la década y después el año (sin listas largas). */
+  let botonAnio = null, panel = null, decada = 0;
+  const topeAnio = opt.maxHoy ? new Date().getFullYear() : anioMax;
+  const crear = (tag, clase, texto)=>{ const e = document.createElement(tag); e.className = clase; if(tag === 'button') e.type = 'button'; if(texto) e.textContent = texto; return e; };
+  const sincronizar = (fp)=>{ if(botonAnio) botonAnio.textContent = String(fp.currentYear); };
+  const verPanel = (abrir)=>{ panel.hidden = !abrir; botonAnio.setAttribute('aria-expanded', String(abrir)); };
+  function crearPanelAnios(fp){
+    panel = crear('div', 'np-anios'); panel.hidden = true;
+    const decadas = crear('div', 'np-decadas'), anios = crear('div', 'np-lista-anios');
+    const porDecada = [], porAnio = [];
+    // Los botones se crean una vez: si se quitaran al tocarlos, flatpickr cerraría el calendario.
+    const pintar = ()=>{
+      porDecada.forEach(b=> b.setAttribute('aria-pressed', String(+b.dataset.d === decada)));
+      porAnio.forEach((b, i)=>{
+        const y = decada + i;
+        b.textContent = y; b.disabled = y > topeAnio;
+        b.setAttribute('aria-pressed', String(y === fp.currentYear));
+      });
+    };
+    for(let d = 1920; d <= topeAnio; d += 10){
+      const b = crear('button', 'np-decada', d + 's'); b.dataset.d = d;
+      b.setAttribute('aria-label', 'Década de ' + d);
+      b.onclick = ()=>{ decada = d; pintar(); };
+      porDecada.push(b); decadas.append(b);
+    }
+    for(let i = 0; i < 10; i++){
+      const b = crear('button', 'np-anio');
+      b.onclick = ()=>{ fp.changeYear(+b.textContent); sincronizar(fp); verPanel(false); };
+      porAnio.push(b); anios.append(b);
+    }
+    panel.append(decadas, anios);
+    panel.pintar = ()=>{ decada = Math.max(1920, Math.floor(fp.currentYear / 10) * 10); pintar(); };
+    return panel;
+  }
   const fp = flatpickr(input, {
     locale, dateFormat: 'Y-m-d', altInput: true, altFormat: 'larga', altInputClass: (input.className || '') + ' np-fecha-alt',
     allowInput: true, disableMobile: true, monthSelectorType: 'dropdown', animate: false,
@@ -171,14 +198,14 @@ function npFechaInit(input, opt = {}){
         const envMes = document.createElement('span'); envMes.className = 'np-sel';
         mesSel.parentNode.insertBefore(envMes, mesSel); envMes.appendChild(mesSel);
       }
-      // Año: desplegable propio (año actual + 1 → 1920)
+      // Año: botón que abre la cuadrícula de décadas y años
       const wrap = fp.currentYearElement && fp.currentYearElement.parentNode;
-      selAnio = document.createElement('select');
-      selAnio.className = 'selector-anio'; selAnio.setAttribute('aria-label', 'Año');
-      for(let y = anioMax; y >= 1920; y--){ const o = document.createElement('option'); o.value = o.textContent = String(y); selAnio.appendChild(o); }
-      selAnio.addEventListener('change', ()=> fp.changeYear(+selAnio.value));
-      const envAnio = document.createElement('span'); envAnio.className = 'np-sel'; envAnio.appendChild(selAnio);
+      botonAnio = crear('button', 'selector-anio');
+      botonAnio.setAttribute('aria-label', 'Elegir año'); botonAnio.setAttribute('aria-expanded', 'false');
+      const envAnio = crear('span', 'np-sel'); envAnio.appendChild(botonAnio);
       if(wrap && wrap.parentNode) wrap.parentNode.insertBefore(envAnio, wrap.nextSibling);
+      cal.appendChild(crearPanelAnios(fp));
+      botonAnio.onclick = ()=>{ if(panel.hidden) panel.pintar(); verPanel(panel.hidden); };
       sincronizar(fp);
       // Pie: Hoy / Borrar
       const pie = document.createElement('div'); pie.className = 'np-fp-pie';
@@ -192,6 +219,14 @@ function npFechaInit(input, opt = {}){
       if(alt){
         alt.setAttribute('aria-label', etiqueta + ' (dd/mm/aaaa)');
         alt.placeholder = opt.placeholder || 'dd/mm/aaaa';
+        alt.inputMode = 'numeric';
+        alt.addEventListener('input', (e)=>{
+          // 14031955 → 14/03/1955 mientras se escribe
+          const v = alt.value;
+          if(e.inputType === 'deleteContentBackward' || !/^[\d/]+$/.test(v) || alt.selectionStart !== v.length) return;
+          if(/^\d{2}$|^\d{2}\/\d{2}$/.test(v)) alt.value = v + '/';
+          else if(/^\d{8}$/.test(v)) alt.value = v.replace(/(..)(..)(....)/, '$1/$2/$3');
+        });
         alt.addEventListener('blur', ()=>{
           const txt = alt.value.trim();
           if(!txt){ alt.removeAttribute('aria-invalid'); if(input.value){ fp.clear(); notificar(); } return; }
@@ -209,6 +244,7 @@ function npFechaInit(input, opt = {}){
     },
     onOpen: (sel, str, fp)=>{
       sincronizar(fp);
+      if(panel) verPanel(false);
       const cal = fp.calendarContainer;
       cal.classList.remove('np-cerrando');
       const arriba = cal.classList.contains('arrowBottom');

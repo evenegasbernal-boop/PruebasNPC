@@ -229,6 +229,16 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 .directos{display:flex;gap:14px;flex-wrap:wrap}
 .directos label{display:flex;flex-direction:column;gap:6px;font-weight:bold;color:var(--c)}
 .directos input{width:220px;font-size:24px;font-weight:bold;text-align:center;border:2px solid var(--c)}
+#protoBody .ob{min-height:52px;min-width:58px;font-size:18px}
+#protoBody .clock button{min-width:150px;min-height:52px;font-variant-numeric:tabular-nums}
+#protoBody .clock button.corriendo{background:#b3261e;border-color:#b3261e;color:white}
+#protoBody .clock .resultado{display:flex;gap:10px;flex-basis:100%}
+#protoBody .clock .resultado button{flex:1;max-width:260px;background:white;border:2px solid #1b6e3c;color:#1b6e3c}
+#protoBody .clock .resultado button.no{border-color:#b3261e;color:#b3261e}
+#protoBody .clock .resultado button.si[aria-pressed=true]{background:#1b6e3c;color:white}
+#protoBody .clock .resultado button.no[aria-pressed=true]{background:#b3261e;color:white}
+#protoBody .clock{display:flex;flex-basis:100%}
+#protoBody button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 @media(max-width:820px){.pname{flex-basis:100%}body{padding:9px}.pbody{padding:9px}.pbar button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){button:active,.np-btn:active{transform:none}*{transition-property:opacity!important}}
 .teclado *{transition:none!important}
@@ -21311,8 +21321,23 @@ function setValor(g, key, val){
     if(!cols[1].ok(o)){ delete v[i + "_b"]; delete v[i+"_manual"]; }
   }
   aplicarGrupo(g);
-  pintarGrupo(g);
+  marcar(g);
+  actualizarResumen(g);
   programarGuardado();
+}
+/* Actualiza solo lo que cambió: la tarjeta no se redibuja al tocar. */
+function marcar(g){
+  const det = document.getElementById("g_" + g.id);
+  det.querySelectorAll(".ob").forEach((b) => {
+    const [i, k] = b.dataset.key.split("_");
+    const cols = colsDe(g), c = cols.find((c) => c.k === k), o = valoresItem(g, Number(i));
+    const actual = k === "b" ? bonoDeItem(g, Number(i), o) : o[k];
+    const on = actual === Number(b.dataset.val);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.disabled = !!c.ok && !c.ok(o);
+  });
+  det.querySelectorAll(".clock").forEach((w) => w.pintarResultado?.());
 }
 function setDirecto(g, input){
   const v = store.proto[g.id] = store.proto[g.id] || {};
@@ -21352,6 +21377,7 @@ function botonesOpciones(g, key, opts, actual, habilitado){
     b.type = "button"; b.className = "ob" + (actual === o ? " on" : ""); b.textContent = fmt(o);
     b.setAttribute("aria-pressed",String(actual===o));
     if(!habilitado) b.disabled = true;
+    b.dataset.key = key; b.dataset.val = o;
     b.onclick = () => setValor(g, key, o);
     w.appendChild(b);
   });
@@ -21851,17 +21877,28 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     "aria-label",
     titulo + " en segundos · " + (g.items?.[i].n || g.t),
   );
-  const sugerir = boton("", () => {
-    v()[i + "_s"] = +sugerir.dataset.valor;
+  // Subpruebas cuya clave de tiempo permite proponer el puntaje.
+  const conClave = campo === "t" && ["serdir","serinv","denimg","respden","mvc","leclog","complog","compfrases","probar","cubos"].includes(g.id);
+  let si, no;
+  function calificar(acerto) {
+    if (relojes.has(id)) detener();
+    const x = acerto ? sugerencia(g.id, i, store.proto[g.id]?.[key]) : 0;
+    if (x === undefined) return;
+    v()[i + "_s"] = x;
     aplicarGrupo(g);
-    pintarGrupo(g);
+    marcar(g);
+    actualizarResumen(g);
+    pintarResultado();
     programarGuardado();
-  });
-  function sugerirValor() {
-    const x = sugerencia(g.id, i, store.proto[g.id]?.[key]);
-    sugerir.hidden = x === undefined;
-    sugerir.dataset.valor = x;
-    sugerir.textContent = "Si acertó · " + x;
+  }
+  function pintarResultado() {
+    if (!conClave) return;
+    const t = store.proto[g.id]?.[key], x = sugerencia(g.id, i, t), corre = relojes.has(id),
+      actualS = store.proto[g.id]?.[i + "_s"];
+    si.disabled = !corre && x === undefined;
+    si.textContent = corre || t === undefined ? "✓ Acertó" : x === undefined ? "✓ Elija el puntaje" : "✓ Acertó · " + x;
+    si.setAttribute("aria-pressed", String(!corre && actualS > 0));
+    no.setAttribute("aria-pressed", String(!corre && actualS === 0));
   }
   function guardarTiempo() {
     const x = Number(inp.value.replace(",", "."));
@@ -21873,7 +21910,7 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     if (inp.value.trim()) v()[key] = x;
     else delete v()[key];
     delete v()[i + "_manual"];
-    sugerirValor();
+    pintarResultado();
     if (["super", "copia"].includes(g.tipo)) {
       const o = valoresItem(g, i),
         bon = bonoDeItem(g, i, o);
@@ -21890,13 +21927,17 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     }
     programarGuardado();
   }
-  const b = boton("Iniciar", () => {
-    if (relojes.has(id)) {
-      inp.value = ((Date.now() - relojes.get(id)) / 1000).toFixed(2);
-      relojes.delete(id);
-      guardarTiempo();
-    } else relojes.set(id, Date.now());
+  function detener() {
+    inp.value = ((Date.now() - relojes.get(id)) / 1000).toFixed(2);
+    relojes.delete(id);
+    guardarTiempo();
     tick();
+  }
+  const b = boton("Iniciar", () => {
+    if (relojes.has(id)) return detener();
+    relojes.set(id, Date.now());
+    tick();
+    pintarResultado();
   });
   function tick() {
     const inicio = relojes.get(id);
@@ -21904,13 +21945,23 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     b.textContent = inicio
       ? "Parar · " + ((Date.now() - inicio) / 1000).toFixed(1) + " s"
       : "Iniciar";
+    b.classList.toggle("corriendo", !!inicio);
   }
   b.dataset.reloj = id;
   b.tick = tick;
   tick();
   inp.oninput = guardarTiempo;
-  sugerirValor();
-  w.append(nodo("small", titulo + " (s)"), inp, b, sugerir);
+  w.append(nodo("small", titulo + " (s)"), inp, b);
+  if (conClave) {
+    si = boton("", () => calificar(true));
+    no = boton("✗ No acertó · 0", () => calificar(false));
+    si.className = "si"; no.className = "no"; si.type = no.type = "button";
+    const r = nodo("span", "", "resultado");
+    r.append(si, no);
+    w.append(r);
+    w.pintarResultado = pintarResultado;
+    pintarResultado();
+  }
   return w;
 }
 setInterval(() => {

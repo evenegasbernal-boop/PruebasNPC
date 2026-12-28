@@ -395,17 +395,28 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     "aria-label",
     titulo + " en segundos · " + (g.items?.[i].n || g.t),
   );
-  const sugerir = boton("", () => {
-    v()[i + "_s"] = +sugerir.dataset.valor;
+  // Subpruebas cuya clave de tiempo permite proponer el puntaje.
+  const conClave = campo === "t" && ["serdir","serinv","denimg","respden","mvc","leclog","complog","compfrases","probar","cubos"].includes(g.id);
+  let si, no;
+  function calificar(acerto) {
+    if (relojes.has(id)) detener();
+    const x = acerto ? sugerencia(g.id, i, store.proto[g.id]?.[key]) : 0;
+    if (x === undefined) return;
+    v()[i + "_s"] = x;
     aplicarGrupo(g);
-    pintarGrupo(g);
+    marcar(g);
+    actualizarResumen(g);
+    pintarResultado();
     programarGuardado();
-  });
-  function sugerirValor() {
-    const x = sugerencia(g.id, i, store.proto[g.id]?.[key]);
-    sugerir.hidden = x === undefined;
-    sugerir.dataset.valor = x;
-    sugerir.textContent = "Si acertó · " + x;
+  }
+  function pintarResultado() {
+    if (!conClave) return;
+    const t = store.proto[g.id]?.[key], x = sugerencia(g.id, i, t), corre = relojes.has(id),
+      actualS = store.proto[g.id]?.[i + "_s"];
+    si.disabled = !corre && x === undefined;
+    si.textContent = corre || t === undefined ? "✓ Acertó" : x === undefined ? "✓ Elija el puntaje" : "✓ Acertó · " + x;
+    si.setAttribute("aria-pressed", String(!corre && actualS > 0));
+    no.setAttribute("aria-pressed", String(!corre && actualS === 0));
   }
   function guardarTiempo() {
     const x = Number(inp.value.replace(",", "."));
@@ -417,7 +428,7 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     if (inp.value.trim()) v()[key] = x;
     else delete v()[key];
     delete v()[i + "_manual"];
-    sugerirValor();
+    pintarResultado();
     if (["super", "copia"].includes(g.tipo)) {
       const o = valoresItem(g, i),
         bon = bonoDeItem(g, i, o);
@@ -434,13 +445,17 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     }
     programarGuardado();
   }
-  const b = boton("Iniciar", () => {
-    if (relojes.has(id)) {
-      inp.value = ((Date.now() - relojes.get(id)) / 1000).toFixed(2);
-      relojes.delete(id);
-      guardarTiempo();
-    } else relojes.set(id, Date.now());
+  function detener() {
+    inp.value = ((Date.now() - relojes.get(id)) / 1000).toFixed(2);
+    relojes.delete(id);
+    guardarTiempo();
     tick();
+  }
+  const b = boton("Iniciar", () => {
+    if (relojes.has(id)) return detener();
+    relojes.set(id, Date.now());
+    tick();
+    pintarResultado();
   });
   function tick() {
     const inicio = relojes.get(id);
@@ -448,13 +463,23 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     b.textContent = inicio
       ? "Parar · " + ((Date.now() - inicio) / 1000).toFixed(1) + " s"
       : "Iniciar";
+    b.classList.toggle("corriendo", !!inicio);
   }
   b.dataset.reloj = id;
   b.tick = tick;
   tick();
   inp.oninput = guardarTiempo;
-  sugerirValor();
-  w.append(nodo("small", titulo + " (s)"), inp, b, sugerir);
+  w.append(nodo("small", titulo + " (s)"), inp, b);
+  if (conClave) {
+    si = boton("", () => calificar(true));
+    no = boton("✗ No acertó · 0", () => calificar(false));
+    si.className = "si"; no.className = "no"; si.type = no.type = "button";
+    const r = nodo("span", "", "resultado");
+    r.append(si, no);
+    w.append(r);
+    w.pintarResultado = pintarResultado;
+    pintarResultado();
+  }
   return w;
 }
 setInterval(() => {

@@ -438,8 +438,23 @@ function setValor(g, key, val){
     if(!cols[1].ok(o)){ delete v[i + "_b"]; delete v[i+"_manual"]; }
   }
   aplicarGrupo(g);
-  pintarGrupo(g);
+  marcar(g);
+  actualizarResumen(g);
   programarGuardado();
+}
+/* Actualiza solo lo que cambió: la tarjeta no se redibuja al tocar. */
+function marcar(g){
+  const det = document.getElementById("g_" + g.id);
+  det.querySelectorAll(".ob").forEach((b) => {
+    const [i, k] = b.dataset.key.split("_");
+    const cols = colsDe(g), c = cols.find((c) => c.k === k), o = valoresItem(g, Number(i));
+    const actual = k === "b" ? bonoDeItem(g, Number(i), o) : o[k];
+    const on = actual === Number(b.dataset.val);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.disabled = !!c.ok && !c.ok(o);
+  });
+  det.querySelectorAll(".clock").forEach((w) => w.pintarResultado?.());
 }
 function setDirecto(g, input){
   const v = store.proto[g.id] = store.proto[g.id] || {};
@@ -479,6 +494,7 @@ function botonesOpciones(g, key, opts, actual, habilitado){
     b.type = "button"; b.className = "ob" + (actual === o ? " on" : ""); b.textContent = fmt(o);
     b.setAttribute("aria-pressed",String(actual===o));
     if(!habilitado) b.disabled = true;
+    b.dataset.key = key; b.dataset.val = o;
     b.onclick = () => setValor(g, key, o);
     w.appendChild(b);
   });

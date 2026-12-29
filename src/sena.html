@@ -571,6 +571,29 @@ function mapearColumnas(enc, filas, id){
   if(cols.length === n) return {mapa:Object.fromEntries(cols.map((c,i)=>[i+1,c])), modo:'orden de las columnas'};
   return null;
 }
+/* Fecha de Forms: número de serie de Excel, ISO o dd/mm/aaaa */
+function fechaForms(v){
+  const t = String(v || '').trim();
+  if(/^\d{5}(\.\d+)?$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + Math.floor(+t) * 864e5).toISOString().slice(0,10);
+  return parseFechaFlexible(t.split(/[ T]/).length > 1 && /^\d/.test(t) ? t.split(/[ T]/)[0] : t) || '';
+}
+/* Completa solo los datos vacíos con lo que trae el formulario; avisa si el nombre no coincide */
+function completarDatos(enc, fila){
+  const valor = re => { const i = enc.findIndex(h => { const k = soloLetras(h); return k.length < 45 && re.test(k); }); return i < 0 ? '' : String(fila[i] ?? '').trim(); };
+  const nombre = valor(/^nombre(completo)?(del|de la)?(alumno|alumna|nino|nina|hijo|hija|evaluado|paciente)/);
+  const puestos = [];
+  const poner = (campo, v, etiqueta) => { if(!v || E.fields[campo]) return; E.fields[campo] = v;
+    if(campo === 'eval') npFechaSet($(campo), v); else $(campo).value = v; puestos.push(etiqueta); };
+  poner('nombre', nombre, 'nombre');
+  poner('escuela', valor(/^(centro|colegio|escuela)/), 'escuela');
+  poner('eval', fechaForms(valor(/^fechade(la)?(evaluacion|aplicacion)/)), 'fecha de evaluación');
+  const quien = valor(/^nombre(del|de la)?(informante|quienresponde)/);
+  if(quien) E.informante[E.inf] = quien;
+  if(puestos.includes('fecha de evaluación')) actualizarEdad();
+  const otro = nombre && sinAcentos(nombre).toLowerCase() !== sinAcentos(E.fields.nombre || '').toLowerCase();
+  return (puestos.length ? ` Se completó: ${puestos.join(', ')}.` : '') + (otro ? ` OJO: el formulario dice «${nombre}» y el caso es de «${E.fields.nombre}». Confirme que sea la misma persona.` : '') +
+    (!E.fields.nac ? ' Falta la fecha de nacimiento.' : '');
+}
 function prepararForms(tabla){
   tablaForms = tabla && tabla.length > 1 ? tabla : null;
   const sel = $('filaForms'), av = $('avisoForms');
@@ -599,9 +622,10 @@ $('bForms').addEventListener('click', () => {
   if(!cuantas){ av.textContent = 'Esa fila no tiene respuestas que se puedan leer.'; return; }
   if(Object.keys(E.resp[id]||{}).length && !confirm(`¿Reemplazar las respuestas ya capturadas de ${INFORMANTES[E.inf]}?`)) return;
   E.resp[id] = nuevas; E.ap[E.inf] = true;
+  const datos = completarDatos(tablaForms[0], fila);
   pintarCaptura(); cambio();
   av.textContent = `${INFORMANTES[E.inf]}: se importaron ${cuantas} de ${total} ítems (relacionados por ${res.modo}).` +
-    (raras.length ? ` Sin poder leer: ítems ${raras.join(', ')}.` : '') + (cuantas < total ? ' Revise los ítems marcados como faltantes.' : ' Verifique algunos contra el formulario.');
+    (raras.length ? ` Sin poder leer: ítems ${raras.join(', ')}.` : '') + (cuantas < total ? ' Revise los ítems marcados como faltantes.' : ' Verifique algunos contra el formulario.') + datos;
 });
 
 /* ---------- Edad y baremo automático ---------- */

@@ -579,20 +579,33 @@ function fechaForms(v){
 }
 /* Completa solo los datos vacíos con lo que trae el formulario; avisa si el nombre no coincide */
 function completarDatos(enc, fila){
-  const valor = re => { const i = enc.findIndex(h => { const k = soloLetras(h); return k.length < 45 && re.test(k); }); return i < 0 ? '' : String(fila[i] ?? '').trim(); };
-  const nombre = valor(/^nombre(completo)?(del|de la)?(alumno|alumna|nino|nina|hijo|hija|evaluado|paciente)/);
+  const valor = re => columna(enc, fila, re);
+  const nombre = valor(RE_NINO);
   const puestos = [];
   const poner = (campo, v, etiqueta) => { if(!v || E.fields[campo]) return; E.fields[campo] = v;
     if(campo === 'eval') npFechaSet($(campo), v); else $(campo).value = v; puestos.push(etiqueta); };
   poner('nombre', nombre, 'nombre');
   poner('escuela', valor(/^(centro|colegio|escuela)/), 'escuela');
   poner('eval', fechaForms(valor(/^fechade(la)?(evaluacion|aplicacion)/)), 'fecha de evaluación');
-  const quien = valor(/^nombre(del|de la)?(informante|quienresponde)/);
+  const quien = valor(RE_QUIEN);
   if(quien) E.informante[E.inf] = quien;
   if(puestos.includes('fecha de evaluación')) actualizarEdad();
-  const otro = nombre && sinAcentos(nombre).toLowerCase() !== sinAcentos(E.fields.nombre || '').toLowerCase();
+  const otro = nombre && !mismoNombre(nombre, E.fields.nombre || '');
   return (puestos.length ? ` Se completó: ${puestos.join(', ')}.` : '') + (otro ? ` OJO: el formulario dice «${nombre}» y el caso es de «${E.fields.nombre}». Confirme que sea la misma persona.` : '') +
     (!E.fields.nac ? ' Falta la fecha de nacimiento.' : '');
+}
+const RE_NINO = /^nombre(completo)?(del|de la)?(alumno|alumna|nino|nina|hijo|hija|evaluado|paciente)/;
+const RE_RELACION = /^(relacion|parentesco)/, RE_QUIEN = /^nombre(del|de la)?(informante|quienresponde)/;
+function columna(enc, fila, re){
+  const i = enc.findIndex(h => { const k = soloLetras(h); return k.length < 45 && re.test(k); });
+  return i < 0 ? '' : String(fila[i] ?? '').trim();
+}
+const progenitorDe = rel => { const k = soloLetras(rel); return /^(madre|mama)/.test(k) ? 'madre' : /^(padre|papa)/.test(k) ? 'padre' : /^(profesor|maestr|docente|tutor[ae]?$|orientador)/.test(k) ? 'esc' : ''; };
+/* Mismo niño aunque el nombre venga abreviado: todas las palabras del más corto (2 o más) están en el otro */
+function mismoNombre(a, b){
+  const p = s => sinAcentos(s).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const [x, y] = [p(a), p(b)].sort((m,n)=>m.length-n.length);
+  return x.length > 0 && (x.length > 1 || y.length === 1) && x.every(w => y.includes(w));
 }
 function prepararForms(tabla){
   tablaForms = tabla && tabla.length > 1 ? tabla : null;
@@ -600,8 +613,7 @@ function prepararForms(tabla){
   sel.hidden = !tablaForms || tabla.length < 3; av.textContent = '';
   if(!tablaForms){ if(tabla) av.textContent = 'Faltan datos: se necesita la fila de encabezados y al menos una fila de respuestas.'; return; }
   const enc = tabla[0];
-  const desc = enc.map((h,i)=>[soloLetras(h),i]).filter(([h])=>h.length < 45 && /nombre|quien|parentesco|relacion|marcatemporal|horadeinicio|timestamp/.test(h)).map(x=>x[1]).slice(0,3);
-  sel.innerHTML = tabla.slice(1).map((f,i)=>`<option value="${i+1}">Fila ${i+1}: ${esc(desc.map(c=>f[c]).filter(Boolean).join(' · ') || 'sin datos de identificación')}</option>`).join('');
+  sel.innerHTML = tabla.slice(1).map((f,i)=>`<option value="${i+1}">Fila ${i+1}: ${esc([columna(enc, f, RE_NINO), columna(enc, f, RE_RELACION), columna(enc, f, RE_QUIEN)].map(x=>x.trim()).filter(Boolean).join(' · ') || 'sin datos de identificación')}</option>`).join('');
 }
 $('fForms').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
@@ -611,21 +623,53 @@ $('fForms').addEventListener('change', async e => {
   }catch(err){ prepararForms(null); $('avisoForms').textContent = 'No se pudo leer el archivo: ' + err.message; }
 });
 $('pegaForms').addEventListener('input', e => { $('fForms').value = ''; prepararForms(e.target.value.trim() ? leerDelimitado(e.target.value) : null); });
+/* Lee una fila en la pestaña indicada; devuelve {nuevas, mensaje} o {error} */
+function leerFila(inf, n){
+  const enc = tablaForms[0], fila = tablaForms[n], id = formId(E.nivel, inf), total = totalItems(id), max = CLAVES[base(id)].max;
+  const mayor = Math.max(0, ...enc.map(h => +(/\[\s*(\d{1,3})\s*[.)]/.exec(h) || [])[1] || 0));
+  if(mayor > total) return {error:`El archivo llega al ítem ${mayor} y el cuestionario de ${INFORMANTES[inf]} tiene ${total}: parece de otro formulario.`};
+  const res = mapearColumnas(enc, tablaForms.slice(1), id);
+  if(!res) return {error:`No pude relacionar las columnas con los ${total} ítems de este cuestionario. Los encabezados deben empezar con el número del ítem (por ejemplo "12. …") o las columnas de respuestas deben ser exactamente ${total}, en orden.`};
+  const nuevas = {}, raras = [];
+  for(const [k,col] of Object.entries(res.mapa)){ const v = valorRespuesta(fila[col] ?? '', max); if(v === null) raras.push(k); else if(v) nuevas[k] = v; }
+  const cuantas = Object.keys(nuevas).length;
+  if(!cuantas) return {error:'Esa fila no tiene respuestas que se puedan leer.'};
+  return {id, nuevas, mensaje:`${INFORMANTES[inf]} (fila ${n}): ${cuantas} de ${total} ítems, relacionados por ${res.modo}.` +
+    (raras.length ? ` Sin poder leer: ítems ${raras.join(', ')}.` : '') + (cuantas < total ? ' Revise los ítems marcados como faltantes.' : '')};
+}
 $('bForms').addEventListener('click', () => {
-  const id = formId(E.nivel, E.inf), av = $('avisoForms'); if(!id) return;
+  const av = $('avisoForms');
   if(!tablaForms){ av.textContent = 'Primero suba el archivo o pegue las celdas.'; return; }
-  const fila = tablaForms[+$('filaForms').value || 1], res = mapearColumnas(tablaForms[0], tablaForms.slice(1), id);
-  if(!res){ av.textContent = `No pude relacionar las columnas con los ${totalItems(id)} ítems de este cuestionario. Los encabezados deben empezar con el número del ítem (por ejemplo "12. …") o las columnas de respuestas deben ser exactamente ${totalItems(id)}, en orden.`; return; }
-  const max = CLAVES[base(id)].max, nuevas = {}, raras = [];
-  for(const [n,col] of Object.entries(res.mapa)){ const v = valorRespuesta(fila[col] ?? '', max); if(v === null) raras.push(n); else if(v) nuevas[n] = v; }
-  const cuantas = Object.keys(nuevas).length, total = totalItems(id);
-  if(!cuantas){ av.textContent = 'Esa fila no tiene respuestas que se puedan leer.'; return; }
-  if(Object.keys(E.resp[id]||{}).length && !confirm(`¿Reemplazar las respuestas ya capturadas de ${INFORMANTES[E.inf]}?`)) return;
-  E.resp[id] = nuevas; E.ap[E.inf] = true;
-  const datos = completarDatos(tablaForms[0], fila);
+  const enc = tablaForms[0], n = +$('filaForms').value || 1, fila = tablaForms[n];
+  const rel = columna(enc, fila, RE_RELACION), segun = progenitorDe(rel), inf = segun || E.inf;
+  const nino = columna(enc, fila, RE_NINO);
+  if(!formId(E.nivel, inf)){ av.textContent = 'No hay cuestionario para este informante en el nivel elegido.'; return; }
+  if(nino && E.fields.nombre && !mismoNombre(nino, E.fields.nombre) &&
+     !confirm(`El formulario dice «${nino}» y el caso es de «${E.fields.nombre}». ¿Importar de todos modos?`)) return;
+  const otraPersona = rel && !segun && (inf === 'madre' || inf === 'padre');
+  if(otraPersona && !confirm(`Quien responde no es la madre ni el padre (relación: «${rel.trim()}»). ¿Guardar sus respuestas en la pestaña ${INFORMANTES[inf]}?`)) return;
+  const r = leerFila(inf, n);
+  if(r.error){ av.textContent = r.error; return; }
+  if(Object.keys(E.resp[r.id]||{}).length && !confirm(`¿Reemplazar las respuestas ya capturadas de ${INFORMANTES[inf]}?`)) return;
+  E.resp[r.id] = r.nuevas; E.ap[inf] = true; E.inf = inf;
+  const notas = [r.mensaje];
+  if(rel && !segun) notas.push(`Relación indicada: «${rel.trim()}»; se guardó en ${INFORMANTES[inf]}.`);
+  // Si el otro progenitor del mismo niño está en el archivo y su pestaña está vacía, se importa también
+  if(nino && (segun === 'madre' || segun === 'padre')){
+    const otro = segun === 'madre' ? 'padre' : 'madre';
+    const filasDe = quien => tablaForms.map((f,i)=>i).filter(i => i && mismoNombre(columna(enc, tablaForms[i], RE_NINO), nino) && progenitorDe(columna(enc, tablaForms[i], RE_RELACION)) === quien);
+    const suyas = filasDe(otro), idOtro = formId(E.nivel, otro);
+    if(suyas.length && !Object.keys(E.resp[idOtro]||{}).length){
+      const o = leerFila(otro, suyas.at(-1));
+      if(!o.error){ E.resp[o.id] = o.nuevas; E.ap[otro] = true; const quien = columna(enc, tablaForms[suyas.at(-1)], RE_QUIEN); if(quien) E.informante[otro] = quien; notas.push(o.mensaje); }
+    }
+    for(const q of ['madre','padre']){ const f = filasDe(q); if(f.length > 1) notas.push(`Hay ${f.length} respuestas de ${q} para este niño (filas ${f.join(', ')}); revise cuál corresponde.`); }
+  }
+  const datos = completarDatos(enc, fila);
+  // el reporte debe decir que no fue la madre ni el padre
+  if(otraPersona) E.informante[inf] = [columna(enc, fila, RE_QUIEN), 'relación: ' + rel.trim()].filter(Boolean).join(', ');
   pintarCaptura(); cambio();
-  av.textContent = `${INFORMANTES[E.inf]}: se importaron ${cuantas} de ${total} ítems (relacionados por ${res.modo}).` +
-    (raras.length ? ` Sin poder leer: ítems ${raras.join(', ')}.` : '') + (cuantas < total ? ' Revise los ítems marcados como faltantes.' : ' Verifique algunos contra el formulario.') + datos;
+  av.textContent = notas.join(' ') + datos;
 });
 
 /* ---------- Edad y baremo automático ---------- */

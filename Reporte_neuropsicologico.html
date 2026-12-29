@@ -3382,8 +3382,12 @@ window.tablasWord = (() => {
     }
     const logo = imagen(ctx.logo);
     const marca = val("incluirMarcaAgua") === "no" ? null : imagen(ctx.marcaAgua);
-    const logoRun = (alto) => new ImageRun({ type: logo.tipo, data: logo.bytes,
-      transformation: { width: Math.round(alto * logo.ratio), height: alto } });
+    function ajustarLogo(maxW, maxH) {
+      const width = Math.min(maxW, maxH * logo.ratio);
+      return { width, height: width / logo.ratio };
+    }
+    const logoRun = (maxW, maxH) => new ImageRun({ type: logo.tipo, data: logo.bytes,
+      transformation: ajustarLogo(maxW, maxH) });
 
     const nombre = val("pacienteNombre");
     const exp = val("expedienteNo");
@@ -3393,20 +3397,30 @@ window.tablasWord = (() => {
     //  PORTADA / BANDA SUPERIOR
     // ================================================================
     const cuerpo = [];
+    const ANCHO_LOGO = logo ? (logo.ratio > 1.8 ? 3000 : 2000) : 0;
+    const margenLogo = { top: 200, bottom: 200, left: 0, right: 260 };
+    const margenTitulo = { top: 200, bottom: 200, left: logo ? 320 : 340, right: 200 };
+    const anchoLogoPx = (ANCHO_LOGO - margenLogo.left - margenLogo.right) / 15;
+    const anchoTituloPx = (W - ANCHO_LOGO - margenTitulo.left - margenTitulo.right) / 15;
+    const tituloPortada = "Reporte Neuropsicológico Infantil";
+    const medidor = document.createElement("canvas").getContext("2d");
+    let tamTitulo = 40;
+    while (tamTitulo > 28) {
+      medidor.font = `bold ${tamTitulo / 2}pt "${FONT}"`;
+      if (medidor.measureText(tituloPortada).width * 1.06 <= anchoTituloPx) break;
+      tamTitulo--;
+    }
     const tituloCelda = [
       pc(run((logo && centro.nombreBanda ? centro.nombreBanda : centro.nombre).toUpperCase(), { size: 14, color: "C9D6E8", characterSpacing: 16 })),
-      pc(run("Reporte Neuropsicológico Infantil", { size: 40, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
+      pc(run(tituloPortada, { size: tamTitulo, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
       pc(run("Servicio de Neuropsicología Clínica · Evaluación infantil", { size: 18, color: "DCE4EF" }), { spacing: { before: 40, after: 0 } })
     ];
-    const ANCHO_LOGO = 3300;
     const bandaCeldas = [];
     if (logo) {
-      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(70)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
-        { w: ANCHO_LOGO, fill: C.white, m: { top: 120, bottom: 120, left: 0, right: 200 } }));
-      bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: { top: 260, bottom: 260, left: 320, right: 200 } }));
-    } else {
-      bandaCeldas.push(celda(tituloCelda, { w: W, fill: C.navy, m: { top: 300, bottom: 300, left: 340, right: 200 } }));
+      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(anchoLogoPx, 105)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
+        { w: ANCHO_LOGO, fill: C.white, vAlign: VerticalAlign.CENTER, m: margenLogo }));
     }
+    bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: margenTitulo }));
     cuerpo.push(tabla([new TableRow({ children: bandaCeldas })], logo ? [ANCHO_LOGO, W - ANCHO_LOGO] : [W],
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
@@ -4013,7 +4027,7 @@ window.tablasWord = (() => {
 
     const encabezado = new Header({ children: [
       tabla([new TableRow({ children: [
-        celda(logo ? new Paragraph({ children: [logoRun(28)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.gray })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
+        celda(logo ? new Paragraph({ children: [logoRun(3400 / 15, 34)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.gray })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
         celda(pc([run("Reporte neuropsicológico", { size: 15, bold: true, color: C.navy }),
                   ...(nombre ? [run("  ·  " + nombre, { size: 15, color: C.gray })] : []),
                   ...(exp ? [run("  ·  Exp. " + exp, { size: 15, color: C.gray })] : [])],
@@ -7567,8 +7581,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
     const logo = imagen(ctx.logo);
     const marca = val("incluirMarcaAgua") === "no" ? null : imagen(ctx.marcaAgua);
-    const logoRun = (alto) => new ImageRun({ type: logo.tipo, data: logo.bytes,
-      transformation: { width: Math.round(alto * logo.ratio), height: alto } });
+    function ajustarLogo(maxW, maxH) {
+      const width = Math.min(maxW, maxH * logo.ratio);
+      return { width, height: width / logo.ratio };
+    }
+    const logoRun = (maxW, maxH) => new ImageRun({ type: logo.tipo, data: logo.bytes,
+      transformation: ajustarLogo(maxW, maxH) });
 
     const nombre = val("pacienteNombre");
     const exp = val("expedienteNo");
@@ -7578,20 +7596,30 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     //  PORTADA / BANDA SUPERIOR
     // ================================================================
     const cuerpo = [];
+    const ANCHO_LOGO = logo ? (logo.ratio > 1.8 ? 3000 : 2000) : 0;
+    const margenLogo = { top: 200, bottom: 200, left: 0, right: 260 };
+    const margenTitulo = { top: 200, bottom: 200, left: logo ? 320 : 340, right: 200 };
+    const anchoLogoPx = (ANCHO_LOGO - margenLogo.left - margenLogo.right) / 15;
+    const anchoTituloPx = (W - ANCHO_LOGO - margenTitulo.left - margenTitulo.right) / 15;
+    const tituloPortada = "Reporte Neuropsicológico del Adolescente";
+    const medidor = document.createElement("canvas").getContext("2d");
+    let tamTitulo = 40;
+    while (tamTitulo > 28) {
+      medidor.font = `bold ${tamTitulo / 2}pt "${FONT}"`;
+      if (medidor.measureText(tituloPortada).width * 1.06 <= anchoTituloPx) break;
+      tamTitulo--;
+    }
     const tituloCelda = [
       pc(run((logo && centro.nombreBanda ? centro.nombreBanda : centro.nombre).toUpperCase(), { size: 14, color: "C9D6E8", characterSpacing: 16 })),
-      pc(run("Reporte Neuropsicológico del Adolescente", { size: 40, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
+      pc(run(tituloPortada, { size: tamTitulo, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
       pc(run("Servicio de Neuropsicología Clínica · Evaluación de adolescentes", { size: 18, color: "DCE4EF" }), { spacing: { before: 40, after: 0 } })
     ];
-    const ANCHO_LOGO = 3300;
     const bandaCeldas = [];
     if (logo) {
-      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(70)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
-        { w: ANCHO_LOGO, fill: C.white, m: { top: 120, bottom: 120, left: 0, right: 200 } }));
-      bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: { top: 260, bottom: 260, left: 320, right: 200 } }));
-    } else {
-      bandaCeldas.push(celda(tituloCelda, { w: W, fill: C.navy, m: { top: 300, bottom: 300, left: 340, right: 200 } }));
+      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(anchoLogoPx, 105)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
+        { w: ANCHO_LOGO, fill: C.white, vAlign: VerticalAlign.CENTER, m: margenLogo }));
     }
+    bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: margenTitulo }));
     cuerpo.push(tabla([new TableRow({ children: bandaCeldas })], logo ? [ANCHO_LOGO, W - ANCHO_LOGO] : [W],
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
@@ -8207,7 +8235,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 
     const encabezado = new Header({ children: [
       tabla([new TableRow({ children: [
-        celda(logo ? new Paragraph({ children: [logoRun(28)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.gray })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
+        celda(logo ? new Paragraph({ children: [logoRun(3400 / 15, 34)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.gray })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
         celda(pc([run("Reporte neuropsicológico", { size: 15, bold: true, color: C.navy }),
                   ...(nombre ? [run("  ·  " + nombre, { size: 15, color: C.gray })] : []),
                   ...(exp ? [run("  ·  Exp. " + exp, { size: 15, color: C.gray })] : [])],
@@ -11855,8 +11883,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
     const logo = imagen(ctx.logo);
     const marca = val("incluirMarcaAgua") === "no" ? null : imagen(ctx.marcaAgua);
-    const logoRun = (alto) => new ImageRun({ type: logo.tipo, data: logo.bytes,
-      transformation: { width: Math.round(alto * logo.ratio), height: alto } });
+    function ajustarLogo(maxW, maxH) {
+      const width = Math.min(maxW, maxH * logo.ratio);
+      return { width, height: width / logo.ratio };
+    }
+    const logoRun = (maxW, maxH) => new ImageRun({ type: logo.tipo, data: logo.bytes,
+      transformation: ajustarLogo(maxW, maxH) });
 
     const nombre = val("pacienteNombre");
     const exp = val("expedienteNo");
@@ -11866,20 +11898,30 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     //  PORTADA / BANDA SUPERIOR
     // ================================================================
     const cuerpo = [];
+    const ANCHO_LOGO = logo ? (logo.ratio > 1.8 ? 3000 : 2000) : 0;
+    const margenLogo = { top: 200, bottom: 200, left: 0, right: 260 };
+    const margenTitulo = { top: 200, bottom: 200, left: logo ? 320 : 340, right: 200 };
+    const anchoLogoPx = (ANCHO_LOGO - margenLogo.left - margenLogo.right) / 15;
+    const anchoTituloPx = (W - ANCHO_LOGO - margenTitulo.left - margenTitulo.right) / 15;
+    const tituloPortada = "Reporte Neuropsicológico del Adulto";
+    const medidor = document.createElement("canvas").getContext("2d");
+    let tamTitulo = 40;
+    while (tamTitulo > 28) {
+      medidor.font = `bold ${tamTitulo / 2}pt "${FONT}"`;
+      if (medidor.measureText(tituloPortada).width * 1.06 <= anchoTituloPx) break;
+      tamTitulo--;
+    }
     const tituloCelda = [
       pc(run((logo && centro.nombreBanda ? centro.nombreBanda : centro.nombre).toUpperCase(), { size: 14, color: "C9D6E8", characterSpacing: 16 })),
-      pc(run("Reporte Neuropsicológico del Adulto", { size: 40, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
+      pc(run(tituloPortada, { size: tamTitulo, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
       pc(run("Servicio de Neuropsicología Clínica · Evaluación del adulto", { size: 18, color: "DCE4EF" }), { spacing: { before: 40, after: 0 } })
     ];
-    const ANCHO_LOGO = 3300;
     const bandaCeldas = [];
     if (logo) {
-      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(70)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
-        { w: ANCHO_LOGO, fill: C.white, m: { top: 120, bottom: 120, left: 0, right: 200 } }));
-      bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: { top: 260, bottom: 260, left: 320, right: 200 } }));
-    } else {
-      bandaCeldas.push(celda(tituloCelda, { w: W, fill: C.navy, m: { top: 300, bottom: 300, left: 340, right: 200 } }));
+      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(anchoLogoPx, 105)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
+        { w: ANCHO_LOGO, fill: C.white, vAlign: VerticalAlign.CENTER, m: margenLogo }));
     }
+    bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: margenTitulo }));
     cuerpo.push(tabla([new TableRow({ children: bandaCeldas })], logo ? [ANCHO_LOGO, W - ANCHO_LOGO] : [W],
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
@@ -12514,7 +12556,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 
     const encabezado = new Header({ children: [
       tabla([new TableRow({ children: [
-        celda(logo ? new Paragraph({ children: [logoRun(28)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.text })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
+        celda(logo ? new Paragraph({ children: [logoRun(3400 / 15, 34)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.text })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
         celda(pc([run("Reporte neuropsicológico", { size: 15, bold: true, color: C.navy }),
                   ...(nombre ? [run("  ·  " + nombre, { size: 15, color: C.text })] : []),
                   ...(exp ? [run("  ·  Exp. " + exp, { size: 15, color: C.text })] : [])],
@@ -17032,8 +17074,12 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     }
     const logo = imagen(ctx.logo);
     const marca = val("incluirMarcaAgua") === "no" ? null : imagen(ctx.marcaAgua);
-    const logoRun = (alto) => new ImageRun({ type: logo.tipo, data: logo.bytes,
-      transformation: { width: Math.round(alto * logo.ratio), height: alto } });
+    function ajustarLogo(maxW, maxH) {
+      const width = Math.min(maxW, maxH * logo.ratio);
+      return { width, height: width / logo.ratio };
+    }
+    const logoRun = (maxW, maxH) => new ImageRun({ type: logo.tipo, data: logo.bytes,
+      transformation: ajustarLogo(maxW, maxH) });
 
     const nombre = val("pacienteNombre");
     const exp = val("expedienteNo");
@@ -17043,20 +17089,30 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
     //  PORTADA / BANDA SUPERIOR
     // ================================================================
     const cuerpo = [];
+    const ANCHO_LOGO = logo ? (logo.ratio > 1.8 ? 3000 : 2000) : 0;
+    const margenLogo = { top: 200, bottom: 200, left: 0, right: 260 };
+    const margenTitulo = { top: 200, bottom: 200, left: logo ? 320 : 340, right: 200 };
+    const anchoLogoPx = (ANCHO_LOGO - margenLogo.left - margenLogo.right) / 15;
+    const anchoTituloPx = (W - ANCHO_LOGO - margenTitulo.left - margenTitulo.right) / 15;
+    const tituloPortada = "Reporte Neuropsicológico del Adulto Mayor";
+    const medidor = document.createElement("canvas").getContext("2d");
+    let tamTitulo = 40;
+    while (tamTitulo > 28) {
+      medidor.font = `bold ${tamTitulo / 2}pt "${FONT}"`;
+      if (medidor.measureText(tituloPortada).width * 1.06 <= anchoTituloPx) break;
+      tamTitulo--;
+    }
     const tituloCelda = [
       pc(run((logo && centro.nombreBanda ? centro.nombreBanda : centro.nombre).toUpperCase(), { size: 14, color: "C9D6E8", characterSpacing: 16 })),
-      pc(run("Reporte Neuropsicológico del Adulto Mayor", { size: 40, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
+      pc(run(tituloPortada, { size: tamTitulo, bold: true, color: C.white }), { spacing: { before: 60, after: 0 } }),
       pc(run("Servicio de Neuropsicología Clínica · Evaluación del adulto mayor", { size: 18, color: "DCE4EF" }), { spacing: { before: 40, after: 0 } })
     ];
-    const ANCHO_LOGO = 3300;
     const bandaCeldas = [];
     if (logo) {
-      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(70)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
-        { w: ANCHO_LOGO, fill: C.white, m: { top: 120, bottom: 120, left: 0, right: 200 } }));
-      bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: { top: 260, bottom: 260, left: 320, right: 200 } }));
-    } else {
-      bandaCeldas.push(celda(tituloCelda, { w: W, fill: C.navy, m: { top: 300, bottom: 300, left: 340, right: 200 } }));
+      bandaCeldas.push(celda(new Paragraph({ children: [logoRun(anchoLogoPx, 105)], alignment: AlignmentType.LEFT, spacing: { after: 0 } }),
+        { w: ANCHO_LOGO, fill: C.white, vAlign: VerticalAlign.CENTER, m: margenLogo }));
     }
+    bandaCeldas.push(celda(tituloCelda, { w: W - ANCHO_LOGO, fill: C.navy, m: margenTitulo }));
     cuerpo.push(tabla([new TableRow({ children: bandaCeldas })], logo ? [ANCHO_LOGO, W - ANCHO_LOGO] : [W],
       { ...SIN_BORDES, bottom: linea(C.gold, 24) }));
 
@@ -17686,7 +17742,7 @@ Devuelve únicamente un objeto JSON válido, sin Markdown ni texto adicional, co
 
     const encabezado = new Header({ children: [
       tabla([new TableRow({ children: [
-        celda(logo ? new Paragraph({ children: [logoRun(28)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.text })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
+        celda(logo ? new Paragraph({ children: [logoRun(3400 / 15, 34)], spacing: { after: 0 } }) : pc(run(centro.nombreCorto || centro.nombre, { size: 15, color: C.text })), { w: 3400, vAlign: VerticalAlign.BOTTOM, m: { top: 0, bottom: 70, left: 0, right: 0 } }),
         celda(pc([run("Reporte neuropsicológico", { size: 15, bold: true, color: C.navy }),
                   ...(nombre ? [run("  ·  " + nombre, { size: 15, color: C.text })] : []),
                   ...(exp ? [run("  ·  Exp. " + exp, { size: 15, color: C.text })] : [])],

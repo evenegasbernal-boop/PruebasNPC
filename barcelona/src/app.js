@@ -650,6 +650,7 @@ function setDirecto(g, input){
 function actualizarResumen(g){
   const det = document.getElementById("g_" + g.id);
   if(!det) return;
+  det.querySelectorAll(".subtotal").forEach(el => el.actualizar());
   const r = calcularGrupo(g);
   const mx = maximosGrupo(g), lab = etiquetasSalida(g);
   const tot = det.querySelector(".ptot");
@@ -677,6 +678,68 @@ function botonesOpciones(g, key, opts, actual, habilitado){
   });
   return w;
 }
+function lecturaTexto(g, campo){
+  const [consigna, texto] = g.guia.split("\n");
+  const panel = nodo("div", "", "lectura");
+  const lista = nodo("div", "", "lecturaPalabras");
+  const resumen = nodo("strong");
+  resumen.setAttribute("aria-live", "polite");
+  const marcas = new Set();
+  const guardadas = store.proto[g.id]?.fallos;
+  if(guardadas) guardadas.split(",").forEach(i => marcas.add(Number(i)));
+
+  function mostrarMarcas(){
+    Array.from(lista.children).forEach((b,i) => b.setAttribute("aria-pressed", marcas.has(i)));
+    const pd = campo.value || "—";
+    const n = marcas.size || (campo.value ? g.max - Number(campo.value.replace(",", ".")) : 0);
+    resumen.textContent = n + (n === 1 ? " fallo" : " fallos") + " · PD " + pd + "/" + g.max;
+  }
+  function puntuar(perfecta = false){
+    const datos = store.proto[g.id] ??= {};
+    if(marcas.size) datos.fallos = Array.from(marcas).join(",");
+    else delete datos.fallos;
+    campo.value = perfecta || marcas.size ? g.max - marcas.size : "";
+    setDirecto(g, campo);
+    mostrarMarcas();
+  }
+  texto.split(/\s+/).forEach((palabra,i) => {
+    lista.append(boton(palabra, () => {
+      if(!marcas.delete(i)) marcas.add(i);
+      puntuar();
+    }));
+  });
+  campo.oninput = () => {
+    setDirecto(g, campo);
+    if(campo.classList.contains("bad")) return;
+    marcas.clear();
+    delete store.proto[g.id].fallos;
+    mostrarMarcas();
+  };
+  panel.append(nodo("b",consigna), lista, resumen,
+    boton("Leyó todo sin errores", () => { marcas.clear(); puntuar(true); }),
+    boton("Borrar marcas", () => { marcas.clear(); puntuar(); }));
+  mostrarMarcas();
+  return panel;
+}
+
+// El hospital responde a dos preguntas y la familia abarca varios fragmentos.
+const fragmentosB = [0,1,2,3,4,5,null,null,7,8,null,10,12,13];
+function bloqueTexto(g, inicio, items, parte){
+  const bloque = nodo("section", "", "historia");
+  const historia = HISTORIAS.split("\n\n")[parte].replace(/^TEXTO [AB]: /, "");
+  const fragmentos = historia.split(" / ");
+  const subtotal = nodo("strong", "", "subtotal");
+  subtotal.actualizar = () => {
+    subtotal.textContent = colsDe(g).map(c => {
+      const valores = items.map((_,j) => store.proto[g.id]?.[(inicio+j)+"_"+c.k]);
+      const suma = valores.reduce((a,x) => a + Number(x ?? 0), 0);
+      return c.l + " " + (valores.some(x => x !== undefined) ? suma : "—") + "/" + items.length;
+    }).join(" · ");
+  };
+  bloque.append(nodo("h3", parte ? "Texto B" : "Texto A"), nodo("div", historia, "guia"), subtotal);
+  return {bloque, fragmentos: parte ? fragmentosB.map(i => i == null ? null : fragmentos[i]) : fragmentos};
+}
+
 function pintarGrupo(g){
   const det = document.getElementById("g_" + g.id);
   const body = det.querySelector(".pbody");
@@ -691,7 +754,7 @@ function pintarGrupo(g){
   }
   if(g.tipo !== "direct"){
     body.append(selectorModo(g));
-    if(enDirecto(g)){ body.append(camposDirectos(g)); actualizarResumen(g); return; }
+    if(enDirecto(g)){ body.append(camposDirectos(g)); if(g.id==="memtextos") body.append(iniciarEspera()); actualizarResumen(g); return; }
   }
   const mat = document.createElement("div");
   mat.className = "material";
@@ -704,9 +767,10 @@ function pintarGrupo(g){
     body.append(consigna);
   }
   const digitos = ["digdir","diginv"].includes(g.id);
-  if(g.guia && !digitos) body.append(nodo("div",g.guia,"guia"));
+  if(g.id==="memdif") body.append(nodo("div",g.guia.split("\n")[0],"guia"));
+  if(g.guia && !digitos && g.tipo!=="texto" && g.id!=="lectexto") body.append(nodo("div",g.guia,"guia"));
   if(g.nota){ const n = document.createElement("div"); n.className = "pnota"; n.textContent = g.nota; body.appendChild(n); }
-  if(["clave","animales","palabrasP","memdif"].includes(g.id)) body.append(reloj(g,0,g.id==="memdif"?"Espera":"Tiempo"));
+  if(["clave","animales","palabrasP"].includes(g.id)) body.append(reloj(g,0));
   if(g.id==="mecanica"){
     const manos=nodo("div","","np-toolbar");
     for(const k of ["Derecha","Izquierda"]){
@@ -729,15 +793,25 @@ function pintarGrupo(g){
     inp.oninput = () => setDirecto(g, inp);
     const sp = document.createElement("span"); sp.textContent = "PD (0 a " + g.max + ")";
     inp.setAttribute("aria-label",g.t); w.append(inp, sp);
+    if(g.id==="lectexto") body.append(lecturaTexto(g, inp));
     if(digitos) body.append(seriesDigitos(g, inp));
     if(EVOCACION.includes(g.id)) body.append(registroPalabras(g, inp));
     body.appendChild(w);
   }else{
     const cols = colsDe(g);
+    let destino = body, fragmentos, inicio;
     g.items.forEach((it, i) => {
+      if(g.tipo==="texto" && (i===0 || i===TXT_A.length)){
+        inicio = i;
+        const parte = bloqueTexto(g, i, i ? TXT_B : TXT_A, i ? 1 : 0);
+        destino = parte.bloque;
+        fragmentos = parte.fragmentos;
+        body.append(destino);
+      }
       const row = document.createElement("div"); row.className = "pitem";
       const nm = document.createElement("span"); nm.className = "pname"; nm.textContent = it.n;
       if(it.h){ const s = document.createElement("small"); s.textContent = it.h; nm.appendChild(s); }
+      if(fragmentos?.[i-inicio]) nm.append(nodo("small", fragmentos[i-inicio]));
       row.appendChild(nm);
       const vi = valoresItem(g, i);
       cols.forEach(c => {
@@ -754,8 +828,9 @@ function pintarGrupo(g){
       if(["memvis","secpos"].includes(g.id)){
         row.append(reloj(g,i,g.id==="memvis"?"Presentación":"Ensayo"),reloj(g,i,g.id==="memvis"?"Latencia":"Observación","l"));
       }
-      body.appendChild(row);
+      destino.appendChild(row);
     });
+    if(g.id==="memtextos") body.append(iniciarEspera());
   }
   actualizarResumen(g);
 }

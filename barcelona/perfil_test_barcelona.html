@@ -299,8 +299,28 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 @media(prefers-reduced-motion:reduce){.np-cal :active,.np-aviso button:active,.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:none!important}}
 @page{size:letter portrait;margin:1in}
 @media print{body{background:white;padding:0}body>:not(#informe){display:none!important}#informe{display:block!important}.page{margin:0;break-before:page}.page:first-child{break-before:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.historia{border-top:4px solid var(--c);margin:20px 0}
+.historia h3,.subtotal{color:var(--c);margin:12px 0;display:block}
+.historia .pname small{display:block;font-size:16px;font-weight:400;margin-top:5px}
+.lectura,.lecturaPalabras{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.lectura strong{flex:1 0 100%}
+.lectura button,.inicioEspera,#espera button,#g_lectexto .pdirect input{min-height:48px;min-width:48px}
+.lecturaPalabras button{font-size:18px;font-weight:400}
+.lecturaPalabras button[aria-pressed=true]{color:#a21a15;background:#fff0ee;border-color:currentColor;text-decoration:line-through 2px}
+.inicioEspera,#abrirDiferida{background:#08695f;color:white}
+#espera:not([hidden]){display:flex;align-items:stretch;gap:6px;position:fixed;bottom:6px;right:8px;max-width:calc(100% - 16px);z-index:50}
+#abrirDiferida{display:flex;align-items:center;gap:10px;line-height:1.15}
+#tiempoEspera{font-size:19px;font-variant-numeric:tabular-nums}
+#espera.lista #abrirDiferida{background:#9a410a}
+@media screen{.conEspera body{padding-bottom:96px}.conEspera .np-avisos{bottom:72px}.conEspera #indice{padding-bottom:90px}}
+@media screen and (max-width:540px){#abrirDiferida{flex-direction:column;gap:2px}.conEspera .np-avisos{bottom:96px}}
+@media print{#espera{display:none!important}}
 </style></head>
 <body>
+<div id="espera" hidden>
+<button id="abrirDiferida"><span id="estadoEspera" role="status"></span><span id="tiempoEspera"></span></button>
+<button id="cancelarEspera" aria-label="Cancelar espera">Cancelar</button>
+</div>
 <header><h1>Test Barcelona · Abreviado</h1><span id="saveStatus" role="status" aria-live="polite"></span></header>
 <div class="np-toolbar" id="acciones"></div>
 <input type="file" id="archivo" accept=".json,application/json" hidden>
@@ -21623,6 +21643,7 @@ function setDirecto(g, input){
 function actualizarResumen(g){
   const det = document.getElementById("g_" + g.id);
   if(!det) return;
+  det.querySelectorAll(".subtotal").forEach(el => el.actualizar());
   const r = calcularGrupo(g);
   const mx = maximosGrupo(g), lab = etiquetasSalida(g);
   const tot = det.querySelector(".ptot");
@@ -21650,6 +21671,68 @@ function botonesOpciones(g, key, opts, actual, habilitado){
   });
   return w;
 }
+function lecturaTexto(g, campo){
+  const [consigna, texto] = g.guia.split("\n");
+  const panel = nodo("div", "", "lectura");
+  const lista = nodo("div", "", "lecturaPalabras");
+  const resumen = nodo("strong");
+  resumen.setAttribute("aria-live", "polite");
+  const marcas = new Set();
+  const guardadas = store.proto[g.id]?.fallos;
+  if(guardadas) guardadas.split(",").forEach(i => marcas.add(Number(i)));
+
+  function mostrarMarcas(){
+    Array.from(lista.children).forEach((b,i) => b.setAttribute("aria-pressed", marcas.has(i)));
+    const pd = campo.value || "—";
+    const n = marcas.size || (campo.value ? g.max - Number(campo.value.replace(",", ".")) : 0);
+    resumen.textContent = n + (n === 1 ? " fallo" : " fallos") + " · PD " + pd + "/" + g.max;
+  }
+  function puntuar(perfecta = false){
+    const datos = store.proto[g.id] ??= {};
+    if(marcas.size) datos.fallos = Array.from(marcas).join(",");
+    else delete datos.fallos;
+    campo.value = perfecta || marcas.size ? g.max - marcas.size : "";
+    setDirecto(g, campo);
+    mostrarMarcas();
+  }
+  texto.split(/\s+/).forEach((palabra,i) => {
+    lista.append(boton(palabra, () => {
+      if(!marcas.delete(i)) marcas.add(i);
+      puntuar();
+    }));
+  });
+  campo.oninput = () => {
+    setDirecto(g, campo);
+    if(campo.classList.contains("bad")) return;
+    marcas.clear();
+    delete store.proto[g.id].fallos;
+    mostrarMarcas();
+  };
+  panel.append(nodo("b",consigna), lista, resumen,
+    boton("Leyó todo sin errores", () => { marcas.clear(); puntuar(true); }),
+    boton("Borrar marcas", () => { marcas.clear(); puntuar(); }));
+  mostrarMarcas();
+  return panel;
+}
+
+// El hospital responde a dos preguntas y la familia abarca varios fragmentos.
+const fragmentosB = [0,1,2,3,4,5,null,null,7,8,null,10,12,13];
+function bloqueTexto(g, inicio, items, parte){
+  const bloque = nodo("section", "", "historia");
+  const historia = HISTORIAS.split("\n\n")[parte].replace(/^TEXTO [AB]: /, "");
+  const fragmentos = historia.split(" / ");
+  const subtotal = nodo("strong", "", "subtotal");
+  subtotal.actualizar = () => {
+    subtotal.textContent = colsDe(g).map(c => {
+      const valores = items.map((_,j) => store.proto[g.id]?.[(inicio+j)+"_"+c.k]);
+      const suma = valores.reduce((a,x) => a + Number(x ?? 0), 0);
+      return c.l + " " + (valores.some(x => x !== undefined) ? suma : "—") + "/" + items.length;
+    }).join(" · ");
+  };
+  bloque.append(nodo("h3", parte ? "Texto B" : "Texto A"), nodo("div", historia, "guia"), subtotal);
+  return {bloque, fragmentos: parte ? fragmentosB.map(i => i == null ? null : fragmentos[i]) : fragmentos};
+}
+
 function pintarGrupo(g){
   const det = document.getElementById("g_" + g.id);
   const body = det.querySelector(".pbody");
@@ -21664,7 +21747,7 @@ function pintarGrupo(g){
   }
   if(g.tipo !== "direct"){
     body.append(selectorModo(g));
-    if(enDirecto(g)){ body.append(camposDirectos(g)); actualizarResumen(g); return; }
+    if(enDirecto(g)){ body.append(camposDirectos(g)); if(g.id==="memtextos") body.append(iniciarEspera()); actualizarResumen(g); return; }
   }
   const mat = document.createElement("div");
   mat.className = "material";
@@ -21677,9 +21760,10 @@ function pintarGrupo(g){
     body.append(consigna);
   }
   const digitos = ["digdir","diginv"].includes(g.id);
-  if(g.guia && !digitos) body.append(nodo("div",g.guia,"guia"));
+  if(g.id==="memdif") body.append(nodo("div",g.guia.split("\n")[0],"guia"));
+  if(g.guia && !digitos && g.tipo!=="texto" && g.id!=="lectexto") body.append(nodo("div",g.guia,"guia"));
   if(g.nota){ const n = document.createElement("div"); n.className = "pnota"; n.textContent = g.nota; body.appendChild(n); }
-  if(["clave","animales","palabrasP","memdif"].includes(g.id)) body.append(reloj(g,0,g.id==="memdif"?"Espera":"Tiempo"));
+  if(["clave","animales","palabrasP"].includes(g.id)) body.append(reloj(g,0));
   if(g.id==="mecanica"){
     const manos=nodo("div","","np-toolbar");
     for(const k of ["Derecha","Izquierda"]){
@@ -21702,15 +21786,25 @@ function pintarGrupo(g){
     inp.oninput = () => setDirecto(g, inp);
     const sp = document.createElement("span"); sp.textContent = "PD (0 a " + g.max + ")";
     inp.setAttribute("aria-label",g.t); w.append(inp, sp);
+    if(g.id==="lectexto") body.append(lecturaTexto(g, inp));
     if(digitos) body.append(seriesDigitos(g, inp));
     if(EVOCACION.includes(g.id)) body.append(registroPalabras(g, inp));
     body.appendChild(w);
   }else{
     const cols = colsDe(g);
+    let destino = body, fragmentos, inicio;
     g.items.forEach((it, i) => {
+      if(g.tipo==="texto" && (i===0 || i===TXT_A.length)){
+        inicio = i;
+        const parte = bloqueTexto(g, i, i ? TXT_B : TXT_A, i ? 1 : 0);
+        destino = parte.bloque;
+        fragmentos = parte.fragmentos;
+        body.append(destino);
+      }
       const row = document.createElement("div"); row.className = "pitem";
       const nm = document.createElement("span"); nm.className = "pname"; nm.textContent = it.n;
       if(it.h){ const s = document.createElement("small"); s.textContent = it.h; nm.appendChild(s); }
+      if(fragmentos?.[i-inicio]) nm.append(nodo("small", fragmentos[i-inicio]));
       row.appendChild(nm);
       const vi = valoresItem(g, i);
       cols.forEach(c => {
@@ -21727,8 +21821,9 @@ function pintarGrupo(g){
       if(["memvis","secpos"].includes(g.id)){
         row.append(reloj(g,i,g.id==="memvis"?"Presentación":"Ensayo"),reloj(g,i,g.id==="memvis"?"Latencia":"Observación","l"));
       }
-      body.appendChild(row);
+      destino.appendChild(row);
     });
+    if(g.id==="memtextos") body.append(iniciarEspera());
   }
   actualizarResumen(g);
 }
@@ -21848,6 +21943,7 @@ document.addEventListener(
 const APP = "tbr_perfil_unificado",
   TEST = "Barcelona_Abreviado";
 const inicial = () => ({
+  inicioEspera: 0,
   datos: {},
   pd: {},
   auto: {},
@@ -22638,6 +22734,60 @@ async function manual() {
     { duracion: 8000 },
   );
 }
+let intervaloEspera, avisado = false;
+function iniciarEspera(){
+  const b = boton("Iniciar espera de 5 min", () => {
+    dirty = true;
+    store.inicioEspera = Date.now();
+    sincronizarEspera();
+    guardar();
+  });
+  b.className = "inicioEspera";
+  b.disabled = !!store.inicioEspera;
+  return b;
+}
+$("abrirDiferida").onclick = () => {
+  if(store.vista !== "proto") mostrar("proto");
+  irA("memdif");
+  programarGuardado();
+};
+$("cancelarEspera").onclick = () => {
+  if(!confirm("¿Cancelar la espera de memoria diferida?")) return;
+  dirty = true;
+  store.inicioEspera = 0;
+  sincronizarEspera();
+  guardar();
+};
+function actualizarEspera(){
+  if(!store.inicioEspera) return;
+  const segundos = Math.max(0, Math.floor((Date.now() - store.inicioEspera)/1000));
+  const lista = segundos >= 300;
+  const t = Math.abs(300 - segundos);
+  const mmss = [Math.floor(t/60), t%60].map(x => String(x).padStart(2,"0")).join(":");
+  $("tiempoEspera").textContent = (lista ? "+" : "") + mmss;
+  $("espera").classList.toggle("lista", lista);
+  if(lista && !avisado){
+    avisado = true;
+    $("estadoEspera").textContent = "Ya puede aplicar la memoria diferida";
+    navigator.vibrate?.(300);
+  }
+}
+function sincronizarEspera(){
+  clearInterval(intervaloEspera);
+  avisado = false;
+  const activa = !!store.inicioEspera;
+  document.documentElement.classList.toggle("conEspera", activa);
+  $("espera").hidden = !activa;
+  $("estadoEspera").textContent = "Memoria diferida";
+  const b = document.querySelector(".inicioEspera");
+  if(b) b.disabled = activa;
+  if(activa){
+    actualizarEspera();
+    intervaloEspera = setInterval(actualizarEspera, 1000);
+  }
+}
+document.addEventListener("visibilitychange", actualizarEspera);
+
 function valido(s) {
   const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
   const simple = (x) => typeof x === "string" || Number.isFinite(x);
@@ -22648,6 +22798,16 @@ function valido(s) {
     )
   )
     return false;
+  if (s.inicioEspera !== undefined &&
+      (!Number.isSafeInteger(s.inicioEspera) || s.inicioEspera < 0)) return false;
+  const fallos = s.proto?.lectexto?.fallos;
+  if (fallos !== undefined) {
+    if (typeof fallos !== "string") return false;
+    const indices = fallos.split(",");
+    if (new Set(indices).size !== indices.length ||
+        !indices.every(i => /^(?:[0-9]|[1-4][0-9]|5[0-5])$/.test(i)) ||
+        Number(s.proto.lectexto.x) !== 56 - indices.length) return false;
+  }
   if (!Object.values(s.datos || {}).every(simple)) return false;
   if (!Object.values(s.notas || {}).every((x) => typeof x === "string"))
     return false;
@@ -22703,6 +22863,8 @@ function restaurar(s, save = true) {
   $("ficha")?.remove();
   relojes.clear();
   store = { ...inicial(), ...s };
+  if (save) store.inicioEspera = 0;
+  sincronizarEspera();
   if (store.datos.nombre === undefined && typeof store.head.p0 === "string") {
     const t = nodo("textarea");
     t.innerHTML = store.head.p0.replace(/<[^>]*>/g, "");
@@ -22721,6 +22883,7 @@ function restaurar(s, save = true) {
 }
 function hayDatos() {
   return (
+    store.inicioEspera ||
     Object.values(store.datos).some(Boolean) ||
     Object.values(store.pd).some((x) => String(x) !== "") ||
     store.extras.length ||

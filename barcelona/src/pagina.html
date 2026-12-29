@@ -118,8 +118,28 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 @media(prefers-reduced-motion:reduce){.np-cal :active,.np-aviso button:active,.np-cal .flatpickr-day:active:not(.flatpickr-disabled){transform:none!important}}
 @page{size:letter portrait;margin:1in}
 @media print{body{background:white;padding:0}body>:not(#informe){display:none!important}#informe{display:block!important}.page{margin:0;break-before:page}.page:first-child{break-before:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.historia{border-top:4px solid var(--c);margin:20px 0}
+.historia h3,.subtotal{color:var(--c);margin:12px 0;display:block}
+.historia .pname small{display:block;font-size:16px;font-weight:400;margin-top:5px}
+.lectura,.lecturaPalabras{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.lectura strong{flex:1 0 100%}
+.lectura button,.inicioEspera,#espera button,#g_lectexto .pdirect input{min-height:48px;min-width:48px}
+.lecturaPalabras button{font-size:18px;font-weight:400}
+.lecturaPalabras button[aria-pressed=true]{color:#a21a15;background:#fff0ee;border-color:currentColor;text-decoration:line-through 2px}
+.inicioEspera,#abrirDiferida{background:#08695f;color:white}
+#espera:not([hidden]){display:flex;align-items:stretch;gap:6px;position:fixed;bottom:6px;right:8px;max-width:calc(100% - 16px);z-index:50}
+#abrirDiferida{display:flex;align-items:center;gap:10px;line-height:1.15}
+#tiempoEspera{font-size:19px;font-variant-numeric:tabular-nums}
+#espera.lista #abrirDiferida{background:#9a410a}
+@media screen{.conEspera body{padding-bottom:96px}.conEspera .np-avisos{bottom:72px}.conEspera #indice{padding-bottom:90px}}
+@media screen and (max-width:540px){#abrirDiferida{flex-direction:column;gap:2px}.conEspera .np-avisos{bottom:96px}}
+@media print{#espera{display:none!important}}
 </style></head>
 <body>
+<div id="espera" hidden>
+<button id="abrirDiferida"><span id="estadoEspera" role="status"></span><span id="tiempoEspera"></span></button>
+<button id="cancelarEspera" aria-label="Cancelar espera">Cancelar</button>
+</div>
 <header><h1>Test Barcelona · Abreviado</h1><span id="saveStatus" role="status" aria-live="polite"></span></header>
 <div class="np-toolbar" id="acciones"></div>
 <input type="file" id="archivo" accept=".json,application/json" hidden>

@@ -23,6 +23,7 @@ document.addEventListener(
 const APP = "tbr_perfil_unificado",
   TEST = "Barcelona_Abreviado";
 const inicial = () => ({
+  inicioEspera: 0,
   datos: {},
   pd: {},
   auto: {},
@@ -813,6 +814,60 @@ async function manual() {
     { duracion: 8000 },
   );
 }
+let intervaloEspera, avisado = false;
+function iniciarEspera(){
+  const b = boton("Iniciar espera de 5 min", () => {
+    dirty = true;
+    store.inicioEspera = Date.now();
+    sincronizarEspera();
+    guardar();
+  });
+  b.className = "inicioEspera";
+  b.disabled = !!store.inicioEspera;
+  return b;
+}
+$("abrirDiferida").onclick = () => {
+  if(store.vista !== "proto") mostrar("proto");
+  irA("memdif");
+  programarGuardado();
+};
+$("cancelarEspera").onclick = () => {
+  if(!confirm("¿Cancelar la espera de memoria diferida?")) return;
+  dirty = true;
+  store.inicioEspera = 0;
+  sincronizarEspera();
+  guardar();
+};
+function actualizarEspera(){
+  if(!store.inicioEspera) return;
+  const segundos = Math.max(0, Math.floor((Date.now() - store.inicioEspera)/1000));
+  const lista = segundos >= 300;
+  const t = Math.abs(300 - segundos);
+  const mmss = [Math.floor(t/60), t%60].map(x => String(x).padStart(2,"0")).join(":");
+  $("tiempoEspera").textContent = (lista ? "+" : "") + mmss;
+  $("espera").classList.toggle("lista", lista);
+  if(lista && !avisado){
+    avisado = true;
+    $("estadoEspera").textContent = "Ya puede aplicar la memoria diferida";
+    navigator.vibrate?.(300);
+  }
+}
+function sincronizarEspera(){
+  clearInterval(intervaloEspera);
+  avisado = false;
+  const activa = !!store.inicioEspera;
+  document.documentElement.classList.toggle("conEspera", activa);
+  $("espera").hidden = !activa;
+  $("estadoEspera").textContent = "Memoria diferida";
+  const b = document.querySelector(".inicioEspera");
+  if(b) b.disabled = activa;
+  if(activa){
+    actualizarEspera();
+    intervaloEspera = setInterval(actualizarEspera, 1000);
+  }
+}
+document.addEventListener("visibilitychange", actualizarEspera);
+
 function valido(s) {
   const obj = (x) => x && typeof x === "object" && !Array.isArray(x);
   const simple = (x) => typeof x === "string" || Number.isFinite(x);
@@ -823,6 +878,16 @@ function valido(s) {
     )
   )
     return false;
+  if (s.inicioEspera !== undefined &&
+      (!Number.isSafeInteger(s.inicioEspera) || s.inicioEspera < 0)) return false;
+  const fallos = s.proto?.lectexto?.fallos;
+  if (fallos !== undefined) {
+    if (typeof fallos !== "string") return false;
+    const indices = fallos.split(",");
+    if (new Set(indices).size !== indices.length ||
+        !indices.every(i => /^(?:[0-9]|[1-4][0-9]|5[0-5])$/.test(i)) ||
+        Number(s.proto.lectexto.x) !== 56 - indices.length) return false;
+  }
   if (!Object.values(s.datos || {}).every(simple)) return false;
   if (!Object.values(s.notas || {}).every((x) => typeof x === "string"))
     return false;
@@ -878,6 +943,8 @@ function restaurar(s, save = true) {
   $("ficha")?.remove();
   relojes.clear();
   store = { ...inicial(), ...s };
+  if (save) store.inicioEspera = 0;
+  sincronizarEspera();
   if (store.datos.nombre === undefined && typeof store.head.p0 === "string") {
     const t = nodo("textarea");
     t.innerHTML = store.head.p0.replace(/<[^>]*>/g, "");
@@ -896,6 +963,7 @@ function restaurar(s, save = true) {
 }
 function hayDatos() {
   return (
+    store.inicioEspera ||
     Object.values(store.datos).some(Boolean) ||
     Object.values(store.pd).some((x) => String(x) !== "") ||
     store.extras.length ||

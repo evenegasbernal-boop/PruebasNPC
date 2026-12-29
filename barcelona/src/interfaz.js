@@ -31,6 +31,7 @@ const inicial = () => ({
   head: {},
   omitidas: [],
   modoPD: {},
+  notas: {},
   vista: "proto",
   norma: "",
   manual: "",
@@ -581,6 +582,9 @@ function modelo() {
               ? "Pruebas no aplicadas: " + omitidas.join(", ") + "."
               : "",
             d.obs && "Observaciones · " + d.obs,
+            ...GRUPOS.filter((g) => store.notas[g.id]?.trim()).map(
+              (g) => g.t.split(" · ")[0] + " · " + store.notas[g.id].trim(),
+            ),
           ].filter(Boolean)
         : [],
   }));
@@ -774,12 +778,14 @@ function valido(s) {
   const simple = (x) => typeof x === "string" || Number.isFinite(x);
   if (!obj(s) || !obj(s.pd) || !Object.values(s.pd).every(simple)) return false;
   if (
-    !["datos", "auto", "head", "proto"].every(
+    !["datos", "auto", "head", "proto", "notas", "modoPD"].every(
       (k) => s[k] === undefined || obj(s[k]),
     )
   )
     return false;
   if (!Object.values(s.datos || {}).every(simple)) return false;
+  if (!Object.values(s.notas || {}).every((x) => typeof x === "string"))
+    return false;
   for (const k of ["nac", "fecha"])
     if (s.datos?.[k] && !isoValida(s.datos[k])) return false;
   if (
@@ -854,6 +860,7 @@ function hayDatos() {
     Object.values(store.pd).some((x) => String(x) !== "") ||
     store.extras.length ||
     store.omitidas.length ||
+    Object.keys(store.notas).length ||
     Object.values(store.proto).some((x) => Object.keys(x).length)
   );
 }

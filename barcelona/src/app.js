@@ -380,42 +380,48 @@ const MATERIAL = {
 };
 const material = (g) => MATERIAL[g.id] || [["🗣️","Sin material"]];
 
-/* ---------- Consignas sugeridas (no son el texto oficial del manual) ---------- */
+/* ---------- Consignas del manual (Peña-Casanova, 2005) ---------- */
+const CONSIGNAS = {
+  digdir:"«Ahora le voy a decir unos números y se trata de que usted los repita exactamente y en el mismo orden a continuación. Espere a que yo acabe».\nLea la primera serie de cada par; pase a la segunda solo si falla la primera. Termine cuando falle las dos series de un par.",
+  diginv:"«Ahora usted ha de repetir los números que le voy a decir, pero al revés. Por ejemplo, si yo digo 3-9 usted ha de decir 9-3. Vamos a ver... repita al revés estos números: 5-2».\nLea la primera serie de cada par; pase a la segunda solo si falla la primera. Termine cuando falle las dos series de un par.",
+  serdir:"Números: «Ahora ha de contar, rápido pero claro, de 1 hasta 20. Así: 1, 2, 3... y seguir hasta veinte».\nDías: «Ahora quiero que diga los días de la semana. Lunes... siga usted».\nMeses: «Diga, ahora, los meses del año. Enero... siga usted».",
+  serinv:"Números: «Ahora ha de contar, en orden inverso, empezando en el veinte y acabando en el uno. Así: 20, 19, 18... hasta el 1».\nDías: «Ahora se trata de decir los días de la semana en orden invertido, empezando por el domingo y acabando por el lunes».\nMeses: «Ahora ha de decir los meses del año empezando por el final, de diciembre hasta enero. Así: diciembre, noviembre....».",
+  replogat:"«Ahora usted ha de repetir lo que yo diga. Usted no ha de hacer ningún comentario ni añadir nada. Ha de repetir exactamente lo que yo diga. Vamos a empezar...».",
+  reppal:"«Ahora usted ha de repetir lo que yo diga. Usted no ha de hacer ningún comentario ni añadir nada. Ha de repetir exactamente lo que yo diga. Vamos a empezar...».",
+  denimg:"«Le voy a presentar unas láminas en las cuales están representadas unas cosas. Usted debe decir el nombre de estas cosas».",
+  respden:"«Ahora le voy a hacer unas preguntas y usted ha de contestarlas con una sola palabra. Si, por ejemplo, digo: ¿De qué color es el carbón? Usted ha de responder con la palabra negro. Si está usted a punto empezamos...».",
+  animales:"«Ahora se trata de que usted diga el máximo posible de nombres de animales durante aproximadamente 1 min. Puede decir nombres de animales domésticos, que vivan en bosques, en la selva, en el mar... todos los que quiera... Por ejemplo, puede empezar con el perro... ¡Continúe!».\nInicie el reloj después de decir «perro». No se puntúan los ejemplos ni las repeticiones.",
+  palabrasP:"«Ahora ha de decir el máximo posible de palabras que empiecen por la letra «p». Puede decir todo tipo de palabras excepto plurales o masculinos y femeninos. Tampoco ha de conjugar verbos, ni utilizar derivativos de nombres, es decir, si usted dice «casa», después no puede decir: «casita», «casona». Ahora yo le diré la primera palabra, por ejemplo... papel. ¡Siga usted!».\nSu protocolo da 1 min (el manual indica 3 min). No cuenta «papel».",
+  ordenes:"«Ahora tiene que hacer usted lo que yo le indique».",
+  mvc:"«Ahora usted ha de contestar solamente sí o no a las preguntas que le haré».",
+  leclog:"«Ahora usted ha de leer lo que está escrito en las siguientes láminas... Vamos a empezar...».",
+  lectexto:"«Ahora usted ha de leer lo que está escrito en las siguientes láminas... Vamos a empezar...».",
+  compfrases:"«A continuación le voy a enseñar una lámina en la cual hay un escrito al que le falta la última palabra... Se trata de que usted escoja entre cuatro palabras la que sea más adecuada para completar el texto. Primero le voy a enseñar un ejemplo: aquí dice «los niños juegan a...» (ventana, llave, media, pelota). Lea la siguiente frase calladamente y señale la palabra que la completa adecuadamente».",
+  dictlog:"«Le voy a dictar ahora unas cuantas cosas que usted ha de escribir en este papel...».",
+  gestoorden:"«Ahora usted ha de realizar los gestos que le voy a pedir. Usted no ha de decir nada, únicamente ha de hacer los gestos que le pida».",
+  posbil:"«Trate usted de imitar fielmente las posturas que yo voy a realizar. Fíjese que yo estoy delante suyo y por esto mi mano derecha está enfrente de su mano izquierda...».",
+  secpos:"«Fíjese ahora en lo que haré. Se trata de que usted lo haga igual».\nPresente los modelos, deje ensayar 30 s y observe 30 s más.",
+  super:"«Fíjese en esta lámina. Se pueden ver las imágenes superpuestas de unos objetos. Se trata de que usted señale en esta otra lámina las imágenes de los objetos que están superpuestos en la primera. ¿De acuerdo?... ¡Hágalo!».",
+  memtextos:"«Le voy a leer una historia y usted ha de prestar mucha atención porque luego ha de intentar repetirla lo más exactamente posible. Fíjese bien...».\nLea el texto A y diga: «Repita usted, ahora, la historia desde el principio». Haga las preguntas de lo que no recuerde y siga igual con el texto B.",
+  memdif:"Texto A: «¿Se acuerda de la historia que le he leído antes, la primera? Cuéntemela usted ahora».\nTexto B: «Cuénteme otra vez la segunda historia que le leí».",
+  memvis:"«Ahora le presentaré una lámina con unos dibujos durante un tiempo, usted ha de fijarse bien porque luego los ha de dibujar en esta hoja de papel. Una vez yo los haya retirado de su vista usted se pondrá a contar en voz alta hasta que yo le indique que haga el dibujo».\nPresentación 10 s y conteo 10 s.",
+  semej:"«Ahora usted ha de decirme en qué se parecen una sierra y un hacha... qué tienen en común... qué se podría decir de las dos».",
+  clave:"«Observe estas casillas. Fíjese que en la parte superior presentan un número y en la parte inferior una figura. A cada número le corresponde una figura. Ahora fíjese en estas otras casillas: tienen números y no tienen figuras. Se trata de que usted ponga en cada una la figura que le corresponde... Fíjese como lo hago yo... Ahora ha de continuar usted hasta esta línea. Esto va a servir de entrenamiento...».",
+  cubos:"«Mire estos cubos. Están pintados de forma que tienen unas caras totalmente blancas, unas caras totalmente rojas y otras caras mitad rojas y mitad blancas. Los voy a juntar para hacer un dibujo. Fíjese como lo hago... Ahora usted debe de hacer un dibujo como éste. ¿De acuerdo...? ¡Empiece!»."
+};
+
+/* Subpruebas sin consigna textual en el manual: indicación breve. */
 const GUIAS = {
   contenido:"Use la misma conversación de «Fluencia y gramática»; no hace falta preguntar de nuevo.",
   opersona:"Pregunte cada dato: «¿Cómo se llama?», «¿Cuántos años tiene?»…",
   olugar:"Pregunte dónde se encuentran: ciudad, lugar, tipo de lugar, nombre y piso o servicio.",
   otiempo:"Pregunte la fecha, el día de la semana, la hora y la parte del día, sin que vea calendario ni reloj.",
-  digdir:"«Voy a decir unos números. Cuando termine, repítalos en el mismo orden.»",
-  diginv:"«Voy a decir unos números. Cuando termine, repítalos al revés.»",
-  replogat:"«Voy a decir palabras que no existen. Repítalas igual.»",
-  reppal:"«Repita cada palabra que yo diga.»",
-  denimg:"Muestre cada lámina: «¿Qué es esto?». Inicie el reloj al mostrarla.",
-  respden:"«Contésteme con una palabra.» Inicie el reloj al terminar la pregunta.",
-  animales:"«Dígame todos los animales que pueda en un minuto. Empiece ya.» No cuentan las repeticiones.",
-  palabrasP:"«Dígame todas las palabras que pueda que empiecen con la letra P, en un minuto.»",
-  ordenes:"«Voy a pedirle que haga unas cosas.» Ponga lápiz, tarjeta y llave sobre la mesa.",
-  mvc:"«Conteste sí o no.» Inicie el reloj al terminar la pregunta.",
-  leclog:"Muestre cada palabra inventada: «Léala en voz alta.»",
-  lectexto:"Muestre el texto y cuente las palabras leídas correctamente.",
   complog:"Muestre la lámina: «Sin leer en voz alta, señale la opción que corresponde.»",
-  compfrases:"«Lea en silencio y señale la palabra que completa la frase.»",
   mecanica:"Pida que escriba su nombre, su dirección y que copie una frase.",
-  dictlog:"«Escriba las palabras que yo dicte, aunque no existan.»",
   denesc:"Muestre cada lámina: «Escriba el nombre de lo que ve.»",
-  gestoorden:"Pida cada gesto de palabra, sin hacerlo usted: primero la mano derecha y después la izquierda.",
   gestoimit:"Haga cada gesto y pida que lo imite, con cada mano.",
-  posbil:"«Ponga las manos como las pongo yo.»",
-  secpos:"Muestre la secuencia, deje ensayar 30 s y observe 30 s.",
   copia:"«Copie esta figura.» Inicie el reloj al empezar a dibujar.",
-  super:"Muestre la lámina: «Dígame todas las figuras que vea.»",
-  memtextos:"Lea cada historia una vez. Pida que la cuente y después haga las preguntas.",
-  memdif:"Pida que cuente otra vez las dos historias, sin leerlas de nuevo, y haga las preguntas.",
-  memvis:"Muestre la figura 10 s, pida contar números 10 s y después que la dibuje de memoria.",
-  probar:"Lea cada problema. Se resuelve mentalmente.",
-  semej:"«¿En qué se parecen…?»",
-  clave:"Explique la clave y deje practicar; después dé 60 s.",
-  cubos:"«Construya con los cubos una figura igual a esta.»"
+  probar:"Lea cada problema. Se resuelve mentalmente."
 };
 
 /* ---------- Dígitos: tocar cada serie como acierto o fallo ---------- */
@@ -424,6 +430,14 @@ function seriesDigitos(g, campo){
   caja.className = "series";
   const marca = (k) => store.proto[g.id]?.[k];
   const filas = g.guia.split("\n").slice(1).map((l) => /^(\d+) dígitos\s+([\d-]+)\s+\/\s+([\d-]+)$/.exec(l));
+  const aviso = document.createElement("p");
+  aviso.className = "suspender";
+  aviso.setAttribute("role", "alert");
+  const revisar = () => {
+    const par = filas.find((m) => marca("s" + m[1] + "_0") === 0 && marca("s" + m[1] + "_1") === 0);
+    aviso.textContent = par ? "Falló las dos series de " + par[1] + " dígitos: termine la prueba." : "";
+    aviso.hidden = !par;
+  };
   const calcular = () => {
     const v = store.proto[g.id];
     const claves = filas.flatMap((m) => ["s" + m[1] + "_0", "s" + m[1] + "_1"]).filter((k) => v[k] !== undefined);
@@ -454,6 +468,7 @@ function seriesDigitos(g, campo){
           if(v[k] === valor) delete v[k]; else v[k] = valor;
           par.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(v[k] === (x.classList.contains("si") ? 1 : 0))));
           calcular();
+          revisar();
           aplicarGrupo(g);
           actualizarResumen(g);
           programarGuardado();
@@ -464,6 +479,8 @@ function seriesDigitos(g, campo){
     });
     caja.append(fila);
   }
+  revisar();
+  caja.append(aviso);
   return caja;
 }
 
@@ -680,9 +697,10 @@ function pintarGrupo(g){
   mat.className = "material";
   mat.append(...material(g).map(([icono, texto]) => nodo("span", icono + " " + texto)));
   body.append(mat);
-  if(GUIAS[g.id]){
+  const texto = CONSIGNAS[g.id] || GUIAS[g.id];
+  if(texto){
     const consigna = nodo("div", "", "consigna");
-    consigna.append(nodo("b", "Cómo aplicar (consigna sugerida)"), nodo("span", GUIAS[g.id]));
+    consigna.append(nodo("b", CONSIGNAS[g.id] ? "Consigna del manual" : "Cómo aplicar"), nodo("span", texto));
     body.append(consigna);
   }
   const digitos = ["digdir","diginv"].includes(g.id);
@@ -743,6 +761,20 @@ function pintarGrupo(g){
 }
 /* Todos con contraste AA sobre blanco y con texto blanco. */
 const COLORES_AREA = ["#1d4ed8","#7c3aed","#be185d","#b45309","#047857","#0e7490","#b91c1c","#4338ca","#a21caf","#c2410c","#0369a1","#4d7c0f"];
+function anotaciones(g){
+  const l = document.createElement("label");
+  l.className = "anota";
+  const t = document.createElement("textarea");
+  t.rows = 3; t.value = store.notas[g.id] || "";
+  t.placeholder = "Respuestas, conducta, errores, ayudas…";
+  t.oninput = () => {
+    if(t.value.trim()) store.notas[g.id] = t.value; else delete store.notas[g.id];
+    actualizarProgreso();
+    programarGuardado();
+  };
+  l.append("📝 Anotaciones", t);
+  return l;
+}
 function construirProtocolo(){
   const cont = document.getElementById("protoBody");
   cont.innerHTML = "";
@@ -762,7 +794,7 @@ function construirProtocolo(){
     iconos.title = material(g).map((m) => m[1]).join(", ");
     sm.querySelector(".pt").append(" ", iconos);
     const body = document.createElement("div"); body.className = "pbody";
-    sm.prepend(casilla(g.out,g.t)); det.append(sm, body);
+    sm.prepend(casilla(g.out,g.t)); det.append(sm, body, anotaciones(g));
     cont.appendChild(det);
     pintarGrupo(g);
   });
@@ -810,6 +842,7 @@ document.addEventListener("toggle", e => {
 function actualizarProgreso(){
   document.querySelectorAll("#indice button").forEach(b => {
     const g = GRUPOS.find(g => g.id === b.dataset.id);
+    b.classList.toggle("anotada", !!store.notas[g.id]);
     b.classList.toggle("hecha", calificada(g));
     b.classList.toggle("omitida", !g.out.some(aplicada));
   });

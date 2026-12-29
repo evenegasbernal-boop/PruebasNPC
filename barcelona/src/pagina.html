@@ -79,6 +79,27 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 #indice button[aria-current=true]{background:var(--c);border-color:var(--c);color:white}
 #indice button[aria-current=true]:after{color:white}
 #salto{visibility:hidden}
+.iconos{font-weight:normal;white-space:nowrap}
+.material{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.material span{border:1px solid #cfdbe5;border-radius:99px;padding:4px 12px;font-weight:bold;background:#fff}
+.consigna{display:flex;flex-direction:column;gap:2px;background:#fff8e1;border:1px solid #ecd58a;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:17px}
+.consigna b{font-size:12px;color:#6b4e00}
+.series .serie{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e1e8ee}
+.serie>b{min-width:22px;font-size:20px;color:var(--c)}
+.intento{display:flex;align-items:center;gap:6px;flex:1;min-width:300px}
+.intento>span{flex:1;font-size:19px;font-variant-numeric:tabular-nums}
+#protoBody .intento button{min-width:52px;min-height:52px;font-size:20px;background:#fff;border:2px solid #1b6e3c;color:#1b6e3c}
+#protoBody .intento button.no{border-color:#b3261e;color:#b3261e}
+#protoBody .intento button.si[aria-pressed=true]{background:#1b6e3c;color:#fff}
+#protoBody .intento button.no[aria-pressed=true]{background:#b3261e;color:#fff}
+.evoc form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.evoc input{flex:1;min-width:220px;min-height:52px;font-size:20px}
+#protoBody .evoc button{min-height:52px;border:2px solid var(--c);color:var(--c);background:#fff}
+#protoBody .evoc form button:not(.punto){background:var(--c);color:#fff}
+.palabras{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#protoBody .palabras button{min-height:44px;font-size:17px}
+#protoBody .palabras button.no{border-color:#b3261e;color:#b3261e;text-decoration:line-through}
+#protoBody .clock.fin .tiempo{background:#fdecea;border-color:#b3261e}
 @media(min-width:601px){.pbar{position:static;justify-content:flex-end}#salto{position:absolute}#protoBody .pcard{scroll-margin-top:8px}}
 @media(max-width:600px){.proto{display:block}#indice{display:none}#salto{visibility:visible}}
 @media(max-width:820px){.pname{flex-basis:100%}body{padding:9px}.pbody{padding:9px}.pbar button{font-size:14px}}
@@ -112,6 +133,7 @@ table.report{border-collapse:collapse;table-layout:fixed;width:100%;font:9pt Ari
 <div class="pbar"><select id="salto" aria-label="Ir a subprueba"></select><button onclick="plegarTodo(true)">Expandir todo</button><button onclick="plegarTodo(false)">Contraer todo</button></div>
 <b id="protoProgreso"></b>
 <p>Use las láminas y materiales originales. Pulse una puntuación para marcarla y repita para borrarla. El reloj sugiere puntos solo si la respuesta es correcta. Confirme la sugerencia o elija otro valor.</p>
+<small id="leyenda"></small>
 <div id="protoBody"></div></div></div></main>
 <section id="vistaPerfil" hidden>
 <div class="box"><h2>Aplicación y corrección de PD</h2>

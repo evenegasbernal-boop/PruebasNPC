@@ -371,6 +371,166 @@ function aplicarTodoProtocolo(){
   GRUPOS.forEach(g => { if(calcularGrupo(g)) aplicarGrupo(g); });
 }
 
+/* ---------- Material de cada subprueba (según el formato de respuestas) ---------- */
+const LAMINA = ["🖼️","Láminas"], PAPEL = ["✏️","Papel y lápiz"];
+const MATERIAL = {
+  denimg:[LAMINA], leclog:[LAMINA], lectexto:[["📄","Texto para leer (aparece aquí)"]], complog:[LAMINA], compfrases:[LAMINA],
+  memvis:[LAMINA,PAPEL], super:[LAMINA], copia:[["🖼️","Modelos"],PAPEL], denesc:[LAMINA,PAPEL], dictlog:[PAPEL], mecanica:[PAPEL], secpos:[PAPEL],
+  clave:[["📋","Hoja de clave"],PAPEL], ordenes:[["🔑","Lápiz, tarjeta y llave"]], cubos:[["🧊","Cubos y modelos"]]
+};
+const material = (g) => MATERIAL[g.id] || [["🗣️","Sin material"]];
+
+/* ---------- Consignas sugeridas (no son el texto oficial del manual) ---------- */
+const GUIAS = {
+  contenido:"Use la misma conversación de «Fluencia y gramática»; no hace falta preguntar de nuevo.",
+  opersona:"Pregunte cada dato: «¿Cómo se llama?», «¿Cuántos años tiene?»…",
+  olugar:"Pregunte dónde se encuentran: ciudad, lugar, tipo de lugar, nombre y piso o servicio.",
+  otiempo:"Pregunte la fecha, el día de la semana, la hora y la parte del día, sin que vea calendario ni reloj.",
+  digdir:"«Voy a decir unos números. Cuando termine, repítalos en el mismo orden.»",
+  diginv:"«Voy a decir unos números. Cuando termine, repítalos al revés.»",
+  replogat:"«Voy a decir palabras que no existen. Repítalas igual.»",
+  reppal:"«Repita cada palabra que yo diga.»",
+  denimg:"Muestre cada lámina: «¿Qué es esto?». Inicie el reloj al mostrarla.",
+  respden:"«Contésteme con una palabra.» Inicie el reloj al terminar la pregunta.",
+  animales:"«Dígame todos los animales que pueda en un minuto. Empiece ya.» No cuentan las repeticiones.",
+  palabrasP:"«Dígame todas las palabras que pueda que empiecen con la letra P, en un minuto.»",
+  ordenes:"«Voy a pedirle que haga unas cosas.» Ponga lápiz, tarjeta y llave sobre la mesa.",
+  mvc:"«Conteste sí o no.» Inicie el reloj al terminar la pregunta.",
+  leclog:"Muestre cada palabra inventada: «Léala en voz alta.»",
+  lectexto:"Muestre el texto y cuente las palabras leídas correctamente.",
+  complog:"Muestre la lámina: «Sin leer en voz alta, señale la opción que corresponde.»",
+  compfrases:"«Lea en silencio y señale la palabra que completa la frase.»",
+  mecanica:"Pida que escriba su nombre, su dirección y que copie una frase.",
+  dictlog:"«Escriba las palabras que yo dicte, aunque no existan.»",
+  denesc:"Muestre cada lámina: «Escriba el nombre de lo que ve.»",
+  gestoorden:"Pida cada gesto de palabra, sin hacerlo usted: primero la mano derecha y después la izquierda.",
+  gestoimit:"Haga cada gesto y pida que lo imite, con cada mano.",
+  posbil:"«Ponga las manos como las pongo yo.»",
+  secpos:"Muestre la secuencia, deje ensayar 30 s y observe 30 s.",
+  copia:"«Copie esta figura.» Inicie el reloj al empezar a dibujar.",
+  super:"Muestre la lámina: «Dígame todas las figuras que vea.»",
+  memtextos:"Lea cada historia una vez. Pida que la cuente y después haga las preguntas.",
+  memdif:"Pida que cuente otra vez las dos historias, sin leerlas de nuevo, y haga las preguntas.",
+  memvis:"Muestre la figura 10 s, pida contar números 10 s y después que la dibuje de memoria.",
+  probar:"Lea cada problema. Se resuelve mentalmente.",
+  semej:"«¿En qué se parecen…?»",
+  clave:"Explique la clave y deje practicar; después dé 60 s.",
+  cubos:"«Construya con los cubos una figura igual a esta.»"
+};
+
+/* ---------- Dígitos: tocar cada serie como acierto o fallo ---------- */
+function seriesDigitos(g, campo){
+  const caja = document.createElement("div");
+  caja.className = "series";
+  const marca = (k) => store.proto[g.id]?.[k];
+  const filas = g.guia.split("\n").slice(1).map((l) => /^(\d+) dígitos\s+([\d-]+)\s+\/\s+([\d-]+)$/.exec(l));
+  const calcular = () => {
+    const v = store.proto[g.id];
+    const claves = filas.flatMap((m) => ["s" + m[1] + "_0", "s" + m[1] + "_1"]).filter((k) => v[k] !== undefined);
+    if(claves.length) v.x = Math.max(0, ...claves.filter((k) => v[k] === 1).map((k) => Number(k.slice(1).split("_")[0])));
+    else delete v.x;
+    campo.value = v.x ?? "";
+  };
+  for(const [, largo, ...series] of filas){
+    const fila = document.createElement("div");
+    fila.className = "serie";
+    const n = document.createElement("b");
+    n.textContent = largo;
+    fila.append(n);
+    series.forEach((serie, j) => {
+      const k = "s" + largo + "_" + j;
+      const par = document.createElement("span");
+      par.className = "intento";
+      const texto = document.createElement("span");
+      texto.textContent = serie.replaceAll("-", " - ");
+      par.append(texto);
+      for(const [valor, signo, clase, nombre] of [[1, "✓", "si", "Acertó"], [0, "✗", "no", "No acertó"]]){
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = signo; b.className = clase; b.dataset.k = k;
+        b.setAttribute("aria-label", nombre + " · " + serie);
+        b.setAttribute("aria-pressed", String(marca(k) === valor));
+        b.onclick = () => {
+          const v = store.proto[g.id] ??= {};
+          if(v[k] === valor) delete v[k]; else v[k] = valor;
+          par.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(v[k] === (x.classList.contains("si") ? 1 : 0))));
+          calcular();
+          aplicarGrupo(g);
+          actualizarResumen(g);
+          programarGuardado();
+        };
+        par.append(b);
+      }
+      fila.append(par);
+    });
+    caja.append(fila);
+  }
+  return caja;
+}
+
+/* ---------- Evocación: anotar cada palabra y contarlas ---------- */
+const EVOCACION = ["animales","palabrasP"];
+function registroPalabras(g, campo){
+  const caja = document.createElement("div");
+  caja.className = "evoc";
+  const leer = () => { try{ return JSON.parse(store.proto[g.id]?.palabras || "[]"); }catch{ return []; } };
+  const norma = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const forma = document.createElement("form");
+  const entrada = document.createElement("input");
+  entrada.type = "text"; entrada.placeholder = "Escriba la palabra y pulse Añadir";
+  entrada.autocomplete = "off"; entrada.enterKeyHint = "enter"; entrada.setAttribute("aria-label", "Palabra evocada · " + g.t);
+  const anadir = document.createElement("button");
+  anadir.textContent = "Añadir";
+  const punto = document.createElement("button");
+  punto.type = "button"; punto.textContent = "+1 sin escribir"; punto.className = "punto";
+  forma.append(entrada, anadir, punto);
+  const cuenta = document.createElement("p");
+  cuenta.setAttribute("role", "status");
+  const lista = document.createElement("div");
+  lista.className = "palabras";
+  const pintar = () => {
+    const todas = leer();
+    lista.replaceChildren(...todas.map((p, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = p.t || "•";
+      b.className = p.no ? "no" : "";
+      b.setAttribute("aria-label", (p.t || "palabra sin escribir") + (p.no ? " · no cuenta" : " · cuenta"));
+      b.onclick = () => { todas[i].no = !todas[i].no; guardar_(todas); };
+      return b;
+    }));
+    const validas = todas.filter((p) => !p.no).length;
+    cuenta.textContent = todas.length ? validas + " válidas · " + (todas.length - validas) + " no cuentan (toque una palabra para cambiarla)" : "Sin palabras anotadas.";
+  };
+  const guardar_ = (todas) => {
+    const v = store.proto[g.id] ??= {};
+    if(todas.length){ v.palabras = JSON.stringify(todas); v.x = todas.filter((p) => !p.no).length; }
+    else { delete v.palabras; delete v.x; }
+    campo.value = v.x ?? "";
+    pintar();
+    aplicarGrupo(g);
+    actualizarResumen(g);
+    programarGuardado();
+  };
+  forma.onsubmit = (e) => {
+    e.preventDefault();
+    const t = entrada.value.trim();
+    if(t){
+      const todas = leer();
+      todas.push({ t, no: todas.some((p) => norma(p.t) === norma(t)) });
+      guardar_(todas);
+      entrada.value = "";
+    }
+    entrada.focus();
+  };
+  punto.onclick = () => { const todas = leer(); todas.push({ t: "", no: false }); guardar_(todas); };
+  const deshacer = document.createElement("button");
+  deshacer.type = "button"; deshacer.textContent = "Quitar la última"; deshacer.className = "punto";
+  deshacer.onclick = () => { const todas = leer(); todas.pop(); guardar_(todas); };
+  forma.append(deshacer);
+  pintar();
+  caja.append(forma, cuenta, lista);
+  return caja;
+}
+
 /* ---------- Puntuación directa (ya calificada fuera de la tablet) ---------- */
 const enDirecto = (g) => g.tipo !== "direct" && !!store.modoPD?.[g.id];
 const tienePD = (k) => String(store.pd[k] ?? "").trim() !== "";
@@ -516,7 +676,17 @@ function pintarGrupo(g){
     body.append(selectorModo(g));
     if(enDirecto(g)){ body.append(camposDirectos(g)); actualizarResumen(g); return; }
   }
-  if(g.guia) body.append(nodo("div",g.guia,"guia"));
+  const mat = document.createElement("div");
+  mat.className = "material";
+  mat.append(...material(g).map(([icono, texto]) => nodo("span", icono + " " + texto)));
+  body.append(mat);
+  if(GUIAS[g.id]){
+    const consigna = nodo("div", "", "consigna");
+    consigna.append(nodo("b", "Cómo aplicar (consigna sugerida)"), nodo("span", GUIAS[g.id]));
+    body.append(consigna);
+  }
+  const digitos = ["digdir","diginv"].includes(g.id);
+  if(g.guia && !digitos) body.append(nodo("div",g.guia,"guia"));
   if(g.nota){ const n = document.createElement("div"); n.className = "pnota"; n.textContent = g.nota; body.appendChild(n); }
   if(["clave","animales","palabrasP","memdif"].includes(g.id)) body.append(reloj(g,0,g.id==="memdif"?"Espera":"Tiempo"));
   if(g.id==="mecanica"){
@@ -540,7 +710,10 @@ function pintarGrupo(g){
     inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "0-" + g.max; inp.value = v.x === undefined ? "" : v.x;
     inp.oninput = () => setDirecto(g, inp);
     const sp = document.createElement("span"); sp.textContent = "PD (0 a " + g.max + ")";
-    inp.setAttribute("aria-label",g.t); w.append(inp, sp); body.appendChild(w);
+    inp.setAttribute("aria-label",g.t); w.append(inp, sp);
+    if(digitos) body.append(seriesDigitos(g, inp));
+    if(EVOCACION.includes(g.id)) body.append(registroPalabras(g, inp));
+    body.appendChild(w);
   }else{
     const cols = colsDe(g);
     g.items.forEach((it, i) => {
@@ -585,12 +758,16 @@ function construirProtocolo(){
     const sm = document.createElement("summary");
     sm.innerHTML = "<span class='pt'></span><span class='ptot'></span>";
     sm.querySelector(".pt").textContent = g.t;
+    const iconos = nodo("span", material(g).map((m) => m[0]).join(""), "iconos");
+    iconos.title = material(g).map((m) => m[1]).join(", ");
+    sm.querySelector(".pt").append(" ", iconos);
     const body = document.createElement("div"); body.className = "pbody";
     sm.prepend(casilla(g.out,g.t)); det.append(sm, body);
     cont.appendChild(det);
     pintarGrupo(g);
   });
   construirIndice();
+  document.getElementById("leyenda").textContent = "🖼️ láminas · ✏️ papel y lápiz · 🔑 objetos · 🧊 cubos · 📋 hoja de clave · 📄 texto · 🗣️ sin material";
   actualizarProgreso();
 }
 /* Índice lateral: un toque abre esa subprueba y cierra las demás. */
@@ -609,6 +786,7 @@ function construirIndice(){
     b.type = "button"; b.dataset.id = g.id;
     b.style.setProperty("--c", COLORES_AREA[area % COLORES_AREA.length]);
     b.textContent = g.t.split(" · ")[0];
+    if(MATERIAL[g.id]) b.append(nodo("span", MATERIAL[g.id].map((m) => m[0]).join(""), "iconos"));
     b.onclick = () => irA(g.id);
     nav.append(b);
   });

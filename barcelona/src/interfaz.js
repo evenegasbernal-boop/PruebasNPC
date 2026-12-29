@@ -465,8 +465,20 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
       : "Iniciar";
     b.classList.toggle("corriendo", !!inicio);
   }
+  if (campo === "t" && ["animales","palabrasP","clave"].includes(g.id)) {
+    const mostrar = tick;
+    b.tick = () => {
+      if (relojes.has(id) && Date.now() - relojes.get(id) >= 60000) {
+        detener();
+        inp.value = "60";
+        guardarTiempo();
+        navigator.vibrate?.(400);
+        w.classList.add("fin");
+      } else mostrar();
+    };
+  }
   b.dataset.reloj = id;
-  b.tick = tick;
+  b.tick ??= tick;
   tick();
   inp.oninput = guardarTiempo;
   w.append(nodo("small", titulo + " (s)"), inp, b);

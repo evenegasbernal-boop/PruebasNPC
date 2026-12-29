@@ -309,19 +309,46 @@ const NPCopias = {
       tx.oncomplete = ()=>res(out); tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error);
     });
   },
+  /* Si el navegador no puede abrir IndexedDB, las copias van a localStorage. */
+  simple: null,
+  async _simple(){
+    if(this.simple === null){ try{ await this.abrir(); this.simple = false; }catch(e){ this.simple = true; } }
+    return this.simple;
+  },
+  _leer(){ try{ return JSON.parse(localStorage.getItem('np_copias_simple') || '[]'); }catch(e){ return []; } },
+  _escribir(lista){
+    // Sin espacio: se sacrifican primero las automáticas más antiguas; las manuales no se borran.
+    for(;;){
+      try{ localStorage.setItem('np_copias_simple', JSON.stringify(lista)); return; }
+      catch(e){
+        const i = lista.findIndex(c => c.tipo === 'Automática');
+        if(i < 0) throw new Error('El navegador no permite guardar copias. Toque «Guardar» para descargar el archivo.');
+        lista.splice(i, 1);
+      }
+    }
+  },
   async agregar(app, tipo, paciente, datos, fecha){
     const reg = {app, tipo, paciente: paciente || '', fecha: fecha || new Date().toISOString(), datos};
     reg.tamano = new Blob([JSON.stringify(datos)]).size;
+    if(await this._simple()){
+      const lista = this._leer();
+      reg.id = lista.reduce((m, c) => Math.max(m, c.id), 0) + 1;
+      lista.push(reg);
+      const autos = lista.filter(c => c.tipo === 'Automática');
+      const sobran = new Set(autos.slice(0, Math.max(0, autos.length - 10)));
+      this._escribir(lista.filter(c => !sobran.has(c)));
+      return reg.id;
+    }
     const id = await this._tx('readwrite', st=>st.add(reg));
     await this.podar(app, 30);
     return id;
   },
   async listar(app){
-    const todas = await this._tx('readonly', st=>st.index('app').getAll(app));
+    const todas = await this._simple() ? this._leer().filter(c=>c.app === app) : await this._tx('readonly', st=>st.index('app').getAll(app));
     return (todas || []).sort((a,b)=> b.fecha.localeCompare(a.fecha));
   },
-  obtener(id){ return this._tx('readonly', st=>st.get(id)); },
-  borrar(id){ return this._tx('readwrite', st=>st.delete(id)); },
+  async obtener(id){ return await this._simple() ? this._leer().find(c=>c.id === id) : this._tx('readonly', st=>st.get(id)); },
+  async borrar(id){ return await this._simple() ? this._escribir(this._leer().filter(c=>c.id !== id)) : this._tx('readwrite', st=>st.delete(id)); },
   async podar(app, max){
     const autos = (await this.listar(app)).filter(c=>c.tipo === "Automática");
     for(const c of autos.slice(max)) await this.borrar(c.id);

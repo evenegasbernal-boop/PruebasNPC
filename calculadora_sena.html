@@ -297,6 +297,14 @@ dialog.np-hoja[open]::backdrop{background:rgba(16,24,32,.32);}
   <div id="captura">
     <p style="font-size:12px;color:var(--muted)">Escriba el número de la respuesta: el cursor pasa solo al siguiente ítem. Retroceso regresa.</p>
     <div class="items" id="items"></div>
+    <details id="detForms"><summary>Importar respuestas de Google Forms o Microsoft Forms</summary>
+      <p style="font-size:12px;color:var(--muted)">Suba el archivo de respuestas (.xlsx o .csv), o pegue las celdas copiadas de la hoja <b>con la fila de encabezados</b>. Se importan en la pestaña elegida arriba: <b id="destino"></b>.</p>
+      <input type="file" id="fForms" accept=".xlsx,.csv,.tsv,.txt" aria-label="Archivo de respuestas">
+      <textarea id="pegaForms" rows="3" aria-label="Celdas pegadas" placeholder="O pegue aquí los encabezados y las filas de respuestas" style="margin:8px 0"></textarea>
+      <div class="barra"><select id="filaForms" aria-label="Respuesta a importar" style="max-width:420px" hidden></select>
+      <button type="button" class="np-btn c-violeta" id="bForms">Importar respuestas</button></div>
+      <div class="aviso-txt" id="avisoForms" role="status"></div>
+    </details>
     <details><summary>Pegar todas las respuestas en serie</summary>
       <textarea id="serie" rows="3" placeholder="Ejemplo: 1354213… (un dígito por ítem, en orden; use 0 para omitidos)"></textarea>
       <button type="button" class="np-btn c-violeta" id="bSerie">Rellenar ítems</button>
@@ -780,7 +788,7 @@ const GRUPOS = [['Problemas interiorizados',['DEP','ANS','ASC','SOM','PST','OBS'
  ['Vulnerabilidades',['REG','BUS','RIG','AIS','APE']],['Recursos personales',['SOC','IEM','EST','AUT','CINC']]];
 const RECURSOS = new Set(['SOC','IEM','EST','AUT','CINC','REC']);
 const IND_NOMBRE = {GLO:'Índice global de problemas',EMO:'Problemas emocionales',CON:'Problemas conductuales',EJE:'Problemas en funciones ejecutivas',CTX:'Problemas contextuales',REC:'Recursos personales'};
-const INFORMANTES = {fam:'Familia', esc:'Escuela', auto:'Autoinforme'};
+const INFORMANTES = {madre:'Madre', padre:'Padre', esc:'Escuela', auto:'Autoinforme'};
 const NIVELES = {inf:'Infantil (3–5 años)', pri68:'Primaria (6–7 años)', pri812:'Primaria (8–11 años)', sec:'Secundaria (12–18 años)'};
 const EDAD_MIN = 3, EDAD_MAX = 18;
 
@@ -794,28 +802,31 @@ function indicesDe(nivel, inf){
   out.push(['REC', auto ? ['AUT','SOC'] : ['SOC','IEM','EST']]);
   return out;
 }
+// Madre y padre usan la misma clave de familia, con respuestas separadas ("pri_fam:madre")
+const base = id => id.split(':')[0];
 const formId = (nivel, inf) => {
-  const id = inf === 'auto' ? (nivel === 'inf' ? null : nivel + '_auto') : (nivel.startsWith('pri') ? 'pri' : nivel) + '_' + inf;
-  return id && CLAVES[id] ? id : null;
+  const progenitor = inf === 'madre' || inf === 'padre';
+  const id = inf === 'auto' ? (nivel === 'inf' ? null : nivel + '_auto') : (nivel.startsWith('pri') ? 'pri' : nivel) + '_' + (progenitor ? 'fam' : inf);
+  return id && CLAVES[id] ? id + (progenitor ? ':' + inf : '') : null;
 };
 function escalasDe(id){
-  const c = CLAVES[id];
+  const c = CLAVES[base(id)];
   const hay = new Set((c.items || CLAVES.inf_fam.items).map(i=>i[1]));
   if(!c.items) hay.delete('APE');
   return GRUPOS.flatMap(g=>g[1]).filter(k=>hay.has(k));
 }
-const totalItems = id => CLAVES[id].items ? CLAVES[id].items.length : CLAVES[id].n;
+const totalItems = id => CLAVES[base(id)].items ? CLAVES[base(id)].items.length : CLAVES[base(id)].n;
 
 /* ---------- Estado ---------- */
 const CAMPOS = ['nombre','sexo','nac','eval','escolaridad','escuela','evaluador','motivo','observaciones'];
-const vacio = () => ({fields:{}, modo:'auto', nivel:'pri812', resp:{}, t:{}, ctrl:{}, ap:{fam:true,esc:true,auto:true}, informante:{}, inf:'fam', compacto:false});
+const vacio = () => ({fields:{}, modo:'auto', nivel:'pri812', resp:{}, t:{}, ctrl:{}, ap:{madre:true,padre:true,esc:true,auto:true}, informante:{}, inf:'madre', compacto:false});
 let E = vacio(), edad = null, cargando = false;
 const nivelAuto = a => a < 6 ? 'inf' : a < 8 ? 'pri68' : a < 12 ? 'pri812' : 'sec';
 const fueraDeRango = () => !!edad && (edad.anios < EDAD_MIN || edad.anios > EDAD_MAX);
 
 /* ---------- Puntuación ---------- */
 function puntuar(id){
-  const c = CLAVES[id], r = E.resp[id] || {}, T = fueraDeRango() ? {} : E.t[id] || {}; // fuera de rango no hay puntuaciones normativas
+  const c = CLAVES[base(id)], r = E.resp[id] || {}, T = fueraDeRango() ? {} : E.t[id] || {}; // fuera de rango no hay puntuaciones normativas
   const n = totalItems(id);
   const respondidos = Object.keys(r).filter(k => +k <= n && r[k]).length;
   const omitidos = n - respondidos;
@@ -830,7 +841,8 @@ function puntuar(id){
     const max = its.length * c.max;
     out.escalas[k] = {pd, max: max || null, pct: ok ? pd*100/max : null, om, t: T[k] ?? null, items: its.length};
   });
-  if(c.items) indicesDe(id.split('_')[0] === 'pri' ? 'pri812' : id.split('_')[0], id.split('_')[1]).forEach(([k, lista]) => {
+  const [niv, quien] = base(id).split('_');
+  if(c.items) indicesDe(niv === 'pri' ? 'pri812' : niv, quien).forEach(([k, lista]) => {
     const partes = lista.filter(x => out.escalas[x]).map(x => out.escalas[x]);
     const ok = partes.length && partes.every(p => p.pd !== null);
     const pd = ok ? partes.reduce((s,p)=>s+p.pd,0) : null, max = partes.reduce((s,p)=>s+p.max,0);
@@ -877,10 +889,10 @@ function modelo(){
   res.forEach(({inf, id, r}) => {
     const hayT = Object.values(E.t[id] || {}).some(v=>v!=='');
     b.push({h: `${INFORMANTES[inf]}${E.informante[inf] ? ' · ' + E.informante[inf] : ''}`});
-    if(r.omitidos && CLAVES[id].items) b.push({nota: r.omitidos > r.n*0.10
+    if(r.omitidos && CLAVES[base(id)].items) b.push({nota: r.omitidos > r.n*0.10
       ? `No se calculan puntuaciones: ${r.omitidos} de ${r.n} ítems sin respuesta (más del 10 %).`
       : `Ítems sin respuesta: ${r.omitidos} de ${r.n}. Las escalas con 2 o más omisiones no se puntúan.`});
-    if(!CLAVES[id].items) b.push({nota:'Este cuestionario no tiene clave de puntuación cargada: solo se muestran las puntuaciones T capturadas.'});
+    if(!CLAVES[base(id)].items) b.push({nota:'Este cuestionario no tiene clave de puntuación cargada: solo se muestran las puntuaciones T capturadas.'});
     const cab = {anchos:[3760,900,900,900,900,2000], cab:['Escala','PD','Máx.','%','T','Nivel']};
     const fila = (k, nombre, d, sangria) => { const c = clasificarT(d.t, RECURSOS.has(k));
       return {c:[nombre + (d.om === 1 ? ' *' : ''), num(d.pd), num(d.max), pct(d.pct), num(d.t), c ? c.txt : '—'], chip:c, sangria}; };
@@ -1019,14 +1031,15 @@ function pintarTabs(){
 function pintarCaptura(){
   pintarTabs();
   const inf = E.inf, id = formId(E.nivel, inf);
+  $('destino').textContent = INFORMANTES[inf]; $('avisoForms').textContent = '';
   $('aplicada').checked = E.ap[inf]; $('compacto').checked = E.compacto; $('informante').value = E.informante[inf] || '';
   $('secCaptura').classList.toggle('na', !E.ap[inf]);
   const cont = $('items'), tg = $('tgrid');
   $('avisoForm').textContent = !id ? 'El SENA no tiene autoinforme en el nivel Infantil.'
-    : !CLAVES[id].items ? 'Infantil · Escuela: los archivos no incluyen su clave de puntuación. Puede registrar las respuestas, pero las puntuaciones deben capturarse desde TEAcorrige.' : '';
+    : !CLAVES[base(id)].items ? 'Infantil · Escuela: los archivos no incluyen su clave de puntuación. Puede registrar las respuestas, pero las puntuaciones deben capturarse desde TEAcorrige.' : '';
   $('captura').hidden = !id; $('detT').hidden = !id;
   if(!id){ cont.innerHTML = tg.innerHTML = ''; return; }
-  const textos = TEXTOS[id] || null, max = CLAVES[id].max, r = E.resp[id] || {};
+  const textos = TEXTOS[base(id)] || null, max = CLAVES[base(id)].max, r = E.resp[id] || {};
   cont.classList.toggle('compacto', E.compacto || !textos);
   let h = '';
   for(let n = 1; n <= totalItems(id); n++){
@@ -1037,7 +1050,7 @@ function pintarCaptura(){
   cont.innerHTML = h;
   const T = E.t[id] || {}, C = E.ctrl[id] || {};
   let g = CONTROLES.map(k => `<div><label for="c-${k}">${CTRL_NOMBRE[k]}</label><select id="c-${k}" data-ctrl="${k}">${['','Normal','Precaución','Riesgo'].map(o=>`<option${C[k]===o?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
-  const idx = CLAVES[id].items ? Object.keys(puntuar(id).indices) : ['GLO','EMO','CON','EJE','REC'];
+  const idx = CLAVES[base(id)].items ? Object.keys(puntuar(id).indices) : ['GLO','EMO','CON','EJE','REC'];
   g += [...idx.map(k=>[k,'Índice: '+IND_NOMBRE[k]]), ...escalasDe(id).map(k=>[k,NOMBRE[k]])]
     .map(([k,v]) => `<div><label for="t-${k}">T · ${v}</label><input type="number" min="1" max="130" step="1" id="t-${k}" data-t="${k}" value="${T[k] ?? ''}"></div>`).join('');
   tg.innerHTML = g;
@@ -1059,7 +1072,7 @@ function ponerRespuesta(fila, v){
 }
 $('items').addEventListener('input', e => {
   const fila = e.target.closest('.item'); if(!fila) return;
-  const max = CLAVES[formId(E.nivel, E.inf)].max, v = +e.target.value.slice(-1);
+  const max = CLAVES[base(formId(E.nivel, E.inf))].max, v = +e.target.value.slice(-1);
   const ok = Number.isInteger(v) && v >= 1 && v <= max;
   ponerRespuesta(fila, ok ? v : 0);
   if(ok) fila.nextElementSibling?.querySelector('input').focus();
@@ -1086,7 +1099,7 @@ $('compacto').addEventListener('change', e => { E.compacto = e.target.checked; p
 $('informante').addEventListener('input', e => { E.informante[E.inf] = e.target.value; cambio(); });
 $('bSerie').addEventListener('click', () => {
   const id = formId(E.nivel, E.inf); if(!id) return;
-  const max = CLAVES[id].max, d = $('serie').value.replace(/[^0-9]/g,'');
+  const max = CLAVES[base(id)].max, d = $('serie').value.replace(/[^0-9]/g,'');
   if(!d){ npAviso('Pegue primero las respuestas (solo dígitos).'); return; }
   if([...d].some(c=>+c > max)){ npAviso(`Hay dígitos mayores que ${max}; este cuestionario usa 1 a ${max}.`, {tipo:'error'}); return; }
   if(d.length > totalItems(id)){ npAviso(`Hay ${d.length} dígitos y el cuestionario tiene ${totalItems(id)} ítems. No se cambió nada.`, {tipo:'error'}); return; }
@@ -1094,6 +1107,115 @@ $('bSerie').addEventListener('click', () => {
   E.resp[id] = {}; [...d].forEach((c,i)=>{ if(+c) E.resp[id][i+1] = +c; });
   pintarCaptura(); cambio();
   npAviso(`Se rellenaron ${d.length} ítems.`, {tipo:'ok'});
+});
+
+/* ---------- Importar de Google / Microsoft Forms ---------- */
+let tablaForms = null;
+const soloLetras = s => sinAcentos(s).toLowerCase().replace(/[^a-z]/g,'');
+function leerDelimitado(txt){
+  const primera = txt.split(/\r?\n/)[0];
+  const sep = [ '\t', ';', ',' ].map(c => [c, primera.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const filas = []; let fila = [], v = '', q = false;
+  for(let i = 0; i < txt.length; i++){
+    const c = txt[i];
+    if(q){ if(c === '"'){ if(txt[i+1] === '"'){ v += '"'; i++; } else q = false; } else v += c; }
+    else if(c === '"' && !v) q = true;
+    else if(c === sep){ fila.push(v); v = ''; }
+    else if(c === '\n'){ fila.push(v); filas.push(fila); fila = []; v = ''; }
+    else if(c !== '\r') v += c;
+  }
+  fila.push(v); filas.push(fila);
+  return filas.filter(f => f.some(x => x.trim()));
+}
+/* Lector mínimo de .xlsx (primera hoja), sin librerías */
+async function leerXlsx(buf){
+  const d = new DataView(buf), u = new Uint8Array(buf), dec = new TextDecoder();
+  let fin = buf.byteLength - 22; while(fin >= 0 && d.getUint32(fin, true) !== 0x06054b50) fin--;
+  if(fin < 0) throw new Error('El archivo no es un .xlsx válido.');
+  const archivos = {}; let p = d.getUint32(fin+16, true);
+  for(let i = 0; i < d.getUint16(fin+10, true); i++){
+    const nl = d.getUint16(p+28, true), loc = d.getUint32(p+42, true);
+    archivos[dec.decode(u.subarray(p+46, p+46+nl))] = {metodo:d.getUint16(p+10, true), tam:d.getUint32(p+20, true), loc};
+    p += 46 + nl + d.getUint16(p+30, true) + d.getUint16(p+32, true);
+  }
+  const xml = async nombre => {
+    const a = archivos[nombre]; if(!a) return null;
+    const ini = a.loc + 30 + d.getUint16(a.loc+26, true) + d.getUint16(a.loc+28, true);
+    let blob = new Blob([u.subarray(ini, ini + a.tam)]);
+    if(a.metodo === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    return new DOMParser().parseFromString(await blob.text(), 'application/xml');
+  };
+  const tags = (x, t) => x ? [...x.getElementsByTagName(t)] : [];
+  const texto = el => tags(el, 't').map(t => t.textContent).join('');
+  const comunes = tags(await xml('xl/sharedStrings.xml'), 'si').map(texto);
+  const hoja = await xml(Object.keys(archivos).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0]);
+  return tags(hoja, 'row').map(row => { const f = [];
+    tags(row, 'c').forEach(c => {
+      let col = 0; for(const ch of (c.getAttribute('r') || '').replace(/\d/g,'')) col = col*26 + ch.charCodeAt(0) - 64;
+      const v = tags(c, 'v')[0]?.textContent ?? '', t = c.getAttribute('t');
+      f[col ? col-1 : f.length] = t === 's' ? comunes[+v] : t === 'inlineStr' ? texto(c) : v;
+    });
+    return Array.from(f, x => x ?? '');
+  }).filter(f => f.some(x => String(x).trim()));
+}
+/* "3", "3 - Algunas veces", "Muchas veces", "Sí" (6-7 años) -> número */
+function valorRespuesta(txt, max){
+  const t = sinAcentos(String(txt)).trim().toLowerCase();
+  if(!t) return 0;
+  const m = /^(\d)(?:[.,]0+)?(?!\d)/.exec(t);
+  if(m) return +m[1] >= 1 && +m[1] <= max ? +m[1] : null;
+  const tabla = max === 3 ? [['si',3],['a veces',2],['no',1]] : [['nunca',1],['casi nunca',1],['pocas',2],['algunas',3],['a veces',3],['muchas',4],['siempre',5],['casi siempre',5]];
+  const h = tabla.find(([k]) => max === 3 ? (t === k || t.startsWith(k + ',')) : t.startsWith(k));
+  return h ? h[1] : null;
+}
+/* Relaciona cada columna con un ítem: por número, por texto o, si no, por orden */
+function mapearColumnas(enc, filas, id){
+  const n = totalItems(id), max = CLAVES[base(id)].max, porTexto = {};
+  Object.entries(TEXTOS[base(id)] || {}).forEach(([k,v]) => porTexto[soloLetras(v)] = +k);
+  const mapa = {};
+  enc.forEach((h, col) => {
+    const titulo = String(h).trim(), corchete = /\[([^\]]+)\]\s*$/.exec(titulo), q = (corchete ? corchete[1] : titulo).trim();
+    let num = porTexto[soloLetras(q.replace(/^\s*(?:[ií]tem\s*)?\d+\s*[.):\-]?\s*/i, ''))];
+    const m = /^(?:[ií]tem\s*)?(\d{1,3})\s*(?:[.):\-]|$)/i.exec(q);
+    if(!num && m) num = +m[1];
+    if(num >= 1 && num <= n && !(num in mapa)) mapa[num] = col;
+  });
+  if(Object.keys(mapa).length >= n * 0.5) return {mapa, modo:'número o texto del ítem'};
+  const cols = enc.map((_,c)=>c).filter(c => filas.every(f => valorRespuesta(f[c] ?? '', max) !== null) && filas.some(f => valorRespuesta(f[c] ?? '', max)));
+  if(cols.length === n) return {mapa:Object.fromEntries(cols.map((c,i)=>[i+1,c])), modo:'orden de las columnas'};
+  return null;
+}
+function prepararForms(tabla){
+  tablaForms = tabla && tabla.length > 1 ? tabla : null;
+  const sel = $('filaForms'), av = $('avisoForms');
+  sel.hidden = !tablaForms || tabla.length < 3; av.textContent = '';
+  if(!tablaForms){ if(tabla) av.textContent = 'Faltan datos: se necesita la fila de encabezados y al menos una fila de respuestas.'; return; }
+  const enc = tabla[0];
+  const desc = enc.map((h,i)=>[soloLetras(h),i]).filter(([h])=>h.length < 45 && /nombre|quien|parentesco|relacion|marcatemporal|horadeinicio|timestamp/.test(h)).map(x=>x[1]).slice(0,3);
+  sel.innerHTML = tabla.slice(1).map((f,i)=>`<option value="${i+1}">Fila ${i+1}: ${esc(desc.map(c=>f[c]).filter(Boolean).join(' · ') || 'sin datos de identificación')}</option>`).join('');
+}
+$('fForms').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  $('pegaForms').value = '';
+  try{
+    prepararForms(/\.xlsx$/i.test(f.name) ? await leerXlsx(await f.arrayBuffer()) : leerDelimitado((await f.text()).replace(/^\uFEFF/,'')));
+  }catch(err){ prepararForms(null); $('avisoForms').textContent = 'No se pudo leer el archivo: ' + err.message; }
+});
+$('pegaForms').addEventListener('input', e => { $('fForms').value = ''; prepararForms(e.target.value.trim() ? leerDelimitado(e.target.value) : null); });
+$('bForms').addEventListener('click', () => {
+  const id = formId(E.nivel, E.inf), av = $('avisoForms'); if(!id) return;
+  if(!tablaForms){ av.textContent = 'Primero suba el archivo o pegue las celdas.'; return; }
+  const fila = tablaForms[+$('filaForms').value || 1], res = mapearColumnas(tablaForms[0], tablaForms.slice(1), id);
+  if(!res){ av.textContent = `No pude relacionar las columnas con los ${totalItems(id)} ítems de este cuestionario. Los encabezados deben empezar con el número del ítem (por ejemplo "12. …") o las columnas de respuestas deben ser exactamente ${totalItems(id)}, en orden.`; return; }
+  const max = CLAVES[base(id)].max, nuevas = {}, raras = [];
+  for(const [n,col] of Object.entries(res.mapa)){ const v = valorRespuesta(fila[col] ?? '', max); if(v === null) raras.push(n); else if(v) nuevas[n] = v; }
+  const cuantas = Object.keys(nuevas).length, total = totalItems(id);
+  if(!cuantas){ av.textContent = 'Esa fila no tiene respuestas que se puedan leer.'; return; }
+  if(Object.keys(E.resp[id]||{}).length && !confirm(`¿Reemplazar las respuestas ya capturadas de ${INFORMANTES[E.inf]}?`)) return;
+  E.resp[id] = nuevas; E.ap[E.inf] = true;
+  pintarCaptura(); cambio();
+  av.textContent = `${INFORMANTES[E.inf]}: se importaron ${cuantas} de ${total} ítems (relacionados por ${res.modo}).` +
+    (raras.length ? ` Sin poder leer: ítems ${raras.join(', ')}.` : '') + (cuantas < total ? ' Revise los ítems marcados como faltantes.' : ' Verifique algunos contra el formulario.');
 });
 
 /* ---------- Edad y baremo automático ---------- */
@@ -1156,13 +1278,19 @@ async function crearCopia(tipo, datos){
 async function guardarAhora(){ guardarLocal(); await crearCopia('Manual'); npAviso('Guardado.', {tipo:'ok'}); }
 function aplicarEstado(d){
   cargando = true;
-  const base = vacio();
-  E = base;
-  if(d && typeof d === 'object') for(const k in base) if(d[k] !== undefined && typeof d[k] === typeof base[k]) E[k] = d[k];
+  const limpio = vacio();
+  E = limpio;
+  if(d && typeof d === 'object') for(const k in limpio) if(d[k] !== undefined && typeof d[k] === typeof limpio[k]) E[k] = d[k];
   if(!NIVELES[E.nivel]) E.nivel = 'pri812';
-  if(!INFORMANTES[E.inf]) E.inf = 'fam';
+  // avances anteriores: "Familia" pasa a "Madre"
+  for(const obj of [E.resp, E.t, E.ctrl]) for(const id of Object.keys(obj)) if(id.endsWith('_fam')){ obj[id + ':madre'] = obj[id]; delete obj[id]; }
+  if(E.informante.fam){ E.informante.madre = E.informante.fam; delete E.informante.fam; }
+  if(E.ap.fam === false) E.ap.madre = false;
+  delete E.ap.fam;
+  E.ap = Object.assign(vacio().ap, E.ap);
+  if(!INFORMANTES[E.inf]) E.inf = 'madre';
   // solo respuestas válidas (protege la vista al cargar archivos ajenos)
-  for(const id in E.resp){ const o = {}; if(CLAVES[id]) for(const [n,v] of Object.entries(E.resp[id]||{})) if(Number.isInteger(v) && v >= 1 && v <= CLAVES[id].max) o[+n] = v; E.resp[id] = o; }
+  for(const id in E.resp){ const o = {}; if(CLAVES[base(id)]) for(const [n,v] of Object.entries(E.resp[id]||{})) if(Number.isInteger(v) && v >= 1 && v <= CLAVES[base(id)].max) o[+n] = v; E.resp[id] = o; }
   for(const id in E.t){ const o = {}; for(const [k,v] of Object.entries(E.t[id]||{})) if(v !== '' && isFinite(v)) o[k] = String(+v); E.t[id] = o; }
   CAMPOS.forEach(k => { const v = typeof E.fields[k] === 'string' ? E.fields[k] : ''; E.fields[k] = v; if(k === 'nac' || k === 'eval') npFechaSet($(k), v); else $(k).value = v; });
   actualizarEdad(); pintarCaptura(); estadoCaptura(); pintarReporte();

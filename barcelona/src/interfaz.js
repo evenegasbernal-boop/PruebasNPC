@@ -398,9 +398,25 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
   );
   // Subpruebas cuya clave de tiempo permite proponer el puntaje.
   const conClave = campo === "t" && ["serdir","serinv","denimg","respden","mvc","leclog","complog","compfrases","probar","cubos"].includes(g.id);
+  // Praxis e imágenes superpuestas: acertar o no decide la bonificación.
+  const conBono = campo === "t" && ["copia", "super"].includes(g.tipo);
+  const principal = i + (g.tipo === "copia" ? "_c" : "_r");
+  const logrado = (x) => (g.tipo === "copia" ? x >= 2 : x === 4);
   let si, no;
   function calificar(acerto) {
     if (relojes.has(id)) detener();
+    if (conBono) {
+      const previo = store.proto[g.id]?.[principal];
+      if (acerto) v()[principal] = logrado(previo) ? previo : g.tipo === "copia" ? 3 : 4;
+      else v()[principal] = previo !== undefined && !logrado(previo) ? previo : 0;
+      delete v()[i + "_b"];
+      delete v()[i + "_manual"];
+      aplicarGrupo(g);
+      marcar(g);
+      actualizarResumen(g);
+      programarGuardado();
+      return;
+    }
     const x = acerto ? sugerencia(g.id, i, store.proto[g.id]?.[key]) : 0;
     if (x === undefined) return;
     v()[i + "_s"] = x;
@@ -411,6 +427,15 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     programarGuardado();
   }
   function pintarResultado() {
+    if (conBono) {
+      const x = store.proto[g.id]?.[principal],
+        bono = logrado(x) ? bonoDeItem(g, i, valoresItem(g, i)) : 0,
+        corre = relojes.has(id);
+      si.textContent = "✓ Acertó" + (logrado(x) && bono !== undefined ? " · bonif. " + bono : "");
+      si.setAttribute("aria-pressed", String(!corre && logrado(x)));
+      no.setAttribute("aria-pressed", String(!corre && x !== undefined && !logrado(x)));
+      return;
+    }
     if (!conClave) return;
     const t = store.proto[g.id]?.[key], x = sugerencia(g.id, i, t), corre = relojes.has(id),
       actualS = store.proto[g.id]?.[i + "_s"];
@@ -483,9 +508,9 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
   tick();
   inp.oninput = guardarTiempo;
   w.append(nodo("small", titulo + " (s)"), inp, b);
-  if (conClave) {
+  if (conClave || conBono) {
     si = boton("", () => calificar(true));
-    no = boton("✗ No acertó · 0", () => calificar(false));
+    no = boton(conBono ? "✗ No acertó · bonif. 0" : "✗ No acertó · 0", () => calificar(false));
     si.className = "si"; no.className = "no"; si.type = no.type = "button";
     const r = nodo("span", "", "resultado");
     r.append(si, no);
@@ -770,8 +795,23 @@ setInterval(async () => {
 }, 300000);
 async function manual() {
   guardar();
-  await copia("Manual");
-  npAviso("Copia manual guardada.", { duracion: 2000 });
+  let interna = true;
+  try {
+    await copia("Manual");
+  } catch {
+    interna = false;
+  }
+  // Abierto desde Android (content://) o sin almacenamiento: el archivo es la copia segura.
+  if (interna && !pendiente && location.protocol !== "content:")
+    return npAviso("Copia manual guardada.", { duracion: 2000 });
+  descargarJSON(
+    { app: APP, tipo: "avance", version: 1, guardado: new Date().toISOString(), datos: store },
+    nombreArchivo(nombre(), TEST, "Copia_de_seguridad", fechaHoraArchivo(), "json"),
+  );
+  npAviso(
+    "Copia descargada en la carpeta Descargas. Para recuperarla use «Cargar avance o ficha».",
+    { duracion: 8000 },
+  );
 }
 function valido(s) {
   const obj = (x) => x && typeof x === "object" && !Array.isArray(x);

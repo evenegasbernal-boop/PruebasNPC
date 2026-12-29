@@ -295,6 +295,7 @@ const NPCopias = {
     return new Promise((res, rej)=>{
       if(!window.indexedDB) return rej(new Error('Este navegador no permite copias de seguridad (IndexedDB).'));
       const r = indexedDB.open('np_copias_seguridad', 1);
+      setTimeout(()=>rej(new Error('El navegador no respondió al guardar la copia.')), 3000);
       r.onupgradeneeded = ()=>{ const s = r.result.createObjectStore('copias', {keyPath:'id', autoIncrement:true}); s.createIndex('app', 'app'); };
       r.onsuccess = ()=>{ this._db = r.result; res(this._db); };
       r.onerror = ()=> rej(r.error);

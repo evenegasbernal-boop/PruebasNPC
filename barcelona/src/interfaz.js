@@ -802,8 +802,8 @@ async function manual() {
   } catch {
     interna = false;
   }
-  // Abierto desde Android (content://) o sin almacenamiento: el archivo es la copia segura.
-  if (interna && !pendiente && location.protocol !== "content:")
+  // Solo si el navegador no pudo guardar se descarga el archivo, para no perder el caso.
+  if (interna && !pendiente)
     return npAviso("Copia manual guardada.", { duracion: 2000 });
   descargarJSON(
     { app: APP, tipo: "avance", version: 1, guardado: new Date().toISOString(), datos: store },

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Figura de Rey · Lámina y hojas de aplicación</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
 <style>
 :root{--fg:#16262b;--muted:#5b6b70;--line:#d3dcde;--bg:#f3f5f6;--accent:#1b639f;--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}
@@ -72,6 +75,514 @@ table.reg tr.alta td{height:2.2in}
   .escala{overflow:visible}
 }
 </style>
+<style>
+.flatpickr-calendar {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  background: rgba(255,255,255,.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: .5px solid rgba(0,0,0,.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  padding: 8px 10px 10px;
+  width: 302px;
+  transform-origin: top left;
+}
+.flatpickr-calendar::before, .flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.arrowTop { transform-origin: top left; }
+.flatpickr-calendar.arrowBottom { transform-origin: bottom left; }
+.flatpickr-calendar.open.fp-puntero {
+  animation: fp-abrir 200ms cubic-bezier(.23,1,.32,1) both;
+}
+.flatpickr-calendar.fp-cerrando {
+  display: block;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 99999;
+  animation: fp-cerrar 150ms cubic-bezier(.23,1,.32,1) both;
+}
+@keyframes fp-abrir {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fp-cerrar {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.96); }
+}
+.flatpickr-calendar select:focus-visible, .fp-pie button:focus-visible {
+  outline: 2px solid var(--fr-color); outline-offset: 2px;
+}
+.fecha-aviso { color: #b42318; font-size: 12px; }
+.flatpickr-months { position: relative; background: transparent; margin-bottom: 4px; }
+.flatpickr-months .flatpickr-month { background: transparent; color: #1d1d1f; height: 42px; }
+.flatpickr-current-month {
+  left: 0; width: calc(100% - 72px); height: 100%; padding: 0 0 0 6px;
+  display: flex; align-items: center; gap: 4px; text-align: left;
+  color: #1d1d1f; font-size: 17px; font-weight: 700;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+  background: transparent; color: inherit; font: inherit; padding: 2px 4px;
+}
+.flatpickr-current-month .numInputWrapper { width: 7ch; } .flatpickr-current-month select.flatpickr-monthDropdown-months { padding-right: 15px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; background-size: 9px 6px !important; }
+.flatpickr-current-month .flatpickr-monthDropdown-months { -webkit-appearance: none; appearance: none; field-sizing: content; width: auto; margin: 0; cursor: pointer; }
+.flatpickr-calendar .flatpickr-innerContainer, .flatpickr-calendar .flatpickr-rContainer,
+.flatpickr-calendar .flatpickr-weekdays, .flatpickr-calendar .flatpickr-days { width: 280px; }
+.flatpickr-calendar .dayContainer { width: 280px; min-width: 280px; max-width: 280px; justify-content: flex-start; }
+.flatpickr-calendar .flatpickr-weekdaycontainer { display: grid; grid-template-columns: repeat(7, 40px); }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .numInputWrapper:hover { background: transparent; }
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
+  background: #fff; color: #1d1d1f;
+}
+.flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+  top: 5px; width: 32px; height: 32px; padding: 9px; border-radius: 8px;
+  color: var(--fr-color); fill: currentColor;
+}
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month { left: auto; right: 36px; }
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month { right: 2px; }
+.flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover {
+  color: var(--fr-color);
+}
+.flatpickr-months .flatpickr-prev-month svg, .flatpickr-months .flatpickr-next-month svg,
+.flatpickr-months .flatpickr-prev-month:hover svg, .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: currentColor;
+}
+.flatpickr-weekdays, span.flatpickr-weekday { background: transparent; }
+span.flatpickr-weekday { color: #8e8e93; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.flatpickr-calendar .flatpickr-day {
+  flex: 0 0 40px; width: 40px; max-width: 40px; height: 40px; line-height: 40px;
+  border: 0; border-radius: 50%; color: #1d1d1f; font-variant-numeric: tabular-nums;
+}
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus { background: transparent; }
+.flatpickr-calendar .flatpickr-day.today { color: var(--fr-color); font-weight: 700; }
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay,
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled { color: #c7c7cc; }
+.flatpickr-calendar .flatpickr-day.selected { background: var(--fr-color); color: #fff; }
+.flatpickr-calendar .flatpickr-day:focus-visible {
+  outline: 2px solid var(--fr-color); outline-offset: 2px;
+}
+.fp-pie {
+  display: flex; justify-content: space-between; padding: 8px 6px 0;
+  border-top: .5px solid rgba(0,0,0,.12); margin-top: 6px;
+}
+.fp-pie button {
+  border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px; cursor: pointer;
+}
+.fp-pie .fp-hoy { color: var(--fr-color); }
+.fp-pie .fp-borrar { color: #8e8e93; }
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed), .fp-pie button {
+  transition: transform 150ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+  transform: scale(.94);
+}
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-months .flatpickr-prev-month:hover, .flatpickr-months .flatpickr-next-month:hover,
+  .flatpickr-calendar .flatpickr-day:not(.selected):not(.flatpickr-disabled):not(.notAllowed):hover,
+  .fp-pie button:hover { background: rgba(0,0,0,.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flatpickr-calendar.open.fp-puntero { animation-name: fp-aparecer; }
+  .flatpickr-calendar.fp-cerrando { animation-name: fp-desaparecer; }
+  .flatpickr-day:not(.flatpickr-disabled):not(.notAllowed):active, .fp-pie button:active {
+    transform: none;
+  }
+}
+@keyframes fp-desaparecer { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fp-aparecer { from { opacity: 0; } to { opacity: 1; } }
+.fr-aviso { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.flatpickr-calendar.fr { --fr-color: var(--fecha-acento,var(--navy2,var(--accent,var(--brand,#1b639f)))); }
+.flatpickr-calendar.fr .flatpickr-months, .flatpickr-calendar.fr [hidden] { display:none !important; }
+.fr .fr-cab, .fr .fr-tabla [role=row] { display:flex; align-items:center; width:280px; }
+.fr .fr-cab { margin-bottom:2px; }
+.fr .fr-tabla { display:flex; flex-direction:column; justify-content:space-evenly; }
+.fr .fr-tabla [role=gridcell] { flex:1; padding:2px; }
+.flatpickr-calendar.fr :is(.fr-cab,.fr-tabla) button {
+  appearance:none; margin:0; padding:0; min-width:0; min-height:44px; width:100%;
+  border:0; border-radius:24px; background:transparent; color:#1d1d1f; box-shadow:none;
+  font:500 16px/1.2 system-ui; letter-spacing:normal; text-transform:none; cursor:pointer;
+  transition:transform 150ms cubic-bezier(.23,1,.32,1);
+}
+.flatpickr-calendar.fr .fr-cab button { color:var(--fr-color); width:38px; font-size:26px; }
+.flatpickr-calendar.fr .fr-cab button:first-child { flex:1; font-size:16px; font-weight:600; }
+.flatpickr-calendar.fr .fr-cab input { box-sizing:border-box; width:58px; height:34px; padding:0; margin:0 4px 0 0; border:1px solid #bbb; border-radius:9px; text-align:center; font:16px system-ui; color:#1d1d1f; background:white; }
+.flatpickr-calendar.fr .fr-tabla button[aria-current] { color:var(--fr-color); font-weight:700; }
+.flatpickr-calendar.fr .fr-tabla [aria-selected=true] button { background:var(--fr-color); color:white; }
+.flatpickr-calendar.fr :is(.fr-cab,.fr-tabla) button:disabled { opacity:.32; cursor:default; }
+.flatpickr-calendar.fr :is(.fr-cab,.fr-tabla) :focus-visible { outline:2px solid var(--fr-color); outline-offset:-2px; }
+.flatpickr-calendar.fr .fr-tabla [aria-selected=true] button:focus-visible { outline-color:white; outline-offset:-4px; }
+@media (hover:hover) and (pointer:fine) {
+  .flatpickr-calendar.fr :is(.fr-cab,[aria-selected=false]) button:enabled:hover { background:#efeff4; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .flatpickr-calendar.fr :is(.fr-cab,.fr-tabla) button:enabled:active:not(:focus-visible) { transform:scale(.96); }
+}
+@media print { .flatpickr-calendar { display:none !important; } }
+</style>
+<script>
+const iniciarFecha = (() => {
+function fechaLocal(fecha = new Date()) {
+  return String(fecha.getFullYear()).padStart(4, "0") + "-" + String(fecha.getMonth() + 1).padStart(2, "0") + "-" +
+    String(fecha.getDate()).padStart(2, "0");
+}
+const mesesFecha = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+
+function leerFecha(texto) {
+  const limpio = texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) return validDate(limpio) ? limpio : null;
+  const corta = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(limpio);
+  const larga = /^(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})$/.exec(limpio);
+  if (!corta && !larga) return null;
+  const [, dia, mes, anio] = corta || larga;
+  const numeroMes = corta ? mes : String(mesesFecha.indexOf(mes) + 1);
+  const iso = anio + "-" + numeroMes.padStart(2, "0") + "-" + dia.padStart(2, "0");
+  return validDate(iso) ? iso : null;
+}
+
+function validDate(iso){
+  if(typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = new Date(iso + 'T00:00:00');
+  return !isNaN(d) && fechaLocal(d) === iso;
+}
+function avisarFecha(campo, aviso = "") {
+  const visible = campo._flatpickr?.altInput || campo;
+  if (aviso) visible.setAttribute("aria-invalid", "true");
+  else visible.removeAttribute("aria-invalid");
+  const mensaje = document.getElementById(campo.id + "-aviso");
+  if (mensaje) {
+    mensaje.textContent = aviso;
+    mensaje.hidden = !aviso;
+  }
+}
+
+function instalarSelectorRapido(fp, opciones) {
+  const cal = fp.calendarContainer, dias = cal.querySelector(".flatpickr-innerContainer");
+  const meses = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+  const cab = document.createElement("div"), tabla = document.createElement("div");
+  cab.className = "fr-cab";
+  cab.innerHTML = '<button type="button"></button><input inputmode="numeric" maxlength="4" placeholder="Año" aria-label="Año"><button type="button">‹</button><button type="button">›</button>';
+  const [titulo, salto, anterior, siguiente] = cab.children;
+  tabla.className = "fr-tabla";
+  tabla.setAttribute("role", "grid");
+  cal.classList.add("fr");
+  dias.before(cab, tabla);
+  let nivel = "dias", inicio, anio, cursor, explorado = false;
+  const indice = d => d.getFullYear() * 12 + d.getMonth();
+  const minimo = () => fp.config.minDate ? indice(fp.config.minDate) : 12000;
+  const maximo = () => fp.config.maxDate ? indice(fp.config.maxDate) : 119999;
+  const valido = y => y * 12 <= maximo() && y * 12 + 11 >= minimo();
+
+  function encabezado() {
+    const anual = nivel === "anios", mensual = nivel === "meses";
+    titulo.textContent = anual ? inicio + " – " + (inicio + 11) + " ▴" :
+      mensual ? anio + " ▴" : meses[fp.currentMonth] + " " + fp.currentYear + " ▾";
+    titulo.setAttribute("aria-label", anual ? "Volver a días" : "Elegir año");
+    salto.hidden = !anual;
+    salto.value = "";
+    salto.setCustomValidity("");
+    const desde = anual ? inicio * 12 : mensual ? anio * 12 : fp.currentYear * 12 + fp.currentMonth;
+    anterior.disabled = desde <= minimo();
+    siguiente.disabled = desde + (anual ? 143 : mensual ? 11 : 0) >= maximo();
+    const paso = anual ? "12 años" : mensual ? "un año" : "un mes";
+    anterior.setAttribute("aria-label", "Retroceder " + paso);
+    siguiente.setAttribute("aria-label", "Avanzar " + paso);
+  }
+
+  function mostrar(destino, teclado, enfocar = true) {
+    const cambio = destino !== nivel;
+    nivel = destino;
+    encabezado();
+    const anual = nivel === "anios", enDias = nivel === "dias";
+    if (!enDias && !dias.hidden) tabla.style.height = (dias.offsetHeight || 268) + "px";
+    dias.hidden = !enDias;
+    tabla.hidden = enDias;
+    tabla.replaceChildren();
+    let foco = titulo;
+    if (!enDias) {
+      const seleccion = fp.selectedDates[0], hoy = new Date();
+      const columnas = anual ? 4 : 3;
+      tabla.setAttribute("aria-label", anual ? "Elegir año" : "Elegir mes");
+      let fila;
+      for (let i = 0; i < 12; i++) {
+        if (i % columnas === 0) {
+          fila = document.createElement("div");
+          fila.setAttribute("role", "row");
+          tabla.append(fila);
+        }
+        const valor = anual ? inicio + i : i;
+        const celda = document.createElement("div"), boton = document.createElement("button");
+        celda.setAttribute("role", "gridcell");
+        boton.type = "button";
+        boton.textContent = anual ? valor : meses[i].slice(0, 3);
+        boton.setAttribute("aria-label", anual ? "Año " + valor : "Mes " + meses[i]);
+        boton.disabled = anual ? !valido(valor) : anio * 12 + i < minimo() || anio * 12 + i > maximo();
+        const coincide = d => anual ? d.getFullYear() === valor : indice(d) === anio * 12 + i;
+        if (coincide(hoy)) boton.setAttribute("aria-current", "date");
+        celda.setAttribute("aria-selected", String(!!seleccion && coincide(seleccion)));
+        boton.tabIndex = -1;
+        if (valor === cursor && !boton.disabled) foco = boton;
+        boton.onclick = e => {
+          if (anual) elegirAnio(valor, !e.detail);
+          else {
+            fp.jumpToDate(new Date(anio, i, 1));
+            explorado = true;
+            mostrar("dias", !e.detail);
+            if (!e.detail) cal.querySelector(".flatpickr-day:not(.prevMonthDay,.nextMonthDay,.flatpickr-disabled)")?.focus();
+          }
+        };
+        celda.append(boton);
+        fila.append(celda);
+      }
+      if (foco === titulo) foco = tabla.querySelector("button:enabled");
+      foco.tabIndex = 0;
+    }
+    if (enfocar) foco.focus({preventScroll:true});
+    if (cambio && !teclado) {
+      const suave = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      (enDias ? dias : tabla).animate(suave ? {opacity:[0,1]} :
+        {opacity:[0,1], transform:["scale(.98)","scale(1)"]},
+        {duration:150, easing:"cubic-bezier(.23,1,.32,1)"});
+    }
+  }
+  function elegirAnio(y, teclado) {
+    anio = y;
+    cursor = fp.currentMonth;
+    mostrar("meses", teclado);
+  }
+  function volver() {
+    if (nivel === "meses") {
+      cursor = anio;
+      if (anio < inicio || anio > inicio + 11) inicio = anio - 5;
+      mostrar("anios", true);
+    } else mostrar("dias", true);
+  }
+  titulo.onclick = e => {
+    if (nivel === "anios") return mostrar("dias", !e.detail);
+    cursor = nivel === "meses" ? anio : explorado ? fp.currentYear :
+      fp.selectedDates[0]?.getFullYear() ?? (opciones.edad ? new Date().getFullYear() - opciones.edad : fp.currentYear);
+    inicio = cursor - 5;
+    mostrar("anios", !e.detail);
+  };
+  for (const [boton, paso] of [[anterior,-1],[siguiente,1]]) {
+    boton.onclick = e => {
+      if (nivel === "dias") {
+        explorado = true;
+        fp.changeMonth(paso);
+      } else {
+        if (nivel === "anios") { inicio += paso * 12; cursor = inicio + 5; }
+        else anio += paso;
+        mostrar(nivel, !e.detail, false);
+      }
+      if (boton.disabled) titulo.focus();
+    };
+  }
+  salto.dataset.nosave = "";
+  salto.oninput = e => { e.stopPropagation(); salto.setCustomValidity(""); };
+  salto.onchange = e => e.stopPropagation();
+  cal.addEventListener("keydown", e => {
+    if (e.key === "Tab" && e.shiftKey && dias.contains(e.target)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      titulo.focus();
+      return;
+    }
+    if (!cab.contains(e.target) && !tabla.contains(e.target) && !(nivel !== "dias" && e.key === "Escape")) return;
+    if (e.key === "Escape" && nivel === "dias") {
+      cal.classList.remove("fp-puntero");
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      (fp.altInput || fp.input).focus();
+      fp.close();
+      return;
+    }
+    e.stopImmediatePropagation();
+    cal.classList.remove("fp-puntero");
+    if (e.key === "Escape") { e.preventDefault(); volver(); }
+    else if (e.target === salto && e.key === "Enter") {
+      e.preventDefault();
+      const y = Number(salto.value);
+      if (/^\d{4}$/.test(salto.value) && valido(y)) elegirAnio(y, true);
+      else { salto.setCustomValidity("Escribe un año válido de cuatro cifras"); salto.reportValidity(); }
+    } else if (tabla.contains(e.target)) {
+      const columnas = nivel === "anios" ? 4 : 3;
+      const delta = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columnas, ArrowDown:columnas}[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const botones = Array.from(tabla.querySelectorAll("button"));
+      const destino = botones[botones.indexOf(e.target) + delta];
+      if (destino && !destino.disabled) {
+        e.target.tabIndex = -1;
+        destino.tabIndex = 0;
+        destino.focus();
+      }
+    }
+  }, true);
+  if (!document.getElementById("fechaEstado")) {
+    const aviso = document.createElement("span");
+    aviso.className = "fr-aviso";
+    aviso.setAttribute("role", "status");
+    (fp.altInput || fp.input).after(aviso);
+    fp.config.onChange.push(([fecha]) => {
+      aviso.textContent = fecha ? fecha.toLocaleDateString("es", {dateStyle:"long"}) : "Fecha borrada";
+    });
+    fp.config.onDestroy.push(() => aviso.remove());
+  }
+  fp.config.onOpen.push(() => { explorado = false; mostrar("dias", true, false); });
+  for (const evento of ["onMonthChange", "onYearChange", "onValueUpdate"]) {
+    fp.config[evento].push(() => { if (nivel === "dias") encabezado(); });
+  }
+  mostrar("dias", true, false);
+}
+
+function prepararCalendario(campo, fp, usaPuntero) {
+  const visible = fp.altInput;
+  const calendario = fp.calendarContainer;
+  visible.id = campo.id + "-visible";
+  if (campo.previousElementSibling?.matches("label")) campo.previousElementSibling.htmlFor = visible.id;
+  const mensaje = document.createElement("span");
+  mensaje.id = campo.id + "-aviso";
+  mensaje.className = "fecha-aviso";
+  mensaje.hidden = true;
+  mensaje.setAttribute("role", "alert");
+  visible.after(mensaje);
+  fp.config.onDestroy.push(() => mensaje.remove());
+  visible.setAttribute("data-nosave", "");
+  visible.setAttribute("aria-describedby", campo.id + "-aviso");
+  visible.autocomplete = "off";
+  calendario.classList.add("no-print");
+
+  let cierre;
+  let porTeclado = false;
+  const cerrar = fp.close.bind(fp);
+  fp.close = () => {
+    const animar = fp.isOpen && !porTeclado && usaPuntero();
+    if (animar) {
+      calendario.classList.remove("fp-puntero");
+      calendario.classList.add("fp-cerrando");
+      calendario.inert = true;
+      cierre = setTimeout(() => calendario.classList.remove("fp-cerrando"), 150);
+    }
+    cerrar();
+  };
+  fp.config.onOpen.push(() => {
+    clearTimeout(cierre);
+    calendario.inert = false;
+    calendario.classList.remove("fp-cerrando");
+    porTeclado = !usaPuntero();
+    calendario.classList.toggle("fp-puntero", !porTeclado);
+    requestAnimationFrame(() => {
+      if (!fp.isOpen) return;
+      const campoRect = visible.getBoundingClientRect(), calRect = calendario.getBoundingClientRect();
+      const x = Math.max(0, Math.min(calendario.offsetWidth, campoRect.left - calRect.left));
+      calendario.style.transformOrigin = x + 'px ' + (calendario.classList.contains('arrowBottom') ? 'bottom' : 'top');
+    });
+  });
+  for (const evento of ["onMonthChange", "onYearChange"]) {
+    fp.config[evento].push(() => calendario.classList.remove("fp-puntero"));
+  }
+
+  const setDate = fp.setDate.bind(fp);
+  function confirmarFecha() {
+    const texto = visible.value;
+    const mostrada = fp.selectedDates.length ? fp.formatDate(fp.selectedDates[0], fp.config.altFormat) : "";
+    if (texto === mostrada) {
+      avisarFecha(campo);
+      return;
+    }
+    if (!texto.trim()) {
+      fp.clear(true);
+      return;
+    }
+    const iso = leerFecha(texto);
+    if (!iso || (fp.config.maxDate && iso > fechaLocal())) {
+      avisarFecha(campo, iso ? "La fecha de nacimiento no puede ser futura." :
+        "Escribe una fecha válida, por ejemplo 14/03/2019.");
+      return;
+    }
+    setDate(iso, true, "Y-m-d");
+  }
+
+  // Flatpickr también intenta confirmar el texto al pulsar fuera del calendario.
+  fp.setDate = (valor, cambio, formato) => {
+    if (formato === fp.config.altFormat && valor === visible.value) confirmarFecha();
+    else setDate(valor, cambio, formato);
+  };
+  visible.addEventListener("blur", evento => {
+    evento.stopImmediatePropagation();
+    if (!calendario.contains(evento.relatedTarget)) confirmarFecha();
+  }, true);
+  function teclado(evento) {
+    porTeclado = true;
+    calendario.classList.remove("fp-puntero");
+    if (evento.key === "Escape" && fp.isOpen) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      visible.focus();
+      fp.close();
+    } else if (evento.key === "Enter" && evento.target === visible && !evento.isComposing) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      confirmarFecha();
+      if (fp.isOpen) fp.close();
+    } else if (evento.key === "ArrowDown" && evento.target === visible) {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      if (!fp.isOpen) fp.open();
+      const dia = calendario.querySelector(".flatpickr-day.selected, .flatpickr-day.today:not(.flatpickr-disabled)") ||
+        calendario.querySelector(".flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay)");
+      dia?.focus();
+    } else if (evento.target.matches("select, .fp-pie button")) {
+      evento.stopImmediatePropagation();
+    }
+  }
+  visible.addEventListener("keydown", teclado, true);
+  calendario.addEventListener("keydown", teclado, true);
+  for (const elemento of [visible, calendario]) {
+    elemento.addEventListener("pointerdown", () => { porTeclado = false; });
+  }
+
+  const pie = document.createElement("div");
+  pie.className = "fp-pie";
+  pie.innerHTML = '<button type="button" class="fp-hoy">Hoy</button><button type="button" class="fp-borrar">Borrar</button>';
+  pie.querySelector(".fp-hoy").onclick = () => { fp.setDate(new Date(), true); visible.focus(); fp.close(); };
+  pie.querySelector(".fp-borrar").onclick = () => { fp.clear(); visible.focus(); fp.close(); };
+  calendario.appendChild(pie);
+}
+
+
+let puntero = false;
+document.addEventListener("pointerdown", () => { puntero = true; }, true);
+document.addEventListener("keydown", () => { puntero = false; }, true);
+
+return function iniciarFecha(campo, nacimiento = false) {
+  if (campo._flatpickr) return;
+  if (nacimiento) campo.max = fechaLocal();
+  if (!window.flatpickr?.l10ns?.es) return;
+  // Flatpickr lee el ISO inicial y emite change e input sobre el campo original.
+  flatpickr(campo, {
+    locale:{...flatpickr.l10ns.es, firstDayOfWeek:1, monthAriaLabel:"Mes"},
+    monthSelectorType:"dropdown", disableMobile:true, allowInput:true, animate:false,
+    dateFormat:"Y-m-d", altInput:true, altInputClass:campo.className, altFormat:"fecha-larga",
+    formatDate:(fecha, formato) => formato === "fecha-larga"
+      ? fecha.getDate() + " de " + mesesFecha[fecha.getMonth()] + " de " + String(fecha.getFullYear()).padStart(4, "0")
+      : formato === "Y-m-d" ? fechaLocal(fecha) : flatpickr.formatDate(fecha, formato),
+    parseDate:(valor, formato) => {
+      if (formato !== "Y-m-d" && formato !== "fecha-larga") return flatpickr.parseDate(valor, formato);
+      const iso = leerFecha(valor);
+      return iso ? new Date(iso + "T00:00:00") : undefined;
+    },
+    maxDate:nacimiento ? "today" : undefined,
+    onReady:(_sel, _str, fp) => { instalarSelectorRapido(fp, {edad: nacimiento ? 30 : 0}); prepararCalendario(campo, fp, () => puntero); },
+    onChange:() => avisarFecha(campo),
+    onValueUpdate:() => avisarFecha(campo)
+  });
+};
+})();
+</script>
 </head>
 <body>
 <div class="panel">
@@ -246,5 +757,6 @@ table.reg tr.alta td{height:2.2in}
   document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && visor.classList.contains("abierto")) cerrar(); });
 })();
 </script>
+<script>iniciarFecha(document.getElementById("fecha"));</script>
 </body>
 </html>

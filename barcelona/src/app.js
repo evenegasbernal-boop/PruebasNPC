@@ -221,10 +221,10 @@ const GRUPOS = [
   { id:"mecanica", guia:"1. Nombre · 2. Dirección · 3. Copia de frase", sec:"16. Mecánica de la escritura", t:"Mecánica de la escritura (05) · V64", tipo:"direct", max:5,
     nota:"0 = no se reconoce; 1 = fracaso importante, capaz de formar alguna letra; 2 = imprenta con letras mal formadas; 3 = parcialmente ilegible; 4 = legible, cursiva inadecuada; 5 = normal.", out:["Mecánica de la escritura"] },
 
-  { id:"dictlog", sec:"17. Dictado (escritura sin verbalización)", t:"Dictado de logotomos · V69 (D) y V70 (T)", tipo:"timed", opts:O0123, nota:"Referencia de letras 3 = 0-3 s, 2 = 3-10 s, 1 = >10 s. Números usa 0-5, 5-10 y >10 s. Confirme la clave de logotomos.",
+  { id:"dictlog", sec:"17. Dictado (escritura sin verbalización)", t:"Dictado de logotomos · V69 (D) y V70 (T)", tipo:"timed", opts:O0123, nota:"Clave para el tiempo (manual): 3 = 0-5 s, 2 = 5-10 s, 1 = >10 s. El tiempo cuenta desde que empieza a escribir.",
     out:["Dictado logatomos","Dictado logatomos T."], items:L(["lafo","togamo","sinapo","tumi","sotupo","basomida"]) },
 
-  { id:"denesc", nota:"Sin clave temporal explícita. Califique manualmente.", sec:"18. Escritura espontánea", t:"Denominación escrita · V74 (D) y V75 (T)", tipo:"timed", opts:O0123,
+  { id:"denesc", nota:"Clave para el tiempo (manual): 3 = 0-10 s, 2 = 10-20 s, 1 = >20 s. El tiempo cuenta desde que empieza a escribir.", sec:"18. Escritura espontánea", t:"Denominación escrita · V74 (D) y V75 (T)", tipo:"timed", opts:O0123,
     out:["Denominación escrita","Denominación escrita T."], items:L(["vaca","botella","avión","cuchara","lápiz","bicicleta"]) },
 
   { id:"gestoorden", sec:"19. Gesto simbólico (10)", t:"Gesto simbólico a la orden · V77 (derecha) y V78 (izquierda)", tipo:"sides", opts:O012,

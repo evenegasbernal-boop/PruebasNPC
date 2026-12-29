@@ -361,6 +361,8 @@ function sugerencia(id, i, t) {
     mvc: [5, 10, 30],
     leclog: [3, 10, Infinity],
     complog: [3, 10, 20],
+    dictlog: [5, 10, Infinity],
+    denesc: [10, 20, Infinity],
     compfrases: i < 5 ? [5, 10, 20] : [10, 20, 30],
     probar: i < 3 ? [10, 20] : i < 7 ? [20, 40] : [40, 60],
     cubos: i < 4 ? [30, 60, 90] : [60, 120, 180],
@@ -376,7 +378,7 @@ function sugerencia(id, i, t) {
   if (
     (rangos.length === 3 &&
       rangos.slice(0, 2).includes(t) &&
-      !(id === "leclog" && t === 10)) ||
+      !(rangos.at(-1) === Infinity && t === rangos[1])) ||
     (id === "probar" && t === rangos[0])
   )
     return;
@@ -398,7 +400,7 @@ function reloj(g, i, titulo = "Tiempo", campo = "t") {
     titulo + " en segundos · " + (g.items?.[i].n || g.t),
   );
   // Subpruebas cuya clave de tiempo permite proponer el puntaje.
-  const conClave = campo === "t" && ["serdir","serinv","denimg","respden","mvc","leclog","complog","compfrases","probar","cubos"].includes(g.id);
+  const conClave = campo === "t" && ["serdir","serinv","denimg","respden","mvc","leclog","complog","dictlog","denesc","compfrases","probar","cubos"].includes(g.id);
   // Praxis e imágenes superpuestas: acertar o no decide la bonificación.
   const conBono = campo === "t" && ["copia", "super"].includes(g.tipo);
   const principal = i + (g.tipo === "copia" ? "_c" : "_r");

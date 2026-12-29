@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENA · Calculadora</title>
+<style>
+:root{--ink:#1c2a33;--muted:#5b6b73;--line:#d8dee2;--paper:#fbfaf7;--card:#fff;--accent:#3d6b70;--soft:#e8f0f0;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 'Helvetica Neue',Arial,sans-serif;padding:0 0 90px;}
+main{max-width:920px;margin:0 auto;padding:0 16px;}
+header{padding:22px 0 10px;}
+h1{font-size:22px;margin:0 0 2px;color:var(--accent);}
+header p{margin:0 0 12px;color:var(--muted);font-size:13px;}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;}
+h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.ancho{grid-column:1/-1;}
+label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px;}
+input[type=text],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+#baremo.destello{background:var(--soft);}
+#baremo{transition:background-color 220ms ease;}
+.aviso-txt{font-size:12.5px;border-radius:8px;padding:8px 10px;margin:8px 0;background:#fdf1e3;color:#7a4708;}
+.aviso-txt.mal{background:#fbe9e7;color:#8c2318;}
+.aviso-txt:empty{display:none;}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.tabs button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 15px;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1);}
+.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff;}
+.tabs button:active,.op button:active{transform:scale(.97);}
+.barra{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:12.5px;}
+.barra label{display:flex;gap:6px;align-items:center;margin:0;font-size:12.5px;color:var(--ink);}
+.items{display:grid;gap:2px 14px;}
+.items.compacto{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));}
+.item{display:flex;align-items:center;gap:8px;padding:3px 0;}
+.items:not(.compacto) .item{border-bottom:1px solid #f0f2f3;}
+.item .n{width:30px;flex:none;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.item .t{flex:1;font-size:13px;}
+.items.compacto .t,.items.compacto .op{display:none;}
+.item input{width:38px;flex:none;text-align:center;padding:4px;}
+.item.falta input{border-color:#c98a2b;background:#fdf6ea;}
+.op{display:flex;gap:3px;flex:none;}
+.op button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;font-size:12px;transition:transform 120ms cubic-bezier(.23,1,.32,1);}
+.op button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+@media (hover:hover) and (pointer:fine){.op button:hover:not([aria-pressed=true]),.tabs button:hover:not([aria-selected=true]){background:var(--soft);}}
+@media (max-width:640px){.items:not(.compacto) .item{flex-wrap:wrap;}.items:not(.compacto) .t{flex-basis:calc(100% - 100px);}.items:not(.compacto) .op{margin-left:38px;}}
+details{margin-top:10px;}summary{cursor:pointer;font-weight:600;font-size:13px;}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;margin-top:8px;}
+.na #captura{opacity:.45;}
+/* Vista previa del reporte */
+#reporte{font-size:12px;}
+#reporte h1{font-size:19px;}
+#reporte .baremo{font-size:11px;color:var(--muted);margin:0 0 10px;}
+#reporte h3{font-size:13px;color:var(--accent);margin:16px 0 6px;}
+#reporte table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px;}
+#reporte th{background:#3d6b70;color:#fff;font-size:10.5px;padding:5px 6px;text-align:center;border:1px solid #d8dee2;}
+#reporte td{border:1px solid #d8dee2;padding:3px 6px;text-align:center;overflow-wrap:anywhere;}
+#reporte td:first-child,#reporte th:first-child{text-align:left;}
+#reporte tr.grupo td{background:#e8f0f0;color:#2b4f53;font-weight:700;text-align:left;}
+#reporte tr.par td:first-child{font-weight:700;}
+#reporte .nota{font-size:10px;color:#6b7880;margin:2px 0;}
+#reporte p.obs{white-space:pre-wrap;}
+#reporte svg{width:100%;height:auto;display:block;}
+.chip{display:inline-block;white-space:nowrap;border-radius:10px;padding:1px 8px;font-size:10.5px;border:1px solid transparent;}
+.scroll{overflow-x:auto;}
+@page{size:letter portrait;margin:2cm;}
+@media print{
+  body{background:#fff;padding:0;}
+  header,section:not(#secReporte),.np-avisos,.np-drop{display:none !important;}
+  main{max-width:none;padding:0;}
+  #secReporte{border:none;padding:0;margin:0;}
+  #secReporte>h2{display:none;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  tr,.grafica{break-inside:avoid;}
+  thead{display:table-header-group;}
+}
+/*@CORE_CSS*/
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>SENA · Sistema de Evaluación de Niños y Adolescentes</h1>
+  <p>Puntuaciones directas y porcentaje sobre el máximo. Las puntuaciones T se capturan desde TEAcorrige.</p>
+  <div class="np-toolbar">
+    <button type="button" class="np-btn c-verde" id="bGuardar" title="Guardar (Ctrl/Cmd+S)"><!--I:guardar-->Guardar</button>
+    <button type="button" class="np-btn c-azul" id="bCargar"><!--I:cargar-->Cargar avance o ficha</button>
+    <input type="file" id="archivo" accept=".json,application/json" hidden>
+    <button type="button" class="np-btn c-turquesa" id="bDescargar"><!--I:descargar-->Descargar avance</button>
+    <button type="button" class="np-btn c-indigo" id="bCopias"><!--I:copias-->Copias de seguridad</button>
+    <button type="button" class="np-btn c-word" id="bWord"><!--I:word-->Exportar a Word</button>
+    <button type="button" class="np-btn c-pizarra" id="bImprimir"><!--I:imprimir-->Imprimir</button>
+    <button type="button" class="np-btn c-pdf" id="bPdf"><!--I:pdf-->Guardar en PDF</button>
+    <button type="button" class="np-btn c-rojo" id="bLimpiar"><!--I:limpiar-->Limpiar caso</button>
+  </div>
+  <div class="np-guardado" id="guardado" role="status" aria-live="polite"></div>
+</header>
+
+<section>
+  <h2>Datos del paciente</h2>
+  <div class="grid">
+    <div><label for="nombre">Nombre completo</label><input type="text" id="nombre"></div>
+    <div><label for="sexo">Sexo</label><select id="sexo"><option value=""></option><option>Femenino</option><option>Masculino</option></select></div>
+    <div><label for="nac">Fecha de nacimiento</label><input type="date" id="nac"></div>
+    <div><label for="eval">Fecha de evaluación</label><input type="date" id="eval"></div>
+    <div><label>Edad cronológica</label><div class="np-edad vacio" id="edad" aria-live="polite"></div></div>
+    <div><label for="baremo">Nivel / cuestionario</label><select id="baremo"></select></div>
+    <div><label for="escolaridad">Escolaridad</label><input type="text" id="escolaridad"></div>
+    <div><label for="escuela">Escuela</label><input type="text" id="escuela"></div>
+    <div><label for="evaluador">Evaluador(a)</label><input type="text" id="evaluador"></div>
+    <div class="ancho"><label for="motivo">Motivo de consulta</label><textarea id="motivo" rows="2"></textarea></div>
+  </div>
+  <div class="aviso-txt" id="avisoEdad" role="status"></div>
+</section>
+
+<section id="secCaptura">
+  <h2>Respuestas</h2>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="barra">
+    <label><input type="checkbox" id="aplicada"> Cuestionario aplicado</label>
+    <label><input type="checkbox" id="compacto"> Vista compacta</label>
+    <label>Informante <input type="text" id="informante" style="width:200px"></label>
+    <span id="avance" role="status"></span>
+  </div>
+  <div class="aviso-txt" id="avisoForm" role="status"></div>
+  <div id="captura">
+    <p style="font-size:12px;color:var(--muted)">Escriba el número de la respuesta: el cursor pasa solo al siguiente ítem. Retroceso regresa.</p>
+    <div class="items" id="items"></div>
+    <details><summary>Pegar todas las respuestas en serie</summary>
+      <textarea id="serie" rows="3" placeholder="Ejemplo: 1354213… (un dígito por ítem, en orden; use 0 para omitidos)"></textarea>
+      <button type="button" class="np-btn c-violeta" id="bSerie">Rellenar ítems</button>
+    </details>
+  </div>
+  <details id="detT"><summary>Puntuaciones T y escalas de control (TEAcorrige)</summary>
+    <div class="tgrid" id="tgrid"></div>
+  </details>
+</section>
+
+<section>
+  <h2>Observaciones e interpretación</h2>
+  <textarea id="observaciones" rows="5" aria-label="Observaciones"></textarea>
+</section>
+
+<section id="secReporte">
+  <h2>Vista previa del reporte</h2>
+  <div class="scroll"><div id="reporte"></div></div>
+</section>
+</main>
+
+<script>
+const APP = 'sena', PRUEBA = 'SENA', VERSION = 1, CLAVE = 'np_sena_avance';
+const CLAVES = __CLAVES__;
+const TEXTOS = __TEXTOS__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Escalas, grupos e índices (manual SENA, tablas 3.2 a 3.5) ---------- */
+const NOMBRE = {DEP:'Depresión',ANS:'Ansiedad',ASC:'Ansiedad social',SOM:'Quejas somáticas',PST:'Sintomatología postraumática',OBS:'Obsesión-compulsión',
+ ATE:'Problemas de atención',HIP:'Hiperactividad-impulsividad',IRA:'Problemas de control de la ira',AGR:'Agresión',DES:'Conducta desafiante',ANT:'Conducta antisocial',PCO:'Problemas de conducta',
+ SUS:'Consumo de sustancias',ESQ:'Esquizotipia',ALI:'Problemas de la conducta alimentaria',APR:'Problemas de aprendizaje',RET:'Retraso en el desarrollo',LNU:'Comportamiento inusual',
+ FAM:'Problemas familiares',ESC:'Problemas con la escuela',COM:'Problemas con los compañeros',
+ REG:'Problemas de regulación emocional',BUS:'Búsqueda de sensaciones',RIG:'Rigidez',AIS:'Aislamiento',APE:'Dificultades de apego',
+ SOC:'Integración y competencia social',IEM:'Inteligencia emocional',EST:'Disposición al estudio',AUT:'Autoestima',CINC:'Conciencia de los problemas'};
+const GRUPOS = [['Problemas interiorizados',['DEP','ANS','ASC','SOM','PST','OBS']],['Problemas exteriorizados',['ATE','HIP','IRA','AGR','DES','ANT','PCO']],
+ ['Otros problemas',['SUS','ESQ','ALI','APR','RET','LNU']],['Problemas contextuales',['FAM','ESC','COM']],
+ ['Vulnerabilidades',['REG','BUS','RIG','AIS','APE']],['Recursos personales',['SOC','IEM','EST','AUT','CINC']]];
+const RECURSOS = new Set(['SOC','IEM','EST','AUT','CINC','REC']);
+const IND_NOMBRE = {GLO:'Índice global de problemas',EMO:'Problemas emocionales',CON:'Problemas conductuales',EJE:'Problemas en funciones ejecutivas',CTX:'Problemas contextuales',REC:'Recursos personales'};
+const INFORMANTES = {fam:'Familia', esc:'Escuela', auto:'Autoinforme'};
+const NIVELES = {inf:'Infantil (3–5 años)', pri68:'Primaria (6–7 años)', pri812:'Primaria (8–11 años)', sec:'Secundaria (12–18 años)'};
+const EDAD_MIN = 3, EDAD_MAX = 18;
+
+function indicesDe(nivel, inf){
+  const prim68 = inf === 'auto' && nivel === 'pri68', auto = inf === 'auto';
+  const emo = prim68 ? ['DEP','ANS'] : auto ? ['DEP','ANS','ASC','SOM','PST','OBS'] : ['DEP','ANS','ASC','SOM'];
+  const con = prim68 ? ['IRA','PCO'] : ['IRA','AGR','DES','ANT'];
+  const out = [['GLO', prim68 ? ['DEP','ANS','ATE','HIP','IRA','PCO'] : [...emo,'ATE','HIP','IRA','AGR','DES','ANT']],
+    ['EMO', emo], ['CON', con], ['EJE', auto ? ['ATE','HIP','REG'] : ['ATE','HIP','REG','RIG']]];
+  if(auto) out.push(['CTX', prim68 ? ['FAM','COM'] : ['FAM','ESC','COM']]);
+  out.push(['REC', auto ? ['AUT','SOC'] : ['SOC','IEM','EST']]);
+  return out;
+}
+const formId = (nivel, inf) => {
+  const id = inf === 'auto' ? (nivel === 'inf' ? null : nivel + '_auto') : (nivel.startsWith('pri') ? 'pri' : nivel) + '_' + inf;
+  return id && CLAVES[id] ? id : null;
+};
+function escalasDe(id){
+  const c = CLAVES[id];
+  const hay = new Set((c.items || CLAVES.inf_fam.items).map(i=>i[1]));
+  if(!c.items) hay.delete('APE');
+  return GRUPOS.flatMap(g=>g[1]).filter(k=>hay.has(k));
+}
+const totalItems = id => CLAVES[id].items ? CLAVES[id].items.length : CLAVES[id].n;
+
+/* ---------- Estado ---------- */
+const CAMPOS = ['nombre','sexo','nac','eval','escolaridad','escuela','evaluador','motivo','observaciones'];
+const vacio = () => ({fields:{}, modo:'auto', nivel:'pri812', resp:{}, t:{}, ctrl:{}, ap:{fam:true,esc:true,auto:true}, informante:{}, inf:'fam', compacto:false});
+let E = vacio(), edad = null, cargando = false;
+const nivelAuto = a => a < 6 ? 'inf' : a < 8 ? 'pri68' : a < 12 ? 'pri812' : 'sec';
+const fueraDeRango = () => !!edad && (edad.anios < EDAD_MIN || edad.anios > EDAD_MAX);
+
+/* ---------- Puntuación ---------- */
+function puntuar(id){
+  const c = CLAVES[id], r = E.resp[id] || {}, T = fueraDeRango() ? {} : E.t[id] || {}; // fuera de rango no hay puntuaciones normativas
+  const n = totalItems(id);
+  const respondidos = Object.keys(r).filter(k => +k <= n && r[k]).length;
+  const omitidos = n - respondidos;
+  const bloqueado = fueraDeRango() || omitidos > n * 0.10;
+  const out = {id, n, respondidos, omitidos, bloqueado, escalas:{}, indices:{}, controles:{}};
+  const valor = (num, inv) => { const v = r[num]; if(!v) return 0; return inv ? (c.max === 3 ? 4 - v : 6 - v) : v; };
+  escalasDe(id).forEach(k => {
+    const its = c.items ? c.items.filter(i => i[1] === k) : [];
+    const om = its.filter(i => !r[i[0]]).length;
+    const ok = !!c.items && !bloqueado && om < 2 && respondidos > 0;
+    const pd = ok ? its.reduce((s,i) => s + valor(i[0], i[2]), 0) : null;
+    const max = its.length * c.max;
+    out.escalas[k] = {pd, max: max || null, pct: ok ? pd*100/max : null, om, t: T[k] ?? null, items: its.length};
+  });
+  if(c.items) indicesDe(id.split('_')[0] === 'pri' ? 'pri812' : id.split('_')[0], id.split('_')[1]).forEach(([k, lista]) => {
+    const partes = lista.filter(x => out.escalas[x]).map(x => out.escalas[x]);
+    const ok = partes.length && partes.every(p => p.pd !== null);
+    const pd = ok ? partes.reduce((s,p)=>s+p.pd,0) : null, max = partes.reduce((s,p)=>s+p.max,0);
+    out.indices[k] = {pd, max, pct: ok ? pd*100/max : null, t: T[k] ?? null};
+  });
+  else ['GLO','EMO','CON','EJE','REC'].forEach(k => out.indices[k] = {pd:null, max:null, pct:null, t:T[k] ?? null});
+  for(const [tipo, lista] of Object.entries(c.ctrl || {})){
+    const ok = !bloqueado && respondidos > 0 && lista.filter(x => !r[x[0]]).length < 2;
+    const pd = ok ? lista.reduce((s,x)=>s+valor(x[0], x[1]),0) : null, max = lista.length * c.max;
+    out.controles[tipo] = {pd, max, pct: ok ? pd*100/max : null};
+  }
+  return out;
+}
+
+/* ---------- Clasificación de T (tabla 3.1 del manual) ---------- */
+function clasificarT(t, recurso){
+  if(t === null || t === '' || isNaN(t)) return null;
+  t = +t;
+  const txt = t < 20 ? 'Muy bajo' : t < 30 ? 'Bajo' : t < 40 ? 'Medio-bajo' : t < 60 ? 'Medio' : t < 70 ? 'Medio-alto' : t < 80 ? 'Alto' : 'Muy alto';
+  const d = recurso ? 100 - t : t; // en recursos preocupan las puntuaciones bajas
+  const [bg, fg] = d > 80 ? ['#f4c7c3','#7d1d14'] : d >= 70 ? ['#fadbd0','#8a3412'] : d >= 60 ? ['#fdeccb','#73500a'] : ['#e5efe5','#24602a'];
+  return {txt, bg, fg};
+}
+
+/* ---------- Modelo del reporte (lo usan la vista previa y el Word) ---------- */
+const CONTROLES = ['INC','NEG','POS'];
+const CTRL_NOMBRE = {INC:'Inconsistencia', NEG:'Impresión negativa', POS:'Impresión positiva'};
+const num = v => v === null || v === undefined || v === '' ? '—' : String(v);
+const pct = v => v === null ? '—' : Math.round(v) + '%';
+function formularios(){
+  return Object.keys(INFORMANTES).map(inf => ({inf, id: formId(E.nivel, inf)}))
+    .filter(f => f.id && E.ap[f.inf] && (Object.values(E.resp[f.id] || {}).some(Boolean) || Object.values(E.t[f.id] || {}).some(v=>v!=='') || Object.values(E.ctrl[f.id] || {}).some(Boolean)));
+}
+function baremoEtiqueta(){ return `Baremo: ${NIVELES[E.nivel]} (${E.modo === 'manual' ? 'manual' : 'automático'})`; }
+function modelo(){
+  const f = E.fields, b = [];
+  const datos = [['Nombre',f.nombre],['Sexo',f.sexo],['Fecha de nacimiento',fechaCorta(f.nac)],['Fecha de evaluación',fechaCorta(f.eval)],['Edad',edadTexto(edad)],['Escolaridad',f.escolaridad],['Escuela',f.escuela],['Evaluador(a)',f.evaluador]].filter(x=>x[1]);
+  b.push({h:'Datos del paciente'});
+  b.push({tabla:{anchos:[2600,6760], filas:(datos.length?datos:[['Nombre','—']]).map(([k,v])=>({c:[k,v], izq:true}))}});
+  if((f.motivo||'').trim()) b.push({h:'Motivo de consulta'}, {texto:f.motivo});
+  const forms = formularios();
+  if(!forms.length) b.push({nota:'Capture respuestas o puntuaciones T para generar resultados.'});
+  const res = forms.map(x => ({...x, r: puntuar(x.id)}));
+  res.forEach(({inf, id, r}) => {
+    const hayT = Object.values(E.t[id] || {}).some(v=>v!=='');
+    b.push({h: `${INFORMANTES[inf]}${E.informante[inf] ? ' · ' + E.informante[inf] : ''}`});
+    if(r.omitidos && CLAVES[id].items) b.push({nota: r.omitidos > r.n*0.10
+      ? `No se calculan puntuaciones: ${r.omitidos} de ${r.n} ítems sin respuesta (más del 10 %).`
+      : `Ítems sin respuesta: ${r.omitidos} de ${r.n}. Las escalas con 2 o más omisiones no se puntúan.`});
+    if(!CLAVES[id].items) b.push({nota:'Este cuestionario no tiene clave de puntuación cargada: solo se muestran las puntuaciones T capturadas.'});
+    const cab = {anchos:[3760,900,900,900,900,2000], cab:['Escala','PD','Máx.','%','T','Nivel']};
+    const fila = (k, nombre, d, sangria) => { const c = clasificarT(d.t, RECURSOS.has(k));
+      return {c:[nombre + (d.om === 1 ? ' *' : ''), num(d.pd), num(d.max), pct(d.pct), num(d.t), c ? c.txt : '—'], chip:c, sangria}; };
+    const ctr = CONTROLES.filter(k => r.controles[k] || (E.ctrl[id]||{})[k]);
+    if(ctr.length) b.push({tabla:{anchos:[3760,900,900,900,2900], cab:['Escala de control','PD','Máx.','%','Resultado TEAcorrige'],
+      filas: ctr.map(k => { const d = r.controles[k] || {pd:null,max:null,pct:null}; return {c:[CTRL_NOMBRE[k], num(d.pd), num(d.max), pct(d.pct), (E.ctrl[id]||{})[k] || '—'], sangria:true}; })}});
+    b.push({tabla:{...cab, cab:['Índice','PD','Máx.','%','T','Nivel'], filas: Object.entries(r.indices).map(([k,d]) => fila(k, IND_NOMBRE[k], d, true))}});
+    const filas = [];
+    GRUPOS.forEach(([g, ks]) => { const hay = ks.filter(k => r.escalas[k]); if(!hay.length) return;
+      filas.push({grupo:g}); hay.forEach(k => filas.push(fila(k, NOMBRE[k], r.escalas[k], true))); });
+    b.push({tabla:{...cab, filas}});
+    if(Object.values(r.escalas).some(d=>d.om === 1)) b.push({nota:'* Con 1 ítem sin respuesta (suma sin ese ítem).'});
+    if(hayT) b.push({grafica: grafica(r, 't'), titulo:`Perfil en puntuaciones T · ${INFORMANTES[inf]}`});
+    if(Object.values(r.escalas).some(d=>d.pct !== null)) b.push({grafica: grafica(r, 'pct'), titulo:`Perfil en porcentaje sobre el máximo · ${INFORMANTES[inf]}`});
+  });
+  if(res.length > 1){
+    const ks = GRUPOS.flatMap(g => g[1]).filter(k => res.some(x => x.r.escalas[k]));
+    const w = Math.floor(5600 / res.length);
+    b.push({h:'Comparación entre informantes'});
+    b.push({tabla:{anchos:[9360 - w*res.length, ...res.map(()=>w)], cab:['Escala', ...res.map(x=>INFORMANTES[x.inf])],
+      filas: ks.map(k => ({c:[NOMBRE[k], ...res.map(x => { const d = x.r.escalas[k]; if(!d || (d.pct === null && d.t === null)) return '—';
+        return [d.pct !== null ? pct(d.pct) : '', d.t !== null ? 'T ' + d.t : ''].filter(Boolean).join(' · '); })], sangria:true}))}});
+  }
+  if(res.length){
+    b.push({nota:'PD: puntuación directa. %: PD sobre el máximo posible (no es un percentil ni una puntuación normativa). T: capturada desde TEAcorrige (media 50, DT 10).'});
+    b.push({nota:'En las escalas de recursos personales, un porcentaje más alto indica MÁS dificultad (los ítems favorables se puntúan invertidos). En T ocurre al revés: una T baja indica pocos recursos.'});
+  }
+  const na = Object.keys(INFORMANTES).filter(k => !E.ap[k]);
+  if(na.length) b.push({nota:'Cuestionarios no aplicados: ' + na.map(k=>INFORMANTES[k]).join(', ') + '.'});
+  if((f.observaciones||'').trim()) b.push({h:'Observaciones e interpretación'}, {texto:f.observaciones});
+  return {titulo:'SENA · Reporte de resultados', baremo:baremoEtiqueta(), bloques:b};
+}
+
+/* ---------- Gráfica de perfil (SVG, misma en pantalla y en Word) ---------- */
+function grafica(r, tipo){
+  const filas = [];
+  GRUPOS.forEach(([g, ks]) => { const hay = ks.filter(k => r.escalas[k] && r.escalas[k][tipo] !== null); if(hay.length){ filas.push({g}); hay.forEach(k=>filas.push({k, v:+r.escalas[k][tipo]})); } });
+  const X0 = 230, W = 400, H = 19, top = 24, alto = top + filas.length*H + 30;
+  const min = tipo === 't' ? 20 : 0, max = tipo === 't' ? 90 : 100;
+  const x = v => X0 + (Math.min(max, Math.max(min, v)) - min) / (max - min) * W;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 ${alto}" width="660" height="${alto}" font-family="Arial, sans-serif" role="img" aria-label="Perfil de resultados"><rect width="660" height="${alto}" fill="#fff"/>`;
+  if(tipo === 't') s += `<rect x="${x(40)}" y="${top}" width="${x(60)-x(40)}" height="${filas.length*H}" fill="#e8f0f0"/>`;
+  (tipo === 't' ? [20,30,40,50,60,70,80,90] : [0,20,40,60,80,100]).forEach(v => {
+    s += `<line x1="${x(v)}" y1="${top}" x2="${x(v)}" y2="${top+filas.length*H}" stroke="#d8dee2"/><text x="${x(v)}" y="${top-8}" font-size="10" fill="#5b6b73" text-anchor="middle">${v}${tipo==='pct'?'%':''}</text>`;
+  });
+  filas.forEach((f,i) => {
+    const y = top + i*H;
+    if(f.g){ s += `<text x="4" y="${y+13}" font-size="11" font-weight="700" fill="#3d6b70">${esc(f.g)}</text>`; return; }
+    const rec = RECURSOS.has(f.k), color = rec ? '#6151c2' : '#3d6b70';
+    s += `<text x="${X0-8}" y="${y+13}" font-size="10.5" fill="#1c2a33" text-anchor="end">${esc(NOMBRE[f.k])}</text>`;
+    s += `<rect x="${X0}" y="${y+4}" width="${Math.max(1, x(f.v)-X0)}" height="11" rx="2" fill="${color}"/><text x="${x(f.v)+5}" y="${y+13}" font-size="10" fill="#1c2a33">${Math.round(f.v)}${tipo==='pct'?'%':''}</text>`;
+  });
+  s += `<rect x="${X0}" y="${alto-18}" width="11" height="9" fill="#3d6b70"/><text x="${X0+16}" y="${alto-10}" font-size="10" fill="#5b6b73">Problemas y vulnerabilidades</text><rect x="${X0+190}" y="${alto-18}" width="11" height="9" fill="#6151c2"/><text x="${X0+206}" y="${alto-10}" font-size="10" fill="#5b6b73">Recursos personales</text></svg>`;
+  return s;
+}
+
+/* ---------- Vista previa ---------- */
+function pintarReporte(){
+  const m = modelo();
+  let h = `<h1>${m.titulo}</h1><p class="baremo">${esc(m.baremo)}</p>`;
+  m.bloques.forEach(b => {
+    if(b.h) h += `<h3>${esc(b.h)}</h3>`;
+    else if(b.texto) h += `<p class="obs">${esc(b.texto)}</p>`;
+    else if(b.nota) h += `<p class="nota">${esc(b.nota)}</p>`;
+    else if(b.grafica) h += `<div class="grafica"><h3>${esc(b.titulo)}</h3>${b.grafica}</div>`;
+    else if(b.tabla){
+      const t = b.tabla;
+      h += '<table><colgroup>' + t.anchos.map(a=>`<col style="width:${(a/93.6).toFixed(2)}%">`).join('') + '</colgroup>';
+      if(t.cab) h += '<thead><tr>' + t.cab.map(c=>`<th scope="col">${esc(c)}</th>`).join('') + '</tr></thead>';
+      h += '<tbody>' + t.filas.map(f => f.grupo ? `<tr class="grupo"><td colspan="${t.anchos.length}">${esc(f.grupo)}</td></tr>`
+        : `<tr${f.izq?' class="par"':''}>` + f.c.map((c,i) => `<td${f.izq?' style="text-align:left"':''}${f.sangria&&!i?' style="padding-left:16px"':''}>` +
+          (f.chip && i === t.anchos.length-1 ? `<span class="chip" style="background:${f.chip.bg};color:${f.chip.fg}">${esc(c)}</span>` : esc(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    }
+  });
+  $('reporte').innerHTML = h;
+}
+
+/* ---------- Word ---------- */
+function svgAPng(svg){
+  return new Promise((res, rej)=>{
+    const w = +/width="(\d+)"/.exec(svg)[1], h = +/height="(\d+)"/.exec(svg)[1];
+    const img = new Image();
+    img.onload = ()=>{ const cv = document.createElement('canvas'); cv.width = w*3; cv.height = h*3; const g = cv.getContext('2d'); g.drawImage(img, 0, 0, w*3, h*3);
+      cv.toBlob(async b => res({datos: new Uint8Array(await b.arrayBuffer()), w, h}), 'image/png'); };
+    img.onerror = ()=>rej(new Error('No se pudo dibujar la gráfica.'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+async function exportarWord(){
+  const btn = $('bWord'); btn.disabled = true;
+  try{
+    await ensureDocxLib();
+    const D = docx, m = modelo();
+    const txt = (t, o={}) => new D.TextRun({text:String(t), font:'Arial', size:18, color:'1c2a33', ...o});
+    const par = (t, o={}, p={}) => new D.Paragraph({children:[txt(t,o)], ...p});
+    const borde = {style:D.BorderStyle.SINGLE, size:4, color:'d8dee2'};
+    const celda = (hijos, ancho, o={}) => new D.TableCell({children:hijos, width:{size:ancho,type:D.WidthType.DXA}, borders:{top:borde,bottom:borde,left:borde,right:borde},
+      margins:{top:40,bottom:40,left:o.sangria?220:90,right:90}, verticalAlign:'center', columnSpan:o.span, shading:o.fondo?{fill:o.fondo,type:D.ShadingType.CLEAR,color:'auto'}:undefined});
+    const tabla = t => {
+      const filas = [];
+      if(t.cab) filas.push(new D.TableRow({tableHeader:true, cantSplit:true, children:t.cab.map((c,i)=>celda([par(c,{bold:true,color:'ffffff',size:16},{alignment:i?'center':'left', keepNext:true})], t.anchos[i], {fondo:'3d6b70'}))}));
+      t.filas.forEach(f => {
+        if(f.grupo){ filas.push(new D.TableRow({cantSplit:true, children:[celda([par(f.grupo,{bold:true,color:'2b4f53'},{keepNext:true})], 9360, {span:t.anchos.length, fondo:'e8f0f0'})]})); return; }
+        filas.push(new D.TableRow({cantSplit:true, children:f.c.map((c,i)=>{
+          const chip = f.chip && i === t.anchos.length-1;
+          const run = chip ? txt(' ' + c + ' ', {size:16, color:f.chip.fg.slice(1), shading:{fill:f.chip.bg.slice(1), type:D.ShadingType.CLEAR, color:'auto'}}) : txt(c, {bold: f.izq && !i});
+          return celda([new D.Paragraph({children:[run], alignment: (i && !f.izq) ? 'center' : 'left'})], t.anchos[i], {sangria:f.sangria && !i});
+        })}));
+      });
+      return new D.Table({width:{size:9360,type:D.WidthType.DXA}, columnWidths:t.anchos, layout:D.TableLayoutType.FIXED, rows:filas});
+    };
+    const hijos = [par(m.titulo, {bold:true, size:30, color:'3d6b70'}), par(m.baremo, {size:16, color:'5b6b73'})];
+    const titulo = t => par(t, {bold:true, size:22, color:'3d6b70'}, {spacing:{before:220, after:100}, keepNext:true});
+    for(const b of m.bloques){
+      if(b.h) hijos.push(titulo(b.h));
+      else if(b.texto) String(b.texto).split('\n').forEach(l => hijos.push(par(l)));
+      else if(b.nota) hijos.push(par(b.nota, {size:15, color:'6b7880'}, {spacing:{before:60}}));
+      else if(b.tabla){ hijos.push(tabla(b.tabla)); if(!m.bloques[m.bloques.indexOf(b)+1]?.grafica) hijos.push(new D.Paragraph({spacing:{after:40}, children:[]})); }
+      else if(b.grafica){
+        const p = await svgAPng(b.grafica);
+        let w = 624, h = Math.round(624 * p.h / p.w); if(h > 800){ w = Math.round(w*800/h); h = 800; }
+        hijos.push(par(b.titulo, {bold:true, size:22, color:'3d6b70'}, {pageBreakBefore:true, spacing:{after:100}}));
+        hijos.push(new D.Paragraph({children:[new D.ImageRun({type:'png', data:p.datos, transformation:{width:w, height:h}, altText:{title:b.titulo, description:b.titulo, name:'perfil'}})]}));
+      }
+    }
+    const doc = new D.Document({sections:[{properties:{page:{size:{width:12240,height:15840}, margin:{top:1440,bottom:1440,left:1440,right:1440}}}, children:hijos}]});
+    descargarBlob(await D.Packer.toBlob(doc), nombreArchivo(E.fields.nombre, PRUEBA, 'Reporte', E.fields.eval, 'docx'));
+  }catch(e){ npAviso(e.message, {tipo:'error'}); }
+  finally{ btn.disabled = false; }
+}
+
+/* ---------- Captura ---------- */
+function pintarTabs(){
+  $('tabs').innerHTML = Object.entries(INFORMANTES).map(([k,v]) => `<button type="button" role="tab" data-inf="${k}" aria-selected="${E.inf===k}">${v}</button>`).join('');
+}
+function pintarCaptura(){
+  pintarTabs();
+  const inf = E.inf, id = formId(E.nivel, inf);
+  $('aplicada').checked = E.ap[inf]; $('compacto').checked = E.compacto; $('informante').value = E.informante[inf] || '';
+  $('secCaptura').classList.toggle('na', !E.ap[inf]);
+  const cont = $('items'), tg = $('tgrid');
+  $('avisoForm').textContent = !id ? 'El SENA no tiene autoinforme en el nivel Infantil.'
+    : !CLAVES[id].items ? 'Infantil · Escuela: los archivos no incluyen su clave de puntuación. Puede registrar las respuestas, pero las puntuaciones deben capturarse desde TEAcorrige.' : '';
+  $('captura').hidden = !id; $('detT').hidden = !id;
+  if(!id){ cont.innerHTML = tg.innerHTML = ''; return; }
+  const textos = TEXTOS[id] || null, max = CLAVES[id].max, r = E.resp[id] || {};
+  cont.classList.toggle('compacto', E.compacto || !textos);
+  let h = '';
+  for(let n = 1; n <= totalItems(id); n++){
+    const t = textos ? textos[n] || '' : '';
+    h += `<div class="item${r[n]?'':' falta'}" data-n="${n}"><span class="n">${n}</span><span class="t">${esc(t)}</span><input inputmode="numeric" maxlength="1" value="${r[n]||''}" aria-label="Ítem ${n}${t?': '+esc(t):''}"><span class="op">` +
+      Array.from({length:max},(_,i)=>`<button type="button" tabindex="-1" aria-pressed="${r[n]===i+1}" aria-label="Ítem ${n}, respuesta ${i+1}">${i+1}</button>`).join('') + '</span></div>';
+  }
+  cont.innerHTML = h;
+  const T = E.t[id] || {}, C = E.ctrl[id] || {};
+  let g = CONTROLES.map(k => `<div><label for="c-${k}">${CTRL_NOMBRE[k]}</label><select id="c-${k}" data-ctrl="${k}">${['','Normal','Precaución','Riesgo'].map(o=>`<option${C[k]===o?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
+  const idx = CLAVES[id].items ? Object.keys(puntuar(id).indices) : ['GLO','EMO','CON','EJE','REC'];
+  g += [...idx.map(k=>[k,'Índice: '+IND_NOMBRE[k]]), ...escalasDe(id).map(k=>[k,NOMBRE[k]])]
+    .map(([k,v]) => `<div><label for="t-${k}">T · ${v}</label><input type="number" min="1" max="130" step="1" id="t-${k}" data-t="${k}" value="${T[k] ?? ''}"></div>`).join('');
+  tg.innerHTML = g;
+}
+function estadoCaptura(){
+  const id = formId(E.nivel, E.inf);
+  if(!id){ $('avance').textContent = ''; return; }
+  const r = E.resp[id] || {}, n = totalItems(id);
+  $('avance').textContent = `${Object.keys(r).filter(k=>r[k] && +k<=n).length} de ${n} respondidos`;
+}
+function ponerRespuesta(fila, v){
+  const id = formId(E.nivel, E.inf), n = +fila.dataset.n;
+  (E.resp[id] ||= {});
+  if(v) E.resp[id][n] = v; else delete E.resp[id][n];
+  fila.querySelector('input').value = v || '';
+  fila.classList.toggle('falta', !v);
+  fila.querySelectorAll('.op button').forEach((b,i)=>b.setAttribute('aria-pressed', String(i+1 === v)));
+  cambio();
+}
+$('items').addEventListener('input', e => {
+  const fila = e.target.closest('.item'); if(!fila) return;
+  const max = CLAVES[formId(E.nivel, E.inf)].max, v = +e.target.value.slice(-1);
+  const ok = Number.isInteger(v) && v >= 1 && v <= max;
+  ponerRespuesta(fila, ok ? v : 0);
+  if(ok) fila.nextElementSibling?.querySelector('input').focus();
+});
+$('items').addEventListener('keydown', e => {
+  const fila = e.target.closest('.item'); if(!fila || e.target.tagName !== 'INPUT') return;
+  const otra = (e.key === 'ArrowUp' || (e.key === 'Backspace' && !e.target.value)) ? fila.previousElementSibling : (e.key === 'ArrowDown' || e.key === 'Enter') ? fila.nextElementSibling : null;
+  if(otra){ e.preventDefault(); otra.querySelector('input').focus(); }
+});
+$('items').addEventListener('focusin', e => { if(e.target.tagName === 'INPUT') e.target.select(); });
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('.op button'); if(!b) return;
+  const v = +b.textContent; ponerRespuesta(b.closest('.item'), b.getAttribute('aria-pressed') === 'true' ? 0 : v);
+});
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; E.inf = b.dataset.inf; pintarCaptura(); estadoCaptura(); programarGuardado(); });
+$('tgrid').addEventListener('input', e => {
+  const id = formId(E.nivel, E.inf), el = e.target;
+  if(el.dataset.t) (E.t[id] ||= {})[el.dataset.t] = el.value;
+  if(el.dataset.ctrl) (E.ctrl[id] ||= {})[el.dataset.ctrl] = el.value;
+  cambio();
+});
+$('aplicada').addEventListener('change', e => { E.ap[E.inf] = e.target.checked; $('secCaptura').classList.toggle('na', !e.target.checked); cambio(); });
+$('compacto').addEventListener('change', e => { E.compacto = e.target.checked; pintarCaptura(); programarGuardado(); });
+$('informante').addEventListener('input', e => { E.informante[E.inf] = e.target.value; cambio(); });
+$('bSerie').addEventListener('click', () => {
+  const id = formId(E.nivel, E.inf); if(!id) return;
+  const max = CLAVES[id].max, d = $('serie').value.replace(/[^0-9]/g,'');
+  if(!d){ npAviso('Pegue primero las respuestas (solo dígitos).'); return; }
+  if([...d].some(c=>+c > max)){ npAviso(`Hay dígitos mayores que ${max}; este cuestionario usa 1 a ${max}.`, {tipo:'error'}); return; }
+  if(d.length > totalItems(id)){ npAviso(`Hay ${d.length} dígitos y el cuestionario tiene ${totalItems(id)} ítems. No se cambió nada.`, {tipo:'error'}); return; }
+  if(Object.keys(E.resp[id]||{}).length && !confirm('¿Reemplazar las respuestas ya capturadas de este cuestionario?')) return;
+  E.resp[id] = {}; [...d].forEach((c,i)=>{ if(+c) E.resp[id][i+1] = +c; });
+  pintarCaptura(); cambio();
+  npAviso(`Se rellenaron ${d.length} ítems.`, {tipo:'ok'});
+});
+
+/* ---------- Edad y baremo automático ---------- */
+function leerCampos(){ CAMPOS.forEach(k => E.fields[k] = $(k).value); }
+function actualizarEdad(){
+  const n = isoADate($('nac').value), f = isoADate($('eval').value), el = $('edad'), av = $('avisoEdad');
+  edad = (n && f) ? edadCronologica(n, f) : null;
+  el.className = 'np-edad'; av.textContent = ''; av.className = 'aviso-txt';
+  if(n && f && !edad){ el.textContent = 'La fecha de evaluación es anterior al nacimiento'; el.classList.add('error'); }
+  else if(edad) el.textContent = edadTexto(edad);
+  else { el.textContent = 'Indique nacimiento y evaluación'; el.classList.add('vacio'); }
+  const antes = E.nivel;
+  if(E.modo === 'auto' && edad && !fueraDeRango()) E.nivel = nivelAuto(edad.anios);
+  pintarBaremo();
+  if(fueraDeRango()){ av.classList.add('mal'); av.textContent = `Edad ${edadTexto(edad)}: el SENA va de ${EDAD_MIN} años a ${EDAD_MAX} años 11 meses. No se calculan puntuaciones.`; }
+  else if(edad && E.modo === 'manual' && E.nivel !== nivelAuto(edad.anios)) av.textContent = `El nivel elegido a mano no coincide con la edad (correspondería ${NIVELES[nivelAuto(edad.anios)]}).`;
+  if(antes !== E.nivel){ $('baremo').classList.add('destello'); setTimeout(()=>$('baremo').classList.remove('destello'), 900); $('baremo').dispatchEvent(new Event('change')); }
+}
+function pintarBaremo(){
+  const s = $('baremo');
+  s.innerHTML = `<option value="auto">Auto · ${edad && !fueraDeRango() ? NIVELES[nivelAuto(edad.anios)] : 'según la edad'}</option>` +
+    Object.entries(NIVELES).map(([k,v])=>`<option value="${k}">${v} (manual)</option>`).join('');
+  s.value = E.modo === 'manual' ? E.nivel : 'auto';
+}
+$('baremo').addEventListener('change', e => {
+  if(e.isTrusted){
+    const v = $('baremo').value;
+    E.modo = v === 'auto' ? 'auto' : 'manual';
+    if(v !== 'auto') E.nivel = v;
+    actualizarEdad();
+  }
+  pintarCaptura(); estadoCaptura(); if(!cargando) cambio();
+});
+['nac','eval'].forEach(id => $(id).addEventListener('change', () => {
+  if(cargando) return;
+  const v = $(id).value; if(v === (E.fields[id] || '')) return;
+  E.modo = 'auto'; E.fields[id] = v; actualizarEdad(); cambio();
+}));
+CAMPOS.forEach(id => $(id).addEventListener('input', () => { if(id !== 'nac' && id !== 'eval'){ E.fields[id] = $(id).value; cambio(); } }));
+
+/* ---------- Guardado, avances, copias ---------- */
+let temporizador = null, hayCambios = false, baseVacia = '';
+const huella = () => JSON.stringify([E.fields, E.resp, E.t, E.ctrl, E.informante]);
+const tieneDatos = () => Object.values(E.fields).some(Boolean) || [E.resp,E.t,E.ctrl].some(o=>Object.values(o).some(x=>Object.values(x).some(Boolean)));
+const estado = () => ({app:APP, tipo:'avance', version:VERSION, guardado:new Date().toISOString(), datos: JSON.parse(JSON.stringify(E))});
+function cambio(){ hayCambios = true; estadoCaptura(); programarPintado(); programarGuardado(); }
+let pintado = 0;
+function programarPintado(){ clearTimeout(pintado); pintado = setTimeout(pintarReporte, 120); }
+function guardarLocal(){
+  clearTimeout(temporizador); temporizador = null;
+  if(!tieneDatos()){ storageDel(CLAVE); return; }
+  const ok = storageSet(CLAVE, JSON.stringify(estado()));
+  $('guardado').textContent = ok ? 'Guardado automáticamente · ' + npHoraHHMM(new Date()) : 'No se pudo guardar en este navegador. Descargue el avance.';
+}
+function programarGuardado(){ if(cargando) return; clearTimeout(temporizador); temporizador = setTimeout(guardarLocal, 800); }
+async function crearCopia(tipo, datos){
+  if(!datos && !tieneDatos()) return;
+  try{ await NPCopias.agregar(APP, tipo, E.fields.nombre, datos || estado().datos); hayCambios = false; }catch(e){}
+}
+async function guardarAhora(){ guardarLocal(); await crearCopia('Manual'); npAviso('Guardado.', {tipo:'ok'}); }
+function aplicarEstado(d){
+  cargando = true;
+  const base = vacio();
+  E = base;
+  if(d && typeof d === 'object') for(const k in base) if(d[k] !== undefined && typeof d[k] === typeof base[k]) E[k] = d[k];
+  if(!NIVELES[E.nivel]) E.nivel = 'pri812';
+  if(!INFORMANTES[E.inf]) E.inf = 'fam';
+  // solo respuestas válidas (protege la vista al cargar archivos ajenos)
+  for(const id in E.resp){ const o = {}; if(CLAVES[id]) for(const [n,v] of Object.entries(E.resp[id]||{})) if(Number.isInteger(v) && v >= 1 && v <= CLAVES[id].max) o[+n] = v; E.resp[id] = o; }
+  for(const id in E.t){ const o = {}; for(const [k,v] of Object.entries(E.t[id]||{})) if(v !== '' && isFinite(v)) o[k] = String(+v); E.t[id] = o; }
+  CAMPOS.forEach(k => { const v = typeof E.fields[k] === 'string' ? E.fields[k] : ''; E.fields[k] = v; if(k === 'nac' || k === 'eval') npFechaSet($(k), v); else $(k).value = v; });
+  actualizarEdad(); pintarCaptura(); estadoCaptura(); pintarReporte();
+  cargando = false;
+}
+async function recibirJSON(obj){
+  const f = npValidarFicha(obj);
+  if(f){ await aplicarFicha(f, {confirmar:true}); return; }
+  if(obj && obj.app === APP && obj.tipo === 'avance' && obj.datos){
+    await crearCopia('Antes de cargar'); aplicarEstado(obj.datos); guardarLocal(); npAviso('Avance cargado.', {tipo:'ok'}); return;
+  }
+  if(obj && obj.app === APP && obj.tipo === 'copias'){ const n = await npImportarPaqueteCopias(APP, obj); npAviso(`Se importaron ${n} copias.`, {tipo:'ok'}); return; }
+  npAviso('El archivo no es un avance del SENA, una ficha del reporte ni un paquete de copias.', {tipo:'error'});
+}
+
+/* ---------- Ficha del reporte ---------- */
+const CLAVE_FICHA = 'np_ficha_paciente', CLAVE_VISTA = APP + '_ficha_aplicada';
+const firmaFicha = f => f.exportado + '|' + f.paciente.nombre + '|' + f.paciente.fechaEvaluacion;
+async function aplicarFicha(f, opt = {}){
+  const p = f.paciente, actual = (E.fields.nombre||'').trim();
+  if(opt.confirmar && actual && sinAcentos(actual).toLowerCase() !== sinAcentos(p.nombre).toLowerCase() &&
+     !confirm(`¿Reemplazar los datos de ${actual} por los de ${p.nombre || 'otro paciente'}? Las puntuaciones se conservan.`)) return;
+  const antes = estado().datos;
+  if(actual) await crearCopia('Antes de importar', antes);
+  const d = JSON.parse(JSON.stringify(E));
+  const set = (k, v) => { if(v) d.fields[k] = v; };
+  set('nombre', p.nombre); set('nac', p.fechaNacimiento); set('eval', p.fechaEvaluacion); set('escolaridad', p.escolaridad);
+  set('escuela', p.escuela); set('evaluador', p.evaluador); set('motivo', p.motivo); set('sexo', npMapearSexo(p.sexo, ['Femenino','Masculino']));
+  if(p.fechaNacimiento || p.fechaEvaluacion) d.modo = 'auto';
+  aplicarEstado(d); guardarLocal(); storageSet(CLAVE_VISTA, firmaFicha(f));
+  npAviso(`Datos de ${p.nombre || 'la ficha'} aplicados.`, {tipo:'ok', duracion:9000, acciones:[{texto:'Deshacer', fn:()=>{ aplicarEstado(antes); guardarLocal(); }}]});
+}
+function revisarPendiente(){
+  const raw = storageGet(CLAVE_FICHA); if(!raw) return;
+  let f; try{ f = npValidarFicha(JSON.parse(raw)); }catch(e){ return; }
+  if(!f || storageGet(CLAVE_VISTA) === firmaFicha(f)) return;
+  if(!E.fields.nombre && !E.fields.nac){ aplicarFicha(f); return; }
+  npAviso(`Hay datos de ${f.paciente.nombre || 'un paciente'} (${fechaCorta(f.paciente.fechaEvaluacion) || 'sin fecha'}) enviados desde el reporte.`, {id:'aviso-ficha', acciones:[
+    {texto:'Usar datos', principal:true, fn:()=>aplicarFicha(f, {confirmar:true})},
+    {texto:'Ignorar', fn:()=>storageSet(CLAVE_VISTA, firmaFicha(f))}]});
+}
+
+/* ---------- Botones ---------- */
+$('bGuardar').onclick = guardarAhora;
+$('bCargar').onclick = () => $('archivo').click();
+$('archivo').onchange = e => { const f = e.target.files[0]; if(f) npLeerArchivoJSON(f).then(recibirJSON).catch(err=>npAviso(err.message,{tipo:'error'})); e.target.value = ''; };
+$('bDescargar').onclick = () => descargarJSON(estado(), nombreArchivo(E.fields.nombre, PRUEBA, 'Avance', E.fields.eval, 'json'));
+$('bCopias').onclick = () => npAbrirCopias({app:APP, prueba:PRUEBA, version:VERSION, pacienteActual:()=>E.fields.nombre, antesDeRestaurar:()=>crearCopia('Antes de restaurar'), restaurar:d=>{ aplicarEstado(d); guardarLocal(); }});
+$('bWord').onclick = exportarWord;
+$('bImprimir').onclick = $('bPdf').onclick = () => { pintarReporte(); imprimirConNombre(nombreArchivo(E.fields.nombre, PRUEBA, 'Reporte', E.fields.eval)); };
+$('bLimpiar').onclick = async () => {
+  if(tieneDatos() && !confirm('¿Limpiar el caso? Antes se guardará una copia de seguridad.')) return;
+  await crearCopia('Antes de limpiar'); aplicarEstado(null); storageDel(CLAVE); $('serie').value = ''; $('guardado').textContent = 'Caso limpio.';
+};
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); guardarAhora(); } });
+window.addEventListener('pagehide', () => { if(temporizador) guardarLocal(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && temporizador) guardarLocal(); });
+setInterval(() => { if(hayCambios) crearCopia('Automática'); }, 300000);
+
+/* ---------- Inicio ---------- */
+(async () => {
+  document.querySelectorAll('.np-btn').forEach(b => { if(b.firstChild?.nodeType === 8){ const k = b.firstChild.data.slice(2); b.firstChild.remove(); b.insertAdjacentHTML('afterbegin', NP_ICON[k] || ''); } });
+  await npCargarFlatpickr();
+  npFechaInit($('nac'), {etiqueta:'Fecha de nacimiento', maxHoy:true});
+  npFechaInit($('eval'), {etiqueta:'Fecha de evaluación'});
+  let previo = null; try{ previo = JSON.parse(storageGet(CLAVE)); }catch(e){}
+  aplicarEstado(previo && previo.app === APP ? previo.datos : null);
+  if(previo && previo.app === APP) npAviso('Se recuperó el avance guardado el ' + npFechaHoraLegible(previo.guardado) + '.', {duracion:9000, acciones:[{texto:'Descartar', fn:async()=>{ await crearCopia('Antes de descartar'); aplicarEstado(null); storageDel(CLAVE); }}]});
+  npConfigurarEntradas({app:APP, alRecibirJSON:recibirJSON, revisarPendiente, clavesVigiladas:[CLAVE_FICHA]});
+})();
+</script>
+</body>
+</html>

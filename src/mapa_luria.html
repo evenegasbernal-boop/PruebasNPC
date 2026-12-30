@@ -170,7 +170,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0}
       <span><i style="background:var(--second)"></i>Consecuencia en otras áreas (izquierda)</span><span>● ● ● = qué tanto está afectado</span>
     </div>
     <div class="spacer"></div>
-    <div class="np-toolbar"><label for="fmtImg" style="margin:0">Formato de imagen</label><select id="fmtImg" style="width:auto"><option value="vertical">Vertical (para el reporte)</option><option value="horizontal">Horizontal (pantalla)</option></select><button type="button" class="np-btn c-violeta" id="dl_png" disabled><!--I:descargar-->Guardar mapa en PNG</button><button type="button" class="np-btn c-violeta" id="dl_jpg" disabled><!--I:descargar-->Guardar mapa en JPG</button></div>
+    <div class="np-toolbar"><label for="fmtImg" style="margin:0">Formato de imagen</label><select id="fmtImg" style="width:auto"><option value="vertical">Vertical (para el reporte)</option><option value="horizontal">Horizontal (árbol, para pegar)</option></select><button type="button" class="np-btn c-violeta" id="dl_png" disabled><!--I:descargar-->Guardar mapa en PNG</button><button type="button" class="np-btn c-violeta" id="dl_jpg" disabled><!--I:descargar-->Guardar mapa en JPG</button></div>
   </div>
   <div id="viewport">
     <div id="printHead"><b>Mapa mental del análisis sindrómico de Luria</b><span id="printInfo"></span></div>
@@ -513,98 +513,195 @@ function drawBoxWithDots(ctx,A,rows,padX){
   }
 }
 
-/* ---------- Versión vertical: una columna, letra grande, partida en páginas para el reporte (carta vertical) ---------- */
+/* ---------- Utilidades de dibujo para las versiones de exportación ---------- */
+function arrowHead(ctx,x,y,color,dir){ // punta de flecha que llega a (x,y); dir 1 = hacia la derecha, 2 = hacia abajo
+  const s = 7; ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+  if(dir === 2){ ctx.moveTo(x, y); ctx.lineTo(x - s*.8, y - s*1.3); ctx.lineTo(x + s*.8, y - s*1.3); }
+  else { ctx.moveTo(x, y); ctx.lineTo(x - s*1.4, y - s*.85); ctx.lineTo(x - s*1.4, y + s*.85); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function branchH(ctx,x1,y1,x2,y2,color,w,alpha){ // rama curva de izquierda a derecha con flecha
+  const m = (x1+x2)/2; ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.bezierCurveTo(m,y1,m,y2,x2 - 6,y2); ctx.stroke(); ctx.restore(); arrowHead(ctx,x2,y2,color,1);
+}
+function areaRows(a, big){
+  const GR = {leve:1, moderado:2, severo:3}, k = big ? 1 : 0;
+  const rows = [{t:a.sec?'Consecuencia':'Se nota directamente',size:11.5+k,weight:600,color:'rgba(255,255,255,.8)',upper:true,ls:1},
+                {t:a.area||'',size:18.5+k*1.5,weight:700,color:'#fff',mt:3,lh:1.2}];
+  if(a.simple) rows.push({t:a.simple,size:15+k*1.2,weight:500,color:'rgba(255,255,255,.95)',mt:5});
+  const g = GR[(a.grado||'').toLowerCase()];
+  if(g) rows.push({t:'',size:11,weight:600,color:'#fff',mt:8,lh:1,dots:g,label:a.grado.toLowerCase()});
+  return rows;
+}
+function centerRows(d, OR, big){
+  const cp = d.primario || {}, k = big ? 1 : 0;
+  const crow = [{t:'Lo que falla primero',size:12,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.8},
+                {t:cp.factor||'—',size:(big?28:27),weight:800,color:'#fff',mt:6,lh:1.15},
+                {t:'Origen: ' + OR.label,size:12,weight:700,color:'#fff',upper:true,ls:.8,mt:9,bg:'rgba(255,255,255,.22)',pad:5},
+                {t:cp.zona||'',size:14.5+k,weight:400,color:'rgba(255,255,255,.92)',mt:8}];
+  if(cp.simple) crow.push({t:cp.simple,size:16.5+k,weight:600,color:'#fff',mt:10,bg:'rgba(255,255,255,.16)',pad:10});
+  if(cp.mecanismo) crow.push({t:cp.mecanismo,size:13.5+k,weight:400,color:'rgba(255,255,255,.95)',mt:14,line:true});
+  return crow;
+}
+function origenRows(d, OR, big){
+  if(!d.origen) return null;
+  const lista = (t, a) => (a||[]).length ? t + ': ' + a.join('; ') + '.' : '', k = big ? 1 : 0;
+  const rows = [{t:'¿Orgánico o emocional?',size:13,weight:700,color:OR.c,upper:true,ls:1.2},
+                {t:OR.label + '. ' + (d.origen.explicacion||''),size:14.5+k,weight:500,color:'#1c1a16',mt:5}];
+  const le = lista('A favor de lo emocional', d.origen.pistas_emocionales), lo = lista('A favor de lo orgánico', d.origen.pistas_organicas);
+  if(le) rows.push({t:le,size:13.5+k,weight:400,color:'#4b3f9c',mt:6});
+  if(lo) rows.push({t:lo,size:13.5+k,weight:400,color:'#9a3412',mt:4});
+  return rows;
+}
+function leafSpec(ctx, a, widthInner, big){
+  return (a.manifestaciones||[]).slice(0,4).map(t => { const rows = [{t, size:(big?16:14.5), weight:400, color:a.sec?'#2f3b4d':'#0b4f4a'}];
+    return {rows, h:drawRows(ctx, rows, 0, 0, widthInner, false) + 16}; });
+}
+function drawLeaf(ctx, cx, cy, w, l, sec){
+  drawBox(ctx, {x:cx, y:cy, w, h:l.h}, {bg:sec?'#e6eaf0':'#d6efe9', border:sec?'rgba(91,107,130,.65)':'rgba(15,118,110,.35)', dash:sec, r:10, px:14, py:8, rows:l.rows});
+}
+const SECCIONES = [['r','Dónde se nota directamente', a => !a.sec, '#0f766e', '#d6efe9'], ['l','Qué se afecta como consecuencia', a => a.sec, '#5b6b82', '#e6eaf0']];
+
+/* ---------- Versión vertical: árbol hacia abajo (tronco con flechas), letra grande, partida en páginas ---------- */
 function drawMapVerticalPages(scale){
   if(!SPEC || !LAST) return [];
-  const d = LAST, cp = d.primario || {}, CW = 700, MX = 20, BW = CW - MX*2, MAXH = 940, GR = {leve:1, moderado:2, severo:3};
+  const d = LAST, CW = 700, MX = 20, MAXH = 940, OR = origenDe(d);
+  const TX = 34, HX = 58, SX = 80, AX = 100, AW = CW - MX - AX, LX = AX + 22, LW = CW - MX - LX;
   const px = document.createElement('canvas').getContext('2d');
   const measure = (rows, innerW, py) => drawRows(px, rows, 0, 0, innerW, false) + py*2;
   const blocks = [];
-  // centro
-  const OR = origenDe(d);
-  const crow = [{t:'Lo que falla primero',size:12,weight:700,color:'rgba(255,255,255,.85)',upper:true,ls:1.8},
-                {t:cp.factor||'—',size:27,weight:800,color:'#fff',mt:6,lh:1.15},
-                {t:cp.zona||'',size:14.5,weight:400,color:'rgba(255,255,255,.92)',mt:5}];
-  crow.splice(3, 0, {t:'Origen: ' + OR.label,size:12,weight:700,color:'#fff',upper:true,ls:.8,mt:9,bg:'rgba(255,255,255,.22)',pad:5});
-  if(cp.simple) crow.push({t:cp.simple,size:16.5,weight:600,color:'#fff',mt:10,bg:'rgba(255,255,255,.16)',pad:10});
-  if(cp.mecanismo) crow.push({t:cp.mecanismo,size:13.5,weight:400,color:'rgba(255,255,255,.95)',mt:14,line:true});
-  blocks.push({type:'center', rows:crow, h:measure(crow, BW-40, 22) + 22, gap:18});
-  if(d.origen){
-    const lista = (t, a) => (a||[]).length ? t + ': ' + a.join('; ') + '.' : '';
-    const orow = [{t:'¿Orgánico o emocional?',size:13,weight:700,color:OR.c,upper:true,ls:1.2},
-                  {t:OR.label + '. ' + (d.origen.explicacion||''),size:14.5,weight:500,color:'#1c1a16',mt:5}];
-    const le = lista('A favor de lo emocional', d.origen.pistas_emocionales), lo = lista('A favor de lo orgánico', d.origen.pistas_organicas);
-    if(le) orow.push({t:le,size:13.5,weight:400,color:'#4b3f9c',mt:6});
-    if(lo) orow.push({t:lo,size:13.5,weight:400,color:'#9a3412',mt:4});
-    blocks.push({type:'origen', rows:orow, h:measure(orow, BW-44, 12), gap:18, color:OR});
-  }
-  [['r','Dónde se nota directamente', a => !a.sec], ['l','Qué se afecta como consecuencia', a => a.sec]].forEach(([k, titulo, f]) => {
+  const crow = centerRows(d, OR, false);
+  blocks.push({type:'center', rows:crow, h:measure(crow, CW - MX*2 - 40, 22) + 22, gap:26});
+  SECCIONES.forEach(([k, titulo, f, col, soft]) => {
     const list = SPEC.areas.map(A => A.a).filter(f); if(!list.length) return;
-    blocks.push({type:'head', k, titulo, h:40, gap:12, keep:true});
+    blocks.push({type:'head', k, titulo, col, soft, h:40, gap:14, keep:true});
     list.forEach(a => {
-      const rows = [{t:a.sec?'Consecuencia':'Se nota directamente',size:11.5,weight:600,color:'rgba(255,255,255,.8)',upper:true,ls:1},
-                    {t:a.area||'',size:18.5,weight:700,color:'#fff',mt:3,lh:1.2}];
-      if(a.simple) rows.push({t:a.simple,size:15,weight:500,color:'rgba(255,255,255,.95)',mt:5});
-      const g = GR[(a.grado||'').toLowerCase()];
-      if(g) rows.push({t:'',size:11,weight:600,color:'#fff',mt:8,lh:1,dots:g,label:a.grado.toLowerCase()});
-      const dr = rows.find(r => r.dots);
-      const ah = drawRows(px, rows.filter(r => !r.dots), 0, 0, BW-28, false) + (dr ? dr.mt + 11 : 0) + 24;
-      const leaves = (a.manifestaciones||[]).slice(0,4).map(t => { const lr = [{t, size:14.5, weight:400, color:a.sec?'#2f3b4d':'#0b4f4a'}]; return {rows:lr, h:measure(lr, BW-24-28, 8)}; });
-      const total = ah + 8 + leaves.reduce((t,l) => t + l.h + 6, 0);
-      blocks.push({type:'area', a, rows, ah, leaves, h:total, gap:18});
+      const rows = areaRows(a, false), dr = rows.find(r => r.dots);
+      const ah = drawRows(px, rows.filter(r => !r.dots), 0, 0, AW-28, false) + (dr ? dr.mt + 11 : 0) + 24;
+      const leaves = leafSpec(px, a, LW-28, false);
+      blocks.push({type:'area', k, col, a, rows, ah, leaves, h:ah + 8 + leaves.reduce((t,l) => t + l.h + 6, 0), gap:18});
     });
   });
+  const orows = origenRows(d, OR, false);
+  if(orows) blocks.push({type:'origen', rows:orows, h:measure(orows, CW - MX*2 - 44, 12), gap:18});
   // repartir en páginas sin partir ningún bloque
-  const ctxH = 36, pages = [[]]; let cur = 0;
+  const CTXH = 36, pages = [[]]; let cur = 0;
   blocks.forEach((bl, i) => {
     const pg = pages[pages.length-1];
     const need = bl.h + (bl.keep && blocks[i+1] ? blocks[i+1].h + bl.gap : 0);
-    if(pg.length && cur + need > MAXH){ pages.push([{type:'ctx', h:ctxH, gap:10}]); cur = ctxH + 10; }
+    if(pg.length && cur + need > MAXH){ pages.push([{type:'ctx', h:CTXH, gap:12}]); cur = CTXH + 12; }
     pages[pages.length-1].push(bl); cur += bl.h + bl.gap;
   });
   return pages.map((pg, pi) => {
-    const last = pi === pages.length - 1;
-    const H = 20 + pg.reduce((t,b) => t + b.h + b.gap, 0) + (last ? 34 : 6);
+    const last = pi === pages.length - 1, cp = d.primario || {};
+    const H = 20 + pg.reduce((t,b) => t + b.h + b.gap, 0) + (last ? 34 : 8);
     const cv = document.createElement('canvas'); cv.width = Math.round(CW*scale); cv.height = Math.round(H*scale);
     const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, H);
-    let y = 20;
+    let y = 20, top0 = 20, centerBottom = null;
+    const prim = [], sec = {};
     pg.forEach(b => {
       if(b.type === 'ctx'){
         setFont(ctx,14,700,0); ctx.fillStyle = OR.c; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('Factor primario: ' + (cp.factor||'') + '  ·  continuación', MX, y + 14);
-        ctx.fillStyle = '#e5dfd0'; ctx.fillRect(MX, y + 30, BW, 1.5);
+        ctx.fillStyle = '#e5dfd0'; ctx.fillRect(MX, y + 30, CW - MX*2, 1.5); top0 = y + b.h + 4;
       } else if(b.type === 'center'){
-        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:BW - 24, h:b.h}, {bg:OR.c, ring:true, ringBg:OR.soft, ringStroke:`rgba(${OR.rgb},.35)`, shadow:`rgba(${OR.rgb},.35)`, r:24, px:20, py:22, rows:b.rows});
-      } else if(b.type === 'origen'){
-        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:BW, h:b.h}, {bg:b.color.soft, border:`rgba(${b.color.rgb},.55)`, r:12, px:22, py:12, rows:b.rows});
+        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:CW - MX*2 - 24, h:b.h}, {bg:OR.c, ring:true, ringBg:OR.soft, ringStroke:`rgba(${OR.rgb},.35)`, shadow:`rgba(${OR.rgb},.35)`, r:24, px:20, py:22, rows:b.rows});
+        centerBottom = y + b.h;
       } else if(b.type === 'head'){
-        const col = b.k === 'r' ? '#0f766e' : '#5b6b82';
-        ctx.fillStyle = b.k === 'r' ? '#d6efe9' : '#e6eaf0'; rr(ctx, MX, y, BW, b.h, 10); ctx.fill();
-        ctx.fillStyle = col; rr(ctx, MX, y, 8, b.h, 4); ctx.fill();
-        setFont(ctx,14,700,1.3); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(b.titulo.toUpperCase(), MX + 24, y + b.h/2 + .5);
+        ctx.fillStyle = b.soft; rr(ctx, HX, y, CW - MX - HX, b.h, 10); ctx.fill();
+        ctx.fillStyle = b.col; rr(ctx, HX, y, 8, b.h, 4); ctx.fill();
+        setFont(ctx,14,700,1.3); ctx.fillStyle = b.col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(b.titulo.toUpperCase(), HX + 24, y + b.h/2 + .5);
+        prim.push(y + b.h/2); sec[b.k] = {col:b.col, from:y + b.h, ys:[]};
+      } else if(b.type === 'origen'){
+        drawBox(ctx, {x:CW/2, y:y + b.h/2, w:CW - MX*2, h:b.h}, {bg:OR.soft, border:`rgba(${OR.rgb},.55)`, r:12, px:22, py:12, rows:b.rows});
       } else {
-        const color = b.a.sec ? '#5b6b82' : '#0f766e';
-        drawBoxWithDots(ctx, {a:b.a, x:CW/2, y:y + b.ah/2, w:BW, h:b.ah}, b.rows, 14);
+        if(!sec[b.k]) sec[b.k] = {col:b.col, from:null, ys:[]};
+        drawBoxWithDots(ctx, {a:b.a, x:AX + AW/2, y:y + b.ah/2, w:AW, h:b.ah}, b.rows, 14);
+        sec[b.k].ys.push(y + b.ah/2);
         let ly = y + b.ah + 8;
         if(b.leaves.length){
-          const sx = MX + 12, lastMid = ly + b.leaves.slice(0,-1).reduce((t,l) => t + l.h + 6, 0) + b.leaves[b.leaves.length-1].h/2;
-          ctx.strokeStyle = color; ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, y + b.ah); ctx.lineTo(sx, lastMid); ctx.stroke();
-          b.leaves.forEach(l => { ctx.beginPath(); ctx.moveTo(sx, ly + l.h/2); ctx.lineTo(MX + 24, ly + l.h/2); ctx.stroke(); ly += l.h + 6; });
-          ctx.globalAlpha = 1; ly = y + b.ah + 8;
+          const sx = AX + 11, lastMid = ly + b.leaves.slice(0,-1).reduce((t,l) => t + l.h + 6, 0) + b.leaves[b.leaves.length-1].h/2;
+          ctx.strokeStyle = b.col; ctx.globalAlpha = .6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, y + b.ah); ctx.lineTo(sx, lastMid); ctx.stroke(); ctx.globalAlpha = 1;
+          b.leaves.forEach(l => { ctx.strokeStyle = b.col; ctx.globalAlpha = .6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, ly + l.h/2); ctx.lineTo(LX - 6, ly + l.h/2); ctx.stroke(); ctx.globalAlpha = 1; arrowHead(ctx, LX, ly + l.h/2, b.col, 1); ly += l.h + 6; });
+          ly = y + b.ah + 8;
         }
-        b.leaves.forEach(l => { drawBox(ctx, {x:MX + 24 + (BW-24)/2, y:ly + l.h/2, w:BW-24, h:l.h}, {bg:b.a.sec?'#e6eaf0':'#d6efe9', border:b.a.sec?'rgba(91,107,130,.65)':'rgba(15,118,110,.35)', dash:b.a.sec, r:10, px:14, py:8, rows:l.rows}); ly += l.h + 6; });
+        b.leaves.forEach(l => { drawLeaf(ctx, LX + LW/2, ly + l.h/2, LW, l, b.a.sec); ly += l.h + 6; });
       }
       y += b.h + b.gap;
+    });
+    // tronco del factor primario: del centro a cada sección
+    if(prim.length){
+      const from = centerBottom != null ? centerBottom - 2 : top0;
+      ctx.strokeStyle = OR.c; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(TX, from); ctx.lineTo(TX, prim[prim.length-1] - 12); ctx.quadraticCurveTo(TX, prim[prim.length-1], TX + 12, prim[prim.length-1]); ctx.stroke();
+      prim.forEach((py, i) => { if(i < prim.length - 1){ ctx.beginPath(); ctx.moveTo(TX, py - 12); ctx.quadraticCurveTo(TX, py, TX + 12, py); ctx.lineTo(HX - 6, py); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(TX + 12, py); ctx.lineTo(HX - 6, py); ctx.stroke(); } arrowHead(ctx, HX, py, OR.c, 1); });
+    }
+    // tronco de cada sección: del título a cada área
+    Object.values(sec).forEach(sc => {
+      if(!sc.ys.length) return;
+      const from = sc.from != null ? sc.from : top0, endY = sc.ys[sc.ys.length-1];
+      ctx.strokeStyle = sc.col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(SX, from); ctx.lineTo(SX, endY - 10); ctx.quadraticCurveTo(SX, endY, SX + 10, endY); ctx.lineTo(AX - 6, endY); ctx.stroke();
+      sc.ys.slice(0, -1).forEach(yy => { ctx.beginPath(); ctx.moveTo(SX, yy - 10); ctx.quadraticCurveTo(SX, yy, SX + 10, yy); ctx.lineTo(AX - 6, yy); ctx.stroke(); });
+      sc.ys.forEach(yy => arrowHead(ctx, AX, yy, sc.col, 1));
     });
     if(last){ setFont(ctx,12,400,0); ctx.fillStyle = '#8a8474'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('● ○ ○ leve    ● ● ○ moderado    ● ● ● severo', CW/2, H - 16); }
     return cv;
   });
 }
+
+/* ---------- Versión horizontal: árbol de izquierda a derecha, letra grande para pegar ---------- */
+function drawMapTree(scale){
+  if(!SPEC || !LAST) return null;
+  const d = LAST, OR = origenDe(d), M = 20, CW = 1240;
+  const CXW = 350, GAP1 = 70, AWd = 340, GAP2 = 56, LWd = CW - M*2 - CXW - GAP1 - AWd - GAP2;
+  const CX1 = M, AX1 = CX1 + CXW + GAP1, LX1 = AX1 + AWd + GAP2;
+  const px = document.createElement('canvas').getContext('2d');
+  const measure = (rows, innerW, py) => drawRows(px, rows, 0, 0, innerW, false) + py*2;
+  const groups = SECCIONES.map(([k, titulo, f, col, soft]) => ({k, titulo, col, soft, list:SPEC.areas.map(A => A.a).filter(f)})).filter(g => g.list.length);
+  const rowsAll = []; let y = 24;
+  groups.forEach(g => {
+    g.headY = y; y += 40 + 12;
+    g.items = g.list.map(a => {
+      const rows = areaRows(a, true), dr = rows.find(r => r.dots);
+      const ah = drawRows(px, rows.filter(r => !r.dots), 0, 0, AWd-28, false) + (dr ? dr.mt + 11 : 0) + 24;
+      const leaves = leafSpec(px, a, LWd-28, true), lh = leaves.reduce((t,l) => t + l.h, 0) + Math.max(0, leaves.length-1)*7;
+      const rh = Math.max(ah, lh), it = {a, rows, ah, leaves, lh, rh, y, mid:y + rh/2}; y += rh + 16; rowsAll.push(it); return it;
+    });
+    y += 10;
+  });
+  const crow = centerRows(d, OR, true), cH = measure(crow, CXW-40, 24) + 24;
+  const midAll = rowsAll.length ? (rowsAll[0].mid + rowsAll[rowsAll.length-1].mid)/2 : 200;
+  const orows = origenRows(d, OR, true), oH = orows ? measure(orows, CW - M*2 - 44, 12) : 0;
+  const H = Math.max(y, midAll + cH/2 + 24) + (orows ? oH + 22 : 0) + 38;
+  const cv = document.createElement('canvas'); cv.width = Math.round(CW*scale); cv.height = Math.round(H*scale);
+  const ctx = cv.getContext('2d'); ctx.scale(scale, scale);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, H);
+  const cY = Math.max(midAll, cH/2 + 24);
+  // ramas: centro → áreas → manifestaciones
+  groups.forEach(g => g.items.forEach(it => {
+    branchH(ctx, CX1 + CXW + 6, cY, AX1, it.mid, g.col, g.k === 'r' ? 4 : 3, g.k === 'r' ? 1 : .85);
+    let ly = it.mid - it.lh/2;
+    it.leaves.forEach(l => { branchH(ctx, AX1 + AWd, it.mid, LX1, ly + l.h/2, g.col, 1.8, .7); ly += l.h + 7; });
+  }));
+  // títulos de sección
+  groups.forEach(g => {
+    ctx.fillStyle = g.soft; rr(ctx, AX1, g.headY, LX1 + LWd - AX1, 40, 10); ctx.fill(); ctx.fillStyle = g.col; rr(ctx, AX1, g.headY, 8, 40, 4); ctx.fill();
+    setFont(ctx,15,700,1.4); ctx.fillStyle = g.col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(g.titulo.toUpperCase(), AX1 + 24, g.headY + 20.5);
+  });
+  // cajas
+  groups.forEach(g => g.items.forEach(it => {
+    drawBoxWithDots(ctx, {a:it.a, x:AX1 + AWd/2, y:it.mid, w:AWd, h:it.ah}, it.rows, 14);
+    let ly = it.mid - it.lh/2; it.leaves.forEach(l => { drawLeaf(ctx, LX1 + LWd/2, ly + l.h/2, LWd, l, it.a.sec); ly += l.h + 7; });
+  }));
+  drawBox(ctx, {x:CX1 + CXW/2, y:cY, w:CXW, h:cH}, {bg:OR.c, ring:true, ringBg:OR.soft, ringStroke:`rgba(${OR.rgb},.35)`, shadow:`rgba(${OR.rgb},.4)`, r:26, px:20, py:24, rows:crow});
+  if(orows){ const oy = H - 38 - oH - 4; drawBox(ctx, {x:CW/2, y:oy + oH/2, w:CW - M*2, h:oH}, {bg:OR.soft, border:`rgba(${OR.rgb},.55)`, r:12, px:22, py:12, rows:orows}); }
+  setFont(ctx,12.5,400,0); ctx.fillStyle = '#8a8474'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('● ○ ○ leve    ● ● ○ moderado    ● ● ● severo', CW/2, H - 16);
+  return cv;
+}
 function canvasBlob(cv,type,q){ return new Promise(r => cv.toBlob(r,type,q)); }
 async function exportImage(type){
   const vertical = $('fmtImg').value === 'vertical';
-  const cvs = vertical ? drawMapVerticalPages(3) : [drawMapCanvas(3)];
+  const cvs = vertical ? drawMapVerticalPages(3) : [drawMapTree(3)];
   if(!cvs.length || !cvs[0]){ status('Primero genere un mapa.', true); return; }
   for(let i = 0; i < cvs.length; i++){
     const blob = await canvasBlob(cvs[i], type === 'jpg' ? 'image/jpeg' : 'image/png', .95);

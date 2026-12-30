@@ -162,8 +162,9 @@
   .norm-info{color:#5b6b73;}
   .norm-info b{color:var(--ink);}
   .norm-warn{color:var(--danger);font-style:italic;}
-  .cfg-grid{display:grid;grid-template-columns:2fr 1fr auto;gap:10px 16px;align-items:end;margin:12px 0 4px;padding:10px 12px;background:#f4f6f5;border-radius:4px;}
+  .cfg-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;align-items:end;margin:12px 0 4px;padding:10px 12px;background:#f4f6f5;border-radius:4px;}
   .cfg-grid input{width:100%;border:1px solid var(--line);border-radius:2px;padding:4px 6px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;background:#fff;}
+  .cfg-grid .remember input{width:auto;}
   .cfg-grid .remember{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;color:#5b6b73;display:flex;gap:5px;align-items:center;white-space:nowrap;}
   textarea.analysis{
     width:100%;min-height:120px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;
@@ -192,6 +193,10 @@
   .modelo-fila .np-btn{min-height:28px;padding:5px 9px;font-size:11px;}
   .modelos-info{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#7a8890;margin-top:3px;min-height:13px;}
   .modelos-info.err{color:var(--danger);}
+  .titulo-analisis{margin:14px 0 2px;}
+  .titulo-analisis label{display:block;font-family:'Helvetica Neue',Arial,sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#7a8890;margin-bottom:3px;}
+  .titulo-analisis input{width:100%;border:1px solid var(--line);border-radius:3px;padding:7px 9px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink);}
+  .titulo-analisis input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(61,107,112,.15);}
   .gemini-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .gemini-status.err{color:var(--danger);}
   @media print{
@@ -362,7 +367,7 @@
           <option value="openai">ChatGPT (OpenAI)</option>
         </select>
       </div>
-      <div></div><div></div>
+      <div></div>
       <div>
         <label id="geminiKeyLabel">Clave API de Gemini</label>
         <input type="password" id="geminiKey" data-nosave placeholder="AIza…" autocomplete="off">
@@ -375,10 +380,15 @@
         </div>
         <div class="modelos-info" id="modelosInfo" aria-live="polite"></div>
       </div>
-      <label class="remember"><input type="checkbox" id="geminiRemember" data-nosave> Recordar clave en este navegador</label>
+      <label class="remember" style="grid-column:1/-1;"><input type="checkbox" id="geminiRemember" data-nosave> Recordar clave en este navegador</label>
     </div>
     <div class="note no-print">La clave se usa solo desde su navegador para llamar a la API de Gemini u OpenAI y nunca se incluye en el archivo de avance ni en el .docx. Cada IA guarda su propia clave y modelo. A la IA se envían edad, sexo, escolaridad, puntuaciones y normas; no se envían nombre, apellidos ni expediente.</div>
 
+    <div class="titulo-analisis no-print">
+      <label for="analisisTitulo">Nombre del análisis</label>
+      <input type="text" id="analisisTitulo" maxlength="120" placeholder="Análisis de la curva de aprendizaje" aria-describedby="tituloAyuda">
+      <div class="modelos-info" id="tituloAyuda">Es el título del análisis en la pantalla, al imprimir y en el Word. La IA redacta el análisis centrado en lo que indique este nombre (por ejemplo, "Consolidación y recuperación a largo plazo"); si lo deja en blanco, ella misma propone uno.</div>
+    </div>
     <div class="toolbar no-print" style="justify-content:flex-start;margin:12px 0 4px;">
       <button type="button" class="np-btn c-ambar" id="btnGemini" onclick="analyzeWithAI()">Analizar con Gemini</button>
       <button type="button" class="np-btn c-claro" onclick="fillExpectedP50(true)">Rellenar con P50 NEURONORMA</button>
@@ -387,7 +397,7 @@
 
     <canvas id="learningCanvas" width="900" height="420" style="width:100%;max-width:900px;display:block;margin:14px auto;background:#fff;border:1px solid var(--line-soft);border-radius:3px;"></canvas>
 
-    <h3>Análisis de la curva</h3>
+    <h3 id="analisisTituloVer">Análisis de la curva de aprendizaje</h3>
     <textarea class="analysis" id="geminiAnalisis" placeholder="Análisis de la curva de aprendizaje. Puede editarlo; se guarda con el avance y se incluye en el .docx."></textarea>
 
     <div class="toolbar" style="justify-content:center;margin-top:12px;">
@@ -891,6 +901,7 @@ function recalcAll(){
   });
   updateNormInfo();
   renderCualitativo();
+  pintarTitulo();
 }
 
 /* ================== ANÁLISIS CUALITATIVO DE PERSEVERACIONES E INTRUSIONES ================== */
@@ -1685,6 +1696,16 @@ function setGeminiStatus(msg, isErr){
   el.className = 'gemini-status' + (isErr ? ' err' : '');
 }
 
+const TITULO_DEF = 'Análisis de la curva de aprendizaje';
+function tituloAnalisis(){ return (document.getElementById('analisisTitulo').value || '').replace(/\s+/g, ' ').trim() || TITULO_DEF; }
+function pintarTitulo(){ document.getElementById('analisisTituloVer').textContent = tituloAnalisis(); }
+/* El título se envía a la IA sin el nombre ni los apellidos del paciente */
+function tituloParaIA(){
+  let s = (document.getElementById('analisisTitulo').value || '').replace(/\s+/g, ' ').trim();
+  const partes = [document.getElementById('p-nombre').value, document.getElementById('p-apellidos').value].join(' ').split(/\s+/).filter(w=>w.length >= 2);
+  partes.forEach(w=>{ s = s.replace(new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), ''); });
+  return s.replace(/\s{2,}/g, ' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '').trim();
+}
 function buildGeminiPrompt(g){
   const s = getScores();
   const obtained = getObtainedCurve().map((v,i)=> aplicada(CURVE_TEST[i]) ? v : null);
@@ -1711,7 +1732,7 @@ TAREA 1: Estima la curva ESPERADA (rendimiento típico, mediana/P50) para una pe
 ${CURVE_LABELS.map((l,i)=>`${i+1}. ${l}`).join('\n')}
 Usa las tablas de percentiles del grupo. NEURONORMA solo publica Ens 1, Ens 5 y el total de los ensayos 1-5; estima Ens 2, 3 y 4 con una curva de aprendizaje negativamente acelerada cuya suma Ens1+…+Ens5 sea coherente con el P50 del total. Lista B debe parecerse a un primer ensayo. Valores entre 0 y 16, con un decimal como máximo. Ajusta ligeramente si la escolaridad del paciente se aleja de la media del grupo; cualquier explicación sobre cómo estimaste o ajustaste la curva va SOLO en el campo "justificacion", nunca en "analisis".
 
-TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente"), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar". El texto se copiará y pegará tal cual en el informe: no escribas en primera persona (nada de "hice", "estimé", "ajusté", "incrementé", "consideré", "utilicé"), no expliques cómo se calcularon los valores esperados ni qué ajustes, incrementos, interpolaciones o redondeos se hicieron, no menciones "valores de referencia proporcionados", "datos proporcionados", "P50 interpolado" ni la tarea, y no añadas notas, advertencias ni recomendaciones de revisar el texto. Solo la descripción clínica del rendimiento.
+${tituloParaIA() ? `TÍTULO DEL ANÁLISIS: "${tituloParaIA()}". Centra el análisis de la TAREA 2 en lo que indica este título, sin dejar de interpretarlo frente al grupo normativo; no repitas el título dentro del texto.\n\n` : ''}TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente"), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar". El texto se copiará y pegará tal cual en el informe: no escribas en primera persona (nada de "hice", "estimé", "ajusté", "incrementé", "consideré", "utilicé"), no expliques cómo se calcularon los valores esperados ni qué ajustes, incrementos, interpolaciones o redondeos se hicieron, no menciones "valores de referencia proporcionados", "datos proporcionados", "P50 interpolado" ni la tarea, y no añadas notas, advertencias ni recomendaciones de revisar el texto. Solo la descripción clínica del rendimiento.
 
 GRUPO NORMATIVO: ${g.id} (${g.rango} años${g.n ? ', n=' + g.n : ''}); media de edad ${g.edadM} (±${g.edadDE}); escolaridad ${g.escM} (±${g.escDE}) años.
 Percentiles NEURONORMA (P10…P95; "·" = sin dato):
@@ -1732,7 +1753,7 @@ Posición serial (${getSerialMode()==='1'?'Ensayo 1':'promedio 5 ensayos'}): pri
 
 ${noAp.length ? 'Pruebas NO aplicadas (su valor obtenido es null; no las describas ni las menciones en el análisis): ' + noAp.join(', ') + '.\n' : ''}
 Responde SOLO con JSON válido con esta forma exacta:
-{"esperado":[10 números],"justificacion":"1 frase sobre el criterio de la curva esperada","analisis":"texto del análisis clínico"}`;
+{"esperado":[10 números],"justificacion":"1 frase sobre el criterio de la curva esperada","titulo":"${tituloParaIA() ? 'el título indicado, sin cambios' : 'título breve (3 a 8 palabras) que nombre el hallazgo principal del análisis, sin nombre del paciente ni mención de la IA'}","analisis":"texto del análisis clínico"}`;
 }
 
 const AI = {
@@ -1755,7 +1776,7 @@ function applyProviderUI(){
   document.getElementById('geminiRemember').checked = !!storageGet(provKey(curProv));
   const guardado = modelosGuardados(curProv);
   pintarModelos(guardado ? guardado.lista : [], aiMem[curProv].model || storageGet(provModel(curProv)) || '');
-  infoModelos(guardado ? `${guardado.lista.length} modelos disponibles · consultado el ${npFechaHoraLegible(guardado.fecha)}` : (k.value ? '' : 'Escriba la clave y pulse "Ver disponibles" para elegir el modelo.'));
+  infoModelos(guardado ? `${plural(guardado.lista.length, 'modelo disponible', 'modelos disponibles')} · consultado el ${npFechaHoraLegible(guardado.fecha)}` : (k.value ? '' : 'Escriba la clave y pulse "Ver disponibles" para elegir el modelo.'));
   document.getElementById('btnGemini').textContent = 'Analizar con ' + cfg.name;
   // Con clave y sin lista reciente (más de 24 h), se consulta sola
   if(k.value.trim() && (!guardado || Date.now() - new Date(guardado.fecha).getTime() > 864e5)) cargarModelos(false);
@@ -1819,8 +1840,8 @@ async function cargarModelos(forzar){
     if(antes && !lista.some(m=>m.id === antes)){
       // El modelo anterior ya no existe: se elige otro y se avisa
       pintarModelos(lista, modeloPreferido(prov, lista));
-      infoModelos(`"${antes}" ya no está disponible; se eligió ${document.getElementById('geminiModel').value}. ${lista.length} modelos disponibles.`, true);
-    } else infoModelos(`${lista.length} modelos disponibles · consultado el ${npFechaHoraLegible(new Date().toISOString())}`);
+      infoModelos(`"${antes}" ya no está disponible; se eligió ${document.getElementById('geminiModel').value}. ${plural(lista.length, 'modelo disponible', 'modelos disponibles')}.`, true);
+    } else infoModelos(`${plural(lista.length, 'modelo disponible', 'modelos disponibles')} · consultado el ${npFechaHoraLegible(new Date().toISOString())}`);
     rememberGemini();
   }catch(e){
     if(prov === curProv) infoModelos('No se pudo consultar la lista: ' + e.message, true);
@@ -1950,6 +1971,9 @@ async function analyzeWithAI(){
     setExpected(esp);
     const ta = document.getElementById('geminiAnalisis');
     ta.value = cleanReportText(json.analisis || '');
+    const tit = document.getElementById('analisisTitulo');
+    if(!tit.value.trim() && json.titulo && typeof json.titulo === 'string'){ tit.value = cleanReportText(json.titulo).replace(/[."]+$/,'').slice(0, 120); }
+    pintarTitulo();
     onAnyChange();
     setGeminiStatus('Listo: valores esperados y análisis generados por ' + cfg.name + ' (' + model + ') para el grupo ' + g.id + '. Revíselos antes de usarlos en el informe.' + (json.justificacion ? ' Criterio de la curva esperada: ' + json.justificacion.trim() : ''));
   }catch(e){
@@ -2221,7 +2245,7 @@ async function exportDocx(){
     body.push(P([new D.ImageRun({type: 'png', data: dataUrlToBytes(lc), transformation: {width: W, height: Math.round(W*420/900)}})], {align: 'center', before: 160, after: 80}));
     const analisis = cleanReportText(val('geminiAnalisis'));
     if(analisis){
-      body.push(H3('Análisis de la curva'));
+      body.push(H3(tituloAnalisis()));
       analisis.split(/\n+/).forEach(par=> body.push(P([T(par, {size: 10.5})], {after: 100, line: 300})));
     }
 

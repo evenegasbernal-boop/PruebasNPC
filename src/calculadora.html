@@ -355,7 +355,7 @@
   <section>
     <h2>Curva de aprendizaje</h2>
     <div class="note no-print" style="margin-bottom:10px;">
-      Valores esperados para el grupo normativo seleccionado. Elija <b>Gemini</b> o <b>ChatGPT</b> y use <b>Analizar con IA</b> para que la IA estime la curva esperada a partir de las tablas NEURONORMA del grupo y redacte un análisis, o <b>Rellenar con P50</b> para usar directamente la mediana normativa (Ens 2–4 se interpolan, ya que NEURONORMA solo publica Ens 1, Ens 5 y el total). Puede editar cualquier valor; si deja un punto en blanco, esa parte de la línea no se dibuja.
+      Valores esperados para el grupo normativo seleccionado. Elija <b>Gemini</b> o <b>ChatGPT</b> y use <b>Analizar con IA</b> para que la IA redacte el análisis (la curva esperada usa el P50 NEURONORMA del grupo en todos los puntos publicados; la IA solo estima los ensayos 2 a 4, que NEURONORMA no publica), o <b>Rellenar con P50</b> para usar directamente la mediana normativa (Ens 2–4 se interpolan, ya que NEURONORMA solo publica Ens 1, Ens 5 y el total). Puede editar cualquier valor; si deja un punto en blanco, esa parte de la línea no se dibuja.
     </div>
     <div id="expectedInputs" class="expected-row"></div>
 
@@ -392,6 +392,7 @@
     <div class="toolbar no-print" style="justify-content:flex-start;margin:12px 0 4px;">
       <button type="button" class="np-btn c-ambar" id="btnGemini" onclick="analyzeWithAI()">Analizar con Gemini</button>
       <button type="button" class="np-btn c-claro" onclick="fillExpectedP50(true)">Rellenar con P50 NEURONORMA</button>
+      <button type="button" class="np-btn c-claro" onclick="ponerNombreAnalisis()" title="Cambia &quot;el paciente&quot; o &quot;la paciente&quot; por su nombre en el texto del análisis">Poner el nombre en el análisis</button>
     </div>
     <div class="gemini-status no-print" id="geminiStatus"></div>
 
@@ -1697,6 +1698,26 @@ function setGeminiStatus(msg, isErr){
 }
 
 const TITULO_DEF = 'Análisis de la curva de aprendizaje';
+/* Cambia "el paciente"/"la paciente" por el nombre. Se hace en el navegador: el nombre nunca se envía a la IA.
+   Primera mención: nombre y primer apellido; después, solo el nombre. */
+function conNombre(txt){
+  const nom = (document.getElementById('p-nombre').value || '').replace(/\s+/g, ' ').trim();
+  if(!nom || !txt) return txt;
+  const ap = (document.getElementById('p-apellidos').value || '').trim().split(/\s+/)[0] || '';
+  let primera = true;
+  return txt.replace(/\b(del|al|el|la|Del|Al|El|La|DEL|AL|EL|LA)\s+paciente\b/g, (m, art)=>{
+    const n = primera && ap ? nom + ' ' + ap : nom; primera = false;
+    const a = art.toLowerCase();
+    return a === 'del' ? (art[0] === 'D' ? 'De ' : 'de ') + n : a === 'al' ? (art[0] === 'A' ? 'A ' : 'a ') + n : n;
+  });
+}
+function ponerNombreAnalisis(){
+  const ta = document.getElementById('geminiAnalisis');
+  if(!document.getElementById('p-nombre').value.trim()){ npAviso('Escriba primero el nombre del paciente en Datos del paciente.', {tipo:'error'}); return; }
+  const nuevo = conNombre(ta.value);
+  if(nuevo === ta.value){ npAviso('El análisis no contiene "el paciente" ni "la paciente".'); return; }
+  ta.value = nuevo; onAnyChange(); npAviso('Se puso el nombre en el análisis.', {tipo:'ok', duracion:2500});
+}
 function tituloAnalisis(){ return (document.getElementById('analisisTitulo').value || '').replace(/\s+/g, ' ').trim() || TITULO_DEF; }
 function pintarTitulo(){ document.getElementById('analisisTituloVer').textContent = tituloAnalisis(); }
 /* El título se envía a la IA sin el nombre ni los apellidos del paciente */
@@ -1730,9 +1751,9 @@ function buildGeminiPrompt(g){
 
 TAREA 1: Estima la curva ESPERADA (rendimiento típico, mediana/P50) para una persona del grupo normativo indicado, en estos 10 puntos y en este orden:
 ${CURVE_LABELS.map((l,i)=>`${i+1}. ${l}`).join('\n')}
-Usa las tablas de percentiles del grupo. NEURONORMA solo publica Ens 1, Ens 5 y el total de los ensayos 1-5; estima Ens 2, 3 y 4 con una curva de aprendizaje negativamente acelerada cuya suma Ens1+…+Ens5 sea coherente con el P50 del total. Lista B debe parecerse a un primer ensayo. Valores entre 0 y 16, con un decimal como máximo. Ajusta ligeramente si la escolaridad del paciente se aleja de la media del grupo; cualquier explicación sobre cómo estimaste o ajustaste la curva va SOLO en el campo "justificacion", nunca en "analisis".
+Los puntos que NEURONORMA publica (Ens 1, Ens 5, Lista B y los cuatro recuerdos) deben ser EXACTAMENTE el P50 del grupo, sin ajustes. Solo Ens 2, 3 y 4 no están publicados: estímalos con una curva de aprendizaje negativamente acelerada, entre Ens 1 y Ens 5, cuya suma Ens1+…+Ens5 sea coherente con el P50 del total. Valores entre 0 y 16, con un decimal como máximo. Cualquier explicación sobre cómo estimaste o ajustaste la curva va SOLO en el campo "justificacion", nunca en "analisis".
 
-${tituloParaIA() ? `TÍTULO DEL ANÁLISIS: "${tituloParaIA()}". Centra el análisis de la TAREA 2 en lo que indica este título, sin dejar de interpretarlo frente al grupo normativo; no repitas el título dentro del texto.\n\n` : ''}TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente"), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar". El texto se copiará y pegará tal cual en el informe: no escribas en primera persona (nada de "hice", "estimé", "ajusté", "incrementé", "consideré", "utilicé"), no expliques cómo se calcularon los valores esperados ni qué ajustes, incrementos, interpolaciones o redondeos se hicieron, no menciones "valores de referencia proporcionados", "datos proporcionados", "P50 interpolado" ni la tarea, y no añadas notas, advertencias ni recomendaciones de revisar el texto. Solo la descripción clínica del rendimiento.
+${tituloParaIA() ? `TÍTULO DEL ANÁLISIS: "${tituloParaIA()}". Centra el análisis de la TAREA 2 en lo que indica este título, sin dejar de interpretarlo frente al grupo normativo; no repitas el título dentro del texto.\n\n` : ''}TAREA 2: Redacta un análisis clínico breve (120-220 palabras, español neutro, tono de informe neuropsicológico, sin diagnósticos categóricos) de la curva obtenida frente a la esperada: adquisición/pendiente de aprendizaje, efecto de interferencia (Lista B), consolidación y recuperación libre vs. con pistas a corto y largo plazo, reconocimiento/discriminación, efectos de primacía y recencia, perseveraciones e intrusiones. Usa los percentiles proporcionados; no inventes datos. Escríbelo como lo redactaría el propio neuropsicólogo en su informe, en tercera persona sobre el paciente ("el paciente"/"la paciente", según el sexo indicado; el nombre se añade después), en uno o dos párrafos de prosa continua. No menciones inteligencia artificial, modelos de lenguaje, ni que el texto fue generado; no uses guiones largos (—), negritas, viñetas, encabezados, frases de cierre que resuman, ni muletillas como "cabe destacar", "en conclusión" o "es importante señalar". El texto se copiará y pegará tal cual en el informe: no escribas en primera persona (nada de "hice", "estimé", "ajusté", "incrementé", "consideré", "utilicé"), no expliques cómo se calcularon los valores esperados ni qué ajustes, incrementos, interpolaciones o redondeos se hicieron, no menciones "valores de referencia proporcionados", "datos proporcionados", "P50 interpolado" ni la tarea, y no añadas notas, advertencias ni recomendaciones de revisar el texto. Solo la descripción clínica del rendimiento.
 
 GRUPO NORMATIVO: ${g.id} (${g.rango} años${g.n ? ', n=' + g.n : ''}); media de edad ${g.edadM} (±${g.edadDE}); escolaridad ${g.escM} (±${g.escDE}) años.
 Percentiles NEURONORMA (P10…P95; "·" = sin dato):
@@ -1968,14 +1989,22 @@ async function analyzeWithAI(){
     const json = parseAIJson(text);
     const esp = Array.isArray(json.esperado) ? json.esperado.map(v=> v===null ? null : parseFloat(v)) : null;
     if(!esp || esp.length !== 10 || esp.some(v=> v!==null && isNaN(v))) throw new Error('la respuesta no trae 10 valores esperados válidos.');
-    setExpected(esp);
+    // Los puntos publicados por NEURONORMA se toman siempre de la tabla (P50); de la IA solo Ens 2–4
+    const p50 = p50Curve(g);
+    // Ens 2–4 de la IA solo se aceptan si van en aumento, entre Ens 1 y Ens 5, y cuadran con el P50 del total; si no, se interpolan
+    const lo = p50[0], hi = p50[4], tot = valueAtPct(g.tabla.LisApr), mids = esp.slice(1, 4);
+    const midsOk = lo !== null && hi !== null && mids.every(x=> x !== null && !isNaN(x) && x >= lo && x <= hi)
+      && mids[0] <= mids[1] && mids[1] <= mids[2]
+      && (tot === null || Math.abs(lo + hi + mids.reduce((s, x)=> s + x, 0) - tot) <= 2);
+    const curva = p50.map((v, i)=> i >= 1 && i <= 3 && midsOk ? Math.round(mids[i-1]*10)/10 : v);
+    setExpected(curva);
     const ta = document.getElementById('geminiAnalisis');
-    ta.value = cleanReportText(json.analisis || '');
+    ta.value = conNombre(cleanReportText(json.analisis || ''));
     const tit = document.getElementById('analisisTitulo');
     if(!tit.value.trim() && json.titulo && typeof json.titulo === 'string'){ tit.value = cleanReportText(json.titulo).replace(/[."]+$/,'').slice(0, 120); }
     pintarTitulo();
     onAnyChange();
-    setGeminiStatus('Listo: valores esperados y análisis generados por ' + cfg.name + ' (' + model + ') para el grupo ' + g.id + '. Revíselos antes de usarlos en el informe.' + (json.justificacion ? ' Criterio de la curva esperada: ' + json.justificacion.trim() : ''));
+    setGeminiStatus('Listo: análisis generado por ' + cfg.name + ' (' + model + '). Curva esperada: P50 NEURONORMA del grupo ' + g.id + (midsOk ? '; ensayos 2 a 4 estimados por ' + cfg.name + '.' : '; ensayos 2 a 4 interpolados.') + ' Revise el texto antes de usarlo en el informe.');
   }catch(e){
     const modeloMalo = /deprecat|not found|does not exist|no longer|not supported|is not available|unknown model|invalid model|model_not_found/i.test(e.message);
     setGeminiStatus('Error con ' + cfg.name + ': ' + e.message + (modeloMalo ? ' Elija otro modelo en la lista de Modelo; se actualizó con los disponibles.' : ''), true);

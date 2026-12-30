@@ -396,7 +396,7 @@
     </div>
     <div class="gemini-status no-print" id="geminiStatus"></div>
 
-    <canvas id="learningCanvas" width="900" height="420" style="width:100%;max-width:900px;display:block;margin:14px auto;background:#fff;border:1px solid var(--line-soft);border-radius:3px;"></canvas>
+    <canvas id="learningCanvas" width="900" height="540" role="img" aria-label="Curva de aprendizaje del paciente comparada con su grupo de edad" style="width:100%;max-width:900px;display:block;margin:14px auto;background:#fff;border:1px solid var(--line-soft);border-radius:3px;"></canvas>
 
     <h3 id="analisisTituloVer">Análisis de la curva de aprendizaje</h3>
     <textarea class="analysis" id="geminiAnalisis" placeholder="Análisis de la curva de aprendizaje. Puede editarlo; se guarda con el avance y se incluye en el .docx."></textarea>
@@ -1140,10 +1140,12 @@ function getExpectedCurve(){
 }
 
 /* Curva esperada determinista a partir de P50 del grupo */
-function p50Curve(g){
+function p50Curve(g){ return pctCurve(g, 4); }
+/* Curva en un percentil dado (índice de PCTS); Ens 2–4 interpolados */
+function pctCurve(g, pi){
   const t = g.tabla;
   const r1 = v => v === null ? null : Math.round(v*10)/10;
-  const e1 = valueAtPct(t.Lis1), e5 = valueAtPct(t.LisE5), tot = valueAtPct(t.LisApr);
+  const e1 = valueAtPct(t.Lis1, pi), e5 = valueAtPct(t.LisE5, pi), tot = valueAtPct(t.LisApr, pi);
   let mids = [null,null,null];
   if(e1 !== null && e5 !== null){
     const w = [0.45, 0.72, 0.9];                // forma de aprendizaje negativamente acelerada
@@ -1153,7 +1155,7 @@ function p50Curve(g){
       mids = mids.map(v=> Math.min(Math.max(v + adj, e1), e5));
     }
   }
-  return [e1, ...mids, e5, valueAtPct(t.LisB), valueAtPct(t.LisCPLib), valueAtPct(t.LisCPPist), valueAtPct(t.LisLPLib), valueAtPct(t.LisLPPist)].map(r1);
+  return [e1, ...mids, e5, valueAtPct(t.LisB, pi), valueAtPct(t.LisCPLib, pi), valueAtPct(t.LisCPPist, pi), valueAtPct(t.LisLPLib, pi), valueAtPct(t.LisLPPist, pi)].map(r1);
 }
 
 function setExpected(arr){
@@ -1173,73 +1175,160 @@ function fillExpectedP50(ask){
   setGeminiStatus('Valores esperados = P50 NEURONORMA del grupo ' + g.id + ' (Ens 2–4 interpolados).');
 }
 
-function renderChart(ctx, w, h, obtained, expected, labels){
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle = '#fbfaf7';
-  ctx.fillRect(0,0,w,h);
-
-  const padL = 46, padR = 20, padT = 44, padB = 56;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const maxY = 16;
-  const n = labels.length;
-  const xStep = plotW / (n - 1);
-  const xAt = i => padL + i * xStep;
-  const yAt = v => padT + plotH - (v / maxY) * plotH;
-
-  ctx.fillStyle = '#1c2a33';
-  ctx.font = '600 15px Georgia, serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('Curva de aprendizaje — Aprendizaje de Palabras', padL, 22);
-
-  ctx.strokeStyle = '#e2e7e9';
-  ctx.fillStyle = '#7a8890';
-  ctx.font = '10px Helvetica, Arial, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.lineWidth = 1;
-  for(let v=0; v<=maxY; v+=2){
-    const y = yAt(v);
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-    ctx.fillText(String(v), padL - 8, y + 3);
-  }
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#5b6b73';
-  labels.forEach((lab,i)=>{ ctx.fillText(lab, xAt(i), h - padB + 16); });
-
-  function drawSeries(data, color, dashed){
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
-    ctx.setLineDash(dashed ? [6,4] : []);
-    let started = false;
-    ctx.beginPath();
-    data.forEach((v,i)=>{
-      if(v === null || v === undefined || isNaN(v)){ started = false; return; }
-      const x = xAt(i), y = yAt(v);
-      if(!started){ ctx.moveTo(x,y); started = true; } else { ctx.lineTo(x,y); }
-    });
-    ctx.stroke();
-    ctx.setLineDash([]);
-    data.forEach((v,i)=>{
-      if(v === null || v === undefined || isNaN(v)) return;
-      ctx.beginPath(); ctx.arc(xAt(i), yAt(v), 3.6, 0, Math.PI*2); ctx.fill();
-    });
-  }
-  drawSeries(expected, '#a9752c', true);
-  drawSeries(obtained, '#3d6b70', false);
-
-  const legendY = padT - 22;
-  ctx.font = '11px Helvetica, Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.strokeStyle = '#3d6b70'; ctx.fillStyle = '#3d6b70';
-  ctx.lineWidth = 2.4; ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(w-260, legendY); ctx.lineTo(w-232, legendY); ctx.stroke();
-  ctx.fillText('Obtenido', w-226, legendY+4);
-  ctx.strokeStyle = '#a9752c'; ctx.fillStyle = '#a9752c';
-  ctx.setLineDash([6,4]);
-  ctx.beginPath(); ctx.moveTo(w-150, legendY); ctx.lineTo(w-122, legendY); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillText('Esperado', w-116, legendY+4);
+/* Curva de aprendizaje pensada para explicarla al paciente y a su familia:
+   franja del rango habitual del grupo (P30–P70), franja límite (P20–P30), fases rotuladas y puntos coloreados según la zona. */
+const CURVA_FASES = [
+  {de:0, a:4, nombre:'Aprendizaje', sub:'la misma lista 5 veces'},
+  {de:5, a:5, nombre:'Interferencia', sub:'lista nueva'},
+  {de:6, a:7, nombre:'Recuerdo inmediato', sub:'sin volver a oír la lista'},
+  {de:8, a:9, nombre:'Recuerdo diferido', sub:'tras unos 20 minutos'}
+];
+const CURVA_EJE = [['Ensayo','1'],['Ensayo','2'],['Ensayo','3'],['Ensayo','4'],['Ensayo','5'],['Lista','B'],['Libre',''],['Con','pistas'],['Libre',''],['Con','pistas']];
+const ZONA = {
+  bajo:   {color:'#b04a3c', txt:'Por debajo de lo esperado'},
+  limite: {color:'#b07a1e', txt:'En el límite'},
+  medio:  {color:'#3d6b70', txt:'Dentro de lo habitual'},
+  alto:   {color:'#24514f', txt:'Por encima de lo habitual'}
+};
+function zonaDe(v, p20, p30, p70){
+  if(v === null || p20 === null || p30 === null || p70 === null) return null;
+  if(v < p20) return 'bajo'; if(v < p30) return 'limite'; if(v <= p70) return 'medio'; return 'alto';
 }
+function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function renderChart(ctx, w, h, obtained, expected, labels, idx){
+  idx = idx || labels.map((_, i)=> i);
+  const g = currentGroup();
+  const banda = g ? {p20: pctCurve(g, 1), p30: pctCurve(g, 2), p70: pctCurve(g, 6)} : null;
+  const B = k => banda ? idx.map(i=> banda[k][i]) : idx.map(()=> null);
+  const p20 = B('p20'), p30 = B('p30'), p70 = B('p70');
+  const nombre = (document.getElementById('p-nombre').value || '').trim().split(/\s+/)[0] || 'Paciente';
+  const SANSF = 'Helvetica Neue, Helvetica, Arial, sans-serif';
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+
+  const padL = 62, padR = 24, padT = 112, padB = 116;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const n = idx.length, maxY = 16;
+  const slot = plotW / n;
+  const xAt = k => padL + slot * (k + 0.5);
+  const yAt = v => padT + plotH - (v / maxY) * plotH;
+  const ok = v => v !== null && v !== undefined && !isNaN(v);
+
+  // Título y subtítulo
+  ctx.textAlign = 'left'; ctx.fillStyle = '#1c2a33';
+  ctx.font = '600 19px Georgia, "Palatino Linotype", serif';
+  ctx.fillText('Curva de aprendizaje', 24, 32);
+  ctx.font = '12.5px ' + SANSF; ctx.fillStyle = '#5b6b73';
+  ctx.fillText('Palabras recordadas de una lista de 16' + (g ? `, comparadas con personas de su edad (NEURONORMA, grupo ${g.id}: ${g.rango} años)` : ''), 24, 52);
+
+  // Leyenda
+  let lx = 24; const ly = 78;
+  ctx.font = '12px ' + SANSF; ctx.textBaseline = 'middle';
+  const item = (dibuja, txt)=>{ dibuja(lx); ctx.fillStyle = '#33434b'; ctx.fillText(txt, lx + 30, ly); lx += 30 + ctx.measureText(txt).width + 26; };
+  item(x=>{ ctx.strokeStyle = '#1f3d44'; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 22, ly); ctx.stroke(); ctx.fillStyle = '#1f3d44'; ctx.beginPath(); ctx.arc(x + 11, ly, 4.5, 0, Math.PI*2); ctx.fill(); }, 'Resultados de ' + nombre);
+  if(expected.some(ok)) item(x=>{ ctx.strokeStyle = '#a9752c'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + 22, ly); ctx.stroke(); ctx.setLineDash([]); }, 'Lo esperado (mediana)');
+  if(banda){
+    item(x=>{ ctx.fillStyle = 'rgba(61,107,112,.16)'; roundRect(ctx, x, ly - 7, 22, 14, 3); ctx.fill(); }, 'Rango habitual');
+    item(x=>{ ctx.fillStyle = 'rgba(176,122,30,.16)'; roundRect(ctx, x, ly - 7, 22, 14, 3); ctx.fill(); }, 'Zona límite');
+  }
+  ctx.textBaseline = 'alphabetic';
+
+  // Fondos alternos y nombres de las fases
+  let alt = 0;
+  CURVA_FASES.forEach(f=>{
+    const ks = idx.map((i, k)=> i >= f.de && i <= f.a ? k : -1).filter(k=> k >= 0);
+    if(!ks.length) return;
+    const x0 = padL + slot * ks[0], x1 = padL + slot * (ks[ks.length - 1] + 1);
+    if(alt++ % 2 === 1){ ctx.fillStyle = '#f6f8f8'; ctx.fillRect(x0, padT - 4, x1 - x0, plotH + 4); }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1c2a33';
+    let fs = 11.5; ctx.font = `600 ${fs}px ` + SANSF;
+    while(fs > 8.5 && ctx.measureText(f.nombre.toUpperCase()).width > x1 - x0 - 10){ fs -= 0.5; ctx.font = `600 ${fs}px ` + SANSF; }
+    ctx.fillText(f.nombre.toUpperCase(), (x0 + x1) / 2, h - padB + 52);
+    ctx.fillStyle = '#7a8890'; ctx.font = '11px ' + SANSF;
+    if(x1 - x0 > ctx.measureText(f.sub).width + 6) ctx.fillText(f.sub, (x0 + x1) / 2, h - padB + 67);
+    ctx.strokeStyle = '#c9d2d6'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0 + 8, h - padB + 38); ctx.lineTo(x1 - 8, h - padB + 38); ctx.stroke();
+  });
+
+  // Cuadrícula y eje Y
+  ctx.lineWidth = 1; ctx.font = '11px ' + SANSF; ctx.textAlign = 'right';
+  for(let v = 0; v <= maxY; v += 4){
+    const y = yAt(v);
+    ctx.strokeStyle = v === 0 ? '#b9c3c8' : '#e8ecee';
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = '#7a8890'; ctx.fillText(String(v), padL - 10, y + 4);
+  }
+  ctx.save(); ctx.translate(18, padT + plotH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#5b6b73'; ctx.font = '11.5px ' + SANSF;
+  ctx.fillText('Palabras recordadas (de 16)', 0, 0); ctx.restore();
+
+  // Rótulos del eje X
+  ctx.textAlign = 'center';
+  idx.forEach((i, k)=>{
+    const [a, b] = CURVA_EJE[i];
+    ctx.fillStyle = '#33434b'; ctx.font = '11.5px ' + SANSF; ctx.fillText(a, xAt(k), h - padB + 17);
+    if(b){ ctx.fillStyle = '#33434b'; ctx.fillText(b, xAt(k), h - padB + 30); }
+  });
+
+  // Franjas normativas
+  const franja = (lo, hi, color)=>{
+    const ks = idx.map((_, k)=> k).filter(k=> ok(lo[k]) && ok(hi[k]));
+    if(ks.length < 1) return;
+    ctx.fillStyle = color; ctx.beginPath();
+    ks.forEach((k, j)=>{ const x = xAt(k); j ? ctx.lineTo(x, yAt(hi[k])) : ctx.moveTo(x, yAt(hi[k])); });
+    if(ks.length === 1){ ctx.lineTo(xAt(ks[0]) + 0.1, yAt(hi[ks[0]])); }
+    [...ks].reverse().forEach(k=> ctx.lineTo(xAt(k), yAt(lo[k])));
+    ctx.closePath(); ctx.fill();
+  };
+  if(banda){ franja(p20, p30, 'rgba(176,122,30,.14)'); franja(p30, p70, 'rgba(61,107,112,.15)'); }
+
+  // Línea esperada
+  const linea = (data, color, ancho, dash)=>{
+    ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.setLineDash(dash); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); let on = false;
+    data.forEach((v, k)=>{ if(!ok(v)){ on = false; return; } on ? ctx.lineTo(xAt(k), yAt(v)) : ctx.moveTo(xAt(k), yAt(v)); on = true; });
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  linea(expected, '#a9752c', 2, [5, 4]);
+
+  // Línea y puntos del paciente
+  linea(obtained, '#1f3d44', 3, []);
+  obtained.forEach((v, k)=>{
+    if(!ok(v)) return;
+    const z = zonaDe(v, p20[k], p30[k], p70[k]);
+    const col = z ? ZONA[z].color : '#1f3d44';
+    const x = xAt(k), y = yAt(v);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fill();
+    // valor: encima, salvo que choque con el borde superior
+    const txt = String(Math.round(v * 10) / 10);
+    ctx.font = '700 12.5px ' + SANSF; ctx.textAlign = 'center';
+    const ty = y - 14 < padT + 4 ? y + 24 : y - 14;
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.strokeText(txt, x, ty);
+    ctx.fillStyle = col; ctx.fillText(txt, x, ty);
+  });
+
+  // Explicación en lenguaje sencillo
+  ctx.textAlign = 'left'; ctx.font = '11.5px ' + SANSF;
+  const zonas = obtained.map((v, k)=> ok(v) ? zonaDe(v, p20[k], p30[k], p70[k]) : null);
+  let fx = 24; const fy = h - 16;
+  if(banda){
+    ctx.fillStyle = '#5b6b73';
+    const pre = 'Color de cada punto: ';
+    ctx.fillText(pre, fx, fy); fx += ctx.measureText(pre).width;
+    ['bajo', 'limite', 'medio', 'alto'].forEach(z=>{
+      ctx.fillStyle = ZONA[z].color; ctx.beginPath(); ctx.arc(fx + 5, fy - 4, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = zonas.includes(z) ? '#1c2a33' : '#9aa6ab';
+      ctx.fillText(ZONA[z].txt, fx + 14, fy); fx += 14 + ctx.measureText(ZONA[z].txt).width + 18;
+    });
+  } else {
+    ctx.fillStyle = '#7a8890'; ctx.fillText('Capture las fechas o elija un baremo para ver el rango habitual del grupo.', fx, fy);
+  }
+}
+
 
 function curvaAplicada(){
   const idx = CURVE_LABELS.map((_,i)=>i).filter(i=>aplicada(CURVE_TEST[i]));
@@ -1249,21 +1338,26 @@ function curvaAplicada(){
 function renderCurva(ctx, w, h){
   const c = curvaAplicada();
   if(c.labels.length < 2){ renderVacio(ctx, w, h, 'Curva de aprendizaje — Aprendizaje de Palabras', 'No hay suficientes pruebas aplicadas para dibujar la curva.'); return; }
-  renderChart(ctx, w, h, c.obt, c.exp, c.labels);
+  renderChart(ctx, w, h, c.obt, c.exp, c.labels, c.idx);
 }
 function renderVacio(ctx, w, h, titulo, msg){
   ctx.clearRect(0,0,w,h); ctx.fillStyle = '#fbfaf7'; ctx.fillRect(0,0,w,h);
   ctx.fillStyle = '#1c2a33'; ctx.font = '600 15px Georgia, serif'; ctx.textAlign = 'left'; ctx.fillText(titulo, 46, 22);
   ctx.fillStyle = '#7a8890'; ctx.font = 'italic 13px Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg, w/2, h/2);
 }
+const CURVA_ALTO = 540;
 function drawScreenChart(){
+  // Nítida en pantallas de alta densidad: se dibuja al doble y se muestra a 900×520
   const canvas = document.getElementById('learningCanvas');
-  renderCurva(canvas.getContext('2d'), canvas.width, canvas.height);
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3);
+  if(canvas.width !== 900 * dpr){ canvas.width = 900 * dpr; canvas.height = CURVA_ALTO * dpr; }
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderCurva(ctx, 900, CURVA_ALTO);
 }
 
 function chartToCanvas(kind, scale){
   const isSerial = kind === 'serial';
-  const w = 900, h = isSerial ? 380 : 420;
+  const w = 900, h = isSerial ? 380 : CURVA_ALTO;
   const c = document.createElement('canvas');
   c.width = w * scale; c.height = h * scale;
   const ctx = c.getContext('2d');
@@ -2271,7 +2365,7 @@ async function exportDocx(){
     ], {cols: CCOLS}));
     const W = 624;                          // 6.5 in a 96 ppp
     const lc = chartToCanvas('learning', 3).toDataURL('image/png');
-    body.push(P([new D.ImageRun({type: 'png', data: dataUrlToBytes(lc), transformation: {width: W, height: Math.round(W*420/900)}})], {align: 'center', before: 160, after: 80}));
+    body.push(P([new D.ImageRun({type: 'png', data: dataUrlToBytes(lc), transformation: {width: W, height: Math.round(W*CURVA_ALTO/900)}})], {align: 'center', before: 160, after: 80}));
     const analisis = cleanReportText(val('geminiAnalisis'));
     if(analisis){
       body.push(H3(tituloAnalisis()));

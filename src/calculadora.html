@@ -169,6 +169,24 @@
     width:100%;min-height:120px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;
     font-family:inherit;font-size:13.5px;line-height:1.5;color:var(--ink);background:#fff;resize:vertical;
   }
+  .cual-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .cual-table th{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:6px 6px;text-align:left;}
+  .cual-table th.num, .cual-table td.num{text-align:center;width:62px;}
+  .cual-table td{border-bottom:1px solid var(--line-soft);padding:5px 6px;vertical-align:middle;}
+  .cual-table td.word{white-space:nowrap;}
+  .cual-in{width:100%;min-width:110px;border:1px solid var(--line);border-radius:3px;padding:5px 7px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink);}
+  .cual-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(61,107,112,.15);}
+  .cual-tipos{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11px;}
+  .cual-tipo{display:inline-block;border-radius:10px;padding:2px 8px;margin:2px 4px 2px 0;white-space:nowrap;background:#eef1f2;color:#4a5568;}
+  .cual-tipo.t-semantica{background:#e4eeee;color:#2c5156;}
+  .cual-tipo.t-otraLista, .cual-tipo.t-catOtra{background:#f6ecdc;color:#8a5a14;}
+  .cual-tipo.t-fonetica{background:#ece8f8;color:#4f3fa8;}
+  .cual-tipo.t-sinRelacion{background:var(--danger-soft);color:var(--danger);}
+  .cual-tipo.t-propia{background:#e3f1e4;color:#2f7d32;}
+  .cual-aviso{display:block;color:var(--danger);font-style:italic;margin-top:2px;}
+  .cual-texto{border:1px solid var(--line);border-radius:3px;padding:10px 14px;background:#fff;font-size:13.5px;line-height:1.55;}
+  .cual-texto p{margin:0 0 8px;} .cual-texto p:last-child{margin:0;}
+  .cual-texto .vacio{color:#8a969c;font-style:italic;}
   .gemini-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .gemini-status.err{color:var(--danger);}
   @media print{
@@ -307,6 +325,20 @@
         1 − [(Falsos positivos + Fallos) ÷ 44] × 100
         <div class="result" id="disc-result">0.0</div>
       </div>
+    </div>
+  </section>
+
+  <section id="secCualitativo">
+    <h2>Análisis cualitativo de perseveraciones e intrusiones</h2>
+    <div class="note no-print" style="margin-bottom:10px;">Escriba las palabras separadas por comas; si una palabra se repitió varias veces puede anotarla como "cama (2)". Las cantidades se toman de las tablas de cada prueba. Cada intrusión se clasifica sola comparándola con las dos listas y sus categorías (semántica, de la otra lista, fonética o sin relación); revise la clasificación. Si aplicó la prueba con el protocolo, las palabras llegan solas.</div>
+    <div class="summary-wrap"><table class="cual-table">
+      <thead><tr><th>Prueba</th><th class="num">Persev.</th><th>Palabras repetidas</th><th class="num">Intrus.</th><th>Palabras de intrusión</th><th>Tipo de intrusión</th></tr></thead>
+      <tbody id="cualBody"></tbody>
+    </table></div>
+    <h3>Análisis cualitativo</h3>
+    <div class="cual-texto" id="cualTexto" aria-live="polite"></div>
+    <div class="toolbar no-print" style="justify-content:flex-start;margin-top:10px;">
+      <button type="button" class="np-btn c-violeta" onclick="copiarCualitativo()"><!--I:ejemplo-->Copiar análisis cualitativo</button>
     </div>
   </section>
 
@@ -850,7 +882,215 @@ function recalcAll(){
     document.getElementById('cls-'+k).innerHTML = c ? `<span class="cls cls-${c}">${c}</span>` : '';
   });
   updateNormInfo();
+  renderCualitativo();
 }
+
+/* ================== ANÁLISIS CUALITATIVO DE PERSEVERACIONES E INTRUSIONES ================== */
+/* Clasificación automática de cada intrusión según las listas y sus categorías.
+   Léxico de apoyo: palabras frecuentes de cada categoría semántica de las listas A y B. */
+const LEXICO_CAT = {
+  animales: 'perro gato caballo vaca toro leon tigre lobo zorro mono chango gorila oso elefante leopardo rinoceronte jirafa cebra hipopotamo pantera camello burro cerdo puerco cochino marrano oveja borrego cabra chivo conejo raton rata ardilla venado ciervo canguro koala panda jaguar puma guepardo hiena bufalo foca delfin ballena tiburon serpiente vibora culebra cocodrilo caiman lagarto tortuga rana sapo pajaro ave gallina gallo pollo pato aguila loro perico paloma pez mapache yegua alce bisonte nutria castor lince',
+  familiares: 'padre papa madre mama hermano hermana tio tia primo prima abuelo abuela nieto nieta hijo hija sobrino sobrina esposo esposa marido mujer cunado cunada suegro suegra yerno nuera padrino madrina bisabuelo bisabuela padrastro madrastra hermanastro familia pariente',
+  muebles: 'mesa silla sillon sofa cama armario ropero closet comoda buro escritorio librero estante repisa banco banca taburete mueble tocador vitrina alacena trinchador perchero litera cuna mecedora puf comedor sala cajonera gabinete aparador',
+  cuerpo: 'cabeza pie pierna mano brazo dedo ojo oreja oido nariz boca diente lengua labio cuello hombro codo rodilla tobillo muneca una pelo cabello cara frente ceja pestana espalda pecho estomago panza barriga corazon pulmon higado cadera muslo talon pantorrilla menton mejilla',
+  instrumentos: 'piano violin guitarra trompeta tambor flauta saxofon clarinete arpa bateria violonchelo chelo contrabajo trombon tuba acordeon maraca xilofono bongo guitarron marimba organo teclado armonica pandero platillo triangulo',
+  ropa: 'camisa falda vestido abrigo pantalon blusa sueter chamarra chaqueta saco corbata calcetin zapato sombrero gorra bufanda guante short calzon calzoncillo ropa playera camiseta chaleco traje bata pijama media tenis bota sandalia cinturon'
+};
+const CAT_NOMBRE = {animales:'animales', familiares:'familiares', muebles:'muebles', cuerpo:'partes del cuerpo', instrumentos:'instrumentos musicales', ropa:'ropa'};
+const CATS_LISTA = {A: ['animales','familiares','muebles','cuerpo'], B: ['instrumentos','ropa','animales','cuerpo']};
+const LEX_IDX = (()=>{ const m = {}; Object.keys(LEXICO_CAT).forEach(c=> LEXICO_CAT[c].split(' ').forEach(w=>{ (m[w] = m[w] || []).push(c); })); return m; })();
+const normPal = s => sinAcentos(String(s || '')).toLowerCase().replace(/[^a-zñ ]/g, '').replace(/ñ/g, 'n').trim();
+function variantes(w){ const v = [w]; if(w.endsWith('es')) v.push(w.slice(0, -2)); if(w.endsWith('s')) v.push(w.slice(0, -1)); return v; }
+function distancia(a, b){
+  const m = a.length, n = b.length; if(Math.abs(m - n) > 2) return 9;
+  let prev = Array.from({length: n + 1}, (_, j)=> j);
+  for(let i = 1; i <= m; i++){ const cur = [i]; for(let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+/* lista: 'A' o 'B' (la lista que se estaba evocando) */
+function clasificarIntrusion(palabra, lista){
+  const w = normPal(palabra); if(!w) return null;
+  const propia = lista === 'B' ? LISTA_B : LISTA_A, otra = lista === 'B' ? LISTA_A : LISTA_B, otraNom = lista === 'B' ? 'A' : 'B';
+  const vs = variantes(w);
+  const en = arr => arr.find(x=> vs.includes(normPal(x)));
+  if(en(propia)) return {tipo:'propia', etiqueta:'palabra de la lista'};
+  const deOtra = en(otra);
+  if(deOtra) return {tipo:'otraLista', etiqueta:'de la Lista ' + otraNom, detalle: deOtra};
+  const cats = vs.map(v=>LEX_IDX[v]).find(Boolean);
+  if(cats){
+    const propiaCat = cats.find(c=> CATS_LISTA[lista].includes(c));
+    if(propiaCat) return {tipo:'semantica', etiqueta:'semántica · ' + CAT_NOMBRE[propiaCat], cat: propiaCat};
+    return {tipo:'catOtra', etiqueta:'categoría de la Lista ' + otraNom + ' · ' + CAT_NOMBRE[cats[0]], cat: cats[0]};
+  }
+  const rec = RECON_ITEMS.find(x=> vs.includes(normPal(x.w)));
+  if(rec && rec.c === 'Prototipo') return {tipo:'semantica', etiqueta:'semántica · prototipo'};
+  const parecida = [...propia, ...otra].find(x=>{ const y = normPal(x); return w.length >= 3 && distancia(w, y) <= (y.length >= 6 ? 2 : 1); });
+  if(parecida || (rec && rec.c === 'Fonetica')) return {tipo:'fonetica', etiqueta:'fonética' + (parecida ? ' · ' + parecida : ''), detalle: parecida};
+  return {tipo:'sinRelacion', etiqueta:'sin relación'};
+}
+const CUAL_FILAS = [
+  ...[1,2,3,4,5].map(e=>({k:'A'+e, etiqueta:'Lista A · ensayo ' + e, corto:'ensayo ' + e, test:'A', lista:'A', fase:'apr',
+    p:`input[data-block="A"][data-perse="${e}"]`, i:`input[data-block="A"][data-intr="${e}"]`})),
+  {k:'B1', etiqueta:'Lista B', corto:'Lista B', test:'B', lista:'B', fase:'B', p:'input[data-block="B"][data-perse="1"]', i:'input[data-block="B"][data-intr="1"]'},
+  {k:'RCPL', etiqueta:'Corto plazo libre', corto:'corto plazo libre', test:'RCPL', lista:'A', fase:'cp', modo:'libre', sub:'libre', p:'input[data-persetotal="RCPL"]', i:'input[data-intrtotal="RCPL"]'},
+  {k:'RCPP', etiqueta:'Corto plazo con pistas', corto:'corto plazo con pistas', test:'RCPP', lista:'A', fase:'cp', modo:'pistas', sub:'con pistas', p:'input[data-persetotal="RCPP"]', i:'input[data-intrtotal="RCPP"]'},
+  {k:'RLPL', etiqueta:'Largo plazo libre', corto:'largo plazo libre', test:'RLPL', lista:'A', fase:'lp', modo:'libre', sub:'libre', p:'input[data-persetotal="RLPL"]', i:'input[data-intrtotal="RLPL"]'},
+  {k:'RLPP', etiqueta:'Largo plazo con pistas', corto:'largo plazo con pistas', test:'RLPP', lista:'A', fase:'lp', modo:'pistas', sub:'con pistas', p:'input[data-persetotal="RLPP"]', i:'input[data-intrtotal="RLPP"]'}
+];
+function buildCualTable(){
+  document.getElementById('cualBody').innerHTML = CUAL_FILAS.map(f=>`<tr data-fila="${f.k}">
+    <td class="word">${f.etiqueta}</td><td class="num" id="cual-np-${f.k}">0</td>
+    <td><input type="text" id="cual-rep-${f.k}" class="cual-in" aria-label="Palabras repetidas en ${f.etiqueta}" placeholder="—"></td>
+    <td class="num" id="cual-ni-${f.k}">0</td>
+    <td><input type="text" id="cual-intr-${f.k}" class="cual-in" aria-label="Palabras de intrusión en ${f.etiqueta}" placeholder="—"></td>
+    <td class="cual-tipos" id="cual-tipos-${f.k}"></td></tr>`).join('');
+}
+/* "cama (2), abuelo" → [{w:'cama', n:2}, {w:'abuelo', n:1}] */
+function leerPalabras(txt){
+  return String(txt || '').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    const m = /^(.*?)\s*(?:\((\d+)\)|[×x]\s*(\d+))$/i.exec(s);
+    return m && m[1] ? {w: m[1].trim(), n: +(m[2] || m[3]) || 1} : {w: s, n: 1};
+  });
+}
+function datosCualitativos(){
+  const num = sel => { const el = document.querySelector(sel); return el ? (parseInt(el.value) || 0) : 0; };
+  return CUAL_FILAS.filter(f=>aplicada(f.test)).map(f=>{
+    const intrPal = leerPalabras(document.getElementById('cual-intr-' + f.k).value);
+    const clas = [];
+    intrPal.forEach(x=>{ const c = clasificarIntrusion(x.w, f.lista); if(c) for(let i = 0; i < x.n; i++) clas.push(Object.assign({palabra: x.w}, c)); });
+    return Object.assign({}, f, {perse: num(f.p), intr: num(f.i), repPal: leerPalabras(document.getElementById('cual-rep-' + f.k).value), intrPal, clas});
+  });
+}
+const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
+function listaY(arr){ return arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + ' y ' + arr[arr.length - 1]; }
+function analisisCualitativo(){
+  const D = datosCualitativos();
+  if(!D.length) return [];
+  const out = [];
+  const suma = (arr, k) => arr.reduce((a, f)=> a + f[k], 0);
+  const apr = D.filter(f=>f.fase === 'apr'), resto = D.filter(f=>f.fase !== 'apr');
+
+  // Perseveraciones
+  const pTot = suma(D, 'perse');
+  if(!pTot) out.push('No se observaron perseveraciones en ninguna de las fases aplicadas.');
+  else {
+    const fr = [];
+    if(apr.length){
+      const pa = suma(apr, 'perse');
+      let t = pa ? `Durante el aprendizaje de la Lista A presentó ${plural(pa, 'perseveración', 'perseveraciones')} (${apr.map(f=>f.corto + ': ' + f.perse).join('; ')})` : 'No presentó perseveraciones durante el aprendizaje de la Lista A';
+      if(pa >= 2 && apr.length === 5){
+        const ini = apr[0].perse + apr[1].perse, fin = apr[3].perse + apr[4].perse;
+        t += fin > ini ? ', con tendencia a aumentar en los últimos ensayos' : fin < ini ? ', con tendencia a disminuir a lo largo de los ensayos' : ', distribuidas de forma similar entre los ensayos';
+      }
+      fr.push(t + '.');
+    }
+    const otras = resto.filter(f=>f.perse);
+    if(otras.length) fr.push(`${apr.length ? 'En el resto de las fases se registraron' : 'Se registraron'} ${plural(suma(otras, 'perse'), 'perseveración', 'perseveraciones')} (${otras.map(f=>f.corto + ': ' + f.perse).join('; ')}).`);
+    else if(resto.length && apr.length) fr.push('No hubo perseveraciones en el resto de las fases.');
+    const cuenta = {};
+    D.forEach(f=> f.repPal.forEach(x=>{ const k = x.w.toLowerCase(); cuenta[k] = cuenta[k] || {w: x.w, n: 0}; cuenta[k].n += x.n; }));
+    const rep = Object.values(cuenta).sort((a, b)=> b.n - a.n);
+    if(rep.length) fr.push(`Las palabras repetidas fueron ${listaY(rep.map(x=> x.n > 1 ? `${x.w.toLowerCase()} (${x.n} veces)` : x.w.toLowerCase()))}.`);
+    fr.push(rep.some(x=>x.n >= 3) ? 'La repetición de una misma palabra en varias ocasiones refleja dificultad para registrar y supervisar las respuestas ya emitidas durante la evocación.'
+                                   : 'Este tipo de error se relaciona con la supervisión de las respuestas ya emitidas durante la evocación.');
+    out.push(fr.join(' '));
+  }
+
+  // Intrusiones
+  const iTot = suma(D, 'intr');
+  if(!iTot) out.push('No se registraron intrusiones en ninguna de las fases aplicadas.');
+  else {
+    const fr = [];
+    const fase = (nom, arr) => { const n = suma(arr, 'intr'); if(!arr.length) return null; const det = arr.length > 1 ? ' (' + arr.map(f=>(f.sub || f.corto) + ': ' + f.intr).join('; ') + ')' : ''; return `${n} ${nom}${n && det ? det : ''}`; };
+    const partes = [fase('durante el aprendizaje', apr), fase('en la Lista B', D.filter(f=>f.fase === 'B')), fase('en el recuerdo a corto plazo', D.filter(f=>f.fase === 'cp')), fase('en el recuerdo a largo plazo', D.filter(f=>f.fase === 'lp'))].filter(Boolean);
+    fr.push(`Se registraron ${plural(iTot, 'intrusión', 'intrusiones')} en total: ${listaY(partes)}.`);
+    const libres = suma(D.filter(f=>f.modo === 'libre'), 'intr'), pistas = suma(D.filter(f=>f.modo === 'pistas'), 'intr');
+    if(D.some(f=>f.modo === 'libre') && D.some(f=>f.modo === 'pistas') && libres + pistas >= 2 && libres !== pistas)
+      fr.push(pistas > libres ? 'Las intrusiones fueron más frecuentes en el recuerdo con pistas que en el libre, lo que sugiere que las claves de categoría activaron palabras no presentadas de esas mismas categorías.'
+                              : 'Las intrusiones fueron más frecuentes en el recuerdo libre que con pistas; las claves de categoría ayudaron a delimitar la búsqueda.');
+    const cp = suma(D.filter(f=>f.fase === 'cp'), 'intr'), lp = suma(D.filter(f=>f.fase === 'lp'), 'intr');
+    if(D.some(f=>f.fase === 'cp') && D.some(f=>f.fase === 'lp') && lp > cp && lp >= 2) fr.push(libres + pistas >= 2 && libres !== pistas ? 'También aumentaron tras la demora.' : 'Las intrusiones aumentaron tras la demora.');
+    const C = D.flatMap(f=> f.clas.filter(c=>c.tipo !== 'propia').map(c=> Object.assign({fase: f.fase, lista: f.lista}, c)));
+    if(C.length){
+      const por = t => C.filter(c=>c.tipo === t);
+      const pal = arr => listaY([...new Set(arr.map(c=>c.palabra.toLowerCase()))]);
+      const sem = por('semantica'), otra = por('otraLista'), catO = por('catOtra'), fon = por('fonetica'), sin = por('sinRelacion');
+      const tipos = [];
+      if(sem.length) tipos.push(`${sem.length} ${sem.length === 1 ? 'fue semánticamente relacionada' : 'fueron semánticamente relacionadas'} con las categorías de la lista (${pal(sem)})`);
+      if(otra.length){
+        const retro = otra.filter(c=>c.lista === 'A'), pro = otra.filter(c=>c.lista === 'B');
+        if(retro.length) tipos.push(`${retro.length} ${retro.length === 1 ? 'procedió' : 'procedieron'} de la Lista B (${pal(retro)})`);
+        if(pro.length) tipos.push(`${pro.length} ${pro.length === 1 ? 'procedió' : 'procedieron'} de la Lista A durante el ensayo de la Lista B (${pal(pro)})`);
+      }
+      if(catO.length) tipos.push(`${catO.length} ${catO.length === 1 ? 'perteneció' : 'pertenecieron'} a categorías de la otra lista (${pal(catO)})`);
+      if(fon.length) tipos.push(`${fon.length} ${fon.length === 1 ? 'tuvo' : 'tuvieron'} similitud fonética con palabras de las listas (${pal(fon)})`);
+      if(sin.length) tipos.push(`${sin.length} no ${sin.length === 1 ? 'guardaba' : 'guardaban'} relación con el material (${pal(sin)})`);
+      if(C.length === 1){
+        const c = C[0], w = c.palabra.toLowerCase();
+        const d1 = {semantica:'estuvo semánticamente relacionada con las categorías de la lista', otraLista: c.lista === 'A' ? 'procedió de la Lista B' : 'procedió de la Lista A durante el ensayo de la Lista B',
+          catOtra:'perteneció a una categoría de la otra lista', fonetica:'tuvo similitud fonética con una palabra de las listas', sinRelacion:'no guardaba relación con el material'}[c.tipo];
+        fr.push(`La intrusión anotada (${w}) ${d1}.`);
+      } else fr.push(`Por su tipo, de las ${C.length} intrusiones anotadas, ${listaY(tipos)}.`);
+      const max = Math.max(sem.length, otra.length + catO.length, fon.length, sin.length);
+      if(sem.length && sem.length === max) fr.push('El predominio de intrusiones semánticas indica que la información se organizó por categorías, con menor precisión para recuperar el elemento exacto.');
+      if(otra.length) fr.push(otra.some(c=>c.lista === 'A') && otra.some(c=>c.lista === 'B') ? 'La aparición de palabras de una lista en la evocación de la otra refleja interferencia proactiva y retroactiva entre listas.'
+        : otra.some(c=>c.lista === 'A') ? 'La aparición de palabras de la Lista B en la evocación de la Lista A refleja interferencia retroactiva, con dificultad para discriminar el origen de la información.'
+        : 'La aparición de palabras de la Lista A durante el ensayo de la Lista B refleja interferencia proactiva.');
+      if(fon.length && fon.length === max) fr.push('Las intrusiones por similitud fonética sugieren un procesamiento más superficial, basado en el sonido, de parte del material.');
+      if(sin.length && sin.length === max && sin.length >= 2) fr.push('Las intrusiones sin relación con el material son poco habituales y conviene valorarlas junto con el resto de la exploración por su posible relación con una tendencia a la confabulación.');
+    }
+    out.push(fr.join(' '));
+  }
+
+  // Falsos positivos del reconocimiento
+  if(aplicada('REC') && lastRecon){
+    const R = lastRecon, fp = R.fpByCat;
+    if(!R.fpTotal) out.push('En el reconocimiento no aceptó ningún distractor como perteneciente a la Lista A.');
+    else {
+      const nom = {"ListaB-comun":'de la Lista B de categoría común', "ListaB-otra":'de la Lista B de otra categoría', "Prototipo":'prototípicos de las categorías', "Fonetica":'con similitud fonética', "SinRelacion":'sin relación'};
+      const det = Object.keys(nom).filter(k=>fp[k]).map(k=> `${fp[k]} ${nom[k]}`);
+      const fr = [`En el reconocimiento aceptó ${plural(R.fpTotal, 'distractor', 'distractores')} como pertenecientes a la Lista A: ${listaY(det)}.`.replace('1 distractor como pertenecientes', '1 distractor como perteneciente')];
+      const semR = fp['ListaB-comun'] + fp['Prototipo'], listaB = fp['ListaB-comun'] + fp['ListaB-otra'];
+      if(semR * 2 >= R.fpTotal && semR >= 2) fr.push('Los falsos positivos se concentraron en distractores relacionados por el significado, lo que apunta a una codificación basada en la categoría general más que en el elemento concreto.');
+      else if(listaB * 2 >= R.fpTotal && listaB >= 2) fr.push('Los falsos positivos se concentraron en palabras de la Lista B, lo que indica interferencia entre listas en el reconocimiento.');
+      else if(fp['Fonetica'] * 2 >= R.fpTotal && fp['Fonetica'] >= 2) fr.push('Los falsos positivos se concentraron en distractores parecidos por el sonido.');
+      else if(fp['SinRelacion'] * 2 >= R.fpTotal && fp['SinRelacion'] >= 2) fr.push('La aceptación de distractores sin relación con el material sugiere una tendencia a responder afirmativamente.');
+      out.push(fr.join(' '));
+    }
+  }
+  return out;
+}
+const escHtml = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderCualitativo(){
+  // Si se anotan más palabras que la cantidad de la tabla, la cantidad se ajusta a las palabras
+  CUAL_FILAS.filter(f=>aplicada(f.test)).forEach(f=>{
+    [[f.i, 'cual-intr-'], [f.p, 'cual-rep-']].forEach(([sel, pre])=>{
+      const campo = document.querySelector(sel), n = leerPalabras(document.getElementById(pre + f.k).value).reduce((a, x)=> a + x.n, 0);
+      if(campo && n > (parseInt(campo.value) || 0)) campo.value = n;
+    });
+  });
+  const D = datosCualitativos(), activos = new Set(D.map(f=>f.k));
+  CUAL_FILAS.forEach(f=>{
+    const tr = document.querySelector(`#cualBody tr[data-fila="${f.k}"]`); if(!tr) return;
+    tr.style.display = activos.has(f.k) ? '' : 'none';
+    const d = D.find(x=>x.k === f.k); if(!d) return;
+    document.getElementById('cual-np-' + f.k).textContent = d.perse;
+    document.getElementById('cual-ni-' + f.k).textContent = d.intr;
+    const nPal = d.intrPal.reduce((a, x)=> a + x.n, 0);
+    document.getElementById('cual-tipos-' + f.k).innerHTML =
+      d.clas.map(c=>`<span class="cual-tipo t-${c.tipo}">${escHtml(c.palabra)} · ${escHtml(c.etiqueta)}</span>`).join('') +
+      (nPal > d.intr ? `<span class="cual-aviso">Hay ${nPal} palabras para ${d.intr} ${d.intr === 1 ? 'intrusión' : 'intrusiones'}</span>` : '');
+  });
+  const txt = analisisCualitativo();
+  document.getElementById('cualTexto').innerHTML = txt.map(p=>`<p>${escHtml(p)}</p>`).join('') || '<p class="vacio">Sin pruebas aplicadas.</p>';
+  return txt;
+}
+function copiarCualitativo(){
+  const t = analisisCualitativo().join('\n\n');
+  const ok = ()=> npAviso('Análisis cualitativo copiado.', {tipo:'ok', duracion:2500});
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ()=>copiaRespaldo(t, ok)); else copiaRespaldo(t, ok);
+}
+function copiaRespaldo(t, ok){ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); ok(); }catch(e){ npAviso('No se pudo copiar; seleccione el texto a mano.', {tipo:'error'}); } a.remove(); }
 
 /* ================== CURVA DE APRENDIZAJE ================== */
 const CURVE_LABELS = ["Ens 1","Ens 2","Ens 3","Ens 4","Ens 5","Lista B","RCP Lib","RCP Pist","RLP Lib","RLP Pist"];
@@ -861,6 +1101,7 @@ function buildExpectedInputs(){
   ).join('');
 }
 buildExpectedInputs();
+buildCualTable();
 
 function getObtainedCurve(){
   const ens = [];
@@ -1397,6 +1638,9 @@ async function aplicarProtocolo(prot, opt = {}){
       (ens.orden || []).slice(0,16).forEach((o, i)=>{ const v = num(o); setVal(`.order-input[data-block="${pref}"][data-col="${e+1}"][data-row="${i}"]`, v && +v >= 1 && +v <= 16 ? v : ''); });
       setVal(`input[data-block="${pref}"][data-perse="${e+1}"]`, num(ens.perseveraciones));
       setVal(`input[data-block="${pref}"][data-intr="${e+1}"]`, num(ens.intrusiones));
+      const k = pref === 'A' ? 'A' + (e+1) : 'B1';
+      setVal('#cual-intr-' + k, (ens.palabrasIntrusion || []).map(String).join(', '));
+      setVal('#cual-rep-' + k, (ens.palabrasRepetidas || []).map(String).join(', '));
     });
   };
   ensayos('A', r.A, 5); ensayos('B', r.B, 1);
@@ -1405,6 +1649,8 @@ async function aplicarProtocolo(prot, opt = {}){
     (x.marcadas || []).forEach(w=>{ const el = document.querySelector(`input[type=checkbox][data-block="${pref}"][data-word="${String(w).replace(/"/g,'')}"]`); if(el) el.checked = true; });
     setVal(`input[data-persetotal="${pref}"]`, num(x.perseveraciones));
     setVal(`input[data-intrtotal="${pref}"]`, num(x.intrusiones));
+    setVal('#cual-intr-' + pref, (x.palabrasIntrusion || []).map(String).join(', '));
+    setVal('#cual-rep-' + pref, (x.palabrasRepetidas || []).map(String).join(', '));
   });
   if(r.REC && r.REC.respuestas){ Object.keys(r.REC.respuestas).forEach(n=>{ const el = document.querySelector(`.recon-si[data-n="${+n}"]`); if(el) el.checked = r.REC.respuestas[n] === true; }); }
   Object.keys(TESTS).forEach(k=>{ const el = document.getElementById('ap-' + k); if(el) el.checked = !(prot.aplicadas && prot.aplicadas[k] === false); });
@@ -1470,6 +1716,7 @@ Curva obtenida (mismo orden): ${JSON.stringify(obtained)}
 Puntuaciones directas y percentiles:
 ${scoreTxt}
 Perseveraciones por ensayo (Lista A): ${persev.join(', ')}; intrusiones por ensayo: ${intr.join(', ')}
+Errores por fase (perseveraciones / intrusiones y su tipo): ${datosCualitativos().map(f=> `${f.etiqueta}: ${f.perse} / ${f.intr}${f.clas.length ? ' [' + f.clas.map(c=>c.palabra + ': ' + c.etiqueta).join('; ') + ']' : ''}`).join(' | ')}
 Secuencias de recuerdo Lista A:
 ${seqs}
 Reconocimiento: aciertos ${lastRecon.hits}/16, falsos positivos ${lastRecon.fpTotal}/28 (${Object.keys(FP_CHIPS).map(k=>FP_CHIPS[k][0]+': '+lastRecon.fpByCat[k]).join('; ')}).
@@ -1857,6 +2104,27 @@ async function exportDocx(){
         P([T(R.discriminacion.toFixed(1), {font: SANS, size: 21, bold: true, color: C.accent})], {align: 'left', before: 60})
       ], {fill: C.totals, noBorder: true, dxa: 4120, pad: 140})
     ])], {noBorder: true, cols: [5240, 4120]}));
+    }
+
+    /* Análisis cualitativo de perseveraciones e intrusiones */
+    const DC = datosCualitativos();
+    if(DC.length){
+      body.push(H2('Análisis cualitativo de perseveraciones e intrusiones'));
+      const QC = [1900, 900, 1960, 900, 3700];
+      const qRows = [Row([TH('Prueba', {dxa: QC[0], align: 'left'}), TH('Persev.', {dxa: QC[1]}), TH('Palabras repetidas', {dxa: QC[2], align: 'left'}), TH('Intrus.', {dxa: QC[3]}), TH('Intrusiones y tipo', {dxa: QC[4], align: 'left'})], true)];
+      DC.forEach(f=>{
+        const rep = f.repPal.map(x=> x.n > 1 ? `${x.w} (${x.n})` : x.w).join(', ');
+        const tip = f.clas.map(c=> `${c.palabra} (${c.etiqueta})`).join(', ');
+        qRows.push(Row([
+          Cell(f.etiqueta, {font: SANS, size: 8.5, align: 'left', dxa: QC[0]}),
+          Cell(f.perse, {font: SANS, size: 9, bold: true, dxa: QC[1]}),
+          Cell(rep || '—', {font: SANS, size: 8.5, align: 'left', color: rep ? C.ink : C.light, dxa: QC[2]}),
+          Cell(f.intr, {font: SANS, size: 9, bold: true, dxa: QC[3]}),
+          Cell(tip || '—', {font: SANS, size: 8.5, align: 'left', color: tip ? C.ink : C.light, dxa: QC[4]})
+        ]));
+      });
+      body.push(Table(qRows, {cols: QC}));
+      analisisCualitativo().forEach((t,i)=> body.push(P([T(t, {size: 10})], {before: i ? 60 : 140, after: 0, line: 300})));
     }
 
     /* Curva de aprendizaje (página propia) */

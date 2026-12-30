@@ -386,8 +386,9 @@ async function nuevaAplicacion(){
 
 /* ================== EXPORTACIÓN ================== */
 function resultados(){
-  const ensayo = id => { const d = S.datos[id]; const orden16 = Array(16).fill(''); d.orden.forEach((wi, k)=> orden16[wi] = k + 1); return {orden: orden16, perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), notas: d.notas}; };
-  const libre = (id, lista) => { const d = S.datos[id]; return {marcadas: d.orden.map(i=>lista[i]), perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), notas: d.notas}; };
+  const repetidas = (d, lista) => Object.keys(d.rep).filter(k=>d.rep[k] > 0 && lista[k]).map(k=> d.rep[k] > 1 ? `${lista[k]} (${d.rep[k]})` : lista[k]);
+  const ensayo = id => { const d = S.datos[id], lista = id === 'B' ? LISTA_B : LISTA_A; const orden16 = Array(16).fill(''); d.orden.forEach((wi, k)=> orden16[wi] = k + 1); return {orden: orden16, perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), palabrasRepetidas: repetidas(d, lista), notas: d.notas}; };
+  const libre = (id, lista) => { const d = S.datos[id]; return {marcadas: d.orden.map(i=>lista[i]), perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), palabrasRepetidas: repetidas(d, lista), notas: d.notas}; };
   return {
     A: [1,2,3,4,5].map(n=>ensayo('A' + n)),
     B: [ensayo('B')],

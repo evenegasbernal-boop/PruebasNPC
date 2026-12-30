@@ -83,11 +83,18 @@ function descargarBlob(blob, nombre){
 function descargarJSON(obj, nombre){ descargarBlob(new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'}), nombre); }
 /* Imprimir / Guardar en PDF proponiendo el nombre de archivo correcto */
 function imprimirConNombre(nombreSinExt){
-  const anterior = document.title;
-  document.title = nombreSinExt;
-  window.addEventListener('afterprint', ()=>{ document.title = anterior; }, {once:true});
+  const docs = [document];
+  try{ if(window.parent !== window && window.parent.document) docs.push(window.parent.document); }catch(e){}
+  const antes = docs.map(d=>d.title);
+  docs.forEach(d=>{ d.title = nombreSinExt; });
+  window.addEventListener('afterprint', ()=>{ docs.forEach((d,i)=>{ d.title = antes[i]; }); }, {once:true});
   window.print();
 }
+
+/* ---------- Archivo único: comunicación con el contenedor de pestañas ---------- */
+const NP_EMBEBIDO = (()=>{ try{ return window.parent !== window && !!window.parent.document.getElementById('npShell'); }catch(e){ return false; } })();
+function npAlShell(msg){ if(NP_EMBEBIDO) window.parent.postMessage(Object.assign({np: true}, msg), '*'); }
+function npDelShell(fn){ window.addEventListener('message', e=>{ if(e.source === window.parent && e.data && e.data.np) fn(e.data); }); }
 
 /* ---------- Avisos con aria-live (sin alert) ---------- */
 function npContenedorAvisos(){

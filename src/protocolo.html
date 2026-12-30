@@ -146,6 +146,20 @@
     transition: transform 120ms var(--ease-out), background-color 150ms ease;}
   .contador button:active{transform:scale(.94);}
   .contador output{min-width:34px;text-align:center;font-family:var(--serif);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .intr-form{margin-top:14px;border:1px solid var(--line-soft);border-radius:14px;padding:12px;background:#fff;}
+  .intr-form label{display:block;font-size:13px;font-weight:700;color:var(--gray);margin-bottom:8px;}
+  .intr-fila{display:flex;gap:8px;flex-wrap:wrap;}
+  .intr-fila input{flex:1 1 200px;min-width:0;font-family:var(--sans);font-size:17px;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;}
+  .intr-fila input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(154,91,11,.16);}
+  .intr-fila .np-btn{min-height:48px;font-size:13px;padding:0 16px;}
+  .intr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .intr-chips:empty{display:none;}
+  .intr-chip{display:inline-flex;align-items:center;gap:4px;background:var(--amber-soft);color:var(--amber);border:1px solid #ecd7b6;border-radius:999px;padding:4px 4px 4px 12px;font-size:14px;font-weight:600;}
+  @starting-style{ .intr-chip{opacity:0;transform:scale(.9);} }
+  .intr-chip{transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);}
+  .intr-chip button{width:30px;height:30px;border-radius:50%;border:none;background:transparent;color:inherit;font-size:17px;line-height:1;cursor:pointer;transition: transform 120ms var(--ease-out), background-color 150ms ease;}
+  .intr-chip button:active{transform:scale(.9);background:rgba(154,91,11,.14);}
+  @media (hover:hover) and (pointer:fine){ .intr-chip button:hover{background:rgba(154,91,11,.12);} }
   .notas{width:100%;margin-top:12px;font-family:var(--sans);font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;resize:vertical;color:var(--ink);}
   .notas:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,107,112,.16);}
 
@@ -311,7 +325,7 @@ const PASOS_REGISTRO = PASOS.filter(p=>p.tipo === 'ensayo' || p.tipo === 'libre'
 /* ================== ESTADO ================== */
 function estadoVacio(){
   const datos = {};
-  PASOS_REGISTRO.forEach(id=> datos[id] = {orden:[], rep:{}, perse:0, intr:0, notas:''});
+  PASOS_REGISTRO.forEach(id=> datos[id] = {orden:[], rep:{}, perse:0, intr:0, intrPal:[], notas:''});
   return {app: APP, version: 1, paso: 'paciente',
     paciente: {nombre:'', expediente:'', sexo:'', fechaNacimiento:'', fechaEvaluacion: hoyIso(), escolaridad:'', evaluador:''},
     aplicadas: Object.fromEntries(Object.keys(PRUEBAS).map(k=>[k, true])),
@@ -351,7 +365,7 @@ function normalizarEstado(x){
   const out = Object.assign(base, {paso: x.paso, recPos: +x.recPos || 0, visitados: x.visitados || {}});
   Object.assign(out.paciente, x.paciente || {});
   Object.assign(out.aplicadas, x.aplicadas || {});
-  PASOS_REGISTRO.forEach(id=>{ const d = x.datos && x.datos[id]; if(d) out.datos[id] = {orden: (d.orden || []).filter(n=>Number.isInteger(n) && n >= 0 && n < 16), rep: d.rep || {}, perse: Math.max(0, +d.perse || 0), intr: Math.max(0, +d.intr || 0), notas: String(d.notas || '')}; });
+  PASOS_REGISTRO.forEach(id=>{ const d = x.datos && x.datos[id]; if(d) out.datos[id] = {orden: (d.orden || []).filter(n=>Number.isInteger(n) && n >= 0 && n < 16), rep: d.rep || {}, perse: Math.max(0, +d.perse || 0), intr: Math.max(0, +d.intr || 0), intrPal: Array.isArray(d.intrPal) ? d.intrPal.filter(s=>typeof s === 'string' && s.trim()).map(s=>s.trim().slice(0,60)) : [], notas: String(d.notas || '')}; });
   if(x.rec && typeof x.rec === 'object') Object.keys(x.rec).forEach(n=>{ if(typeof x.rec[n] === 'boolean') out.rec[n] = x.rec[n]; });
   if(x.demora && x.demora.inicio) out.demora.inicio = +x.demora.inicio;
   if(!PASOS.some(p=>p.id === out.paso)) out.paso = 'paciente';
@@ -372,8 +386,8 @@ async function nuevaAplicacion(){
 
 /* ================== EXPORTACIÓN ================== */
 function resultados(){
-  const ensayo = id => { const d = S.datos[id]; const orden16 = Array(16).fill(''); d.orden.forEach((wi, k)=> orden16[wi] = k + 1); return {orden: orden16, perseveraciones: d.perse, intrusiones: d.intr, notas: d.notas}; };
-  const libre = (id, lista) => { const d = S.datos[id]; return {marcadas: d.orden.map(i=>lista[i]), perseveraciones: d.perse, intrusiones: d.intr, notas: d.notas}; };
+  const ensayo = id => { const d = S.datos[id]; const orden16 = Array(16).fill(''); d.orden.forEach((wi, k)=> orden16[wi] = k + 1); return {orden: orden16, perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), notas: d.notas}; };
+  const libre = (id, lista) => { const d = S.datos[id]; return {marcadas: d.orden.map(i=>lista[i]), perseveraciones: d.perse, intrusiones: d.intr, palabrasIntrusion: d.intrPal.slice(), notas: d.notas}; };
   return {
     A: [1,2,3,4,5].map(n=>ensayo('A' + n)),
     B: [ensayo('B')],
@@ -397,6 +411,7 @@ function enviarACalculadora(){
   guardarLocal();
   const ok = storageSet(CLAVE_ENVIO, JSON.stringify(paqueteProtocolo()));
   if(!ok){ npAviso('No se pudo enviar en este navegador. Use "Descargar protocolo" y cárguelo en la calculadora.', {tipo:'error'}); return; }
+  if(NP_EMBEBIDO){ npAlShell({tipo:'enviar', paquete: JSON.parse(storageGet(CLAVE_ENVIO))}); return; }
   const w = window.open(CALCULADORA, 'calculadora_bne_palabras');
   npAviso(w ? 'Enviado. La calculadora mostrará "Usar datos" para cargar las respuestas.' :
     'Enviado. Abra la calculadora (en esta misma carpeta y navegador) y pulse "Usar datos".', {tipo:'ok', duracion:7000});
@@ -534,7 +549,7 @@ function actualizarPie(){
   $('#btnSiguiente span').textContent = i < act.length - 1 ? (act[i+1].id === 'resumen' ? 'Resumen' : 'Siguiente') : 'Siguiente';
   $('#btnDeshacer').disabled = !pila.length;
   $('#atajos').textContent = p.tipo === 'rec' ? 'Teclas: S = sí · N = no · ← anterior' :
-    (PASOS_REGISTRO.includes(p.id) ? 'Teclas: P perseveración · I intrusión · Ctrl+Z deshacer · ←/→ pasos' : '←/→ cambiar de paso');
+    (PASOS_REGISTRO.includes(p.id) ? 'Teclas: P perseveración · I escribir intrusión · Ctrl+Z deshacer · ←/→ pasos' : '←/→ cambiar de paso');
 }
 function cabecera(p, sub, extra){
   return `<div class="paso-cab"><div><div class="sub">${esc(sub)}</div><h2 id="tituloPaso">${esc(p.titulo)}</h2></div>${extra || ''}</div>`;
@@ -614,10 +629,45 @@ function vistaRecuerdo(p){
     `<div class="card">${tiles}
       <div class="contadores">
         <div class="contador"><span class="lbl">Perseveraciones<kbd>P</kbd></span><span class="ctl"><button type="button" data-accion="perse-" aria-label="Restar perseveración">−</button><output id="out-perse">${d.perse}</output><button type="button" data-accion="perse+" aria-label="Sumar perseveración">+</button></span></div>
-        <div class="contador"><span class="lbl">Intrusiones<kbd>I</kbd></span><span class="ctl"><button type="button" data-accion="intr-" aria-label="Restar intrusión">−</button><output id="out-intr">${d.intr}</output><button type="button" data-accion="intr+" aria-label="Sumar intrusión">+</button></span></div>
+        <div class="contador"><span class="lbl">Intrusiones</span><span class="ctl"><button type="button" data-accion="intr-" aria-label="Restar intrusión">−</button><output id="out-intr">${d.intr}</output><button type="button" data-accion="intr+" aria-label="Sumar intrusión">+</button></span></div>
       </div>
-      <textarea class="notas" id="notas" placeholder="Intrusiones y observaciones (opcional)" aria-label="Intrusiones y observaciones">${esc(d.notas)}</textarea>
+      <form class="intr-form" id="intrForm" autocomplete="off">
+        <label for="intrTxt">Escriba la intrusión que dijo el paciente<kbd style="font-family:var(--sans);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--light);margin-left:6px;font-weight:600">I</kbd></label>
+        <div class="intr-fila">
+          <input id="intrTxt" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Palabra que no está en la lista">
+          <button type="submit" class="np-btn c-ambar">+ Agregar intrusión</button>
+        </div>
+        <div class="intr-chips" id="intrChips" aria-live="polite">${chipsIntrusion(d)}</div>
+      </form>
+      <textarea class="notas" id="notas" placeholder="Observaciones (opcional)" aria-label="Observaciones">${esc(d.notas)}</textarea>
     </div>`;
+}
+function chipsIntrusion(d){
+  return d.intrPal.map((w,k)=>`<span class="intr-chip">${esc(w)}<button type="button" data-quitar-intr="${k}" aria-label="Quitar la intrusión ${esc(w)}">×</button></span>`).join('');
+}
+const normal = s => sinAcentos(String(s || '')).toLowerCase().replace(/[^a-zñ0-9 ]/g, '').trim();
+function agregarIntrusion(texto){
+  const d = S.datos[S.paso]; if(!d) return;
+  const w = String(texto || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if(!w) return;
+  const lista = pasoActual().lista === 'B' ? LISTA_B : LISTA_A;
+  const wi = lista.findIndex(x=>normal(x) === normal(w));
+  if(wi >= 0){
+    // Es una palabra de la lista: no es intrusión
+    if(d.orden.includes(wi)){ repetida(wi); npAviso(`"${lista[wi]}" ya se había dicho: se registró como perseveración.`, {duracion:3500}); }
+    else { marcar(wi); npAviso(`"${lista[wi]}" está en la lista: se marcó como correcta.`, {duracion:3500}); }
+    return;
+  }
+  recordar();
+  d.intrPal.push(w); d.intr++;
+  cambio(); refrescarRecuerdo();
+  npAnunciar(`Intrusión agregada: ${w}. Total ${d.intr}`);
+}
+function quitarIntrusion(k){
+  const d = S.datos[S.paso]; if(!d || !d.intrPal[k]) return;
+  recordar();
+  d.intrPal.splice(k, 1); d.intr = Math.max(0, d.intr - 1);
+  cambio(); refrescarRecuerdo();
 }
 function marcar(wi){
   const d = S.datos[S.paso]; if(!d) return;
@@ -650,6 +700,7 @@ function refrescarRecuerdo(){
     else if(r) r.remove();
   });
   $('#out-perse').textContent = d.perse; $('#out-intr').textContent = d.intr;
+  const chips = $('#intrChips'); if(chips) chips.innerHTML = chipsIntrusion(d);
   $('.marcador b').textContent = d.orden.length;
   const b = document.querySelector(`#stepper [data-paso="${p.id}"]`);
   if(b){ b.classList.toggle('hecho', d.orden.length > 0); let n = b.querySelector('.n'); if(d.orden.length){ if(!n){ n = document.createElement('span'); n.className = 'n'; b.append(' ', n); } n.textContent = d.orden.length; } else if(n) n.remove(); }
@@ -791,7 +842,7 @@ function pintarRec(nueva){
 function vistaResumen(){
   const fila = (id, etiqueta, test) => {
     const d = S.datos[id], na = !S.aplicadas[test];
-    return `<tr class="${na ? 'na' : ''}"><td>${esc(etiqueta)}</td><td>${na ? 'No aplicada' : `<b>${d.orden.length}</b>`}</td><td>${na ? '' : d.perse}</td><td>${na ? '' : d.intr}</td></tr>`;
+    return `<tr class="${na ? 'na' : ''}"><td>${esc(etiqueta)}</td><td>${na ? 'No aplicada' : `<b>${d.orden.length}</b>`}</td><td>${na ? '' : d.perse}</td><td>${na ? '' : d.intr + (d.intrPal.length ? `<div style="font-size:12px;color:var(--amber)">${esc(d.intrPal.join(', '))}</div>` : '')}</td></tr>`;
   };
   const totalA = [1,2,3,4,5].reduce((s,n)=>s + correctas('A' + n), 0);
   const dianas = RECON_ITEMS.filter(x=>x.c === 'Diana'), noDianas = RECON_ITEMS.filter(x=>x.c !== 'Diana');
@@ -824,7 +875,7 @@ function vistaResumen(){
         <button type="button" class="np-btn c-turquesa" data-accion="descargar" style="min-height:46px;font-size:13px"><!--I:descargar-->Descargar protocolo</button>
         <button type="button" class="np-btn c-pizarra" data-accion="imprimir" style="min-height:46px;font-size:13px"><!--I:imprimir-->Imprimir resumen</button>
       </div>
-      <p class="atajos" style="display:block;margin:10px 0 0">La calculadora debe estar en la misma carpeta y abrirse en el mismo navegador. Si no, descargue el protocolo y cárguelo con "Cargar avance o ficha".</p>
+      <p class="atajos" style="display:block;margin:10px 0 0">${NP_EMBEBIDO ? 'Al enviar se abre la pestaña "Calificar" con las respuestas cargadas.' : 'La calculadora debe estar en la misma carpeta y abrirse en el mismo navegador. Si no, descargue el protocolo y cárguelo con "Cargar avance o ficha".'}</p>
     </div>`;
 }
 
@@ -841,6 +892,7 @@ document.addEventListener('click', e=>{
     else marcar(wi);
     return;
   }
+  const qi = t.closest("[data-quitar-intr]"); if(qi){ quitarIntrusion(+qi.dataset.quitarIntr); return; }
   const rm = t.closest('[data-rec]'); if(rm){ S.recPos = +rm.dataset.rec; cambio(); pintarRec(true); return; }
   const a = t.closest('[data-accion]'); if(!a) return;
   switch(a.dataset.accion){
@@ -887,11 +939,16 @@ document.addEventListener('keydown', e=>{
   }
   if(PASOS_REGISTRO.includes(p.id) && !menuAbierto){
     if(e.key === 'p' || e.key === 'P'){ e.preventDefault(); contar('perse', 1); return; }
-    if(e.key === 'i' || e.key === 'I'){ e.preventDefault(); contar('intr', 1); return; }
+    if(e.key === 'i' || e.key === 'I'){ e.preventDefault(); const inp = $('#intrTxt'); if(inp){ inp.focus(); inp.scrollIntoView({block:'center'}); } return; }
   }
   if(menuAbierto) return;
   if(e.key === 'ArrowRight' && p.tipo !== 'rec'){ e.preventDefault(); irRelativo(1, {sinAnimacion:true}); }
   if(e.key === 'ArrowLeft' && p.tipo !== 'rec'){ e.preventDefault(); irRelativo(-1, {sinAnimacion:true}); }
+});
+document.addEventListener('submit', e=>{
+  if(e.target.id !== 'intrForm') return;
+  e.preventDefault();
+  const inp = $('#intrTxt'); agregarIntrusion(inp.value); inp.value = ''; inp.focus();
 });
 window.addEventListener('pagehide', ()=>{ if(saveTimer) guardarLocal(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden' && saveTimer) guardarLocal(); });

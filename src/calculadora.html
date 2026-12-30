@@ -201,7 +201,7 @@
     <button type="button" class="np-btn c-word" onclick="exportDocx()" id="btnDocx"><!--I:word-->Exportar a Word</button>
     <button type="button" class="np-btn c-pizarra" onclick="imprimir(false)"><!--I:imprimir-->Imprimir</button>
     <button type="button" class="np-btn c-pdf" onclick="imprimir(true)"><!--I:pdf-->Guardar en PDF</button>
-    <a class="np-btn c-violeta" href="protocolo_aprendizaje_de_palabras.html" target="_blank" rel="noopener" style="text-decoration:none"><!--I:tablet-->Aplicar en tablet o PC</a>
+    <a class="np-btn c-violeta" href="protocolo_aprendizaje_de_palabras.html" target="_blank" rel="noopener" style="text-decoration:none" onclick="if(NP_EMBEBIDO){event.preventDefault();npAlShell({tipo:'ir', vista:'protocolo'});}"><!--I:tablet-->Aplicar en tablet o PC</a>
     <button type="button" class="np-btn c-rojo" onclick="clearAll()"><!--I:limpiar-->Limpiar caso</button>
     <button type="button" class="np-btn c-peligro" onclick="borrarDatosGuardados()"><!--I:borrar-->Borrar datos guardados</button>
   </div>
@@ -1976,6 +1976,7 @@ revalidarBaremo();
 recalcAll();
 drawScreenChart();
 drawScreenSerialChart();
+npDelShell(m=>{ if(m.tipo === 'protocolo' && m.paquete) aplicarProtocolo(m.paquete, {origen:'protocolo'}); });
 npConfigurarEntradas({app: APP, alRecibirJSON: recibirJSON, revisarPendiente: revisarPendientes, clavesVigiladas: [CLAVE_FICHA, CLAVE_PROTOCOLO]});
 npCargarFlatpickr().then(ok=>{
   npFechaInit(document.getElementById('p-nac'), {maxHoy: true, etiqueta: 'Fecha de nacimiento'});

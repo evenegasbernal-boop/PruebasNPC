@@ -11,6 +11,6 @@ Lee este archivo solo si trabajas dentro de este repositorio o el usuario adjunt
   - Sección 9: `nombreArchivo`, `fechaHoraArchivo`, `imprimirConNombre`.
   - Íconos SVG en `NP_ICON`.
 - `src/core.css`: tokens de color de los botones (`.np-btn.c-verde`, `c-azul`, etc.), calendario `.np-cal`, avisos, zona para soltar y hoja de copias.
-- `build.py` inyecta el núcleo en cada `src/*.html` (marcadores `/*@CORE_CSS*/` y el primer `<script>`) y genera los HTML autocontenidos en la raíz.
+- `build.py` inyecta el núcleo en cada `src/*.html` (marcadores `/*@CORE_CSS*/` y el primer `<script>`) y junta protocolo y calculadora en un solo archivo, `aprendizaje_de_palabras.html`, con `src/app.html` (pestañas "Aplicar" y "Calificar"; cada app va aislada en un iframe `srcdoc` y se comunican con `postMessage`).
 - Ejemplo completo: `src/calculadora.html` (BNE Aprendizaje de Palabras, NEURONORMA) y `src/protocolo.html` (aplicación en tablet o PC que envía los resultados a la calculadora).
 - Para verificar: Playwright con las librerías del CDN servidas desde copias locales y LibreOffice (`soffice --headless --convert-to pdf`) para comparar el Word con el HTML.

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf7">
+<title>Aprendizaje de Palabras · BNE</title>
+<style>
+  :root{--ink:#1c2a33;--gray:#5b6b73;--paper:#fbfaf7;--line:#e9edf0;--accent:#3d6b70;--ease-out:cubic-bezier(.23,1,.32,1);
+    --sans:-apple-system,BlinkMacSystemFont,'Helvetica Neue','Segoe UI',Arial,sans-serif;--serif:'Iowan Old Style',Georgia,'Times New Roman',serif;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent;}
+  .barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+    padding-top:max(8px, env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--paper);}
+  .marca{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .marca small{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gray);margin-right:6px;}
+  .seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#e9edef;border-radius:12px;padding:3px;flex:none;width:min(320px, 62vw);}
+  .seg .pastilla{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(16,24,32,.14);
+    transition: transform 240ms var(--ease-out);}
+  .seg[data-vista="calculadora"] .pastilla{transform:translateX(100%);}
+  .seg button{position:relative;z-index:1;border:none;background:none;font-family:var(--sans);font-size:14px;font-weight:700;color:var(--gray);
+    min-height:38px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation;
+    transition: color 150ms ease, transform 140ms var(--ease-out);}
+  .seg button:active{transform:scale(.97);}
+  .seg button[aria-selected="true"]{color:var(--ink);}
+  .seg button .n{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#cfd6da;color:#fff;font-size:11px;}
+  .seg button[aria-selected="true"] .n{background:var(--accent);}
+  .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .vistas{position:relative;flex:1;min-height:0;}
+  .vistas iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--paper);opacity:1;transition: opacity 160ms ease;}
+  .vistas iframe.oculta{opacity:0;visibility:hidden;pointer-events:none;transition: opacity 120ms ease, visibility 0s linear 120ms;}
+  @media (max-width:560px){ .marca small{display:none;} .marca{font-size:15px;} }
+  @media (prefers-reduced-motion: reduce){ .seg .pastilla{transition:none;} .seg button:active{transform:none;} }
+  @media print{ .barra{display:none;} }
+</style>
+</head>
+<body>
+<div id="npShell" class="barra">
+  <div class="marca"><small>BNE</small>Aprendizaje de Palabras</div>
+  <div class="seg" role="tablist" aria-label="Sección" id="seg">
+    <span class="pastilla" aria-hidden="true"></span>
+    <button type="button" role="tab" id="tab-protocolo" aria-controls="v-protocolo" data-vista="protocolo"><span class="n">1</span>Aplicar</button>
+    <button type="button" role="tab" id="tab-calculadora" aria-controls="v-calculadora" data-vista="calculadora"><span class="n">2</span>Calificar</button>
+  </div>
+</div>
+<div class="vistas">
+  <iframe id="v-protocolo" role="tabpanel" aria-labelledby="tab-protocolo" title="Protocolo de aplicación"></iframe>
+  <iframe id="v-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" title="Calculadora"></iframe>
+</div>
+<script>
+const APPS = {protocolo: __PROTOCOLO__, calculadora: __CALCULADORA__};
+const CLAVE_VISTA = 'bne_palabras_vista';
+const marcos = {protocolo: document.getElementById('v-protocolo'), calculadora: document.getElementById('v-calculadora')};
+const cargado = {};
+Object.keys(marcos).forEach(k=>{
+  marcos[k].addEventListener('load', ()=>{ cargado[k] = true; });
+  marcos[k].srcdoc = APPS[k];
+});
+function mostrar(vista, enfocar){
+  if(!marcos[vista]) vista = 'protocolo';
+  document.getElementById('seg').dataset.vista = vista;
+  Object.keys(marcos).forEach(k=>{
+    const activa = k === vista;
+    marcos[k].classList.toggle('oculta', !activa);
+    marcos[k].setAttribute('aria-hidden', String(!activa));
+    const b = document.getElementById('tab-' + k);
+    b.setAttribute('aria-selected', String(activa)); b.tabIndex = activa ? 0 : -1;
+  });
+  try{ localStorage.setItem(CLAVE_VISTA, vista); }catch(e){}
+  if(enfocar) try{ marcos[vista].contentWindow.focus(); }catch(e){}
+}
+document.getElementById('seg').addEventListener('click', e=>{ const b = e.target.closest('button[data-vista]'); if(b) mostrar(b.dataset.vista, true); });
+document.getElementById('seg').addEventListener('keydown', e=>{
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const v = e.key === 'ArrowRight' ? 'calculadora' : 'protocolo';
+  mostrar(v); document.getElementById('tab-' + v).focus();
+});
+function enviarA(k, msg){
+  const ir = ()=> marcos[k].contentWindow.postMessage(Object.assign({np: true}, msg), '*');
+  if(cargado[k]) ir(); else marcos[k].addEventListener('load', ir, {once: true});
+}
+window.addEventListener('message', e=>{
+  const d = e.data;
+  if(!d || !d.np) return;
+  if(e.source !== marcos.protocolo.contentWindow && e.source !== marcos.calculadora.contentWindow) return;
+  if(d.tipo === 'ir') mostrar(d.vista, true);
+  if(d.tipo === 'enviar' && d.paquete){ mostrar('calculadora', true); enviarA('calculadora', {tipo: 'protocolo', paquete: d.paquete}); }
+});
+let inicial = 'protocolo';
+try{ inicial = localStorage.getItem(CLAVE_VISTA) || 'protocolo'; }catch(e){}
+mostrar(inicial);
+</script>
+</body>
+</html>

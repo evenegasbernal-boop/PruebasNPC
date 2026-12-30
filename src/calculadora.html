@@ -187,6 +187,11 @@
   .cual-texto{border:1px solid var(--line);border-radius:3px;padding:10px 14px;background:#fff;font-size:13.5px;line-height:1.55;}
   .cual-texto p{margin:0 0 8px;} .cual-texto p:last-child{margin:0;}
   .cual-texto .vacio{color:#8a969c;font-style:italic;}
+  .modelo-fila{display:flex;gap:6px;align-items:center;}
+  .modelo-fila select{flex:1;min-width:0;max-width:none;font-size:12px;padding:4px;border:1px solid var(--line);border-radius:2px;background:#fff;}
+  .modelo-fila .np-btn{min-height:28px;padding:5px 9px;font-size:11px;}
+  .modelos-info{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10.5px;color:#7a8890;margin-top:3px;min-height:13px;}
+  .modelos-info.err{color:var(--danger);}
   .gemini-status{font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;color:#5b6b73;min-height:16px;margin:6px 0;}
   .gemini-status.err{color:var(--danger);}
   @media print{
@@ -363,9 +368,12 @@
         <input type="password" id="geminiKey" data-nosave placeholder="AIza…" autocomplete="off">
       </div>
       <div>
-        <label>Modelo</label>
-        <input type="text" id="geminiModel" data-nosave list="aiModels" value="gemini-flash-latest">
-        <datalist id="aiModels"></datalist>
+        <label for="geminiModel">Modelo</label>
+        <div class="modelo-fila">
+          <select id="geminiModel" data-nosave aria-describedby="modelosInfo"></select>
+          <button type="button" class="np-btn c-claro" id="btnModelos" onclick="cargarModelos(true)" title="Consultar los modelos disponibles para su clave">↻ Ver disponibles</button>
+        </div>
+        <div class="modelos-info" id="modelosInfo" aria-live="polite"></div>
       </div>
       <label class="remember"><input type="checkbox" id="geminiRemember" data-nosave> Recordar clave en este navegador</label>
     </div>
@@ -1729,10 +1737,8 @@ Responde SOLO con JSON válido con esta forma exacta:
 
 const AI = {
   gemini: {name:'Gemini', keyLabel:'Clave API de Gemini', placeholder:'AIza…', defaultModel:'gemini-flash-latest',
-           models:['gemini-flash-latest','gemini-pro-latest','gemini-2.5-flash','gemini-2.5-pro'],
            keyHelp:'Google AI Studio → Get API key'},
-  openai: {name:'ChatGPT', keyLabel:'Clave API de OpenAI (ChatGPT)', placeholder:'sk-…', defaultModel:'gpt-5-mini',
-           models:['gpt-5-mini','gpt-5','gpt-5.1','gpt-4.1','gpt-4o-mini'],
+  openai: {name:'ChatGPT', keyLabel:'Clave API de OpenAI (ChatGPT)', placeholder:'sk-…', defaultModel:'',
            keyHelp:'platform.openai.com → API keys; requiere saldo en la API, la suscripción ChatGPT Plus no la incluye'}
 };
 let curProv = 'gemini';
@@ -1747,9 +1753,80 @@ function applyProviderUI(){
   k.placeholder = cfg.placeholder;
   k.value = aiMem[curProv].key || storageGet(provKey(curProv)) || '';
   document.getElementById('geminiRemember').checked = !!storageGet(provKey(curProv));
-  document.getElementById('geminiModel').value = aiMem[curProv].model || storageGet(provModel(curProv)) || cfg.defaultModel;
-  document.getElementById('aiModels').innerHTML = cfg.models.map(m=>`<option value="${m}">`).join('');
+  const guardado = modelosGuardados(curProv);
+  pintarModelos(guardado ? guardado.lista : [], aiMem[curProv].model || storageGet(provModel(curProv)) || '');
+  infoModelos(guardado ? `${guardado.lista.length} modelos disponibles · consultado el ${npFechaHoraLegible(guardado.fecha)}` : (k.value ? '' : 'Escriba la clave y pulse "Ver disponibles" para elegir el modelo.'));
   document.getElementById('btnGemini').textContent = 'Analizar con ' + cfg.name;
+  // Con clave y sin lista reciente (más de 24 h), se consulta sola
+  if(k.value.trim() && (!guardado || Date.now() - new Date(guardado.fecha).getTime() > 864e5)) cargarModelos(false);
+}
+
+/* ---------- Modelos disponibles según la clave ---------- */
+const modelosCache = p => 'bne_ai_modelos_' + p;
+function modelosGuardados(p){ try{ const o = JSON.parse(storageGet(modelosCache(p)) || 'null'); return o && Array.isArray(o.lista) && o.lista.length ? o : null; }catch(e){ return null; } }
+function infoModelos(txt, err){ const el = document.getElementById('modelosInfo'); el.textContent = txt || ''; el.classList.toggle('err', !!err); }
+async function listarModelos(prov, key){
+  if(prov === 'openai'){
+    const res = await fetch('https://api.openai.com/v1/models', {headers: {'Authorization': 'Bearer ' + key}});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+    return (data.data || [])
+      .filter(m=> /^(gpt-|o\d|chatgpt-)/i.test(m.id) && !/(embedding|tts|whisper|dall-e|image|audio|realtime|transcribe|search|moderation|instruct|codex|computer-use|deep-research)/i.test(m.id))
+      .sort((a, b)=> (b.created || 0) - (a.created || 0))
+      .map(m=> ({id: m.id, nombre: m.id}));
+  }
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {headers: {'x-goog-api-key': key}});
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+  return (data.models || [])
+    .filter(m=> (m.supportedGenerationMethods || []).includes('generateContent') && !/(embedding|aqa|imagen|tts|image|native-audio|live|robotics|computer-use|learnlm)/i.test(m.name))
+    .map(m=> { const id = m.name.replace(/^models\//, ''); return {id, nombre: m.displayName && m.displayName !== id ? `${m.displayName} (${id})` : id}; })
+    .sort((a, b)=> (/latest$/.test(b.id) - /latest$/.test(a.id)) || b.id.localeCompare(a.id, 'en', {numeric: true}));
+}
+function modeloPreferido(prov, lista){
+  const ids = lista.map(m=>m.id);
+  if(prov === 'gemini') return ids.find(i=>i === 'gemini-flash-latest') || ids.find(i=>/flash/.test(i) && !/lite|preview|exp/.test(i)) || ids[0] || '';
+  return ids.find(i=>/mini$/.test(i)) || ids.find(i=>/mini/.test(i) && !/\d{4}-\d{2}-\d{2}/.test(i)) || ids.find(i=>!/\d{4}-\d{2}-\d{2}/.test(i)) || ids[0] || '';
+}
+function pintarModelos(lista, elegido){
+  const sel = document.getElementById('geminiModel');
+  const ids = lista.map(m=>m.id);
+  let html = '';
+  if(!lista.length) html = elegido ? `<option value="${elegido}">${elegido}</option>` : '<option value="">— pulse "Ver disponibles" —</option>';
+  else {
+    if(elegido && !ids.includes(elegido)) html += `<option value="${elegido}">${elegido} (ya no está disponible)</option>`;
+    html += lista.map(m=>`<option value="${m.id}">${m.nombre}</option>`).join('');
+  }
+  sel.innerHTML = html;
+  sel.value = (elegido && (ids.includes(elegido) || !lista.length)) ? elegido : modeloPreferido(curProv, lista);
+}
+let consultandoModelos = null;
+async function cargarModelos(forzar){
+  const prov = curProv, cfg = AI[prov];
+  const key = document.getElementById('geminiKey').value.trim();
+  if(!key){ infoModelos('Escriba primero la ' + cfg.keyLabel.charAt(0).toLowerCase() + cfg.keyLabel.slice(1) + '.', true); if(forzar) document.getElementById('geminiKey').focus(); return; }
+  if(consultandoModelos === prov) return;
+  consultandoModelos = prov;
+  const btn = document.getElementById('btnModelos'); btn.disabled = true;
+  infoModelos('Consultando los modelos disponibles…');
+  try{
+    const lista = await listarModelos(prov, key);
+    if(prov !== curProv) return;
+    if(!lista.length) throw new Error('la clave no tiene modelos de texto disponibles');
+    storageSet(modelosCache(prov), JSON.stringify({fecha: new Date().toISOString(), lista}));
+    const antes = document.getElementById('geminiModel').value;
+    pintarModelos(lista, antes);
+    if(antes && !lista.some(m=>m.id === antes)){
+      // El modelo anterior ya no existe: se elige otro y se avisa
+      pintarModelos(lista, modeloPreferido(prov, lista));
+      infoModelos(`"${antes}" ya no está disponible; se eligió ${document.getElementById('geminiModel').value}. ${lista.length} modelos disponibles.`, true);
+    } else infoModelos(`${lista.length} modelos disponibles · consultado el ${npFechaHoraLegible(new Date().toISOString())}`);
+    rememberGemini();
+  }catch(e){
+    if(prov === curProv) infoModelos('No se pudo consultar la lista: ' + e.message, true);
+  }finally{
+    consultandoModelos = null; btn.disabled = false;
+  }
 }
 function switchProvider(){
   const p = document.getElementById('aiProvider').value;
@@ -1858,6 +1935,7 @@ async function analyzeWithAI(){
   const key = document.getElementById('geminiKey').value.trim();
   if(!key){ setGeminiStatus('Escriba su ' + cfg.keyLabel.charAt(0).toLowerCase() + cfg.keyLabel.slice(1) + ' (' + cfg.keyHelp + ').', true); document.getElementById('geminiKey').focus(); return; }
   const model = document.getElementById('geminiModel').value.trim() || cfg.defaultModel;
+  if(!model){ setGeminiStatus('Elija un modelo: pulse "Ver disponibles" junto a Modelo.', true); cargarModelos(true); return; }
   rememberGemini();
   recalcAll();
   const btn = document.getElementById('btnGemini');
@@ -1875,7 +1953,9 @@ async function analyzeWithAI(){
     onAnyChange();
     setGeminiStatus('Listo: valores esperados y análisis generados por ' + cfg.name + ' (' + model + ') para el grupo ' + g.id + '. Revíselos antes de usarlos en el informe.' + (json.justificacion ? ' Criterio de la curva esperada: ' + json.justificacion.trim() : ''));
   }catch(e){
-    setGeminiStatus('Error con ' + cfg.name + ': ' + e.message, true);
+    const modeloMalo = /deprecat|not found|does not exist|no longer|not supported|is not available|unknown model|invalid model|model_not_found/i.test(e.message);
+    setGeminiStatus('Error con ' + cfg.name + ': ' + e.message + (modeloMalo ? ' Elija otro modelo en la lista de Modelo; se actualizó con los disponibles.' : ''), true);
+    if(modeloMalo) cargarModelos(true);
   }finally{
     btn.disabled = false;
   }
@@ -2206,7 +2286,7 @@ document.addEventListener('change', ev=>{
   const t = ev.target;
   if(t.hasAttribute && t.hasAttribute('data-nosave')){
     if(t.id === 'aiProvider') switchProvider();
-    else if(t.id !== 'loadFile') rememberGemini();
+    else if(t.id !== 'loadFile'){ rememberGemini(); if(t.id === 'geminiKey' && t.value.trim()) cargarModelos(false); }
     return;
   }
   if(t.classList && t.classList.contains('np-fecha-alt')) return;

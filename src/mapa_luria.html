@@ -252,8 +252,26 @@ function curve(x1,y1,x2,y2,bend){
   return `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`;
 }
 
+/* Solo lo realmente alterado: quita áreas y manifestaciones normales (aunque ChatGPT las haya incluido) y las pasa a "conservado" */
+const RX_NORMAL = /(dentro (de lo|del rango|de los l[ií]mites)|esperad[oa]s?\b|normal(es)?\b|conservad[oa]s?|preservad[oa]s?|sin (dificultad|alteraci|problema|error|falla|d[eé]ficit)|adecuad[oa]s?|sin ning[uú]n|no (presenta|muestra|hay|tiene|olvida|pierde|requiere|se observ)|independ|buen(o|a|os|as)?\b|excelente|superior|promedio|correct[oa]s?\b|mantiene|intacto|eficaz|sin dificultades)/i;
+const RX_GRADO_NORMAL = /(normal|conserv|preserv|sin alter|ning|adecuad|esperad|intact)/i;
+function depurar(d){
+  if(!d || !Array.isArray(d.expresiones)) return d;
+  const out = Object.assign({}, d), quitadas = [];
+  out.expresiones = d.expresiones.map(a => {
+    const g = String(a.grado || '');
+    if(g && RX_GRADO_NORMAL.test(g)){ quitadas.push(a.area); return null; }
+    const ms = (a.manifestaciones || []).filter(m => !RX_NORMAL.test(String(m)));
+    if((a.manifestaciones || []).length && !ms.length && !g){ quitadas.push(a.area); return null; }
+    return Object.assign({}, a, {manifestaciones: ms});
+  }).filter(Boolean);
+  const ya = new Set((d.conservado || []).map(x => String(x).toLowerCase()));
+  out.conservado = (d.conservado || []).concat(quitadas.filter(x => x && !ya.has(String(x).toLowerCase())));
+  return out;
+}
 let SPEC = null, LAST = null;
 function render(d){
+  d = depurar(d);
   LAST = d; SPEC = {edges:[], heads:[], areas:[]};
   stage.className = '';
   stage.innerHTML = '';
@@ -827,11 +845,11 @@ Reglas:
 - Si el origen es MIXTO, el factor primario es el que explique más y menciona el otro componente en "explicacion".
 - Identifica UN factor primario: el que explica mejor la mayor parte del cuadro. Los demás déficits se clasifican como expresión directa del factor o como efecto secundario (consecuencia sistémica de la falla primaria).
 - Usa solo lo que aparece en los hallazgos. No inventes puntuaciones ni pruebas. Si los datos no bastan, dilo en "conclusion" y pon el factor más probable.
-- Entre 4 y 8 elementos en "expresiones"; entre 2 y 4 "manifestaciones" por elemento, cada una de máximo 12 palabras.
+- SOLO LO ALTERADO. En "expresiones" incluye únicamente las áreas con una alteración real en los datos (puntuaciones por debajo de lo esperado, clasificación limítrofe o inferior, errores cualitativos, o una queja clínicamente relevante confirmada por la conducta). Si un área rinde normal o por encima, NO va en "expresiones": va en "conservado". Lo mismo con las "manifestaciones": solo datos que muestren dificultad; nunca pongas hallazgos normales o positivos ("dentro de lo esperado", "buen desempeño", "no olvida", "independiente"). Pon tantas áreas como estén realmente alteradas (de 1 a 7; si hay pocas, pon pocas) y de 1 a 4 "manifestaciones" por área, cada una de máximo 12 palabras.
 - Escribe para que lo entienda una familia o un docente: oraciones cortas, sin tecnicismos; si un término técnico es necesario, explícalo en "simple". "simple" del factor primario: una frase de máximo 22 palabras que diga qué le cuesta al niño o al paciente y cómo se nota en la vida diaria. "simple" de cada área: máximo 14 palabras. Las manifestaciones también en lenguaje cotidiano, con el dato observado entre paréntesis si lo hay.
 - "grado" de cada área: leve, moderado o severo, según los datos.
 - "historia": de 0 a 4 datos de la historia clínica o del desarrollo que apoyan o matizan el factor primario (máximo 12 palabras cada uno).
-- "conservado": de 2 a 5 funciones que los datos muestran preservadas.
+- "conservado": las funciones que los datos muestran normales o preservadas (de 2 a 6), incluidas las que no pusiste en "expresiones".
 - "conclusion": máximo 45 palabras, redacción clínica en español, sin mencionar IA ni método.
 Responde solo con este JSON:
 {"primario":{"factor":"","zona":"","simple":"","mecanismo":""},"origen":{"tipo":"organico|emocional|mixto","explicacion":"","pistas_emocionales":[""],"pistas_organicas":[""]},"expresiones":[{"area":"","simple":"","grado":"leve|moderado|severo","tipo":"directa|secundaria","manifestaciones":[""]}],"historia":[""],"conservado":[""],"conclusion":""}`;
